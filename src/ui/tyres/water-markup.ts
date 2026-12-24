@@ -62,7 +62,7 @@ export function waterDashHtml(): string {
     <section class="dash-col ty-chart-col tyw-chart-col">
       <h4><b>${t('Суха частина плями, %')}</b> <span id="tyw-chart-text"></span></h4>
       <div class="ty-chart-box"><canvas id="tyw-chart" role="img" aria-label="${t('Суха частина плями від швидкості: падає дедалі крутіше й зникає на швидкості спливання')}"></canvas></div>
-      <p class="ty-curve-key tyw-key"><span style="--c:var(--bone)">${t('зараз')}</span><span class="tyw-new">${t('нова')}</span><span class="tyw-worn">${t('стерта')}</span><span style="--c:${ROAD_WATER.wedge}">${t('виміряно у воді {mm}', { mm: mm(water) })}</span></p>
+      <p class="ty-curve-key tyw-key"><span style="--c:var(--bone)">${t('зараз')}</span><span class="tyw-new">${t('нова')}</span><span class="tyw-worn">${t('стерта')}</span><span style="--c:${ROAD_WATER.wedge}">${t('літні шини, виміряно у воді {mm}', { mm: mm(water) })}</span></p>
     </section>`;
 }
 

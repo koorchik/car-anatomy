@@ -25,11 +25,12 @@ export const TYRES_WATER_EN: Record<string, string> = {
   'Усі числа тут — оцінка моделі. Стерта: протектор 1,6 мм, найменший за законом.': 'Every number here is the model’s estimate. Worn: a tread of 1.6 mm, the least the law allows.',
   'За правилом Horne гладка шина з таким тиском на глибокій воді спливає на {v}.': 'By Horne’s rule a smooth tire at this pressure floats at {v} on deep water.',
   'Ця шина вже на нижній межі моделі, {n} від тієї швидкості: ширина й ще більша вода тут нічого не міняють.': 'This tire is already at the model’s lower bound, {n} of that speed: the width and still more water change nothing here.',
-  'Задні колеса цього авто мають іншу ширину: у такій самій воді вони спливли б на {v}.': 'The rear wheels of this car have another width: in the same water they would float at {v}.',
+  'Задні колеса цього авто ширші: у такій самій воді вони спливли б раніше, на {v}, і справжнє авто могло б занести.': 'The rear wheels of this car are wider: in the same water they would float sooner, at {v}, and a real car might spin.',
+  'Задні колеса цього авто вужчі: у такій самій воді вони спливли б пізніше, на {v}.': 'The rear wheels of this car are narrower: in the same water they would float later, at {v}.',
 
   // The chart and the line of state.
   'Суха частина плями від швидкості: падає дедалі крутіше й зникає на швидкості спливання': 'Dry part of the patch against speed: it falls ever more steeply and is gone at the speed of floating',
-  'виміряно у воді {mm}': 'measured in {mm} of water',
+  'літні шини, виміряно у воді {mm}': 'summer tires, measured in {mm} of water',
   'спливає на {v}, оцінка': 'floats at {v}, estimate',
   'без калюж не спливає': 'does not float without puddles',
   '{v}: на дорозі {n} % плями': '{v}: {n} % of the patch is on the road',

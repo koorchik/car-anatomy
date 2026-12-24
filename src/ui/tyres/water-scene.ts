@@ -16,6 +16,7 @@ import { KmPerH, kmhToMps, mmToScene, mpsToKmh, type Metres, type MetresPerS, ty
 import { LEAST_OF_HORNE } from '../../tyres/water.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
 import { Chart } from '../widgets/line-chart.ts';
 import { outlineOf, type Outline } from './car-above.ts';
 import { LOW } from './room.ts';
@@ -35,6 +36,8 @@ export const SLOWER = 50;
 const STARTS = 46 as Metres;
 /** The strip of effects takes this much of the wheel's side, px: about half its card, since the print leans away from it. */
 const STRIP_PX = 170;
+/** On an upright phone the tool row and, over it, the strip of effects stand on the dash, px: the print keeps above both. */
+const UPRIGHT_STRIP_PX = 124;
 /** A phone held upright: its dash scrolls sideways, and its stage is taller than wide. */
 const upright = (): boolean => phoneLayout() && window.innerHeight > window.innerWidth;
 const INK = '#f1efe6';
@@ -57,6 +60,8 @@ export class WaterScene implements TypeScene {
   private way!: HTMLElement;
   /** Stands over the stage, not in the dash. */
   private over = false;
+  /** Where the car's band ended when the page was laid out last, px; 0 while it stands in the dash. */
+  private covered = 0;
   private looks!: HTMLElement;
   private outline!: Outline;
   private look: Look = 'below';
@@ -84,6 +89,10 @@ export class WaterScene implements TypeScene {
     this.looks = made(looksHtml());
     this.chart = new Chart(host.el<HTMLCanvasElement>('tyw-chart'));
     this.wayView = new WayView(host.el<HTMLCanvasElement>('tyw-way'));
+    // The band hangs under the title block, whose lines and font come after the first layout.
+    new ResizeObserver(() => {
+      if (this.model && this.over && this.way.getBoundingClientRect().bottom !== this.covered) host.ctx.panels.relayout();
+    }).observe(host.ctx.slots.title.parent);
     this.action = new ActionColumn(host.el('tyw-action'), { primary: () => this.go() });
     this.rolls().addEventListener('input', () => {
       this.run = null;
@@ -181,8 +190,8 @@ export class WaterScene implements TypeScene {
     if (!small) return height <= LOW.height ? undefined : { right: this.host.ctx.panels.isOpen('right') ? 380 + STRIP_PX : STRIP_PX };
     // The shell asks before it lays the page out, so the band may still stand in the dash.
     this.placeWay();
-    const { bottom } = this.way.getBoundingClientRect();
-    return upright() && bottom > 0 ? { top: bottom } : undefined;
+    this.covered = this.over ? this.way.getBoundingClientRect().bottom : 0;
+    return this.covered > 0 ? { top: this.covered, bottom: dashHeight(212, true) + UPRIGHT_STRIP_PX } : undefined;
   }
 
   time(): TimeCapabilities {
@@ -275,8 +284,10 @@ export class WaterScene implements TypeScene {
       t('За правилом Horne гладка шина з таким тиском на глибокій воді спливає на {v}.', { v: speedText(reading.horne) }),
       reading.atLeast ? t('Ця шина вже на нижній межі моделі, {n} від тієї швидкості: ширина й ще більша вода тут нічого не міняють.', { n: num(LEAST_OF_HORNE, 1) }) : '',
     ].filter(Boolean).join(' '));
-    host.put('tyw-rear', Number.isFinite(floats) && Math.round(mpsToKmh(rearFloats)) !== Math.round(mpsToKmh(floats))
-      ? t('Задні колеса цього авто мають іншу ширину: у такій самій воді вони спливли б на {v}.', { v: speedText(rearFloats) }) : '');
+    const rear = { v: speedText(rearFloats) };
+    host.put('tyw-rear', !Number.isFinite(floats) || Math.round(mpsToKmh(rearFloats)) === Math.round(mpsToKmh(floats)) ? ''
+      : rearFloats < floats ? t('Задні колеса цього авто ширші: у такій самій воді вони спливли б раніше, на {v}, і справжнє авто могло б занести.', rear)
+        : t('Задні колеса цього авто вужчі: у такій самій воді вони спливли б пізніше, на {v}.', rear));
 
     const input = this.rolls();
     const kmh = Math.round(mpsToKmh(speed));
