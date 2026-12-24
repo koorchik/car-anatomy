@@ -2,7 +2,7 @@
  "figures": {
   "design-engines/luaz-969m": 35,
   "engines/b2": 33,
-  "engines/b2/bmw-700": 25,
+  "engines/b2/bmw-700": 24,
   "engines/b2/bmw-r1250": 32,
   "engines/b2/panhard-tigre": 27,
   "engines/b2/tatra-11": 28,
@@ -96,7 +96,7 @@
   "engines/v12/aston-db11-ae31": 31,
   "engines/v12/aventador-lp700-4-l539": 25,
   "engines/v12/ferrari-812-superfast-f140": 29,
-  "engines/v12/mercedes-s600-m275": 30,
+  "engines/v12/mercedes-s600-m275": 28,
   "engines/v2": 43,
   "engines/v2/ducati-1299-panigale": 31,
   "engines/v2/hd-pan-america-revolution-max": 40,

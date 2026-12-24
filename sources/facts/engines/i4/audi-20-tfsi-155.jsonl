@@ -13,3 +13,5 @@
 {"field":"design.bore","found":82.5,"unit":"mm","doc":"audi/audi-ssp-922903-2-0-4v-tfsi-with-avs-2009","at":"p. 7","quote":"in (82.5 mm)","verdict":"confirms","was":82.5,"read":"2026-12-23"}
 {"field":"design.stroke","found":92.8,"unit":"mm","doc":"audi/audi-ssp-922903-2-0-4v-tfsi-with-avs-2009","at":"p. 7","quote":"in (92.8 mm)","verdict":"confirms","was":92.8,"read":"2026-12-23"}
 {"field":"design.lowDuration","basis":"derived","from":["design.exhaustDuration","design.intakeDuration"],"by":"180 + intakeDuration - exhaustDuration","note":"Audi's 180 degrees (SSP 436) are the exhaust cam's own; the field is the intake's, and the exhaust keeps the difference of the high profiles (camAt)."}
+{"field":"powerRpm","found":4300,"unit":"rpm","doc":"audi/audi-q5-8r-owners-manual-2008-q5-2-0-quattro-4-cylinder","quote":"155 kW at 4300 - 6000 rpm","verdict":"confirms","was":4300,"read":"2026-12-24"}
+{"field":"systems.oilL","found":4.6,"unit":"L","doc":"audi/audi-q5-8r-owners-manual-2008-q5-2-0-quattro-4-cylinder","quote":"approx. 4.6 litres","verdict":"confirms","was":4.6,"read":"2026-12-24"}

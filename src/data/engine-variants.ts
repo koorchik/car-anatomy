@@ -688,8 +688,9 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         blockMaterial: 'iron',
         rodLength: 138.5,
         compression: 7.5,
-        // [estimate] The homologation form gives 38 and 34 mm. One small carburettor chokes the real engine, which the
-        // model does not have: with those valves it makes 38 hp instead of 30, so smaller ones stand in for the choke.
+        // [estimate] The homologation form gives 38 and 34 mm and an intake lift of 7.5 mm. One small carburettor chokes
+        // the real engine, which the model does not have: with those valves it makes 38 hp instead of 30, so smaller
+        // ones with a lift of their own stand in for the choke.
         intakeValve: 30.5,
         exhaustValve: 26,
         lift: 7.75,
@@ -1503,27 +1504,29 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       // The figures are Audi's 2008 release, read on a third-party site. It gives 60° of intake phasing and the
-      // two-stage lift on the exhaust valves, but no speed for the power peak. Audi's training programme SSP 436 lists
-      // the 155 kW, 350 N·m longitudinal engine as CDNC with 4300–6000 rpm; that it is the Q5's own is read from the
-      // figures matching, so the code, the speed and the cam below stay unverified.
+      // two-stage lift on the exhaust valves. The Q5's own manual of 2008 adds the plateaus, 155 kW at 4300–6000 rpm
+      // and 350 N·m at 1500–4200, and the oil. Audi's training programme SSP 436 has one longitudinal 2.0 TFSI of
+      // these figures for Europe (EU V), the CDNC; its twin CAEB is the American one.
       // SSP 436 also gives the exhaust cam: 10 mm and 215° against 6.35 mm and 180°, changing over near 3100 rpm,
       // a speed it calls an example that depends on the control unit's software. The low profile here keeps that
       // difference of 35°, as `lowDuration` is counted from the intake side.
       // Power and torque are quoted where their plateaus start, on all three of these engines.
       id: 'audi-20-tfsi-155',
+      systems: { oilL: 4.6 },
       name: 'Audi Q5 2.0 TFSI (2008)',
       cars: ['Audi Q5 (8R)'],
       years: '2008-2012',
       engineCode: 'CDNC',
-      note: 'Стоїть уздовж авто: 1984 см³ за довгого ходу 92,8 мм. Турбіна тримає 350 Н·м рівною полицею від 1500 до 4200 об/хв. Випускні клапани мають два профілі кулачка: на малих обертах низький не дає вихлопу одного циліндра заважати сусідньому, тож турбіна розкручується раніше. Два балансирні вали гасять сили другого порядку, а сторінка показує двигун без них. Цифри взято з релізу Audi 2008 року, викладеного на сторонньому сайті. Обертів потужності в ньому немає: 4300 (полиця до 6000) дає навчальна програма Audi для двигуна CDNC.',
+      note: 'Стоїть уздовж авто: 1984 см³ за довгого ходу 92,8 мм. Турбіна тримає 350 Н·м рівною полицею від 1500 до 4200 об/хв. Випускні клапани мають два профілі кулачка: на малих обертах низький не дає вихлопу одного циліндра заважати сусідньому, тож турбіна розкручується раніше. Два балансирні вали гасять сили другого порядку, а сторінка показує двигун без них. Цифри взято з релізу Audi 2008 року, викладеного на сторонньому сайті. Обертів потужності в ньому немає: 4300 (полиця до 6000) дає інструкція до цього авто.',
       powerHp: 211,
       powerRpm: 4300,
       torqueNm: 350,
       torqueRpm: 1500,
       voiceEvidence: 'default',
-      unverified: ['engineCode', 'powerRpm', 'redline', 'idle', 'rodLength', 'boostBar', 'turboSizeHp', 'switchRpm', 'lowCam', 'headerLength', 'exhaust', 'flywheelKg', 'years'],
+      unverified: ['redline', 'idle', 'rodLength', 'boostBar', 'turboSizeHp', 'headerLength', 'exhaust', 'flywheelKg', 'years'],
       sources: [
         'https://www.audiblog.nl/2008/07/q5-in-detail',
+        'https://manualesaudi.com/AudiQ5/AudiQ52008/en_GB/onboard/o_m00560.htm',
         'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_436_2.0L_TFSI.pdf',
         'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_922903_2.0L_4V_TFSI_Engine.pdf',
         'https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/',
@@ -5110,8 +5113,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 830,
       torqueRpm: 1800,
       voiceEvidence: 'default',
-      unverified: ['numbering', 'sparkPlugs'],
-      sources: ['https://en.wikipedia.org/wiki/Mercedes-Benz_M275_engine', 'https://australiancar.reviews/mercedes-benz-m275-engine-2002-13/', 'https://motor-car.net/mercedes-engines/item/13778-mercedes-m137-v12-engine', 'https://www.encycarpedia.com/us/mercedes/12-s-600-lwb-sedan', 'https://archive.org/details/mercedes_2008-sclass'],
+      unverified: ['numbering'],
+      sources: ['https://mercedes-benz-publicarchive.com/marsClassic/en/instance/ko/S-600-long-wheelbase-2005---2009.xhtml?oid=191730165', 'https://en.wikipedia.org/wiki/Mercedes-Benz_M275_engine', 'https://australiancar.reviews/mercedes-benz-m275-engine-2002-13/', 'https://motor-car.net/mercedes-engines/item/13778-mercedes-m137-v12-engine', 'https://www.encycarpedia.com/us/mercedes/12-s-600-lwb-sedan', 'https://archive.org/details/mercedes_2008-sclass'],
       factory: {
         idleRpm: 670,
         revTimeS: 0.43,
@@ -5137,7 +5140,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         runnerDia: 33,
         charger: 'twinturbo',
         turboSizeHp: 204,
-        fuel: 'ai95',
+        fuel: 'ai98',
         lambda: 0.9,
         headerLength: 485,
         headerDia: 31.5,

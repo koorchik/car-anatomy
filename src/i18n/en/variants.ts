@@ -220,7 +220,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'i4/audi-20-tfsi-155': {
     name: 'Audi Q5 2.0 TFSI (2008)',
-    note: 'It stands lengthwise in the car: 1984 cc with a long 92.8 mm stroke. The turbocharger holds 350 N·m flat from 1500 to 4200 rpm. The exhaust valves have two cam profiles: at low engine speeds the low one keeps one cylinder’s exhaust from disturbing its neighbor, so the turbine spools up earlier. Two balance shafts cancel the second-order forces, while this page shows the engine without them. The figures come from Audi’s 2008 press release as posted on a third-party site. It gives no speed for peak power: 4300 rpm (a plateau up to 6000) comes from Audi’s training program for the CDNC engine.',
+    note: 'It stands lengthwise in the car: 1984 cc with a long 92.8 mm stroke. The turbocharger holds 350 N·m flat from 1500 to 4200 rpm. The exhaust valves have two cam profiles: at low engine speeds the low one keeps one cylinder’s exhaust from disturbing its neighbor, so the turbine spools up earlier. Two balance shafts cancel the second-order forces, while this page shows the engine without them. The figures come from Audi’s 2008 press release as posted on a third-party site. It gives no speed for peak power: 4300 rpm (a plateau up to 6000) comes from this car’s own manual.',
     cars: ['Audi Q5 (8R)'],
     years: '2008-2012',
   },
