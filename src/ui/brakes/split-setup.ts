@@ -123,8 +123,8 @@ export const otherHands = (s: SplitSetup): SplitSetup => ({ ...s, steers: !s.ste
  * hold it (tests/brakes-split-scene.test.ts). Both cars can be lost and held; only the moment differs.
  */
 export const LATE_HANDS: Readonly<Partial<Record<BrakePageId, Pick<SplitSetup, 'splitKmh' | 'handDelay'>>>> = {
-  fixed: { splitKmh: 80, handDelay: 0.6 },
-  floating: { splitKmh: 60, handDelay: 0.7 },
+  fixed: { splitKmh: 70, handDelay: 0.6 },
+  floating: { splitKmh: 60, handDelay: 0.6 },
 };
 
 /** The car of A, its driver's hands with it, on the road of the page. */

@@ -15,7 +15,7 @@ export type OverviewCar = CarLink & Pick<CarRecord, 'name'>;
 export const OVERVIEW_LINKS: readonly OverviewCar[] = [
   { id: 'civic-type-r-fk8', name: 'Honda Civic Type R (FK8)', engine: 'i4/civic-type-r-k20c1', gearbox: 'manual-transaxle', suspension: { front: 'macpherson', rear: 'multilink' }, drive: 'fwd', tyre: { id: 'street' } },
   { id: 'porsche-911-carrera-t-992', name: 'Porsche 911 Carrera T (992)', engine: 'b6/porsche-992-carrera-3-0', gearbox: 'manual-transaxle/porsche-911-carrera-t-992', suspension: { front: 'macpherson', rear: 'multilink' }, drive: 'rwd', tyre: { id: 'street' } },
-  { id: 'porsche-718-cayman-gt4', name: 'Porsche 718 Cayman GT4', engine: 'b6/porsche-718-gt4-4-0-pdk', gearbox: 'dct/porsche-718-cayman-gt4', suspension: { front: 'macpherson', rear: 'macpherson' }, drive: 'rwd', tyre: { id: 'street' } },
+  { id: 'porsche-718-cayman-gt4', name: 'Porsche 718 Cayman GT4', engine: 'b6/porsche-718-gt4-4-0-pdk', gearbox: 'dct/porsche-718-cayman-gt4', suspension: { front: 'macpherson', rear: 'macpherson' }, drive: 'rwd', tyre: { id: 'semi' } },
   { id: 'bmw-m3-e30', name: 'BMW M3 (E30)', engine: 'i4/bmw-m3-e30-s14', gearbox: 'manual-rwd', suspension: { front: 'macpherson', rear: 'semi-trailing' }, drive: 'rwd', tyre: { id: 'classic' } },
   { id: 'subaru-wrx-sti-va', name: 'Subaru WRX STI', engine: 'b4', gearbox: 'subaru-ty856', suspension: { front: 'macpherson', rear: 'double-wishbone' }, drive: 'awd', tyre: { id: 'street' } },
 ];

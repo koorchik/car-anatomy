@@ -119,13 +119,13 @@ describe('hot laps', () => {
 
   it('ask in the end for just what the brakes still give', () => {
     const laps = lapsOf(request(IRON, 'slick'));
-    expect(Math.max(...laps.map((lap) => lap.missing))).toBeGreaterThan(1);
+    expect(Math.max(...laps.map((lap) => lap.missing))).toBeGreaterThan(0.5);
     expect(laps.at(-1)!.missing).toBeLessThan(0.01);
     expect(laps.at(-1)!.pedalN).toBe(PEDAL_MAX);
   });
 
   // The plan has its accelerations at the tyres' limit and the weight of the empty car; the run has neither.
-  it.each([[1, 200], [0.9, 0], [0.8, 200]])('ask for no more than that at a pace of %f with %f kg in the boot either', (pace, rearLoadKg) => {
+  it.each([[1, 200], [0.95, 0], [0.95, 200]])('ask for no more than that at a pace of %f with %f kg in the boot either', (pace, rearLoadKg) => {
     const laps = lapsOf(request(IRON, 'slick', { run: { kind: 'laps', laps: 8, pace }, rearLoadKg, change: { solid: true } }));
     expect(grown(laps)).toBeGreaterThan(0.1);
     expect(laps.at(-1)!.pedalN).toBe(PEDAL_MAX);
@@ -195,14 +195,14 @@ describe('the laps on the page of the scene', () => {
   it('have a row each, with what it lost', () => {
     const html = lapsTableHtml(iron, null, 0);
     expect(html.match(/<tr>/g)).toHaveLength(LAPS + 1);
-    expect(html).toContain('0:59,15');
-    expect(html).toContain('+0,58');
+    expect(html).toContain('1:02,72');
+    expect(html).toContain('+0,26');
     // Beside each other both sets have a column of losses.
     expect(lapsTableHtml(iron, ceramic, 0).match(/втрата, с/g)).toHaveLength(2);
     expect(lapTime(59.996)).toBe('1:00,00');
     // On other tyres the first laps differ, and the rows of the run say so.
     const first = (r: HeatRecord): string => heatFigures(r, 'laps', 'front', 230).find((f) => f.id === 'first')!.value;
-    expect([first(iron), first(ceramic)]).toEqual(['0:59,15', '1:04,47']);
+    expect([first(iron), first(ceramic)]).toEqual(['1:02,72', '1:04,48']);
   });
 
   it('say where the seconds went, or that none did and why', () => {

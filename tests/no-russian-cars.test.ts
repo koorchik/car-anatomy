@@ -13,7 +13,8 @@ const walk = (dir: string): string[] =>
   });
 const files = [...walk('src'), 'index.html'];
 // The working notes: no Russian car as an example and no Russian source either (the owner, 2026-12-23).
-const notes = [...walk('docs'), 'CLAUDE.md', 'README.md'];
+// (The CLAUDE.md of a folder of src is among the files above, under the stricter rule.)
+const notes = [...walk('docs'), 'CLAUDE.md', 'dev/CLAUDE.md', 'scripts/CLAUDE.md', 'README.md'];
 
 describe('no Russian cars', () => {
   it('the search would find what it is for', () => {
