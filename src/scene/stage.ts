@@ -166,6 +166,8 @@ const LOW_STAGE_PX = 200;
 const LOW_STAGE_AIR = 1.12;
 /** A camera this much nearer or farther than the stage put it, as a share, was moved by the visitor. */
 const MOVED = 0.01;
+/** How much farther than its frame the visitor may take the camera from a model. */
+const ZOOM_OUT = 2.2;
 
 /** How a model arrives on the stage. */
 export interface ModelOptions {
@@ -486,12 +488,8 @@ export class Stage {
     this.controls.target.copy(target);
     this.camera.position.copy(target).addScaledVector(direction, distance);
     this.controls.minDistance = sphere.radius * 0.6;
-    this.controls.maxDistance = Math.max(fitted * 2.2, distance);
-    const far = farPlane(this.controls.maxDistance, sphere.radius * Math.max(1, this.frameScale));
-    if (far !== this.camera.far) {
-      this.camera.far = far;
-      this.camera.updateProjectionMatrix();
-    }
+    this.controls.maxDistance = Math.max(fitted * ZOOM_OUT, distance);
+    this.setFar(farPlane(this.controls.maxDistance, sphere.radius * Math.max(1, this.frameScale)));
 
     // Up to an engine's radius the floor, the shadow's reach and the key light stand as they always have; a bigger
     // frame (a car, up to a radius of 2.6 m) scales them with it. The light keeps its direction, so nothing shades
@@ -520,6 +518,12 @@ export class Stage {
     return { target, direction: offset.clone().normalize(), distance: offset.length() };
   }
 
+  private setFar(far: number): void {
+    if (far === this.camera.far) return;
+    this.camera.far = far;
+    this.camera.updateProjectionMatrix();
+  }
+
   /** Starts a move to `to`, or jumps there with prefers-reduced-motion or no duration. */
   private moveTo(to: CameraPose, options: MoveOptions, spot: { x: number; y: number } = this.spot): void {
     const durationS = this.reducedMotion ? 0 : (options.durationS ?? DEFAULT_MOVE_S);
@@ -530,6 +534,8 @@ export class Stage {
     // than the whole model allows, and the move should end where it was sent.
     this.controls.minDistance = Math.min(this.controls.minDistance, to.distance);
     this.controls.maxDistance = Math.max(this.controls.maxDistance, to.distance);
+    // As far as setModel would open it for that distance, or the ground beyond the model is cut off.
+    this.setFar(Math.max(this.camera.far, farPlane(to.distance * ZOOM_OUT, 0)));
     this.move = new CameraMove(this.pose(), to, durationS);
     this.spotMove = { from: this.spot, to: { x: spot.x, y: spot.y } };
     if (durationS === 0) this.stepMove(0);
