@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { RUBBER_SOURCES } from '../src/data/rubber-sources.ts';
 import { TYRE_PAGES } from '../src/data/tyres.ts';
-import { hasStuds, holdingShare, lookOf, moodOf, newLook, offOptimum, sipesOf, type RubberRoad } from '../src/scene/tyres/rubber-look.ts';
+import { hasStuds, holdingShare, lookOf, moodOf, newLook, offOptimum, onBareIce, sipesOf, type RubberRoad } from '../src/scene/tyres/rubber-look.ts';
 import { BLOCK, held, indentAt, PRESS_GLSL, ROAD_PERIOD, roadAt, STONES, type Press } from '../src/scene/tyres/rubber-press.ts';
 import { Celsius, FrictionCoefficient, Millimetres } from '../src/shared/units.ts';
 import { neighbourHref } from '../src/shell/catalogue.ts';
@@ -20,13 +20,14 @@ import { treadState } from '../src/tyres/warmth.ts';
 import { TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
 import { TYRE_CATALOGUE } from '../src/ui/tyres/catalogue.ts';
 import { readRubber, rubberCurve, rubberQueryOf, rubberStateOf } from '../src/ui/tyres/rubber-reading.ts';
+import { ticks } from '../src/ui/tyres/patch-curves.ts';
 import { allowed, type CompareState } from '../src/ui/tyres/state.ts';
 import { decode, encode } from '../src/ui/tyres/state-code.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
-const { RubberModel } = await import('../src/scene/tyres/rubber-model.ts');
+const { FRAME, RubberModel } = await import('../src/scene/tyres/rubber-model.ts');
 const { drawCalls } = await import('../src/scene/car/detail.ts');
 
 const ROADS: readonly RubberRoad[] = ['dry', 'snow', 'ice'];
@@ -169,6 +170,13 @@ describe('the friction the page says', () => {
     }
   });
 
+  it('has a scale of friction on the chart for every type, down to a slick on ice', () => {
+    for (const { id } of TYRE_PAGES) {
+      const top = 1.12 * Math.max(...rubberCurve(readRubber(state(id, { surface: 'ice' }))).own);
+      expect(ticks(top).length, id).toBeGreaterThan(1);
+    }
+  });
+
   it('follows the road until the visitor moves the rubber', () => {
     expect(readRubber(state('street', {})).tread).toBe(40);
     expect(readRubber(state('street', { temperature: Celsius(5) })).tread).toBe(25);
@@ -184,6 +192,27 @@ describe('the friction the page says', () => {
     expect([melting.says, cold.says]).toEqual(['bites', 'hard-ice']);
     expect(readRubber(state('street', { surface: 'ice' })).says).toBe('floats');
     expect(readRubber(state('winter', { surface: 'snow' }))).toMatchObject({ says: 'packs', best: null });
+  });
+
+  it('says a tread slides on snow only where the tests have it slide', () => {
+    const winter = surfaceGrip('winter', 'snow', Celsius(-5));
+    for (const { id } of TYRE_PAGES) {
+      const reading = readRubber(state(id, { surface: 'snow' }));
+      // Summer treads stop on snow at half a winter tyre's friction or less; all-season and off-road ones come close to it.
+      expect(reading.says === 'slips', id).toBe(reading.friction < 0.6 * winter);
+      // It stands beside a tyre that does the other thing.
+      expect(readRubber(state(reading.beside!.type, { surface: 'snow' })).says === 'slips', id).toBe(reading.says !== 'slips');
+    }
+    expect(readRubber(state('offroad', { surface: 'snow' })).says).toBe('wedges');
+  });
+
+  it('calls ice dry only where the picture has no water left under the block', () => {
+    for (const type of ['nordic', 'studded'] as const) {
+      for (let at = -20; at <= 0; at++) {
+        const { says } = readRubber(state(type, { surface: 'ice', temperature: Celsius(at) }));
+        expect(says === 'hard-ice', `${type} ${at}`).toBe(onBareIce(lookAt(type, at, 'ice')));
+      }
+    }
   });
 
   it('stays the scene shown on the step to the next type', () => {
@@ -249,6 +278,34 @@ describe('the block in 3D', () => {
     expect(boxes[0]).toEqual(boxes[1]);
     expect(boxes[0]!.getSize(new THREE.Vector3()).z).toBeGreaterThan(BLOCK.length);
     for (let x = -6; x < 9; x += 0.5) expect(roadAt(x, 0)).toBeCloseTo(roadAt(x, ROAD_PERIOD), 9);
+  });
+
+  it('keeps the arrows whole on the stage, the drag as many times the weight as the friction says', () => {
+    const [half, top] = [FRAME.size[2] / 2, FRAME.at[1] + FRAME.size[1] / 2];
+    for (const { id } of TYRE_PAGES) {
+      const { optimum } = TYRE_TYPES[id].dry.window.value!;
+      const friction = surfaceGrip(id, 'dry', optimum);
+      const model = new RubberModel({ type: id, road: 'dry' });
+      model.update(frame(optimum, friction));
+      const forces: THREE.InstancedMesh[] = [];
+      model.group.traverse((o) => {
+        if (o instanceof THREE.InstancedMesh && o.boundingBox?.isEmpty()) forces.push(o);
+      });
+      const [shafts, heads] = forces;
+      const end = (mesh: THREE.InstancedMesh, i: number, y: number) => {
+        const matrix = new THREE.Matrix4();
+        mesh.getMatrixAt(i, matrix);
+        return new THREE.Vector3(0, y, 0).applyMatrix4(matrix);
+      };
+      const arrow = (i: number) => [end(shafts!, i, 0), end(heads!, i, 1)] as const;
+      const [drag, weight] = [arrow(0), arrow(1)];
+      expect(drag[0].distanceTo(drag[1]) / weight[0].distanceTo(weight[1]), id).toBeCloseTo(friction, 5);
+      for (const point of [...drag, ...weight]) {
+        expect(Math.abs(point.z), id).toBeLessThan(half);
+        expect(point.y, id).toBeLessThan(top);
+      }
+      model.dispose();
+    }
   });
 
   it('allocates nothing in a frame', { timeout: 60_000 }, () => {

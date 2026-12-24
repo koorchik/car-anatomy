@@ -44,15 +44,20 @@ const FADE = { from: 15.5, to: 21.5 } as const;
 const ROOT = { thick: 2.2, length: 44 } as const;
 /** How far friction drags the block's foot back at a friction of 1 [estimate, for the drawing]. */
 const DRAG_LEAN = 1.7;
-/** An arrow as long as the weight's: a friction of 1. */
+/**
+ * An arrow as long as the weight's: a friction of 1. Both lie over the cut, side by side: beyond the block a slick's drag
+ * would run off the stage, and the page is about how long the one is against the other.
+ */
 const ARROW = 6;
+const DRAG_AT = { up: 2.4, back: -0.8 } as const;
 const ARROW_WIDTHS = [0.26, 0.26, 0.2];
 /** What the stage frames: the block and the arrows about it, the same for every type and road. */
-const FRAME = { size: [12, 15, 30], at: [0, 4.8, 0] } as const;
+export const FRAME = { size: [12, 15, 27], at: [0, 4.8, 0] } as const;
 /** The studs of the scene, across and along: one in the cut and two behind it, each in the middle of a lamella. */
 const STUDS: ReadonlyArray<{ readonly x: number; readonly lamella: number }> = [{ x: -BLOCK.width / 2, lamella: 4 }, { x: -0.5, lamella: 1 }, { x: 3.2, lamella: 5 }];
 const STUD = { body: 1.05, pin: 0.5, deep: 5.2 } as const;
-const PULLED = 9;
+/** Lifted by this much when pulled apart: its whole foot shows, and it does not go behind the title. */
+const PULLED = 4.5;
 /** Places in an instance's matrix, written straight into it: a call with a number an argument would box each of them every frame. */
 const [TALL, AT_Y, AT_Z] = [5, 13, 14];
 
@@ -266,7 +271,7 @@ float alongAt(vec3 at) { float low = 1.0 - rootward(at.y); return aLamella + (at
     this.film.visible = road === 'ice';
     this.studs.visible = this.pins.visible = hasStuds(type);
     // The load and the slide stand still over the block; the friction follows it.
-    this.arrows.set(1, -BLOCK.width / 2, this.height + ROOT.thick + ARROW + 0.2, 0, 0, -ARROW, 0);
+    this.arrows.set(1, -BLOCK.width / 2, this.height + ROOT.thick, 0, 0, -ARROW, 0);
     this.arrows.set(2, -BLOCK.width / 2, this.height + ROOT.thick / 2, 2.5, 0, 0, 5);
     this.uniforms.uRoad.value.x = road === 'dry' ? 1 : 0;
     this.uniforms.uPacks.value = road === 'snow' ? 1 : 0;
@@ -307,7 +312,7 @@ float alongAt(vec3 at) { float low = 1.0 - rootward(at.y); return aLamella + (at
     this.warm(tread);
 
     this.forces.position.y = bottom;
-    this.arrows.set(0, -BLOCK.width / 2, 1.6, -BLOCK.length / 2 - lean - 0.8, 0, 0, -ARROW * friction);
+    this.arrows.set(0, -BLOCK.width / 2, DRAG_AT.up, DRAG_AT.back, 0, 0, -ARROW * friction);
     this.arrows.commit();
   }
 

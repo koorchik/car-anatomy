@@ -32,7 +32,7 @@ const START = Millimetres(12);
 const FILLS_IN = 0.35;
 /** A stage this wide has the title and the status card side by side, px; on a narrower one the block gives way to the card by this much. */
 const ROOMY = 900;
-const BESIDE_CARD = 160;
+const BESIDE_CARD = 230;
 /** Of the stage's free part: the block may come close to its edges, the road runs past them. */
 const FILLS = 0.93;
 const INK = '#f1efe6';
@@ -189,7 +189,7 @@ export class RubberScene implements TypeScene {
     input.setAttribute('aria-valuetext', degrees(tread));
     heat.querySelector('output')!.textContent = degrees(tread);
     const { from, to } = treadMarks(type);
-    heat.querySelector('.ty-note')!.textContent = `${t('Вікно цього типу — від {from} до {to} °C (оцінка).', { from: num(from), to: num(to) })} ${state.rubber === null ? t('Зараз гума така, як після звичайної їзди дорогою {road}.', { road: degrees(state.temperature) }) : ''}`;
+    heat.querySelector('.ty-note')!.textContent = `${t('Вікно цього типу — від {from} до {to} °C (оцінка).', { from: num(from), to: num(to) })} ${state.rubber === null ? t('Зараз гума така, як після звичайної їзди, коли дорога має {road}.', { road: degrees(state.temperature) }) : ''}`;
     host.el('typ-rubber-usual').hidden = state.rubber === null;
 
     const rows: Readonly<Record<RubberRow, readonly [string, string] | null>> = {
