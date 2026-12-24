@@ -74,7 +74,7 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   private readonly valveMeshes: Array<{ mesh: THREE.InstancedMesh; places: ValvePlace[] }> = [];
   private readonly arrow: Arrows;
   /** Of a petrol engine: its fuel before it is vapour, and the metal that comes and goes with the setup. */
-  private readonly mist: FuelMist | null = null;
+  readonly mist: FuelMist | null = null;
   private readonly fitted: { port: THREE.Object3D | null; direct: THREE.Object3D; cap: THREE.Object3D } | null = null;
   private readonly shell: Array<{ mesh: THREE.Mesh; solid: THREE.Material | THREE.Material[]; glass: THREE.Material | THREE.Material[] }> = [];
   private readonly shellOnly: THREE.Object3D[] = [];
@@ -309,7 +309,7 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     const steel = tag(new THREE.Mesh(lathe([[0.02, seat], [r, seat], [r, bore * 0.24], [r * 1.35, bore * 0.24], [r * 1.35, bore * 0.32], [r * 0.8, bore * 0.34], [0.02, bore * 0.34]]), materials.pin), 'cyl.plug');
     const ceramic = tag(new THREE.Mesh(lathe([[0, 0.004], [0.012, 0.004], [0.012, seat * 0.7], [r * 0.42, seat], [r * 0.66, bore * 0.34], [r * 0.6, bore * 0.6], [r * 0.34, bore * 0.62], [r * 0.34, bore * 0.68], [0, bore * 0.68]]), new THREE.MeshStandardMaterial({ color: '#e9e6dc', roughness: 0.4 })), 'cyl.plug');
     steel.castShadow = true;
-    const cap = prechamberCap(r, seat);
+    const cap = prechamberCap(r, seat, bore * 0.2, (ch.plugHeight + ch.gap) * UNITS);
     plug.add(steel, ceramic, cap);
     this.shellOnly.push(plug);
     this.group.add(plug);
@@ -351,6 +351,7 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   setCycle(record: CycleRecord, hole = 0 as Metres): void {
     if (this.inside instanceof DieselGas) this.inside.setCycle(record, hole);
     else this.inside.setCycle(record);
+    if (this.mist) this.mist.intake = record.cylinder.intake;
     this.fit(record.operating.evaporation !== undefined, record.operating.prechamber === true);
   }
 

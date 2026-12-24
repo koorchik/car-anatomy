@@ -69,6 +69,32 @@ describe('the fuel of a petrol cylinder as it is drawn', () => {
     }
   }, 30_000);
 
+  it('keeps to the valves a visitor has moved: no drop goes past a shut one, and a spray is over when the intake shuts', () => {
+    const run = ready(S14);
+    const model = new CylinderModel(run.own, 'iron');
+    const drops = model.mist!;
+    const at = drops.points.geometry.getAttribute('position');
+    const look = drops.points.geometry.getAttribute('look');
+    for (const [opens, closes] of [[343, 460], [400, 450], [290, 680]] as const) {
+      for (const direct of [false, true]) {
+        finish(run.compare({ ...run.factory, direct, intakeOpens: opens as CrankDegrees, intakeCloses: closes as CrankDegrees }, null));
+        const { record } = run.shown!;
+        model.setCycle(record);
+        let most = 0;
+        for (let a = 0; a < 720; a += 2) {
+          model.update({ moment: momentAt(record, a, newMoment()), spark: record.operating.spark });
+          most = Math.max(most, drops.seen);
+          const name = `${opens} to ${closes}, ${direct ? 'direct' : 'port'}, ${a}`;
+          if (a > closes) expect(drops.seen, name).toBe(0);
+          if (direct || a >= opens) continue;
+          for (let i = 0; i < at.count; i++) if (look.getX(i) > 0) expect(at.getY(i), name).toBeGreaterThan(0);
+        }
+        expect(most, `${opens} to ${closes}`).toBeGreaterThan(40);
+      }
+    }
+    model.dispose();
+  }, 60_000);
+
   it('comes out of a nozzle in the port or in the side of the bore, looking at the valve or into the cylinder', () => {
     for (const id of [S14, 'v8-cross', 'i1', 'b2']) {
       const c = new CylinderRun(buildEngine(engineById(id)!)).own;
@@ -96,6 +122,18 @@ describe('the fuel of a petrol cylinder as it is drawn', () => {
     finish(run.compare({ ...run.factory, direct: true, prechamber: true }, null));
     model.setCycle(run.shown!.record);
     expect(seen(model)).toEqual(['cyl.direct-injector', 'cyl.prechamber']);
+    // The cap hangs over the piston even of the flattest chamber the sliders give.
+    const flat = new CylinderModel({ ...ready('f12/ferrari-312t').own, compression: 16 }, 'iron');
+    flat.setCycle(run.shown!.record);
+    flat.idle(0 as CrankDegrees);
+    flat.group.updateMatrixWorld(true);
+    const box = (key: string) => {
+      const b = new THREE.Box3();
+      flat.group.traverseVisible((o) => o instanceof THREE.Mesh && o.userData.part === key && b.expandByObject(o));
+      return b;
+    };
+    expect(box('cyl.prechamber').min.y).toBeGreaterThan(flat.axisY + flat.deckY - flat.chamber.gap * UNITS);
+    flat.dispose();
     model.dispose();
     const old = ready('b2');
     expect(old.carburettor).toBe(true);

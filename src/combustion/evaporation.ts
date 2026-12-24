@@ -23,12 +23,17 @@ export interface Evaporation {
 export const EVAPORATES = { opens: 450 as CrankDegrees, closes: 590 as CrankDegrees } as const;
 
 /**
- * The share of the fuel that evaporates between two angles. None is left when the intake closes, at `shut`: a spray that
- * would go on past it is pressed into the time before, so an early closing meets all of its cold.
+ * When it begins and ends with an intake that closes at `shut`. None of the fuel is left by then: a spray that would go on
+ * past it is pressed into the time before, so an early closing meets all of its cold.
  * @source combustion/direct-evaporation
  */
+export const evaporationOpens = (e: Pick<Evaporation, 'opens'>, shut: number): number => Math.min(e.opens, shut - 1);
+/** @source combustion/direct-evaporation */
+export const evaporationCloses = (e: Pick<Evaporation, 'closes'>, shut: number): number => Math.min(e.closes, shut);
+
+/** The share of the fuel that evaporates between two angles. @source combustion/direct-evaporation */
 export function evaporatedIn(e: Evaporation, from: number, to: number, shut: number): number {
-  const opens = Math.min(e.opens, shut - 1);
-  const closes = Math.max(opens + 1, Math.min(e.closes, shut));
+  const opens = evaporationOpens(e, shut);
+  const closes = evaporationCloses(e, shut);
   return Math.max(0, Math.min(to, closes) - Math.max(from, opens)) / (closes - opens);
 }

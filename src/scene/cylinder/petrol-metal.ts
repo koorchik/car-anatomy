@@ -9,6 +9,8 @@ import { JET_WAYS } from './jet-lobes.ts';
 
 const lathe = (points: Array<[number, number]>): THREE.LatheGeometry => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), 24);
 const UP = new THREE.Vector3(0, 1, 0);
+/** renderOrder between the gas's (gas-volume.ts, 3) and the flame's (flame-view.ts, 4). */
+const OVER_GAS = 3.5;
 
 /** An injector with its tip at the nozzle, looking the nozzle's way. `slim` is its radius, `long` its length, scene units. */
 export function petrolInjector(nozzle: Nozzle, slim: number, long: number, key: 'cyl.port-injector' | 'cyl.direct-injector', materials: EngineMaterials): THREE.Group {
@@ -30,15 +32,23 @@ export function petrolInjector(nozzle: Nozzle, slim: number, long: number, key: 
   return group;
 }
 
-/** The cap over the plug's gap, in the plug's own frame: its seat in the roof `seat` over the gap, radius `r`. */
-export function prechamberCap(r: number, seat: number): THREE.Group {
+/**
+ * The pre-chamber in the plug's own frame: a cap over its gap and a sleeve up its thread as far as `top`. Its seat in the
+ * roof is `seat` over the gap, the plug's radius `r`, and the piston is `room` under the gap at its highest.
+ */
+export function prechamberCap(r: number, seat: number, top: number, room: number): THREE.Group {
   const group = new THREE.Group();
-  const low = -r * 0.95;
-  const cap = tag(new THREE.Mesh(lathe([[0, low], [r * 0.55, low + r * 0.08], [r * 0.9, low + r * 0.5], [r * 0.96, low + r * 0.9], [r * 0.96, seat]]), new THREE.MeshStandardMaterial({ color: '#c8a35a', metalness: 0.7, roughness: 0.35 })), 'cyl.prechamber');
+  // As deep as it is wide, but flatter over the piston of a tightly squeezed engine.
+  const deep = Math.min(1, (0.8 * room) / (r * 0.95));
+  const at = (y: number): number => y * r * deep;
+  const cap = tag(new THREE.Mesh(lathe([[0, at(-0.95)], [r * 0.55, at(-0.87)], [r * 0.9, at(-0.45)], [r * 0.96, at(-0.05)], [r * 0.96, seat], [r * 1.05, seat], [r * 1.05, top], [r, top]]), new THREE.MeshStandardMaterial({ color: '#c8a35a', metalness: 0.7, roughness: 0.35, transparent: true })), 'cyl.prechamber');
+  // Over the gas, which would tint it away, and under the flame: it is small, and half behind the valves.
+  cap.renderOrder = OVER_GAS;
   cap.castShadow = true;
   group.add(cap);
-  // The holes the jets come out of, on the cone of the cap.
-  const holes = tag(new THREE.InstancedMesh(new THREE.CircleGeometry(r * 0.13, 12), new THREE.MeshBasicMaterial({ color: '#10161a' }), JET_WAYS.length), 'cyl.prechamber');
+  // The holes the jets come out of, on the cone of the cap: a hair outside it, or the metal would cover them.
+  const holes = tag(new THREE.InstancedMesh(new THREE.CircleGeometry(r * 0.13, 12), new THREE.MeshBasicMaterial({ color: '#10161a', transparent: true }), JET_WAYS.length), 'cyl.prechamber');
+  holes.renderOrder = OVER_GAS;
   const matrix = new THREE.Matrix4();
   const turn = new THREE.Quaternion();
   const out = new THREE.Vector3();
@@ -46,7 +56,7 @@ export function prechamberCap(r: number, seat: number): THREE.Group {
     // The core's x is along the ridge, y across it, z up: here Z, X and Y.
     out.set(y, z, x);
     turn.setFromUnitVectors(new THREE.Vector3(0, 0, 1), out);
-    matrix.compose(out.clone().multiplyScalar(r * 0.92), turn, new THREE.Vector3(1, 1, 1));
+    matrix.compose(new THREE.Vector3(out.x * r, at(out.y), out.z * r).multiplyScalar(1.015), turn, new THREE.Vector3(1, 1, 1));
     holes.setMatrixAt(i, matrix);
   });
   group.add(holes);

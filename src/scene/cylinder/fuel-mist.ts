@@ -6,7 +6,7 @@
 // Frame of the deck, scene units, as in valve-places.ts.
 
 import * as THREE from 'three';
-import { EVAPORATES } from '../../combustion/evaporation.ts';
+import { EVAPORATES, evaporationCloses, evaporationOpens } from '../../combustion/evaporation.ts';
 import type { ValveSet } from '../../combustion/cylinder.ts';
 import { FLUID } from '../palette.ts';
 import { smooth } from './scale.ts';
@@ -49,7 +49,7 @@ export interface Nozzle {
   way: THREE.Vector3;
 }
 
-/** Degrees a drop out of the cylinder's injector lives, and how fast the air slows it. */
+/** Degrees a drop out of the cylinder's injector lives at most, and how fast the air slows it. */
 const LIVES = 62;
 const SLOWS = 20;
 /** Half the angle of its cone, radians. */
@@ -59,6 +59,9 @@ const BEFORE = [95, 20] as const;
 const FLIES = 26;
 /** Out past the valve into the cylinder, where the last of a drop turns to vapour. */
 const LEAVES = 34;
+/** The first goes in so long after the valve opens and the last so long before it shuts, degrees; less with a short opening. */
+const FIRST = 22;
+const LAST = 78;
 
 /** The intake valve whose port the cut goes through: the only one that is seen. */
 const seenValve = (valves: readonly ValvePlace[]): ValvePlace => valves.filter((v) => v.intake).reduce((a, b) => (b.z < a.z ? b : a));
@@ -97,7 +100,8 @@ export class FuelMist {
   private readonly across = new THREE.Vector3();
   private readonly over = new THREE.Vector3();
   private readonly radius: number;
-  private readonly intake: ValveSet;
+  /** Of the cycle on show: a visitor moves the valves' events, and the model stays. */
+  intake: ValveSet;
   private readonly at: Float32Array;
   /** How much is seen of each drop, and its size. */
   private readonly look: Float32Array;
@@ -172,9 +176,11 @@ export class FuelMist {
   /** Out of the cylinder's own injector: a cone that the air slows and dries. Gives back how much is seen of the drop. */
   private sprayed(i: number, angle: number, crownY: number): number {
     // The first is on its way before any vapour is there, and the last is dry when the vapour is all there.
-    const from = EVAPORATES.opens - 15;
-    const age = angle - (from + (i / DROPS) * (EVAPORATES.closes - LIVES - from));
-    if (age <= 0 || age >= LIVES) return 0;
+    const from = evaporationOpens(EVAPORATES, this.intake.closes) - 15;
+    const closes = evaporationCloses(EVAPORATES, this.intake.closes);
+    const lives = Math.min(LIVES, 0.4 * (closes - from));
+    const age = angle - (from + (i / DROPS) * (closes - lives - from));
+    if (age <= 0 || age >= lives) return 0;
     const { tip, way } = this.side;
     const far = this.radius * (0.75 + 0.75 * scatter(i, 0)) * -Math.expm1(-age / SLOWS);
     const off = far * Math.tan(CONE * Math.sqrt(scatter(i, 1)));
@@ -183,7 +189,7 @@ export class FuelMist {
     const b = off * Math.sin(turn);
     const { across: p, over: q } = this;
     this.put(i, tip.x + way.x * far + p.x * a + q.x * b, tip.y + way.y * far + p.y * a + q.y * b, tip.z + way.z * far + p.z * a + q.z * b, crownY);
-    return 0.8 * (1 - smooth(0.3, 1, age / LIVES));
+    return 0.8 * (1 - smooth(0.3, 1, age / lives));
   }
 
   /** In the port, and past the open valve with the air. */
@@ -191,8 +197,11 @@ export class FuelMist {
     const { valve: v, port, nozzle, way, at } = this;
     const { opens, closes } = this.intake;
     // Each goes in at its own moment, most of them while the piston runs fast.
-    const out = opens + 22 + (closes - opens - 100) * scatter(i, 0);
-    if (angle >= out + LEAVES) return 0;
+    const open = closes - opens;
+    const first = Math.min(FIRST, 0.09 * open);
+    const leaves = Math.min(LEAVES, 0.14 * open);
+    const out = opens + first + (open - first - Math.min(LAST, 0.32 * open)) * scatter(i, 0);
+    if (angle >= out + leaves) return 0;
     const aside = 0.8 * (2 * scatter(i, 1) - 1);
     // Behind the plane of the cut, where the port is open.
     const z = v.z - v.radius * 0.7 * scatter(i, 2);
@@ -229,7 +238,7 @@ export class FuelMist {
       return 0.4 * smooth(0, 0.25, done);
     }
     // Over the rim, down through the gap and away along the roof; the last of it dries.
-    const f = (angle - out) / LEAVES;
+    const f = (angle - out) / leaves;
     const rim = Math.min(1, f / 0.35);
     const on = Math.max(0, f - 0.35) / 0.65;
     const side = aside < 0 ? -1 : 1;
