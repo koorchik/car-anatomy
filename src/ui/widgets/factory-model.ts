@@ -11,6 +11,7 @@ import { publishedFigures, reasonOf, type FigureId, type PublishedFigure, type R
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarBody } from '../../vehicle/car.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
 import { SITE_FIGURES } from './site-figures.ts';
 import './factory-model.css';
 
@@ -90,8 +91,8 @@ export const factoryModelHtml = (rows: readonly FigureRow[]): string => (rows.le
 export const siteFigureRows = (car: CarBody, figures: readonly FigureId[]): FigureRow[] =>
   publishedFigures(car).filter((p) => figures.includes(p.figure)).map((published) => ({ published, model: undefined }));
 
-/** Asks the shared worker for every figure under `root` that waits, and writes each as it comes. */
-export function fillSiteFigures(root: ParentNode, car: CarBody): void {
+/** Asks the shared worker for every figure under `root` that waits, and writes each as it comes; a stop on `tyre`, by default the car's own. */
+export function fillSiteFigures(root: ParentNode, car: CarBody, tyre?: TyreId): void {
   const published = publishedFigures(car);
   for (const row of root.querySelectorAll<HTMLElement>('.fm-row[aria-busy]')) {
     const p = published.find((x) => x.figure === row.dataset.fm && (x.fromKmh === undefined || String(x.fromKmh) === row.dataset.fmFrom));
@@ -100,7 +101,7 @@ export function fillSiteFigures(root: ParentNode, car: CarBody): void {
       // The page may have gone on to another car while the figure was worked out.
       if (row.isConnected) row.outerHTML = figureRowHtml({ published: p, model });
     };
-    const request = p.figure === 'stop' ? { car: car.id, figure: p.figure, fromKmh: p.fromKmh! } : { car: car.id, figure: p.figure };
+    const request = p.figure === 'stop' ? { car: car.id, figure: p.figure, fromKmh: p.fromKmh!, tyre } : { car: car.id, figure: p.figure };
     SITE_FIGURES.get(request).then(write, (error: unknown) => {
       console.error(error);
       write(null);

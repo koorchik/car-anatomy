@@ -14,7 +14,7 @@ const r1 = (v: number): string => String(Math.round(v * 10) / 10);
 
 // ---- The slip curve ----
 
-const S = { w: 330, h: 176, left: 30, right: 8, top: 10, bottom: 24 } as const;
+const S = { w: 330, h: 176, left: 38, right: 8, top: 10, bottom: 24 } as const;
 /** The way the point came over this long, s of the record, in so many steps. */
 const TAIL_S = 0.12;
 const TAIL_STEPS = 12;
@@ -80,7 +80,10 @@ export class SlipChart {
     const x = r1(this.x(at));
     this.el('peak').setAttribute('d', `M${x} ${S.top}V${S.h - S.bottom}`);
     const text = this.el('peak-text');
-    text.setAttribute('x', r1(this.x(at) + 5));
+    // On gravel the most is at a locked wheel, the chart's right edge: the words stand before the line there.
+    const past = at > 0.6;
+    text.setAttribute('x', r1(this.x(at) + (past ? -5 : 5)));
+    text.setAttribute('text-anchor', past ? 'end' : 'start');
     text.textContent = t('найбільше на {n} %', { n: num(100 * at) });
   }
 

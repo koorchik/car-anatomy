@@ -384,7 +384,9 @@ describe('the pair on the move in 3D', () => {
       const [a, b] = [of(from), of(to)];
       return { prop: b.prop - a.prop, wheel: b.wheel - a.wheel };
     };
-    const before = turned(0.2, 0.8);
+    // The record begins as the car has settled on its circle, and the axle may have been let go only that moment: its
+    // shaft runs out within a third of a second.
+    const before = turned(0.4, 0.9);
     expect(before.wheel).toBeGreaterThan(10);
     expect(Math.abs(before.prop)).toBeLessThan(0.1);
     expect([frame.decoupled, frame.coupling]).toEqual([true, 0]);

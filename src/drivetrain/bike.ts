@@ -66,7 +66,7 @@ export const CUSH = 'cush';
 export const REAR_SLOT = 0;
 export const BIKE_CRANK_SLOT = 1;
 
-/** The crank gear on its own, kg·m² [estimate: an 18-tooth steel gear of 2 mm module and 12 mm face]. @source gearboxes/bike-parts */
+/** The crank gear on its own, kg·m² [estimate: a small steel gear with its hub]. @source gearboxes/bike-parts */
 const CRANK_GEAR_INERTIA = 0.00002;
 /** The rear sprocket with its carrier, kg·m² [estimate]. @source gearboxes/bike-parts */
 const SPROCKET_INERTIA = 0.004;

@@ -39,6 +39,22 @@ export const PART_THROTTLE: Operating = {
 };
 
 /**
+ * A single cylinder at 1500 rpm and 3.3 bar with a plug and with a pre-chamber that has a little fuel of its own (MAHLE,
+ * US 8857405, figures 9B and 9C, read off to half a degree): 0-10 % and 10-90 % of the burn, degrees.
+ * @source combustion/prechamber
+ */
+export const JETS_MEASURED: readonly { lambda: number; plug: readonly [start: number, main: number]; jets: readonly [start: number, main: number] }[] = [
+  { lambda: 0.9, plug: [32.5, 22], jets: [31.5, 17] },
+  { lambda: 1, plug: [30.5, 23], jets: [27.5, 14] },
+  { lambda: 1.1, plug: [31, 25], jets: [24, 13.8] },
+  { lambda: 1.2, plug: [33, 27], jets: [21, 15] },
+  { lambda: 1.3, plug: [37.8, 31], jets: [19.3, 16.5] },
+  { lambda: 1.4, plug: [45.5, 34.8], jets: [18.5, 18.2] },
+];
+/** Some 3.3 bar out of the square half litre: a leaner charge needs more in front of the valves. @source combustion/prechamber */
+export const jetsAt = (lambda: number): Operating => ({ ...PART_THROTTLE, lambda, intakePressure: Pascals(0.42e5 * (1 + 0.5 * (lambda - 1))) });
+
+/**
  * Jaguar's AJ133 5.0 V8: bore, stroke, rod and compression from Conway's table 3.6. Its valve timing varies and is not
  * given, so inlet closing at 40° after BDC, the valves and the roof are ours.
  * @source combustion/reference-aj133

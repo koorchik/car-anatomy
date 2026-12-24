@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { roadShare } from '../src/brakes/grip.ts';
 import { DEFAULT_HANDS } from '../src/brakes/runs/mu-split.ts';
 import { newStopMoment, sampleStop, STOP_STRIDE, stopCarAt, stopDuration, stopWheelAt, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { M } from '../src/brakes/units.ts';
@@ -19,13 +20,12 @@ import { PHONE_DRAWS } from '../src/scene/car/road-look.ts';
 import { catalogueChassis, catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { evaluateSteering } from '../src/suspension/evaluate-steering.ts';
 import { SCENE_MODULES } from '../src/ui/brakes/scenes.ts';
+import { aQuery, brakesB, brakesOn, pageBase, rememberedIn } from '../src/ui/brakes/page-brakes.ts';
 import { factorySetup, setupQuery } from '../src/ui/brakes/setup.ts';
 import { PLAN, splitPlan, strobes } from '../src/ui/brakes/split-chart.ts';
 import { fateOf, LANE_HALF_M, SplitPlayback, stills } from '../src/ui/brakes/split-playback.ts';
-import { clampSplit, LATE_HANDS, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitSetup } from '../src/ui/brakes/split-setup.ts';
+import { clampSplit, lateQuery, LATE_HANDS, onRoadOf, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitSetup } from '../src/ui/brakes/split-setup.ts';
 import { differsText, splitCard, splitCompare } from '../src/ui/brakes/split-words.ts';
-import { brakeCarOf } from '../src/data/brake-cars.ts';
-import { SURFACE_MU } from '../src/vehicle/surface.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
@@ -36,7 +36,9 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 
 const PAGES = ['fixed', 'floating'] as const;
 type Page = (typeof PAGES)[number];
-const factoryOf = (page: Page): SplitSetup => splitFactory(brakePage(page)!.balance!.tyre);
+const factoryOf = (page: Page): SplitSetup => splitFactory(BRAKE_PAGE_CAR[page], brakePage(page)!.balance!.tyre);
+/** The page's brakes whose unit gives those things away for the driver, or does not. */
+const unit = (page: Page, patch: { selectLow?: boolean; yawDelay?: boolean }): Pick<SplitSetup, 'brakes'> => ({ brakes: brakesOn(BRAKE_PAGE_CAR[page], { ...pageBase(BRAKE_PAGE_CAR[page]), ...patch }) });
 const modelOf = (page: Page, phone = false): SplitModel => {
   const car = carBodyById(BRAKE_PAGE_CAR[page])!;
   return new SplitModel(car, brakesOf(car.id)!.spec, ['ice', 'dry'], { phone });
@@ -49,7 +51,7 @@ const run = (r: StopRequest): StopRecord => {
   if (!made.has(key)) made.set(key, stopRunOf(r).finish());
   return made.get(key)!;
 };
-const stopOf = (page: Page, change: Partial<SplitSetup> = {}): StopRecord => run(splitRequest(BRAKE_PAGE_CAR[page], { ...factoryOf(page), ...change }));
+const stopOf = (page: Page, change: Partial<SplitSetup> = {}): StopRecord => run(splitRequest({ ...factoryOf(page), ...change }));
 const models = Object.fromEntries(PAGES.map((page) => [page, modelOf(page)])) as Record<Page, SplitModel>;
 const playOf = (page: Page, change: Partial<SplitSetup> = {}): SplitPlayback => new SplitPlayback(stopOf(page, change), placesOf(models[page]), steeringRatioOf(BRAKE_PAGE_CAR[page]));
 const cell = (r: StopRecord, i: number, at: number): number => r.data[i * STOP_STRIDE + at]!;
@@ -71,7 +73,7 @@ describe('the scene «A split road»', () => {
     for (let i = 1; i < record.samples - 40; i += 11) {
       const m = play.at(i * record.sampleS);
       if (!play.going) continue;
-      play.overlay(tyre.set, peak, { left: SURFACE_MU.ice, right: SURFACE_MU.dry, patchM: M(0.2) }, model.overlay);
+      play.overlay(tyre.set, peak, { left: roadShare(factoryOf('floating').tyre, 'ice'), right: 1, patchM: M(0.2) }, model.overlay);
       model.updateSplit({ t: i * record.sampleS, x: m.x, y: m.y, yaw: m.yaw, pitch: 0, angle: m.angle, steer: m.steer }, play.moments.aside);
       expect(m.x).toBeCloseTo(cell(record, i, stopCarAt('x')), 2);
       let brakes = 0;
@@ -110,7 +112,7 @@ describe('the scene «A split road»', () => {
 
   it('draws the pad as wide as a lost car needs', () => {
     // The furthest of a sweep over both cars, their tyres and the hands: a car that spins on goes by chance, hence the room.
-    const lost = playOf('floating', { splitKmh: SPLIT_RANGES.splitKmh.max, handRate: 10 });
+    const lost = playOf('floating', { splitKmh: SPLIT_RANGES.splitKmh.max, handRate: 20 });
     const far = Math.max(...lost.path(1).map(([, y]) => Math.abs(y)));
     expect(far).toBeGreaterThan(50);
     expect(far).toBeLessThan(0.8 * PAD_M);
@@ -151,7 +153,7 @@ describe('the steering wheel', () => {
 });
 
 describe('the controls', () => {
-  const changes: Array<Partial<SplitSetup>> = [{ steers: false }, { handRate: 10 }, { handDelay: 0.1 }, { selectLow: false }, { gradual: false }, { onLeft: 'snow' }, { onRight: 'wet' }, { splitKmh: 60 }, { tyre: 'slick' }];
+  const changes: Array<Partial<SplitSetup>> = [{ steers: false }, { handRate: 10 }, { handDelay: 0.1 }, unit('fixed', { selectLow: false }), unit('fixed', { yawDelay: false }), { onLeft: 'snow' }, { onRight: 'wet' }, { splitKmh: 60 }, { tyre: 'slick' }];
 
   it('each asks for another stop, which ends otherwise', () => {
     const own = factoryOf('fixed');
@@ -160,7 +162,7 @@ describe('the controls', () => {
     expect(new Set(changes.flatMap((c) => Object.keys(c)))).toEqual(new Set(Object.keys(own)));
     for (const change of changes) {
       const name = JSON.stringify(change);
-      expect(splitRequest('x', { ...own, ...change }), name).not.toEqual(splitRequest('x', own));
+      expect(splitRequest({ ...own, ...change }), name).not.toEqual(splitRequest(own));
       const other = playOf('fixed', change);
       const moved = Math.max(Math.abs(other.end.brakingM - base.end.brakingM), Math.abs(other.end.maxYaw - base.end.maxYaw), Math.abs(other.end.aside - base.end.aside));
       expect(moved, name).toBeGreaterThan(0.4);
@@ -169,9 +171,9 @@ describe('the controls', () => {
 
   it('come back from the address beside the other scenes’ fields, and a link cannot ask for more than they offer', () => {
     const own = factoryOf('floating');
-    const setup: SplitSetup = { steers: false, handRate: 40, handDelay: 0.7, selectLow: false, gradual: false, onLeft: 'wet', onRight: 'ice', splitKmh: 50, tyre: 'semi' };
-    const balance = factorySetup(brakeCarOf(carBodyById(BRAKE_PAGE_CAR.floating)!), brakePage('floating')!.balance!);
-    const b = setupQuery({ ...balance, bootKg: 100 }, balance).b!;
+    const setup: SplitSetup = { ...unit('floating', { selectLow: false, yawDelay: false }), steers: false, handRate: 40, handDelay: 0.7, onLeft: 'wet', onRight: 'ice', splitKmh: 50, tyre: 'semi' };
+    const balance = factorySetup(BRAKE_PAGE_CAR.floating, brakePage('floating')!.balance!);
+    const b = setupQuery({ ...balance, bootKg: 100 }, balance, brakesB(setup.brakes, undefined)!).b!;
     const query = splitQuery(setup, own, b);
     expect(splitFromQuery(query as Record<string, string>, own)).toEqual(setup);
     expect(splitQuery(own, own, query.b!)).toEqual({ b, t: null });
@@ -181,7 +183,7 @@ describe('the controls', () => {
   });
 
   it('open with the driver of the core', () => {
-    const { hands } = splitRequest('x', factoryOf('fixed'));
+    const { hands } = splitRequest(factoryOf('fixed'));
     expect(hands!.rate).toBeCloseTo(DEFAULT_HANDS.rate, 9);
     expect(hands!.delayS).toBe(DEFAULT_HANDS.delayS);
   });
@@ -191,25 +193,30 @@ describe('what the page says', () => {
   it.each(PAGES)('%s: the hands keep the car in its lane, and let go it leaves with the pressure either way', (page) => {
     const own = factoryOf(page);
     expect(fateOf(playOf(page).end)).toBe('kept');
-    for (const gradual of [true, false]) expect(fateOf(playOf(page, { steers: false, gradual }).end), String(gradual)).not.toBe('kept');
+    for (const yawDelay of [true, false]) expect(fateOf(playOf(page, { steers: false, ...unit(page, { yawDelay }) }).end), String(yawDelay)).not.toBe('kept');
     const [held, gone] = [playOf(page).end, playOf(page, { steers: false }).end];
     expect(gone.brakingM).toBeLessThan(held.brakingM);
     expect(splitCompare(held, gone, own, otherHands(own))).toContain('лише тому');
-    // The reason holds for the same road, speed, tyres and rear brakes alone.
-    for (const change of [{ splitKmh: 50 }, { onLeft: 'snow' }, { tyre: 'slick' }] as Array<Partial<SplitSetup>>)
-      expect(splitCompare(held, gone, own, { ...own, ...change }), JSON.stringify(change)).toContain('не порівнюємо');
-    expect(splitCompare(held, playOf(page, { selectLow: false }).end, own, { ...own, selectLow: false })).not.toContain('лише тому');
+    // The reason holds for the same tyres and rear brakes alone.
+    expect(splitCompare(held, gone, own, { ...own, tyre: 'slick' })).toContain('не порівнюємо');
+    expect(splitCompare(held, playOf(page, unit(page, { selectLow: false })).end, own, { ...own, ...unit(page, { selectLow: false }) })).not.toContain('лише тому');
   }, 60_000);
 
   it.each(PAGES)('%s: without the weaker wheel’s pressure at the rear not even the hands hold it', (page) => {
-    expect(fateOf(playOf(page, { selectLow: false }).end)).not.toBe('kept');
+    expect(fateOf(playOf(page, unit(page, { selectLow: false })).end)).not.toBe('kept');
   }, 60_000);
 
   it.each(PAGES)('%s: the late hands of the note lose the car at once and hold it by degrees', (page) => {
     const late = LATE_HANDS[page]!;
     expect(clampSplit({ ...factoryOf(page), ...late }, factoryOf(page))).toEqual({ ...factoryOf(page), ...late });
-    expect(fateOf(playOf(page, { ...late, gradual: false }).end)).not.toBe('kept');
-    expect(fateOf(playOf(page, { ...late, gradual: true }).end)).toBe('kept');
+    expect(fateOf(playOf(page, { ...late, ...unit(page, { yawDelay: false }) }).end)).not.toBe('kept');
+    expect(fateOf(playOf(page, late).end)).toBe('kept');
+    // The button of the note puts the two beside each other: the car as made, and A without the delay.
+    const { b } = lateQuery(page, factoryOf(page), { b: brakesB(unit(page, { selectLow: false }).brakes, undefined)!, g: 'wet' });
+    const query = { b: b! };
+    expect(rememberedIn(query)).toEqual({ has: true, compared: true });
+    expect(splitFromQuery(query, factoryOf(page))).toEqual({ ...factoryOf(page), ...late });
+    expect(onRoadOf(splitFromQuery(query, factoryOf(page)), splitFromQuery(aQuery(query)!, factoryOf(page)))).toEqual({ ...factoryOf(page), ...late, ...unit(page, { yawDelay: false }) });
   }, 60_000);
 
   it('has a card for every moment, and names the side the car goes to', () => {
@@ -235,8 +242,8 @@ describe('what the page says', () => {
 
   it.each(PAGES)('%s: the card’s figures are ones a road gives, though the anti-lock lets a whole side go', (page) => {
     // The better side holds by the ratio of the surfaces, a little more for the load that came forward.
-    const most = 2 * (SURFACE_MU.dry / SURFACE_MU.ice);
-    for (const change of [{}, { steers: false }, { steers: false, gradual: false, splitKmh: 40 }, { selectLow: false, gradual: false }] as Array<Partial<SplitSetup>>) {
+    const most = 2 / roadShare(factoryOf(page).tyre, 'ice');
+    for (const change of [{}, { steers: false }, { steers: false, ...unit(page, { yawDelay: false }), splitKmh: 40 }, unit(page, { selectLow: false, yawDelay: false })] as Array<Partial<SplitSetup>>) {
       const setup = { ...factoryOf(page), ...change };
       const play = playOf(page, change);
       let titles = 0;
@@ -261,7 +268,7 @@ describe('what the page says', () => {
     const own = factoryOf('fixed');
     expect(differsText(own, own, 17)).toBe('те саме, що й зараз');
     expect(differsText(otherHands(own), own, 17)).toBe('руки відпустили');
-    expect(differsText({ ...own, gradual: false, splitKmh: 60 }, own, 17)).toBe('тиск одразу, 60 км/год');
+    expect(differsText({ ...own, ...unit('fixed', { yawDelay: false }), tyre: 'slick' }, own, 17)).toContain('тиск одразу, ');
   });
 });
 

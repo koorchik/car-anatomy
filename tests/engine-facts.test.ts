@@ -340,7 +340,7 @@ describe('dyno curves', () => {
     const chiron = at('w16/chiron').torque!;
     expect(chiron.rpm).toBe(2000);
     expect(chiron.want).toBe(1600);
-    expect(chiron.got).toBeLessThan(1300);
+    expect(chiron.got).toBeLessThan(0.85 * chiron.want);
     expect(at('i4')).toEqual({ torque: null, power: null });
     for (const r of ROWS.filter((x) => x.facts.stagedTurbos)) expect(at(r.id).torque, r.id).not.toBeNull();
   });

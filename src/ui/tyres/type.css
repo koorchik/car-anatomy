@@ -153,7 +153,8 @@
     flex: 0 0 128px;
   }
 
-  .dash > .dash-col.typ-print-col {
+  /* One class more than the section's own rule for a chart: tyres.css is a shared chunk and may come after this file. */
+  .dash > .dash-col.ty-chart-col.typ-print-col {
     flex: 0 0 200px;
   }
 

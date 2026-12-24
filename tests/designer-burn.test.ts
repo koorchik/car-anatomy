@@ -86,7 +86,8 @@ describe('knock', () => {
     expect(twelve('ai95')).toBeGreaterThan(twelve('ai98'));
     expect(twelve('ai95')).toBeGreaterThan(twelve('ai95', 3000));
     expect(twelve('ai95', 3000)).toBeGreaterThan(twelve('ai95', 6000));
-    const boosted = (boostBar: number, rpm: number): number => retard({ charger: 'roots', boostBar, intercooler: 0.8, compression: 9.5 }, rpm);
+    const boosted = (boostBar: number, rpm: number): number => retard({ charger: 'roots', boostBar, intercooler: 0.67, compression: 9.5 }, rpm);
+    // 0.67 at the rev limit is 0.8 at the 2000 rpm the first three ask about (coolerEffectiveness).
     // Close to what a boosted engine of 9.5 : 1 lives with on A-95: 13° at 0.4 bar, 23° at 0.8, less at 3500 rpm.
     expect(boosted(0.4, 2000)).toBeGreaterThanOrEqual(7);
     expect(boosted(0.8, 2000)).toBeGreaterThanOrEqual(17);

@@ -1,5 +1,5 @@
 // The laps of a run side by side: which of them still warm the tyres, which is the fastest and which are already fading,
-// against the lap without heat. Pure; attack-strip-view.ts draws it.
+// against the lap without heat and the same laps of other runs: the ghosts' and one set aside. Pure; attack-strip-view.ts draws it.
 
 import { Seconds } from '../../shared/units.ts';
 import { bestLap, type AttackLap } from '../../tyres/attack.ts';
@@ -28,12 +28,14 @@ export interface Strip {
   readonly best: StripLap | null;
   /** The lap without heat on the same scale. */
   readonly canonical: { readonly time: Seconds; readonly at: number } | null;
+  /** The laps against the clock of the runs beside this one, in their order, on the same scale. */
+  readonly beside: readonly (readonly { readonly index: number; readonly at: number }[])[];
 }
 
-export function stripOf(laps: readonly AttackLap[], canonical: Seconds | null): Strip {
+export function stripOf(laps: readonly AttackLap[], canonical: Seconds | null, beside: readonly (readonly AttackLap[])[] = []): Strip {
   const best = bestLap(laps);
   const first = laps.indexOf(best!);
-  const times = [...laps.filter((lap) => !lap.warming).map((lap) => lap.trace.lapTime), ...(canonical === null ? [] : [canonical])];
+  const times = [...[laps, ...beside].flat().filter((lap) => !lap.warming).map((lap) => lap.trace.lapTime), ...(canonical === null ? [] : [canonical])];
   const low = Math.min(...times);
   const high = Math.max(...times, low + LEAST_SPAN_S);
   const at = (time: number): number => Math.min(1, Math.max(0, (time - low) / (high - low)));
@@ -46,5 +48,10 @@ export function stripOf(laps: readonly AttackLap[], canonical: Seconds | null): 
   const marked = laps.map((lap, index): StripLap => ({
     index, number: lap.number, time: Seconds(lap.trace.lapTime), mark: markOf(lap, index), at: lap.warming ? 1 : at(lap.trace.lapTime),
   }));
-  return { laps: marked, best: marked[first] ?? null, canonical: canonical === null ? null : { time: canonical, at: at(canonical) } };
+  // Lap one stands under lap one, whichever of the runs warmed its tyres first.
+  const warming = laps.filter((lap) => lap.warming).length;
+  return {
+    laps: marked, best: marked[first] ?? null, canonical: canonical === null ? null : { time: canonical, at: at(canonical) },
+    beside: beside.map((run) => run.filter((lap) => !lap.warming).map((lap) => ({ index: warming + lap.number - 1, at: at(lap.trace.lapTime) }))),
+  };
 }

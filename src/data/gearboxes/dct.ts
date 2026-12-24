@@ -13,12 +13,13 @@
 //   cone synchronisers on 1-3, single on 4-6, double on reverse; 350 N·m: VW's self-study programme 308 (primary).
 //   The ratios 3.46 / 2.05 / 1.30 / 0.90 / 0.91 / 0.76 with final drives 4.12 (1-4) and 3.04 (5, 6, R) and reverse 3.990:
 //   the workshop table of the 02E (DQ250) of the Audi A3 2.0 TDI, code HFQ, with the teeth 13/45, 20/41, 30/39, 41/37,
-//   35/32 and 41/31. SSP 308 has no ratios, and no table of the Golf GTD itself was found, so they stay unverified.
+//   35/32 and 41/31, the reverse 13/33 and 14/22, the finals 17/70 and 23/70: the record's teeth. SSP 308 has no
+//   ratios, and no table of the Golf GTD itself was found, so they stay unverified for that car.
 // - 718 Cayman GT4 PDK: seventh 0.71 (shorter than the 0.62 of the other 718 PDKs) and the 430 N·m: Porsche's 2020
 //   releases (primary). The whole set, 3.91 / 2.29 / 1.65 / 1.30 / 1.08 / 0.88 / 0.71, reverse 3.55 and the total
 //   transmission ratio RA 3.62: Porsche's technical data of the GT4 with PDK (primary).
 //
-// Reconstructed (ours): every tooth count, module, helix, centre distance and shaft angle, the order of the gears along
+// Reconstructed (ours): the PDKs' tooth counts, every module, helix, centre distance and shaft angle, the order of the gears along
 // the shafts, the clutch plates and their clamp, and for both PDKs that they have two output shafts and a reverse shaft
 // like the DQ250 (Porsche does not describe the shafts). The 718's 3.62 is split as the 992's constant pair 23/25 times
 // a 59/15 crown wheel, an assumption. The 718 GT4's PDK is that car's gearbox (src/data/drive-cars/porsche-718-cayman-gt4.ts):
@@ -95,13 +96,15 @@ const DQ250_GOLF_GTD: GearboxRecord = {
       inputHand: 'right',
       speeds: [
         { teeth: [13, 45], module: 2.5, faceWidth: 22, output: 0, cones: 3 },
-        { teeth: [21, 43], module: 2.25, faceWidth: 20, output: 0, cones: 3 },
-        { teeth: [33, 43], module: 2, faceWidth: 18, output: 0, cones: 3 },
+        { teeth: [20, 41], module: 2.5, faceWidth: 20, output: 0, cones: 3 },
+        { teeth: [30, 39], module: 2, faceWidth: 18, output: 0, cones: 3 },
         { teeth: [41, 37], module: 1.75, faceWidth: 17, output: 0 },
         { teeth: [35, 32], module: 2, faceWidth: 16, output: 1 },
         { teeth: [41, 31], module: 1.75, faceWidth: 15, output: 1, shares: 4 },
       ],
-      reverse: { shares: 1, teeth: [27, 25, 48], output: 1, module: 2, faceWidth: 16, side: -1, cones: 2 },
+      // First's 13 teeth drive the shaft's 33, its 14 drive the 22: 3.990. The second pair needs 3.5 mm to clear output
+      // shaft 2.
+      reverse: { shares: 1, teeth: [33, 14, 22], output: 1, module: 3.5, faceWidth: 16, side: -1, cones: 2 },
       sleeves: [
         { id: '2-4', output: 0, front: 2, back: 4 },
         { id: '6-R', output: 1, front: 6, back: 'R' },
@@ -119,8 +122,8 @@ const DQ250_GOLF_GTD: GearboxRecord = {
   verifyNote:
     'Будову взято з програми самонавчання VW 308: два концентричні мокрі зчеплення, K1 на суцільному валу з 1-ю, 3-ю, 5-ю й задньою, K2 на порожнистому з 2-ю, 4-ю й 6-ю; два вторинні вали (1–4 на першому, 5, 6 і задня на другому); окремий вал заднього ходу; спільні шестерні 1/R і 4/6; триконусні синхронізатори на 1–3, одноконусні на 4–6, двоконусний на задній; 350 Н·м. ' +
     'Передаточних чисел у програмі 308 немає. Числа 3,46 / 2,05 / 1,30 / 0,90 / 0,91 / 0,76 і дві головні передачі 4,12 (для 1–4) і 3,04 (для 5, 6 і задньої) — той самий набір, що в сервісній таблиці коробки 02E (DQ250) Audi A3 2.0 TDI з кодом HFQ; таблиці саме для Golf GTD ми не знайшли. ' +
-    'Та сама таблиця дає задній хід 3,990 і зубці: перша 13/45, четверта 41/37, п’ята 35/32, шоста 41/31, головні 17/70 і 23/70, як у моделі, а друга 20/41, третя 30/39 і задній хід через 13/33 і 14/22 — у моделі вони інші. ' +
-    'Решта зубців, модулі, кути нахилу, міжосьові, кути валів, порядок шестерень уздовж валів, диски зчеплень і сила їх стиснення — наша реконструкція. Спільна шестерня 4/6 має 41 зубець: тоді 37/41 дає 0,90, а 31/41 дає 0,76, і друга пара доходить до свого вала зі зміщенням профілю. ' +
+    'Та сама таблиця дає задній хід 3,990 і зубці: перша 13/45, друга 20/41, третя 30/39, четверта 41/37, п’ята 35/32, шоста 41/31, задній хід через 13/33 і 14/22, головні 17/70 і 23/70. Модель бере їх усі. ' +
+    'Модулі, кути нахилу, міжосьові, кути валів, порядок шестерень уздовж валів, диски зчеплень і сила їх стиснення — наша реконструкція. Спільна шестерня 4/6 має 41 зубець, і друга її пара доходить до свого вала зі зміщенням профілю. ' +
     'У Golf GTD стоїть потужніша версія EA288, якої в каталозі двигунів сайту немає: звук і лабораторія сторінки йдуть на 2.0 TDI EA288 на 150 к.с. (CRBC), тож моменти на перемиканнях менші, ніж у GTD.',
   ...statedOf(STATED, 'dct/vw-dq250-golf-gtd'),
 };

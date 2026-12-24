@@ -7,7 +7,7 @@ import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
 import { FUELS } from '../src/designer/fuels.ts';
-import { CRUISE_KW, PISTON_SPEED_LIMIT, brakeEfficiency, chargerEfficiency, compressorOutletK, dieselHaste, evaluate, smokeLambda, turbineInletPressure } from '../src/designer/physics.ts';
+import { CRUISE_KW, PISTON_SPEED_LIMIT, brakeEfficiency, chargerEfficiency, compressorOutletK, coolerEffectiveness, dieselHaste, evaluate, smokeLambda, turbineInletPressure } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { assessReliability } from '../src/designer/reliability.ts';
 import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
@@ -183,6 +183,20 @@ const has = (over: Partial<Design>, id: string): boolean => {
   const d = base(over);
   return diagnose(d, evaluate(d)).some((x) => x.id === id);
 };
+
+describe('the intercooler', () => {
+  it('an intercooler takes more of the heat at less flow, and what the design says at full flow', () => {
+    for (const rated of [0.5, 0.7, 0.9]) {
+      expect(coolerEffectiveness(rated, 1)).toBeCloseTo(rated, 12);
+      const shares = [1, 0.7, 0.4, 0.2].map((flow) => coolerEffectiveness(rated, flow));
+      for (let i = 1; i < shares.length; i++) expect(shares[i]!).toBeGreaterThan(shares[i - 1]!);
+      expect(shares.at(-1)!).toBeLessThan(1);
+      // Never more than a cold side that does not follow the engine would give: NTU as 1/flow.
+      for (const flow of [0.2, 0.4, 0.7]) expect(coolerEffectiveness(rated, flow)).toBeLessThan(1 - (1 - rated) ** (1 / flow));
+    }
+    expect(coolerEffectiveness(0, 0.5)).toBe(0);
+  });
+});
 
 describe('limits are explained, not hidden', () => {
   it('reports rod failure when over-revved', () => {

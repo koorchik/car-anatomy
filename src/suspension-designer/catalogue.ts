@@ -23,6 +23,7 @@ import { typicalCamberDeg } from '../suspension/templates/static-camber.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { cgHeightM, drivingMassKg, type CarRecord } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
+import type { TyreId } from '../vehicle/vehicle.ts';
 import { resolveChassis } from './constraints.ts';
 import { carParams, typicalAxle } from './defaults.ts';
 import { designOf, type AxleEnd, type AxleParams, type ChassisDesign } from './design.ts';
@@ -113,3 +114,10 @@ export function catalogueChassis(entry: ChassisCatalogueEntry | ChassisDesign): 
   const design = 'design' in entry ? entry.design : entry;
   return chassisToSpec(resolveChassis(design));
 }
+
+/**
+ * The same on any type of tyre there is. The designer knows four of them (TYRES, design.ts) and takes any other for its
+ * default, the street tyre, whose carcass and curve the rest are a share of (STREET_SHARE): so the type is put on the
+ * finished chassis.
+ */
+export const shodChassis = (design: ChassisDesign, tyre: TyreId): ChassisSpec => ({ ...catalogueChassis({ ...design, tyre }), tyre });

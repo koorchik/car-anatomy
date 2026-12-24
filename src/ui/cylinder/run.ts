@@ -18,10 +18,11 @@ import { designFromSpec } from '../../designer/presets.ts';
 import { isTurbo, type Design } from '../../designer/design.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';
+import { systemsOf } from '../../engine/systems-spec.ts';
 import { exhaustBarFor } from '../../engine/torque-ripple.ts';
 import { mmToM, type BarGauge, type CrankDegrees, type CrankRpm, type Joules, type Kilograms, type Millimetres, type Pascals } from '../../shared/units.ts';
 import type { PageCycle, PageRun } from './kind.ts';
-import { chargeTemperature, clampSetup, clampSpark, pageRpm, petrolOf, PETROLS, samePoint, SPARK_FROM, SPARK_TO, type CylinderSetup, type PetrolId } from './setup.ts';
+import { chargeTemperature, clampSetup, clampSpark, evaporationOf, pageRpm, petrolOf, PETROLS, samePoint, SPARK_FROM, SPARK_TO, type CylinderSetup, type PetrolId } from './setup.ts';
 
 /** The outside's air, absolute bar. */
 const OUTSIDE = 1.013;
@@ -99,7 +100,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     const mm = (metres: number): Millimetres => (metres * 1e3) as Millimetres;
     this.factory = clampSetup(
       {
-        rpm: pageRpm(engine), compression: this.own.compression, lambda, fuel: PETROLS.includes(fuel as PetrolId) ? (fuel as PetrolId) : 'ai95', spark: 'best', throttle: 1, boost: null,
+        rpm: pageRpm(engine), compression: this.own.compression, lambda, fuel: PETROLS.includes(fuel as PetrolId) ? (fuel as PetrolId) : 'ai95', direct: this.design.directInjection, prechamber: false, spark: 'best', throttle: 1, boost: null,
         exhaustOpens: exhaust.opens, exhaustCloses: exhaust.closes, intakeOpens: intake.opens, intakeCloses: intake.closes, exhaustLift: mm(exhaust.lift), intakeLift: mm(intake.lift),
       },
       engine,
@@ -120,6 +121,11 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   /** A turbine drives the charger, not the crank. */
   get turbocharged(): boolean {
     return isTurbo(this.design);
+  }
+
+  /** Its fuel comes with the air from a carburettor, not out of an injector. */
+  get carburettor(): boolean {
+    return systemsOf(this.engine.spec).fuelSystem === 'carburettor';
   }
 
   /** The pressure in front of the valves at a setup, or null while the page has not been at those revs. */
@@ -256,10 +262,10 @@ export class CylinderRun implements PageRun<CylinderSetup> {
 
   /** The exhaust stands a little over the outside; a turbine holds it at what it presses in, and so does one the visitor adds. */
   private operating(setup: CylinderSetup, intakePressure: Pascals, boost: BarGauge): Operating {
-    const { rpm, lambda, fuel, throttle } = setup;
+    const { rpm, lambda, fuel, throttle, direct, prechamber } = setup;
     const turbine = this.turbocharged || (!this.boosted && boost > 0);
     const exhaustPressure = (exhaustBarFor(throttle * (OUTSIDE + boost), turbine) * 1e5) as Pascals;
-    return { speed: rpm, intakePressure, intakeTemperature: chargeTemperature(fuel), exhaustPressure, lambda, spark: FIRST_SPARK, fuel: petrolOf(fuel) };
+    return { speed: rpm, intakePressure, intakeTemperature: chargeTemperature(fuel), exhaustPressure, lambda, spark: FIRST_SPARK, fuel: petrolOf(fuel), evaporation: direct ? evaporationOf(fuel) : undefined, prechamber };
   }
 
   /** The operating point but for its spark; the first at some revs finds the pressure in front of the valves there. */

@@ -60,6 +60,8 @@ export interface DemoControls {
 export interface DemoStep {
   title: string;
   text: string;
+  /** The bench's joints and their angle are set in the dash (the shell's DemoStep.dash). */
+  dash?: boolean;
   scene: DemoScene;
   /** The result line from the running scene; may move the scene on (the devices of the wheel-in-the-air step). */
   result(view: DemoView, controls: DemoControls): string;
@@ -264,18 +266,21 @@ export function cardanDemo(f: DiffDemoFacts): DemoStep[] {
     {
       title: t('Один карданний шарнір'),
       text: t('Вхідний вал крутиться рівно, а вихідний то обганяє, то відстає двічі за оберт: ω₂/ω₁ = cos β/(1 − sin²β·cos²θ), від cos β до 1/cos β. Жовта стрілка на циферблаті — вихід, сіра крутиться рівно. Кут β можна змінити повзунком.'),
+      dash: true,
       scene: { kind: 'bench', mode: 'single', beta },
       result: ratioNow,
     },
     {
       title: t('Другий шарнір у фазі'),
       text: t('Другий шарнір на тому самому куті, вилки проміжного вала в одній площині: він знімає нерівномірність першого, і вихід знову крутиться рівно, хоча проміжний вал і далі смикається. Тому на кардані вилки складають в одній площині.'),
+      dash: true,
       scene: { kind: 'bench', mode: 'double', beta },
       result: (view) => (view.bench ? t('Вихід рівний: ω₃/ω₁ = 1. Проміжний вал — {range}.', { range: range(view.bench.beta) }) : ''),
     },
     {
       title: t('Вилки під 90°'),
       text: t('Ті самі два шарніри, але друга вилка проміжного вала повернута на 90°: нерівномірності додаються, і розмах на виході подвоюється.'),
+      dash: true,
       scene: { kind: 'bench', mode: 'double-90', beta },
       result: (view) => {
         const b = view.bench;
@@ -292,6 +297,7 @@ export function cardanDemo(f: DiffDemoFacts): DemoStep[] {
     {
       title: t('ШРУС'),
       text: t('Шарнір рівних кутових швидкостей: сепаратор тримає кульки в площині, що ділить кут між валами навпіл. Обидва вали бачать кульки однаково, тож швидкість стала на будь-якому куті. Такі шарніри стоять на піввісях M3 E30, по одному з кожного кінця.'),
+      dash: true,
       scene: { kind: 'bench', mode: 'cv', beta },
       result: () => t('ω₂/ω₁ = 1 за весь оберт.'),
     },

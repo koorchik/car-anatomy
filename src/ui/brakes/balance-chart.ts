@@ -2,7 +2,7 @@
 // weight and to one scale, so that a diagonal is a deceleration. On it the ideal parabola (both axles use the same
 // friction), the line of the car's own split with whatever its valve does to it, where the two cross, the edges the tyres
 // hold on this road, the same parabola of the car the split came from, and the live point: what the brakes ask, and once
-// a wheel is locked what the tyres give.
+// a wheel is locked what the tyres give. The brakes remembered as A have a line and a crossing of their own.
 //
 // chartLines() is pure, for the tests; BalanceChart draws it and moves the points.
 
@@ -87,8 +87,8 @@ export class BalanceChart {
     this.given = root.querySelector('#brk-c-given')!;
   }
 
-  /** Everything but the live point. `twinName` stands at the other car's parabola. */
-  draw(lines: ChartLines, twinName: string | null): void {
+  /** Everything but the live point. `twinName` stands at the other car's parabola; `a` is what is compared with. */
+  draw(lines: ChartLines, twinName: string | null, a: Pick<ChartLines, 'ideal' | 'split' | 'crossing'> | null = null): void {
     const base = y(0);
     const { crossing, twin } = lines;
     const grid = DIAGONALS.map((g) => `<path class="brk-c-grid" d="${path([[g, 0], [Math.max(0, g - CHART.rear), Math.min(g, CHART.rear)]])}"/>`).join('');
@@ -96,14 +96,23 @@ export class BalanceChart {
       .map((g) => `<text class="brk-c-num" x="${r1(x(g))}" y="${r1(base + 15)}" text-anchor="middle">${esc(inG(g))}</text>`)
       .join('');
     let mark = '';
-    if (crossing) {
+    // Past the edge of the chart it is a figure of the panel alone.
+    if (crossing && crossing.at[0] <= CHART.front && crossing.at[1] <= CHART.rear) {
       const [cx, cy] = [x(crossing.at[0]), y(crossing.at[1])];
       mark = `<circle class="brk-c-cross" cx="${r1(cx)}" cy="${r1(cy)}" r="4.5"/><text class="brk-c-cross-text" x="${r1(cx - 6)}" y="${r1(cy - 12)}" text-anchor="end">${esc(inG(crossing.g))}</text>`;
+    }
+    let remembered = '';
+    if (a) {
+      const own = path(a.ideal);
+      const at = a.crossing?.at;
+      const end = [...a.split].reverse().find(([front, rear]) => front <= CHART.front - 0.04 && rear <= CHART.rear - 0.04) ?? a.split[0]!;
+      // The load in the boot moves the ideal curve as well.
+      remembered = `${own === path(lines.ideal) ? '' : `<path class="brk-c-a ideal" d="${own}"/>`}<path class="brk-c-a" d="${path(a.split)}"/>${at ? `<circle class="brk-c-a-cross" cx="${r1(x(at[0]))}" cy="${r1(y(at[1]))}" r="4"/>` : ''}<text class="brk-c-a-text" x="${r1(x(end[0]) + 4)}" y="${r1(y(end[1]) + 12)}">A</text>`;
     }
     this.lines.innerHTML = `<g clip-path="url(#brk-chart-clip)">${grid}
       <path class="brk-c-edge" d="${path(lines.frontEdge)}"/><path class="brk-c-edge" d="${path(lines.rearEdge)}"/>
       ${twin ? `<path class="brk-c-twin" d="${path(twin)}"/>` : ''}
-      <path class="brk-c-ideal" d="${path(lines.ideal)}"/><path class="brk-c-split" d="${path(lines.split)}"/>${mark}</g>
+      <path class="brk-c-ideal" d="${path(lines.ideal)}"/>${remembered}<path class="brk-c-split" d="${path(lines.split)}"/>${mark}</g>
       <path class="brk-c-axis" d="M${BOX.left} ${BOX.top}V${r1(base)}H${r1(W - BOX.right)}"/>${gridText}
       <text class="brk-c-name" x="${BOX.left + 6}" y="${BOX.top + 11}">${esc(t('↑ сила ззаду'))}</text>
       <text class="brk-c-name" x="${r1(W - BOX.right)}" y="${r1(base - 6)}" text-anchor="end">${esc(t('сила спереду →'))}</text>`;

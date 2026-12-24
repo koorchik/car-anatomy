@@ -8,7 +8,7 @@ import { runCycle } from '../src/combustion/cycle.ts';
 import { firstBurnRate, peakBurnRate, steepestRise } from '../src/combustion/diesel.ts';
 import { knockOf } from '../src/combustion/knock.ts';
 import { findMbt, knockLimitedSpark } from '../src/combustion/mbt.ts';
-import { AJ133, AJ133_FIRED, F1A, F1A_PLAIN, F1A_POINTS, F1A_UNSEEN, FULL_THROTTLE, PART_THROTTLE, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
+import { AJ133, AJ133_FIRED, F1A, F1A_PLAIN, F1A_POINTS, F1A_UNSEEN, FULL_THROTTLE, JETS_MEASURED, jetsAt, PART_THROTTLE, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
 import { FUELS } from '../src/designer/fuels.ts';
 import { CrankDegrees, CrankRpm, kelvinToCelsius, Pascals, PA_PER_BAR, type JoulesPerKg, type KelvinAbsolute } from '../src/shared/units.ts';
 
@@ -73,6 +73,20 @@ console.log('\nThe earliest spark without knock at compression 12.5, λ = 1, an 
     const { knock } = pairs[0]!;
     cells(id, ...pairs.flatMap((p) => [p.limit === null ? 'none' : p.limit.toFixed(1), p.spark.toFixed(1)]), ...(knock ? [`${(100 * knock.share).toFixed(0)} %`, knock.angle.toFixed(1), (knock.frequency / 1e3).toFixed(2)] : ['-', '-', '-']));
   }
+}
+
+console.log('\nA pre-chamber\'s burn over a plug\'s, 1500 rpm and 3.3 bar (MAHLE, US 8857405, figures 9B and 9C, ± 0.07)');
+cells('λ', '0-10 %', 'measured', '10-90 %', 'measured');
+for (const { lambda, plug, jets } of JETS_MEASURED) {
+  const [a, b] = [false, true].map((prechamber) => {
+    const { spark, record: { sums } } = findMbt(cylinder, { ...jetsAt(lambda), prechamber });
+    return [sums.ca10! - spark, sums.ca90! - sums.ca10!];
+  });
+  const over = [0, 1].flatMap((i) => {
+    const measured = jets[i]! / plug[i]!;
+    return [mark(b![i]! / a![i]!, measured - 0.07, measured + 0.07, 2), measured.toFixed(2)];
+  });
+  cells(lambda, ...over);
 }
 
 console.log('\nThe first law and the processor time of a cycle, 3000 rpm (limits: 1 % at 1°, 0.6 % at 0.5°; 6 ms at 0.5°)');

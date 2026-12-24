@@ -141,8 +141,8 @@ export const HOW_EN: Record<string, string> = {
   'Енергії руху авто масою {kg} кг на швидкості {v} км/год вистачить, щоб нагріти {l} л води від 20 до 100 °C.':
     'The energy of motion of a car of {kg} kg at {v} km/h is enough to heat {l} L of water from 20 to 100 °C.',
   'на снігу втричі довша': 'three times as long on snow',
-  'У моделі сайту сніг тримає шину в {times} раза слабше, ніж сухий асфальт. Якщо гальмувати на межі шини, зупинка довша приблизно в стільки ж разів. А для легкого гальмування досить і снігу, тож тоді різниці майже немає.':
-    'In the site’s model snow holds the tire {times} times more weakly than dry asphalt. If you brake at the limit of the tire, the stop is longer by about as much. For gentle braking even snow is enough, so then there is almost no difference.',
+  'Тут авто взуте за погодою, і на снігу шини тримають у {times} раза слабше, ніж на сухому асфальті, а літні тримали б іще слабше. Якщо гальмувати на межі шини, зупинка довша приблизно в стільки ж разів. А для легкого гальмування досить і снігу, тож тоді різниці майже немає.':
+    'Here the car is shod for the weather, and its tires hold {times} times more weakly on snow than on dry asphalt; summer ones would hold even less. If you brake at the limit of the tire, the stop is longer by about as much. For gentle braking even snow is enough, so then there is almost no difference.',
   'Заїзди на дорозі': 'The runs on the road',
   'На кроках про шину, пружину й гальмо показано заїзд, порахований наперед: двигун, коробку, підвіску й чотири шини розраховано разом. Метри до зупинки, швидкість авто й швидкість колеса взято просто з цього розрахунку, і в уповільненні вони ті самі.':
     'The steps of the tire, the spring and the brake show a run worked out beforehand: the engine, the transmission, the suspension and the four tires are computed together. The meters to a stop, the speed of the car and the speed of the wheel are read straight from that computation, and in slow motion they are the same.',
