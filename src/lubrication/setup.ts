@@ -6,7 +6,7 @@ import { oilParams, type OilParams } from '../systems/oil.ts';
 import { fixedOilL } from '../systems/oil-capacity.ts';
 import { fourStrokeLitres } from '../systems/size.ts';
 import { panShape, type PanShape, type WellPlace } from '../systems/sump.ts';
-import { Degrees, Litres, M_PER_SCENE, Metres, SCENE_PER_MM, SceneUnits } from '../shared/units.ts';
+import { type Degrees, type Litres, M_PER_SCENE, type Metres, SCENE_PER_MM, type SceneUnits } from '../shared/units.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
 import { mainJournalRadius } from './bearings.ts';
 import { GALLERY_L_PER_L, headCapacityL, SUMP_KIND_CONSTANTS, type SumpKindConstants } from './constants.ts';
@@ -62,7 +62,7 @@ function headsOf(engine: Engine, litres: Litres): LubeHead[] {
     const sorted = [...engine.banks].map((b) => b.alpha).sort((a, b) => a - b);
     angles.splice(0, angles.length, (sorted[0]! + sorted[1]!) / 2, (sorted[2]! + sorted[3]!) / 2);
   }
-  return angles.map((alpha) => ({ alpha: Degrees(alpha), capacityL: headCapacityL(litres, angles.length) }));
+  return angles.map((alpha) => ({ alpha: alpha as Degrees, capacityL: headCapacityL(litres, angles.length) }));
 }
 
 /** @source lubrication/oil-tank, lubrication/scavenge, lubrication/accumulator */
@@ -75,8 +75,8 @@ export function lubeSetup(engine: Engine, systems: SystemsSpec, mount: EngineMou
   // A crank-nose pump draws just under the crank at the front; a pump in the pan sits near the pickup.
   const inletY = systems.oilPump === 'crank' ? -0.34 * b : (pick?.y ?? shape.yFloor) + 0.2 * b;
   const inletZ = systems.oilPump === 'crank' ? engine.zMax * SCENE_PER_MM + 0.12 * b : shape.zMax - 0.2 * b;
-  const length = Metres(pick ? (Math.abs(inletY - pick.y) + Math.abs(inletZ - pick.z) + Math.abs(pick.x)) * M_PER_SCENE : 0.2);
-  const d = Metres((pick?.tube ?? 0.2) * M_PER_SCENE);
+  const length = (pick ? (Math.abs(inletY - pick.y) + Math.abs(inletZ - pick.z) + Math.abs(pick.x)) * M_PER_SCENE : 0.2) as Metres;
+  const d = ((pick?.tube ?? 0.2) * M_PER_SCENE) as Metres;
   return {
     engine,
     systems,
@@ -87,12 +87,12 @@ export function lubeSetup(engine: Engine, systems: SystemsSpec, mount: EngineMou
     k: SUMP_KIND_CONSTANTS[kind],
     oil: oilParams(engine, systems),
     litres,
-    totalL: Litres(Math.max(0.5, systems.oilL + o.oilDeltaL)),
+    totalL: Math.max(0.5, systems.oilL + o.oilDeltaL) as Litres,
     fixedL: fixedOilL(litres),
     heads: headsOf(engine, litres),
     journalR: mainJournalRadius(engine.spec.bore, engine.spec.stroke),
-    tube: { litres: Litres((Math.PI / 4) * d * d * length * 1000), d, length: length, inletY: SceneUnits(inletY) },
-    galleryL: Litres(GALLERY_L_PER_L * litres),
+    tube: { litres: ((Math.PI / 4) * d * d * length * 1000) as Litres, d, length, inletY: inletY as SceneUnits },
+    galleryL: (GALLERY_L_PER_L * litres) as Litres,
     lifters: engine.spec.valvetrain === 'ohv' && engine.spec.fuel !== 'diesel',
   };
 }

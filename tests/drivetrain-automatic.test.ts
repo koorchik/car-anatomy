@@ -223,7 +223,7 @@ describe('the GR Supra in the car', () => {
       const r = automaticRig(ad, engine);
       const c = r.load.control;
       r.sim.pedal = pedal;
-      r.load.command({ kind: 'automatic', action: 'road', gradeRad: Math.atan(grade), surfaceMu: [1, 1, 1, 1] });
+      r.load.command({ kind: 'automatic', action: 'road', gradeRad: Radians(Math.atan(grade)), surfaceMu: [1, 1, 1, 1] });
       runAutomatic(r, 60);
       let gear = c.target;
       let shifts = 0;

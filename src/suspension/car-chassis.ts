@@ -405,7 +405,7 @@ export function carChassis(
     return {
       which,
       layout: spec.layout,
-      xCg: toCg(carPoint(x, 0, 0))[0],
+      xCg: toCg(carPoint(Metres(x), Metres(0), Metres(0)))[0],
       corner,
       wheel,
       barMm: barOf(chassis, which).mm,

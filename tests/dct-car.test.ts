@@ -24,7 +24,7 @@ import { createLoad } from '../src/engine/loads.ts';
 import type { CrankInput } from '../src/engine/load.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { fullLoadTorque } from '../src/drivetrain/engine-stub.ts';
-import { CrankNm, CrankRadPerS, RAD_S_PER_RPM, Seconds } from '../src/shared/units.ts';
+import { CrankNm, CrankRadPerS, KmPerH, RAD_S_PER_RPM, Seconds } from '../src/shared/units.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { RL, RR } from '../src/vehicle/wheel-bus.ts';
@@ -156,7 +156,7 @@ describe('the car on the crank with its PDK', () => {
 
   it('keeps the next gear up waiting while the driver in the load is flat out and the visitor\'s own pedal rests', () => {
     const spec = structuredClone(drive.spec);
-    spec.launch!.stopKmh = 200;
+    spec.launch!.stopKmh = KmPerH(200);
     const { sim, load, dct } = onRoad(spec);
     for (let t = 0; t < 0.5; t += DT) sim.step(Seconds(DT));
     load.command({ kind: 'vehicle', action: 'launch', on: true });
@@ -257,7 +257,7 @@ describe('the car on the crank with its PDK', () => {
     const input = (c: { omega: number }): CrankInput => ({ omega: CrankRadPerS(c.omega), pedal: 1, engineNm: CrankNm(fullLoadTorque(drive.map, c.omega)), engineInertia: J, state: 'running' });
     const step = (load: VehicleLoad, c: { omega: number }): void => {
       const i = input(c);
-      const tq = load.step(i, DT);
+      const tq = load.step(i, Seconds(DT));
       c.omega += ((i.engineNm - tq.torqueNm) / J) * DT;
     };
     a.engage({ omega: CrankRadPerS(crank.omega), engineNm: CrankNm(0), throttle: 0 });

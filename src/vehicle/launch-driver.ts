@@ -36,7 +36,10 @@ import type { DrivetrainSolver } from '../drivetrain/solver.ts';
 import { LOCKED } from '../drivetrain/solver.ts';
 import { carryRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
-import type { CrankNm, Newtons } from '../shared/units.ts';
+import {
+  type CrankNm, type CrankRadPerS, type FrictionCoefficient, type Kilograms, KmPerH, type MetresPerS, type MetresPerS2, type NewtonMetres,
+  type NewtonMetreSecondsPerRad, type Newtons, type Seconds, type SlipRatio,
+} from '../shared/units.ts';
 import type { LongitudinalTyre } from './tyre.ts';
 import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
 
@@ -62,17 +65,17 @@ export interface LaunchSpec {
    * tyres with the clutch locked and, for the launch, with it slipping (runMasses: locked, and down, less the body): the
    * engine gives the tyres' grip and what spins those parts up, as the dynamic run's driver does.
    */
-  gears: Array<{ index: number; efficiency: number; shiftOmega: number; pauseS: number; rotatingKg: number; downKg: number }>;
+  gears: Array<{ index: number; efficiency: number; shiftOmega: CrankRadPerS; pauseS: Seconds; rotatingKg: Kilograms; downKg: Kilograms }>;
   /** The driven tyre's peak slip at its static load: past it the driver eases off (runs.ts). */
-  peakSlip: number;
+  peakSlip: SlipRatio;
   /** The launch speed, rad/s. */
-  launchOmega: number;
+  launchOmega: CrankRadPerS;
   /** The gearbox's idle drag at its input, a·sign(ω) + b·ω, N·m: torque the tyres never see (runs.ts, inputForForce). */
-  spinLoss: { a: number; b: number };
+  spinLoss: { a: NewtonMetres; b: NewtonMetreSecondsPerRad };
   /** A dual-clutch box: upshifts are the box's clutch swaps under full load, with no lift and no pause. */
   powerShift?: boolean;
   /** Speed the launch brakes from, km/h; STOP_KMH by default. A recorded run past it (stage V2c1) sets its own. */
-  stopKmh?: number;
+  stopKmh?: KmPerH;
 }
 
 /** The protocol's times and shares: RUN's (runs.ts), so the drive's 0–100 is the quasi-static one's [estimates].
@@ -89,7 +92,7 @@ const CLOSE_S = 0.05;
  * @source vehicle/launch-protocol */
 export const BRAKE_GRIP = 0.95;
 /** The launch brakes from this speed, km/h, so 100–0 starts from a car already past 100. @source vehicle/launch-protocol */
-export const STOP_KMH = 105;
+export const STOP_KMH = KmPerH(105);
 /** The engine counts as held by the tyres from this share of what they allow: the torque it reports is a step old.
  * @source vehicle/launch-protocol */
 const LIMIT_SHARE = 0.99;
@@ -125,14 +128,14 @@ export const LAUNCH_PHASES = ['off', 'rev', 'launch', 'drive', 'lift', 'shift', 
 export type LaunchPhase = (typeof LAUNCH_PHASES)[number];
 
 /** Peak friction of a wheel's tyre under the brake at a load, on a dry road (RoadChassis.brakingMu). */
-export type BrakingMu = (wheel: number, fz: number) => number;
+export type BrakingMu = (wheel: number, fz: Newtons) => FrictionCoefficient;
 
 /** @source vehicle/launch-protocol */
 export class LaunchDriver {
   readonly spec: LaunchSpec;
   /** The start of the drive mode (DriveModeDef.launch) and the pace of its swaps (ShiftMode.time), set by VehicleLoad. */
   how: 'pedal' | 'control' | null = null;
-  swapTime = 1;
+  swapTime = 1 as Seconds;
   phase: LaunchPhase = 'off';
   /** Seconds in this phase. */
   private time = 0;
@@ -270,7 +273,7 @@ export class LaunchDriver {
    * Sets the control for the coming step (before control.step): the lever, the clutch through the driver's pedal, the
    * brake; and the engine request engineRequest() hands on.
    */
-  beforeControl(control: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, v: number, dt: number): void {
+  beforeControl(control: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, v: MetresPerS, dt: Seconds): void {
     if (this.phase === 'off') return;
     // An engine switched off or stalled ends the run short of the brakes: the car is the visitor's again, so the pedal
     // is theirs and not held by a run that can no longer pull (the brakes go on without the engine).
@@ -424,7 +427,7 @@ export class LaunchDriver {
   }
 
   /** After the car's step, from the bus it left: what the driver feels, and what the tyres allow on the next step. */
-  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, brakingMu: BrakingMu, v: number, ax: number, dt: number): void {
+  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, brakingMu: BrakingMu, v: MetresPerS, ax: MetresPerS2, dt: Seconds): void {
     if (this.phase === 'off') return;
     this.felt += (dt / (FEEL_S + dt)) * (ax - this.felt);
     const driven = this.spec.driven;
@@ -437,7 +440,7 @@ export class LaunchDriver {
     }
     this.slip = rim / driven.length - v;
     this.grip = this.gripNm(control, bus, tyre, v);
-    for (let i = 0; i < WHEELS; i++) this.brakeCap[i] = BRAKE_GRIP * brakingMu(i, bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]! * bus.rEff[i]!;
+    for (let i = 0; i < WHEELS; i++) this.brakeCap[i] = BRAKE_GRIP * brakingMu(i, bus.fz[i]! as Newtons) * bus.fz[i]! * bus.surfaceMu[i]! * bus.rEff[i]!;
   }
 
   /** The engine request of the coming step, or null when the run leaves the engine to the driver's pedal. */

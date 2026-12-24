@@ -9,7 +9,7 @@ import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import { peakPower, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { type Kilograms, Seconds, type SquareMetres } from '../shared/units.ts';
+import { type Kilograms, KilogramSquareMetres, Metres, Seconds, type SquareMetres, WheelNm } from '../shared/units.ts';
 import { coeffsFromDrag } from '../vehicle/road-load.ts';
 import { BikeLoad, type BikeLoadSpec, type BikeReadings, type DogKnock } from '../vehicle/bike-load.ts';
 import { BIKE_CRANK_SLOT, bikeCore, bikeStep, chainRatio, CUSH, drivingMassKg, inchTyreRadiusM, REAR_SLOT, type BikeRecord } from './bike.ts';
@@ -70,11 +70,11 @@ export function bikeLoadSpec(bd: BikeDrive): BikeLoadSpec {
     crankSlot: BIKE_CRANK_SLOT,
     wheelSlot: REAR_SLOT,
     control: sequentialSpec(bd, core),
-    radiusM: bd.radiusM,
-    wheelsInertia: bike.wheelInertia.rear + bike.wheelInertia.front * (bd.radiusM / rFront) ** 2,
+    radiusM: Metres(bd.radiusM),
+    wheelsInertia: KilogramSquareMetres(bike.wheelInertia.rear + bike.wheelInertia.front * (bd.radiusM / rFront) ** 2),
     roadLoad: coeffsFromDrag(drivingMassKg(bike) as Kilograms, bike.cdA as SquareMetres, bike.crr),
-    brakeNm: bike.brakeNm,
-    maxStepS: bikeStep(bd.box, bd.desc, bike, bd.map.inertia),
+    brakeNm: WheelNm(bike.brakeNm),
+    maxStepS: Seconds(bikeStep(bd.box, bd.desc, bike, bd.map.inertia)),
   };
 }
 

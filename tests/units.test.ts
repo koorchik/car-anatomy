@@ -20,6 +20,9 @@ import { sideForceMoment } from '../src/suspension/steering-forces.ts';
 import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
 import { outerDiameterM } from '../src/vehicle/tyre-size.ts';
 import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, newTyreForces, stepTyre, type LongitudinalTyre, type Tyre, type TyreLongState, type TyreState } from '../src/vehicle/tyre.ts';
+import type { VehicleCommand } from '../src/vehicle/vehicle-command.ts';
+import type { VehicleFrame } from '../src/vehicle/vehicle-frame.ts';
+import type { VehicleReadings } from '../src/vehicle/vehicle-load.ts';
 import {
   absoluteToGauge, type Along, type Bar, BarAbsolute, type BarDifference, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius,
   celsiusToKelvin, CrankDegrees, type CrankNm, CrankRadPerS, CrankRpm, crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, type FrictionCoefficient, G,
@@ -240,6 +243,25 @@ export function refusedEngine(
   // @ts-expect-error the mean pressure on the pistons for the boost
   design = { ...design, boostBar: bmep };
   design = { ...design, boostBar: gauge };
+}
+
+/** What passes between a load and its driver, refused as above. Never called. */
+export function refusedLoads(
+  readings: VehicleReadings, frame: VehicleFrame, send: (c: VehicleCommand) => void,
+  crank: CrankRpm, mps: MetresPerS, kmh: KmPerH, angle: Radians, sweep: Degrees, crankNm: CrankNm, wheelNm: WheelNm, slip: RadPerS,
+): void {
+  // Goes: the figures of a car at the hubs and at the plates, and a slope in radians.
+  readings = { ...readings, wheelNm, clutchSlip: slip };
+  frame = { ...frame, speed: mps, driveNm: wheelNm };
+  send({ kind: 'vehicle', action: 'road', gradeRad: angle, surfaceMu: [1, 1, 1, 1] });
+  // @ts-expect-error the engine's torque for the wheels': the gears lie between them
+  readings = { ...readings, wheelNm: crankNm };
+  // @ts-expect-error engine speed for the clutch's slip, which is in rad/s
+  readings = { ...readings, clutchSlip: crank };
+  // @ts-expect-error the speedometer's km/h for the car's speed
+  frame = { ...frame, speed: kmh };
+  // @ts-expect-error a slope in degrees
+  send({ kind: 'vehicle', action: 'road', gradeRad: sweep, surfaceMu: [1, 1, 1, 1] });
 }
 
 /** What a suspension takes, refused as above. Never called. */

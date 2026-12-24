@@ -8,7 +8,7 @@
 // (y, z, x)·10, that is a turn about the scene's Z axis by φ. The road and the block stay level in the world.
 
 import * as THREE from 'three';
-import { Metres } from '../../shared/units.ts';
+import type { Metres } from '../../shared/units.ts';
 import type { SceneModel, ViewMode } from '../model-types.ts';
 import type { PartInfo } from '../parts-info.ts';
 import type { SolidRigInput } from '../../suspension/solid-rig.ts';
@@ -18,7 +18,7 @@ import { SolidAxleModel, type SolidAxleModelOptions } from './solid-axle-model.t
 /** The wheel a solid axle's model draws, from a design's tyre size: rim radius, rim width (an
  *  estimate, drawnRimWidthM) and section width, m. */
 export function solidWheel(a: { rimIn: number; tyreWidthMm: number }): SolidAxleModelOptions['wheel'] {
-  return { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: drawnRimWidthM(Metres(a.tyreWidthMm / 1000)), tyreWidthM: a.tyreWidthMm / 1000 };
+  return { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: drawnRimWidthM((a.tyreWidthMm / 1000) as Metres), tyreWidthM: a.tyreWidthMm / 1000 };
 }
 
 /** The anti-roll bar a solid axle's model draws, from a design's: its diameter, 0 for none, and its arms' length. */

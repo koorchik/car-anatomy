@@ -3,6 +3,7 @@
 // V2c1), so there is one protocol. The figures are those of runs.ts and awd-runs.ts: the launch speed, the shift at the
 // rev limit with RUN's pause, the masses the engine spins up besides the car. Main thread: it derives.
 
+import { CrankRadPerS, Kilograms, NewtonMetres, NewtonMetreSecondsPerRad, Seconds, SlipRatio } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import type { LaunchSpec } from '../vehicle/launch-driver.ts';
@@ -87,14 +88,14 @@ export function launchSpecOf(d: CarDrive | AwdDrive, { control, driveline }: Pic
     gears: d.gears.map((g, k) => ({
       index: control.gears.findIndex((x) => x.name === g.name),
       efficiency: g.efficiency * axleEfficiency,
-      shiftOmega: ((shifts[k]?.rpmBefore ?? d.map.limitRpm - RUN.shiftMarginRpm) * Math.PI) / 30,
-      pauseS: shifts[k]?.pauseS ?? RUN.shiftS,
-      rotatingKg: masses.locked[k]! - masses.body,
-      downKg: masses.down[k]! - masses.body,
+      shiftOmega: CrankRadPerS(((shifts[k]?.rpmBefore ?? d.map.limitRpm - RUN.shiftMarginRpm) * Math.PI) / 30),
+      pauseS: Seconds(shifts[k]?.pauseS ?? RUN.shiftS),
+      rotatingKg: Kilograms(masses.locked[k]! - masses.body),
+      downKg: Kilograms(masses.down[k]! - masses.body),
     })),
-    launchOmega: launchOmega(d),
-    spinLoss: { a: d.spinLoss.a, b: d.spinLoss.b },
-    peakSlip: slipFor(d, Number.POSITIVE_INFINITY, (m * G * share) / 2),
+    launchOmega: CrankRadPerS(launchOmega(d)),
+    spinLoss: { a: NewtonMetres(d.spinLoss.a), b: NewtonMetreSecondsPerRad(d.spinLoss.b) },
+    peakSlip: SlipRatio(slipFor(d, Number.POSITIVE_INFINITY, (m * G * share) / 2)),
     ...(isDualClutch(d.box) ? { powerShift: true } : {}),
   };
 }

@@ -16,7 +16,7 @@ import { factoryDesign, resolveDriveline } from '../src/drive-layout/designer/co
 import type { DrivelineDesign } from '../src/drive-layout/designer/design.ts';
 import { presetById } from '../src/drive-layout/designer/presets.ts';
 import { overallRatio, primaryRadius } from '../src/drivetrain/awd.ts';
-import { KMH_PER_MPS, Seconds } from '../src/shared/units.ts';
+import { Hertz, KMH_PER_MPS, Seconds } from '../src/shared/units.ts';
 import type { RouteTarget } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { isDriveRoute } from '../src/ui/car/overview-cars.ts';
@@ -117,7 +117,7 @@ function liveTo100(raw: unknown): { live: number; panel: number; maxStepS: numbe
   sim.attach(new LoadedCrank(drive.map, load));
   sim.startImmediately();
   const synth = { stepSamples: 16, lightGears: false };
-  applyRung(synth, 0, load.maxStepS(), FS);
+  applyRung(synth, 0, load.maxStepS(), Hertz(FS));
   const dt = synth.stepSamples / FS;
   const run = (s: number): void => {
     for (let t = 0; t < s; t += dt) sim.step(Seconds(dt));

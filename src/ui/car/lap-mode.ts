@@ -38,7 +38,7 @@ import { newReplayState, replayAt, type ReplayState } from '../../suspension/lap
 import { OVERFULL } from '../../suspension/lap-wheels.ts';
 import { reliefBarOf } from '../../systems/oil.ts';
 import { cgPoint, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
-import { BarGauge, Metres, Seconds } from '../../shared/units.ts';
+import { BarGauge, CrankRpm, Metres, RpmPerS, Seconds } from '../../shared/units.ts';
 import { newLapSample, sampleLap, timeAtDistance, type LapSample } from '../../vehicle/lap.ts';
 import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { LapTraceLoad, lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
@@ -538,7 +538,7 @@ export class CarLapMode {
       d.setLoad(lapTraceSpec(this.soundMap));
     }
     d.setPedal(s.throttle);
-    d.loadCommand({ kind: 'lap-trace', action: 'follow', rpm: s.rpm, rate: s.rate, throttle: s.throttle });
+    d.loadCommand({ kind: 'lap-trace', action: 'follow', rpm: CrankRpm(s.rpm), rate: RpmPerS(s.rate), throttle: s.throttle });
   }
 
   frame(dt: number): void {
@@ -583,7 +583,7 @@ export class CarLapMode {
       if (now - this.lastSound < SOUND_EVERY_MS) return;
       this.lastSound = now;
       this.idling = false;
-      lapFollowAt(this.data!.trace, this.time, this.follow);
+      lapFollowAt(this.data!.trace, Seconds(this.time), this.follow);
       this.setSound(this.follow);
     } else if (!this.idling) {
       // Paused, the car stands and the engine idles rather than holding the lap's revs over a still picture.

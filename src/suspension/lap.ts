@@ -27,10 +27,7 @@ import type { Chassis } from './chassis.ts';
 import { rollModel } from './statics.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from './wheel-forces.ts';
 import { fitTyre, sizeFactors } from '../tyres/size.ts';
-import {
-  BarGauge, G, Metres, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre, type FrictionCoefficient, type Kilograms, type MetresPerS, type MetresPerS2,
-  type Radians,
-} from '../shared/units.ts';
+import { type FrictionCoefficient, G, type Kilograms, Metres, type MetresPerS, type MetresPerS2, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre, type Radians } from '../shared/units.ts';
 import { onBothAxles, type AxleSizes, type AxleTyres } from '../vehicle/car-tyre.ts';
 import { cgHeightM, type CarBody } from '../vehicle/car.ts';
 import { newGripLimit, simulateLap, type AxleGripModel, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
@@ -265,7 +262,7 @@ export const onSurface = (grip: GripChassis, share: number, rearShare = share): 
 function onSizes(gc: GripChassis, factory: readonly [TyreDims, TyreDims], sizes: AxleSizes): GripChassis {
   const at = (k: 0 | 1): Tyre => {
     const [size, own] = [sizes[k], gc.tyres[k]];
-    const bar = BarGauge(tyreVertical(own.id).nominalBar);
+    const bar = tyreVertical(own.id).nominalBar;
     return size ? fitTyre(own, sizeFactors(size, factory[k], bar, bar)) : own;
   };
   return { ...gc, tyres: [at(0), at(1)] };

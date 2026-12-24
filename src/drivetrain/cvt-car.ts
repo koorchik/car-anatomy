@@ -34,7 +34,7 @@ import { buildGearbox, type Gearbox } from './topology.ts';
 import { ratioLimits } from './variator.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
-import { CrankRpm } from '../shared/units.ts';
+import { CrankRpm, type KilogramSquareMetres, Seconds } from '../shared/units.ts';
 
 const RPM = 30 / Math.PI;
 
@@ -233,9 +233,9 @@ export function cvtLoadSpec(cd: CvtDrive): CvtLoadSpec {
     drivetrain: core,
     chassis: { kind: 'longitudinal', core: longitudinalSpec(cd.car) },
     tyres: [cd.tyre, cd.tyre, cd.tyre, cd.tyre],
-    wheelInertia: Array.from(cd.wheelInertia),
+    wheelInertia: Array.from(cd.wheelInertia) as KilogramSquareMetres[],
     propshaft: core.springs.ids.indexOf(REAR + PROPSHAFT),
     control: cvtSpec(cd, core),
-    maxStepS: Math.min(0.001, stableStep(core)),
+    maxStepS: Seconds(Math.min(0.001, stableStep(core))),
   };
 }

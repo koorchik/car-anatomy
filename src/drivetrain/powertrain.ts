@@ -7,7 +7,7 @@
 // pages launch (runs.ts RUN.launchShare). The tyre's slip is the lap's grip limit, not the engine's speed.
 // No DOM and no text data: the caller finds the car's drive (src/data/car-drive.ts lapCarDrive, lapAwdDrive).
 
-import { CrankRpm, type NewtonMetres, type Newtons } from '../shared/units.ts';
+import type { CrankRpm, NewtonMetres, Newtons } from '../shared/units.ts';
 import type { DriveSample, Powertrain } from '../vehicle/powertrain.ts';
 import { overallRatio, primaryRadius, type AwdDrive } from './awd.ts';
 import { awdForceFromInput } from './awd-figures.ts';
@@ -43,7 +43,7 @@ function peakTorqueRpm(torqueAt: (rpm: CrankRpm) => NewtonMetres, idleRpm: numbe
   let best = idleRpm;
   let bestNm = -Infinity;
   for (let rpm = idleRpm; rpm <= redlineRpm; rpm += 25) {
-    const nm = torqueAt(CrankRpm(rpm));
+    const nm = torqueAt(rpm as CrankRpm);
     if (nm > bestNm) {
       bestNm = nm;
       best = rpm;
@@ -80,8 +80,8 @@ export function gearedPowertrain(d: GearedDrive, o: DrivetrainPowertrainOptions)
     return d.force(k, o.torqueAt(engineRpm as CrankRpm), omegaIn) * radiusScale;
   };
   return {
-    idleRpm: CrankRpm(o.idleRpm),
-    redlineRpm: CrankRpm(redlineRpm),
+    idleRpm: o.idleRpm as CrankRpm,
+    redlineRpm: redlineRpm as CrankRpm,
     gears,
     launchRpm,
     tyreRadiusM: r,

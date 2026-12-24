@@ -18,7 +18,7 @@ import { EngineSim } from '../src/engine/sim.ts';
 import { POWER_SPLIT_PARTS } from '../src/scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../src/scene/gearbox/power-split-model.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
-import { RPM_PER_RAD_S, Seconds } from '../src/shared/units.ts';
+import { type CrankRpm, RPM_PER_RAD_S, Seconds } from '../src/shared/units.ts';
 import { drivenTyreRadiusM } from '../src/vehicle/car.ts';
 import { HybridLoad } from '../src/vehicle/hybrid-load.ts';
 import { HOLD_RPM, powerSplitDemo, type SplitControls, type SplitDemoStep, type SplitView } from '../src/ui/gearboxes/power-split/demo.ts';
@@ -201,7 +201,7 @@ function rig() {
   const controls: SplitControls = {
     pedal: (value) => load.command({ kind: 'hybrid', action: 'pedal', value }),
     brake: (value) => load.command({ kind: 'hybrid', action: 'brake', value }),
-    hold: (rpm) => load.command({ kind: 'hybrid', action: 'hold', rpm, share: 0.85 }),
+    hold: (rpm) => load.command({ kind: 'hybrid', action: 'hold', rpm: rpm as CrankRpm | null, share: 0.85 }),
     reset: attach,
   };
   const states = new Set<string>();

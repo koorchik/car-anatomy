@@ -13,7 +13,7 @@ import { buildCarDrive } from '../src/data/car-drive.ts';
 import { carVehicle } from '../src/drivetrain/car-model.ts';
 import { CENTRE_CLUTCH } from '../src/drivetrain/awd.ts';
 import type { CrankInput } from '../src/engine/load.ts';
-import { CrankNm, CrankRadPerS } from '../src/shared/units.ts';
+import { CrankNm, CrankRadPerS, Radians, Seconds } from '../src/shared/units.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { awdDrive, DCCD_NM, onWholeChassis, STI } from './awd-load.ts';
 
@@ -151,7 +151,7 @@ describe('budget of four-wheel drive on the whole chassis (stage V2a)', () => {
     const load = new VehicleLoad(onWholeChassis(d));
     const s = load.vehicle.solver;
     const centre = elementIndex(s.core, CENTRE_CLUTCH);
-    load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.05, 0.05, 1, 1] });
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [0.05, 0.05, 1, 1] });
     load.command({ kind: 'vehicle', action: 'centreClutch', level: 0.3 });
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
     load.command({ kind: 'vehicle', action: 'autoClutch', on: false });
@@ -159,13 +159,13 @@ describe('budget of four-wheel drive on the whole chassis (stage V2a)', () => {
     for (const wheel of [2, 3]) load.command({ kind: 'vehicle', action: 'wheelBrake', wheel, value: 1 });
     const input: CrankInput = { omega: CrankRadPerS(4500 * (Math.PI / 30)), pedal: 0.5, engineNm: CrankNm(150), engineInertia: d.map.inertia, state: 'running' };
     const h = 1 / 3000;
-    for (let i = 0; i < 1500; i++) load.step(input, h);
+    for (let i = 0; i < 1500; i++) load.step(input, Seconds(h));
     load.command({ kind: 'vehicle', action: 'clutch', pedal: 0.5 });
-    for (let i = 0; i < 3000; i++) load.step(input, h);
+    for (let i = 0; i < 3000; i++) load.step(input, Seconds(h));
     let slipping = 0;
     const t0 = cpuMicros();
     for (let i = 0; i < 30000; i++) {
-      load.step(input, h);
+      load.step(input, Seconds(h));
       if (s.state[centre] === SLIP) slipping++;
     }
     const us = (cpuMicros() - t0) / 30000;

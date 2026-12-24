@@ -21,7 +21,7 @@ import { mapValue } from '../engine/torque-map.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm } from '../drivetrain/vectoring-axle.ts';
-import type { CrankRpm } from '../shared/units.ts';
+import type { CrankRpm, MetresPerS } from '../shared/units.ts';
 import { wheelEnergy } from '../vehicle/wheel.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { buildOf, fourStock, type FourWheelSetup } from './edit-awd.ts';
@@ -171,7 +171,7 @@ export class TwoAxleFlow implements FlowRig {
     s.grounds.forEach((g, k) => rig.setGround(k, g));
     // With every wheel in the air nothing is left for the grade to act through: the car hangs still, as on a lift.
     const { hangs } = this;
-    if (hangs) rig.chassis.v = 0;
+    if (hangs) rig.chassis.v = 0 as MetresPerS;
     rig.setGrade(hangs ? 0 : s.grade);
     rig.setInput(s.input * this.fullNm);
   }

@@ -249,7 +249,7 @@ describe('steady cornering', () => {
     const z = tyreVertical('street').freeRadiusM;
     const spec = chassisOf({
       id: 'two-live-axles', massKg: Kilograms(1500), frontShare: 0.55, cgHeightM: Metres(0.6), wheelbaseM: Metres(2.4),
-      front: typicalRear('live-axle', Metres(1.47), Metres(z), false), rear: typicalRear('live-axle', Metres(1.47), Metres(z), true),
+      front: typicalRear('live-axle', Metres(1.47), z, false), rear: typicalRear('live-axle', Metres(1.47), z, true),
       frontBar: null, rearBar: null, unsprungKg: [Kilograms(70), Kilograms(70)], rideHz: [Hertz(1.3), Hertz(1.4)], zeta: 0.25, tyre: 'street', geometry: 'typical',
     });
     const c = buildChassis(spec);
@@ -597,7 +597,7 @@ describe('inertias without a measurement', () => {
     expect(GYRATION_RATIOS.roll).toBeGreaterThan(0.38);
     expect(GYRATION_RATIOS.roll).toBeLessThan(0.42);
     for (const r of NHTSA_CARS) {
-      const est = estimateInertia(Kilograms(r.weightN / KGF_N), Metres(r.wheelbaseM), Metres((r.trackM[0] + r.trackM[1]) / 2));
+      const est = estimateInertia(Kilograms(r.weightN / KGF_N), r.wheelbaseM, Metres((r.trackM[0] + r.trackM[1]) / 2));
       near(est.ixx, r.ixx, 0.13);
       near(est.iyy, r.iyy, 0.22);
       near(est.izz, r.izz, 0.22);

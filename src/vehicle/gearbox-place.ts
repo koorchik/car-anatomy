@@ -93,8 +93,8 @@ export function transaxleStubs(car: CarRecord, engine: Engine, spec: GearboxSpec
   const frame = boxFrame(spec);
   const toCar = gearboxToCar(car, engine, frame.bellhousing);
   const toBox = carToGearbox(car, engine, frame.bellhousing);
-  const at = carPoint(left[0], left[1], left[2]);
-  const mirrored = carPoint(left[0], -left[1], left[2]);
+  const at = carPoint(Metres(left[0]), Metres(left[1]), Metres(left[2]));
+  const mirrored = carPoint(Metres(left[0]), Metres(-left[1]), Metres(left[2]));
   const leftFirst = toCar(frame.stubs[0])[1] >= toCar(frame.stubs[1])[1];
   return leftFirst ? [toBox(at), toBox(mirrored)] : [toBox(mirrored), toBox(at)];
 }

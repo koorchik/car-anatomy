@@ -874,7 +874,7 @@ export class SumpPage {
         if (now - this.lastSound > 50) {
           this.lastSound = now;
           this.idling = false;
-          lapFollowAt(trace, this.time, this.follow);
+          lapFollowAt(trace, Seconds(this.time), this.follow);
           this.host.sound({ rpm: this.follow.rpm, rate: this.follow.rate, throttle: this.follow.throttle, map: this.torqueMap() });
         }
       } else if (!this.idling) {

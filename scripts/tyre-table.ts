@@ -106,7 +106,7 @@ function frontTyres(carId: CarId, type: TyreId): void {
   const car = CARS[carId];
   const factory = parseTyreSize(car.tyre.size);
   const vertical = sizedVertical(type, factory);
-  const bar = BarGauge(tyreVertical(type).nominalBar);
+  const bar = tyreVertical(type).nominalBar;
   const load = (drivingMassKg(car) * G * car.body.frontShare) / 2;
   const stock = gripChassisFor(car, TYRES[type]);
   const limits = steadyLimits(stock);

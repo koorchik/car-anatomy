@@ -4,6 +4,7 @@
 
 import { Drive, type DriveSnapshot } from '../audio/drive.ts';
 import type { Engine } from '../engine/kinematics.ts';
+import { Seconds } from '../shared/units.ts';
 import type { AudioHost } from './section.ts';
 import { SoundLevel } from './sound-level.ts';
 
@@ -62,6 +63,6 @@ export class ShellAudio implements AudioHost {
   /** Once a frame, before the section's frame. A page held still reads the engine without moving it on. */
   tick(dt: number, held: boolean): void {
     const drive = this.current;
-    if (drive) this.snapshot = held || this.suspended ? drive.snapshot() : drive.tick(dt);
+    if (drive) this.snapshot = held || this.suspended ? drive.snapshot() : drive.tick(Seconds(dt));
   }
 }

@@ -7,7 +7,7 @@ import { Model } from '../src/designer/physics.ts';
 import { camAt } from '../src/designer/valvetrain.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { VariableValves } from '../src/engine/valve-control.ts';
-import { CrankRpm } from '../src/shared/units.ts';
+import { CrankRpm, Hertz } from '../src/shared/units.ts';
 
 const FS = 48000;
 
@@ -16,7 +16,7 @@ const withValves = (cfg: SynthConfig, change: Partial<VariableValves>): SynthCon
 
 /** `openAt`: hold the exhaust opening at the main cam's moment, whatever the cam in use, and leave all else to the cam. */
 function render(cfg: SynthConfig, seconds: number, pedal: number, rpm: number, openAt?: 'main'): { l: Float32Array; r: Float32Array; synth: EngineSynth } {
-  const synth = new EngineSynth(cfg, FS);
+  const synth = new EngineSynth(cfg, Hertz(FS));
   if (openAt) {
     let live: { evoShift: number } | null = null;
     Object.defineProperty(synth, 'live', { get: () => live, set: (v: { evoShift: number } | null) => { live = v && { ...v, evoShift: 0 }; } });
@@ -163,7 +163,7 @@ describe('the sound of the valve gear', () => {
 
   it('a moved event never fires twice in one cycle', () => {
     const k20 = config('i4');
-    const synth = new EngineSynth(withValves(k20, { switching: { ...k20.sim.valves!.switching!, rpm: CrankRpm(5000) } }), FS);
+    const synth = new EngineSynth(withValves(k20, { switching: { ...k20.sim.valves!.switching!, rpm: CrankRpm(5000) } }), Hertz(FS));
     const fired: Array<{ voice: unknown; t: number }> = [];
     const target = synth as unknown as { triggerExhaust: (v: unknown, ...rest: unknown[]) => void };
     const original = target.triggerExhaust.bind(synth);

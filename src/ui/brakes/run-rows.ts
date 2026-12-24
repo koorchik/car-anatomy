@@ -35,7 +35,7 @@ export function overlayWheels(m: StopMoment, going: boolean, shares: ArrayLike<n
     out.dx[w] = load > 0 ? longitudinalPeakN(set, Newtons(load), 0, mu) : 0;
     out.dy[w] = load > 0 ? lateralPeakN(set, Newtons(load), 0, mu) : 0;
     out.kappa[w] = going ? m.slip[w]! : 0;
-    out.kappaPeak[w] = peak.at(load, mu);
+    out.kappaPeak[w] = peak.at(Newtons(load), mu);
     out.locked[w] = going && m.slip[w]! < STANDS ? 1 : 0;
     out.steer[w] = w < 2 ? m.steer : 0;
     out.brakeW[w] = m.torqueNm[w]! * Math.abs(m.omega[w]!);

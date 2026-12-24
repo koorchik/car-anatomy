@@ -12,7 +12,7 @@
 // rolls and pitches about it. Moments about the car's x axis are about the scene's Z.
 
 import * as THREE from 'three';
-import { Metres, MetresPerS2 } from '../../shared/units.ts';
+import type { Metres, MetresPerS2 } from '../../shared/units.ts';
 import type { SceneModel, ViewMode } from '../model-types.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { Arrows, arrowHeadGeometry, arrowShaftGeometry, inert, ON_TOP, outOfFrame, overlayMaterial } from '../arrows.ts';
@@ -228,7 +228,7 @@ export class PitchModel implements SceneModel<PitchState> {
 
   update(s: PitchState): void {
     const r = this.rollState;
-    r.ay = MetresPerS2(0);
+    r.ay = 0 as MetresPerS2;
     r.z = s.z;
     r.roll = s.roll;
     r.pitch = s.pitch;
@@ -243,7 +243,7 @@ export class PitchModel implements SceneModel<PitchState> {
     const brake = s.ax <= 0;
     for (let j = 0; j < 2; j++) {
       const k = j as 0 | 1;
-      const v = sideView(c, k, Metres(s.travel[2 * k]!), Metres(s.travel[2 * k + 1]!), this.sides[k]);
+      const v = sideView(c, k, s.travel[2 * k]! as Metres, s.travel[2 * k + 1]! as Metres, this.sides[k]);
       this.drawAxle(k, v, reactsAtPatch(c, k, brake), brake);
     }
     this.rods.commit();

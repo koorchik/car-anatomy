@@ -115,8 +115,8 @@ describe('5. the tyre at zero', () => {
     // The wheels driven straight through the bus with the torque that balances the slope and the road load.
     const cd = models[id]!;
     const chassis = new LongitudinalChassis(longitudinalSpec(cd.car));
-    chassis.gradeRad = Math.atan(0.02);
-    chassis.v = 0.5;
+    chassis.gradeRad = Radians(Math.atan(0.02));
+    chassis.v = MetresPerS(0.5);
     const bus = newWheelBus();
     const tyre = longitudinalOf(cd.tyre);
     const states = Array.from({ length: WHEELS }, () => ({ u: Metres(0) }));
@@ -134,7 +134,7 @@ describe('5. the tyre at zero', () => {
       }
       for (const i of cd.driven) bus.driveNm[i] = (push / 2) * cd.radius[i]!;
       stepWheels(bus, cd.wheelInertia, Seconds(H));
-      chassis.postStep(bus, H);
+      chassis.postStep(bus, Seconds(H));
       if (k * H >= 0.2) forces.push(bus.fx[cd.driven[0]]! + bus.fx[cd.driven[1]]!);
     }
     const mean = forces.reduce((a, b) => a + b, 0) / forces.length;

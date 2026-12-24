@@ -15,7 +15,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim, type SimParams } from '../src/engine/sim.ts';
 import type { EngineTorqueMap } from '../src/engine/torque-map.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
-import { CrankRpm, Seconds } from '../src/shared/units.ts';
+import { CrankRpm, RpmPerS, Seconds } from '../src/shared/units.ts';
 import { newLapSample, sampleLap, type LapTrace } from '../src/vehicle/lap.ts';
 import { LapTraceLoad, lapTraceSpec, type LapTraceReadings } from '../src/vehicle/lap-trace-load.ts';
 import { lapFollowAt, newLapFollow } from '../src/vehicle/lap-trace-follow.ts';
@@ -74,7 +74,7 @@ function runLap(): LapRun {
   let next = 0;
   for (let i = 0; i < Math.round(trace.lapTime / DT) && k < n; i++) {
     if (t >= next) {
-      lapFollowAt(trace, t, follow);
+      lapFollowAt(trace, Seconds(t), follow);
       load.command({ kind: 'lap-trace', action: 'follow', rpm: follow.rpm, rate: follow.rate, throttle: follow.throttle });
       next += COMMAND_EVERY_S;
     }
@@ -171,7 +171,7 @@ describe('the lap-trace load on the Civic\'s canonical lap', () => {
     const sim = idling();
     const load = createLoad(lapTraceSpec(map));
     sim.attach(new LoadedCrank(map, load));
-    load.command({ kind: 'lap-trace', action: 'follow', rpm: 5000, rate: 0, throttle: 0.6 });
+    load.command({ kind: 'lap-trace', action: 'follow', rpm: CrankRpm(5000), rate: RpmPerS(0), throttle: 0.6 });
     for (let i = 0; i < 2 / DT; i++) sim.step(Seconds(DT));
     expect(Math.abs(sim.rpm - 5000)).toBeLessThan(100);
     load.command({ kind: 'lap-trace', action: 'off' });
@@ -185,7 +185,7 @@ describe('the lap-trace load on the Civic\'s canonical lap', () => {
     const load = new LapTraceLoad(lapTraceSpec(map));
     sim.attach(new LoadedCrank(map, load));
     for (let i = 0; i < 0.5 / DT; i++) {
-      if (i % 100 === 0) load.command({ kind: 'lap-trace', action: 'follow', rpm: 5000, rate: 0, throttle: 1 });
+      if (i % 100 === 0) load.command({ kind: 'lap-trace', action: 'follow', rpm: CrankRpm(5000), rate: RpmPerS(0), throttle: 1 });
       sim.step(Seconds(DT));
     }
     expect(sim.state).toBe('off');
@@ -193,7 +193,7 @@ describe('the lap-trace load on the Civic\'s canonical lap', () => {
     // Started, it idles first and only then takes the lap's revs.
     sim.start();
     for (let i = 0; i < 2 / DT; i++) {
-      if (i % 100 === 0) load.command({ kind: 'lap-trace', action: 'follow', rpm: 5000, rate: 0, throttle: 1 });
+      if (i % 100 === 0) load.command({ kind: 'lap-trace', action: 'follow', rpm: CrankRpm(5000), rate: RpmPerS(0), throttle: 1 });
       sim.step(Seconds(DT));
     }
     expect(sim.state).toBe('running');

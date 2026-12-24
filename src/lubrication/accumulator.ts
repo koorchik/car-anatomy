@@ -20,8 +20,8 @@ export class Accumulator {
 
   /** Oil it holds when charged to a pressure. */
   oilAt(gauge: BarGauge): Litres {
-    if (gauge <= ACCUMULATOR_PRECHARGE_BAR) return Litres(0);
-    return Litres(Math.min(this.total - ACCUMULATOR_DEAD_L, this.total * (1 - this.preAbs / (gauge + ATM_BAR))));
+    if (gauge <= ACCUMULATOR_PRECHARGE_BAR) return 0 as Litres;
+    return Math.min(this.total - ACCUMULATOR_DEAD_L, this.total * (1 - this.preAbs / (gauge + ATM_BAR))) as Litres;
   }
 
   /** Flow into the gallery: positive when it gives oil, negative while it refills. */

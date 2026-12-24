@@ -20,6 +20,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { VehicleLoad as Load } from '../src/vehicle/vehicle-load.ts';
 import { renderDrive, rmsDb, type DriveRender } from './render-audio.ts';
 import { isCarId, type BodyCarId } from '../src/data/ids.ts';
+import { Hertz } from '../src/shared/units.ts';
 
 const FS = 48000;
 
@@ -62,7 +63,7 @@ export function secondGearPull(carId: BodyCarId, hear: PullHearing): Pull {
 }
 
 /** A-weighted level of a stretch of a signal, dB. */
-export const dbA = (x: Float32Array, from = 0, to = x.length): number => rmsDb(aWeighted(x.subarray(Math.max(0, from - FS / 2), to), FS), Math.min(from, FS / 2));
+export const dbA = (x: Float32Array, from = 0, to = x.length): number => rmsDb(aWeighted(x.subarray(Math.max(0, from - FS / 2), to), Hertz(FS)), Math.min(from, FS / 2));
 
 /** A-weighted level of the pull in second, dB, both channels. */
 export const pullDb = (p: Pull): number => (dbA(p.render.l, p.from, p.to) + dbA(p.render.r, p.from, p.to)) / 2;
@@ -210,7 +211,7 @@ export function launchRun(carId: BodyCarId, hear: PullHearing, gear = 'R', pedal
   const spec = car && engineById(car.engine);
   if (!car || !spec) throw new Error(`Unknown car ${carId} or its engine`);
   const cd = buildCarDrive(carId);
-  const synth = new Synth(synthConfig(buildEngine(spec)), FS);
+  const synth = new Synth(synthConfig(buildEngine(spec)), Hertz(FS));
   const load = new Load(vehicleLoadSpec(cd));
   synth.sim.attach(new LoadedCrank(cd.map, load));
   if (hear.listen) synth.setListen(hear.listen);

@@ -7,7 +7,7 @@ import { carById } from '../src/data/cars.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
-import { BarGauge, Celsius, type MetresPerS, type Newtons, type Watts } from '../src/shared/units.ts';
+import { Celsius, type MetresPerS, type Newtons, type Watts } from '../src/shared/units.ts';
 import { lapSlipPower } from '../src/suspension/lap-slip.ts';
 import { newWheelGrip } from '../src/suspension/lap-wheels.ts';
 import { gripChassisFor } from '../src/suspension/lap.ts';
@@ -32,7 +32,7 @@ console.log(`${car.name}, air ${air} °C, road ${road} °C, ${laps} canonical la
 for (const type of TYPES) {
   const gc = gripChassisFor(car, TYRES[type]);
   const trace = lapFor(design, engineFacts(scene.engineId) ?? null, scene.vehicle, type);
-  const bar = BarGauge(tyreVertical(type).nominalBar);
+  const bar = tyreVertical(type).nominalBar;
   const tyre = (size: string): HeatedTyre => heatedTyre(type, parseTyreSize(size), bar);
   const [front, rear] = [tyre(car.tyre.size), tyre(car.tyre.sizeRear ?? car.tyre.size)];
   const heat = new TyreHeat([front, front, rear, rear], Celsius(+air), Celsius(+road));

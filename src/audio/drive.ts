@@ -8,7 +8,7 @@ import { buildLoad, requireLoad } from '../engine/load-registry.ts';
 import { EngineSim, type EngineState } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { ValveState } from '../engine/valve-control.ts';
-import type { CrankDegrees, CrankRpm, Seconds } from '../shared/units.ts';
+import type { CrankDegrees, CrankRpm, Hertz, Seconds } from '../shared/units.ts';
 import { continueFrame } from '../vehicle/frame-continue.ts';
 import type { LadderRung } from './load-ladder.ts';
 import type { LoadMethod } from './process-meter.ts';
@@ -17,8 +17,8 @@ import type { WorkletCommand, WorkletReport } from './worklet.ts';
 import workletUrl from './worklet.ts?worker&url';
 
 export interface DriveSnapshot {
-  angle: number;
-  rpm: number;
+  angle: CrankDegrees;
+  rpm: CrankRpm;
   state: EngineState;
   load: number;
   throttle: number;
@@ -133,8 +133,8 @@ export class Drive {
     return this.node !== null && this.ctx?.state === 'running';
   }
 
-  get sampleRate(): number {
-    return this.ctx?.sampleRate ?? 48000;
+  get sampleRate(): Hertz {
+    return (this.ctx?.sampleRate ?? 48000) as Hertz;
   }
 
   /**
@@ -354,9 +354,9 @@ export class Drive {
   }
 
   /** Holds the crank at a fixed speed for slow motion. Null releases it. */
-  lock(rpm: number | null): void {
+  lock(rpm: CrankRpm | null): void {
     this.lockedRpm = rpm;
-    this.local.lockedRpm = rpm as CrankRpm | null;
+    this.local.lockedRpm = rpm;
     const running = this.wanted && this.snapshot().state === 'running';
     this.post({ type: 'lock', rpm, running });
   }
@@ -442,7 +442,7 @@ export class Drive {
   }
 
   /** Advance one frame and report the engine's state. */
-  tick(elapsed: number): DriveSnapshot {
+  tick(elapsed: Seconds): DriveSnapshot {
     // Two frames may carry one timestamp, or a page's clock step back: then nothing moves.
     const dt = Math.max(0, elapsed);
     const audioRunning = this.node !== null && this.ctx?.state === 'running';
@@ -498,7 +498,7 @@ export class Drive {
 
   /** The shown frame of the load from the one reported `age` s ago (or from the local copy, age 0). */
   private continueFrame(at: LoadFrame | undefined, age: number, dt: number): void {
-    this.shownFrame = at ? continueFrame(this.shownFrame, at, age, dt) : null;
+    this.shownFrame = at ? continueFrame(this.shownFrame, at, age as Seconds, dt as Seconds) : null;
   }
 
   /** The audio clock against the wall clock over windows of a second or more (DriveSnapshot.audioLag). */
@@ -551,7 +551,7 @@ export class Drive {
     if (this.usingWorklet() || this.wasWorklet) {
       const r = this.report!;
       return {
-        angle: this.shownAngle,
+        angle: this.shownAngle as CrankDegrees,
         rpm: r.engine.rpm,
         state: r.engine.state,
         load: r.engine.load,

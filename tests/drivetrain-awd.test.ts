@@ -18,7 +18,7 @@ import { lockOfTbr } from '../src/drivetrain/final-drive.ts';
 import { finalRatio, speedRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { LOCKED, SLIP, type DrivetrainSolver } from '../src/drivetrain/solver.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
-import { MetresPerS, RAD_S_PER_RPM, Radians } from '../src/shared/units.ts';
+import { RAD_S_PER_RPM, Radians } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -55,7 +55,7 @@ function frontIceRun(
   const veh = heldEngine(ad, rpm);
   const ch = chassisOf(veh);
   ch.surfaceMu[FL] = ch.surfaceMu[FR] = SURFACE_MU.ice;
-  ch.gradeRad = Math.atan(grade);
+  ch.gradeRad = Radians(Math.atan(grade));
   const clutch = elementIndex(veh.solver.core, CLUTCH);
   while (veh.time < seconds) {
     veh.solver.command[clutch] = Math.min(1, veh.time / 1.5);
@@ -127,7 +127,7 @@ describe('18. four-wheel drive', () => {
       // The engine is held, so the case turns steadily: s_f·α_front + s_r·α_rear = 0, and the spinning front wheels
       // slow as the car gathers speed. Their inertia then counts with the factor (s_r/s_f)², the rear ones' with 1.
       const meq = ch.spec.roadLoad.massKg + ((2 * J) / (r * r)) * (1 + k * k);
-      const expected = (front * (1 + k) - roadLoadN(ch.spec.roadLoad, MetresPerS(ch.v), Radians(0))) / meq;
+      const expected = (front * (1 + k) - roadLoadN(ch.spec.roadLoad, ch.v, Radians(0))) / meq;
       worst = Math.max(worst, Math.abs(ch.ax / expected - 1));
       split = Math.max(split, Math.abs(shaftNm(veh.solver, REAR_SHAFT) / shaftNm(veh.solver, FRONT_SHAFT) / k - 1));
       samples++;

@@ -22,6 +22,7 @@ import { axleSpeedRatio } from '../../../drive-layout/windup.ts';
 import { twoAxleDrive } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { DRIVE_OVERLAY } from '../../../scene/palette.ts';
+import { Seconds } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { drivingMassKg } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
@@ -245,7 +246,7 @@ export class TurnScene implements LayoutScene {
       const from = this.at;
       this.at += Math.min(MAX_STEP_S, dt * factor);
       host.voice.motors([], factor);
-      host.voice.knock(knocksBetween(run.record.knocks ?? [], from, this.at));
+      host.voice.knock(knocksBetween(run.record.knocks ?? [], Seconds(from), Seconds(this.at)));
       if (this.at >= this.end) {
         this.at = this.end;
         this.playing = false;

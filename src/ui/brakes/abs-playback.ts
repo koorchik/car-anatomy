@@ -8,7 +8,7 @@ import type { PedalStand } from '../../brakes/pedal-pulse.ts';
 import { STANDS_BELOW } from '../../brakes/runs/panic.ts';
 import { newStopMoment, sampleStop, STOP_STRIDE, stopCarAt, stopDuration, stopWheelAt, type StopMoment, type StopRecord } from '../../brakes/runs/stop-record.ts';
 import type { AbsFrame } from '../../scene/brakes/abs-corner.ts';
-import { Newtons, Radians, SlipRatio } from '../../shared/units.ts';
+import { Metres, Newtons, Radians, SlipRatio } from '../../shared/units.ts';
 import { TYRE_FILES, TYRE_VERTICAL } from '../../vehicle/tyre-data.ts';
 import { contactPatch } from '../../vehicle/tyre-patch.ts';
 import { longitudinalPeakN, mfForces, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
@@ -153,7 +153,7 @@ export class AbsPlayback {
       out.limitN = Math.max(out.limitN, plough * fz - mf.fx);
     }
     // The brush of the site's tyre (tyre-patch.ts); a wheel that all but stands slides all over.
-    const patch = contactPatch({ set: tyre.set, fz, alpha: 0, kappa: Math.max(-0.98, Math.min(0, slip)), camber: 0, freeRadiusM: size.freeRadiusM, ktNm: TYRE_FILES[TYRE_VERTICAL[tyre.id]].ktNm, widthM: size.widthM });
+    const patch = contactPatch({ set: tyre.set, fz: Newtons(fz), alpha: Radians(0), kappa: SlipRatio(Math.max(-0.98, Math.min(0, slip))), camber: Radians(0), freeRadiusM: Metres(size.freeRadiusM), ktNm: TYRE_FILES[TYRE_VERTICAL[tyre.id]].ktNm, widthM: Metres(size.widthM) });
     out.patchLengthM = patch.lengthM;
     out.patchWidthM = patch.widthM;
     // The brush knows the dry road: on another its tread lets go at a smaller slip, as the limit is lower.

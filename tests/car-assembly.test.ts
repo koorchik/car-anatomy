@@ -76,7 +76,7 @@ describe('mountMatrix', () => {
   it('turns the engine without mirroring or scaling it, the inverse of carToEngine, and puts its front at crankFront', () => {
     for (const front of MOUNTS) {
       const mount: EngineMount = { axis: front === 'forward' || front === 'rearward' ? 'longitudinal' : 'transverse', front, position: 'front' };
-      const m = new THREE.Matrix4().fromArray(mountMatrix(mount, { crankFront: carPoint(0.3, -0.2, 0.45) }, Metres(0.25)));
+      const m = new THREE.Matrix4().fromArray(mountMatrix(mount, { crankFront: carPoint(Metres(0.3), Metres(-0.2), Metres(0.45)) }, Metres(0.25)));
       expect(m.determinant(), front).toBeCloseTo(1, 12);
       // A car-frame direction into the engine frame and back through the matrix's turn comes back unchanged.
       const turn = new THREE.Matrix3().setFromMatrix4(m);

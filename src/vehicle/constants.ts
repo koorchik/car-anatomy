@@ -3,10 +3,10 @@
 
 // Until src/drivetrain and src/drive-layout take it from units.ts themselves (stage A6).
 export { G } from '../shared/units.ts';
-import { Metres, SquareMetres } from '../shared/units.ts';
+import { KilogramsPerM3, Metres, SquareMetres } from '../shared/units.ts';
 
 /** @source vehicle/air-density */
-export const AIR_DENSITY = 1.2;
+export const AIR_DENSITY = KilogramsPerM3(1.2);
 
 /**
  * The car a visitor's engine drives when it has no record (the oil page and the designer's track): drag area C_d·A,

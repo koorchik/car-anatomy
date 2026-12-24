@@ -11,7 +11,7 @@ import { stopRunOf } from '../src/data/brake-stops.ts';
 import { Kmh } from '../src/brakes/units.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { KmPerH, kmhToMps, MetresPerS, mpsToKmh, Seconds } from '../src/shared/units.ts';
+import { kmhToMps, KmPerH, MetresPerS, mpsToKmh, Radians, Seconds } from '../src/shared/units.ts';
 import { newRoadMoment, ROAD_SAMPLE_S, RoadRecorder, roadDuration, sampleRoad, type RoadMoment, type RoadRecord, type RoadRun } from '../src/vehicle/road-record.ts';
 import { brakeRun, FLOORED_PEDAL, GENTLE_PEDAL, HUMP_AT, HUMP_LENGTH, humpRun, LAUNCH_S, launchRun, stoppingDistance } from '../src/vehicle/route-runs.ts';
 import { PEDAL } from '../src/ui/how/road-steps.ts';
@@ -69,7 +69,7 @@ describe('the recorder', () => {
     sim.attach(new LoadedCrank(d.map, load));
     sim.startImmediately();
     const mu = SURFACE_MU.snow;
-    load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [mu, mu, mu, mu] });
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [mu, mu, mu, mu] });
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
     sim.pedal = FLOORED_PEDAL;
     const every = Math.ceil(ROAD_SAMPLE_S / d.spec.maxStepS);

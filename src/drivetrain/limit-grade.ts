@@ -8,7 +8,7 @@
 //
 // No DOM, no text and no data: the differential page, the gearbox designer and the tests run it.
 
-import type { Newtons } from '../shared/units.ts';
+import { Metres, MetresPerS2, type Newtons, Radians } from '../shared/units.ts';
 import type { CarDrive } from './car-model.ts';
 import { HELICAL_TBR_ESTIMATE } from './final-drive.ts';
 import type { DifferentialDef } from './spec.ts';
@@ -99,8 +99,8 @@ export function limitGradeOf(car: LimitGradeCar, device: DifferentialDef, brakeN
   // The loads depend on the grade and the grade on the loads: a fixed point, which a few passes settle (each pass
   // changes the next by a few per cent of the last change).
   for (let pass = 0; pass < 12; pass++) {
-    ch.gradeRad = theta;
-    const loads = ch.axleLoads(0);
+    ch.gradeRad = Radians(theta);
+    const loads = ch.axleLoads(MetresPerS2(0));
     const fz = (front ? loads.front : loads.rear) / 2;
     iceN = longitudinalPeakN(car.tyre.set, fz as Newtons, 0, share('ice'));
     const dryN = longitudinalPeakN(car.tyre.set, fz as Newtons, 0, share('dry'));
@@ -113,6 +113,6 @@ export function limitGradeOf(car: LimitGradeCar, device: DifferentialDef, brakeN
 /** The same for a car of the core (the open differential when no device is given). */
 export function limitGrade(cd: CarDrive, device: DifferentialDef = { kind: 'open' }, { mass, brakeNm, share }: LimitGradeExtra = {}): LimitGrade {
   const own = longitudinalSpec(cd.car);
-  const chassis = { ...own, frontShare: mass?.frontShare ?? own.frontShare, cgHeightM: mass?.cgHeightM ?? own.cgHeightM };
+  const chassis = { ...own, frontShare: mass?.frontShare ?? own.frontShare, cgHeightM: Metres(mass?.cgHeightM ?? own.cgHeightM) };
   return limitGradeOf({ chassis, tyre: cd.tyre, drive: cd.car.drive === 'fwd' ? 'fwd' : 'rwd' }, device, brakeNm, share);
 }

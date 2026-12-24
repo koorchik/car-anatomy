@@ -12,7 +12,7 @@ import { FINAL_DRIVE_EFFICIENCY } from '../src/drivetrain/final-drive.ts';
 import { stableStep } from '../src/drivetrain/modes.ts';
 import { carById } from '../src/data/cars.ts';
 import { setState, stateOf } from '../src/shared/state.ts';
-import { G, Kilograms, MetresPerS, Newtons, Radians, SquareMetres } from '../src/shared/units.ts';
+import { G, Kilograms, Metres, MetresPerS, MetresPerS2, Newtons, Radians, SquareMetres } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { coeffsFromDrag, roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -30,7 +30,7 @@ const REAR_DEF: MotorAxleDef = { maxNm: 330, maxKw: 190, maxRpm: 16000 };
 
 const BODY: ElectricBody = {
   id: 'demo',
-  chassis: { roadLoad: coeffsFromDrag(Kilograms(MASS), SquareMetres(0.56), 0.01), frontShare: 0.48, cgHeightM: 0.48, wheelbaseM: 2.8, radiusFront: RADIUS, radiusRear: RADIUS },
+  chassis: { roadLoad: coeffsFromDrag(Kilograms(MASS), SquareMetres(0.56), 0.01), frontShare: 0.48, cgHeightM: Metres(0.48), wheelbaseM: Metres(2.8), radiusFront: Metres(RADIUS), radiusRear: Metres(RADIUS) },
   tyre: tyreAt('street', Newtons((MASS * G) / 4)),
 };
 const AXLE: DrivenAxle = {
@@ -76,7 +76,7 @@ function rig(o: { ed?: ElectricDrive; mode?: SplitMode; pedal?: number; regen?: 
   control.regen = o.regen ?? 0;
   if (o.mu) chassis.surfaceMu.set(o.mu);
   if (o.v) {
-    chassis.v = o.v;
+    chassis.v = MetresPerS(o.v);
     veh.bus.omega.fill(o.v / RADIUS);
     ed.core.coords.forEach((id, k) => (veh.solver.phiDot[k] = (o.v! / RADIUS) * (id.endsWith('motor') ? RATIO : 1)));
   }
@@ -172,7 +172,7 @@ describe('the core of a car with two motors', () => {
     expect(control.front!.nm).toBeCloseTo(FRONT_DEF.maxNm, 6);
     expect(control.rear!.nm).toBeCloseTo(REAR_DEF.maxNm, 6);
     const eta = FINAL_DRIVE_EFFICIENCY.helical ** 2;
-    const push = (eta * RATIO * (FRONT_DEF.maxNm + REAR_DEF.maxNm)) / RADIUS - roadLoadN(ed.body.chassis.roadLoad, MetresPerS(chassis.v), Radians(0));
+    const push = (eta * RATIO * (FRONT_DEF.maxNm + REAR_DEF.maxNm)) / RADIUS - roadLoadN(ed.body.chassis.roadLoad, chassis.v, Radians(0));
     // The wheels slip a steady share, so each axle's inertia turns 1 + κ times as fast as the road; 1 % covers it.
     const mass = MASS + (ed.control.front!.inertia + ed.control.rear!.inertia) / RADIUS ** 2;
     expect(Math.abs(chassis.ax / (push / mass) - 1)).toBeLessThan(0.01);
@@ -185,8 +185,8 @@ describe("the 'load' split", () => {
   it('is the front axle\'s share of the load, on the flat and on a grade, driving and braking', () => {
     const r = rig();
     for (const [ax, grade] of [[0, 0], [4, 0], [-3, 0], [1, 0.2], [0, -0.15]] as const) {
-      r.chassis.gradeRad = grade;
-      const { front, rear } = r.chassis.axleLoads(ax);
+      r.chassis.gradeRad = Radians(grade);
+      const { front, rear } = r.chassis.axleLoads(MetresPerS2(ax));
       expect(share(ax, grade)).toBeCloseTo(front / (front + rear), 12);
     }
     expect(share(4)).toBeLessThan(0.48);

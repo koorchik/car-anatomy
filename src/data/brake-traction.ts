@@ -14,7 +14,7 @@ import { K2Run, type CircleRun, type K2Car, type PedalRun } from '../drive-layou
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { createLoad } from '../engine/loads.ts';
 import { EngineSim } from '../engine/sim.ts';
-import { Seconds } from '../shared/units.ts';
+import { Radians, Seconds } from '../shared/units.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import type { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { brakesOf } from './brake-records.ts';
@@ -84,7 +84,7 @@ export function droppedStart(car: K2Car, road: (t: number) => SurfaceId, pedal =
   const sim = new EngineSim(car.engine);
   const load = createLoad(structuredClone(car.load)) as VehicleLoad;
   sim.attach(new LoadedCrank(car.map, load));
-  const lay = (id: SurfaceId): void => load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: underWheels(id) });
+  const lay = (id: SurfaceId): void => load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: underWheels(id) });
   let under = road(0);
   lay(under);
   sim.startImmediately();

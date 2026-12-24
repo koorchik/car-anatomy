@@ -23,7 +23,7 @@ import {
 import { DIFF_CASE, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
 import { setSideClutches, type SuperpositionDef, type TwinClutchDef } from '../src/drivetrain/vectoring-axle.ts';
 import { setState, stateOf } from '../src/shared/state.ts';
-import { G } from '../src/shared/units.ts';
+import { G, Metres, MetresPerS } from '../src/shared/units.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
@@ -59,7 +59,7 @@ class Turn {
 
   constructor(drive: TwoAxleDrive, radius: number) {
     this.radius = radius;
-    this.chassis = new TurningChassis({ ...longitudinalSpec(drive.car), wheelbaseM: FOCUS.wheelbaseM }, FOCUS.trackM, FOCUS.trackM);
+    this.chassis = new TurningChassis({ ...longitudinalSpec(drive.car), wheelbaseM: Metres(FOCUS.wheelbaseM) }, FOCUS.trackM, FOCUS.trackM);
     this.chassis.frontAhead = true;
     this.chassis.curvature = 1 / radius;
     this.veh = awdVehicle(drive, this.chassis);
@@ -83,7 +83,7 @@ class Turn {
 
   /** Already rolling at v with the drivetrain at the wheels' speed, in neutral. */
   roll(v: number): this {
-    this.chassis.v = v;
+    this.chassis.v = MetresPerS(v);
     this.chassis.preStep(this.veh.bus);
     const { bus, solver } = this.veh;
     for (const i of [FL, FR, RL, RR] as const) bus.omega[i] = bus.vx[i]! / bus.rEff[i]!;
@@ -154,7 +154,7 @@ describe('the limits of a turn (vectoring-limits.ts)', () => {
 describe('a kinematic turn with the front axle on its own path', () => {
   it('turns the front wheels at √(R² + L²) in the mean, the rear ones at R', () => {
     const turn = new Turn(DRIVES.twin, 6);
-    turn.chassis.v = 6;
+    turn.chassis.v = MetresPerS(6);
     const bus = turn.veh.bus;
     turn.chassis.preStep(bus);
     expect((bus.vx[FL]! + bus.vx[FR]!) / 2).toBeCloseTo(Math.hypot(6, FOCUS.wheelbaseM), 9);
@@ -414,7 +414,7 @@ describe('the control', () => {
       s.command[elementIndex(s.core, CLUTCH)] = 1;
       const step = (): void => {
         // A brake elsewhere keeps the speed: the turn is what is tested, not the pull.
-        turn.chassis.v = 6;
+        turn.chassis.v = MetresPerS(6);
         const ramp = Math.min(1, turn.veh.time / 1.5);
         input.driveNm = 1200 * ramp;
         s.memberTorque[memberIndex(s.core, CRANK)] = inNm * ramp;

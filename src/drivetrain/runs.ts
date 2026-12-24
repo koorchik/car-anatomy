@@ -16,7 +16,7 @@
 // Scripts and tests only; the worklet will get its driver from control/ (stage K2c).
 
 import { peakTorque } from '../engine/torque-map.ts';
-import type { MetresPerS, Newtons, Radians, SlipRatio } from '../shared/units.ts';
+import { MetresPerS, MetresPerS2, type Newtons, type Radians, type SlipRatio } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -262,7 +262,7 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   let x = 0;
   let a = 0;
   while (t < (o.maxS ?? 60)) {
-    chassis.ax = a;
+    chassis.ax = MetresPerS2(a);
     const { front, rear } = chassis.axleLoads();
     fz.set([front / 2, front / 2, rear / 2, rear / 2]);
     const grip = gripForce(cd, fz, dry);
@@ -314,7 +314,7 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
 /** Sets the car rolling at v in gear `g` with the clutch closed: every member at its rigid speed, the tyres untwisted. */
 export function setRolling(cd: CarDrive, veh: VehicleStep, v: number, g: CarGear): void {
   const ch = veh.chassis as LongitudinalChassis;
-  ch.v = v;
+  ch.v = MetresPerS(v);
   for (let i = 0; i < WHEELS; i++) veh.bus.omega[i] = v / cd.radius[i]!;
   const wheel = v / drivenRadius(cd);
   if (isDualClutch(cd.box)) {

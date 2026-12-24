@@ -6,7 +6,7 @@
 // the real engine. The arrows of 'order2' carry only the 2nd harmonic: the small 4th and 6th orders that the arrows of
 // BalanceForces fold in belong to no view.
 
-import { type CrankDegrees, Millimetres } from '../shared/units.ts';
+import type { CrankDegrees, Millimetres } from '../shared/units.ts';
 import type { ForceSum } from './balance-forces.ts';
 import { vectorAt, type BalancePhasors, type ElementKind, type PhasorView, type Vec2 } from './balance-phasors.ts';
 
@@ -34,7 +34,7 @@ export class ShownForces {
 
   constructor(phasors: BalancePhasors) {
     this.phasors = phasors;
-    this.pool = phasors.forces.arrows.map((a, slot) => ({ slot, kind: a.kind, order: a.order, x: Millimetres(0), y: Millimetres(0), z: a.z, fx: 0, fy: 0 }));
+    this.pool = phasors.forces.arrows.map((a, slot) => ({ slot, kind: a.kind, order: a.order, x: 0 as Millimetres, y: 0 as Millimetres, z: a.z, fx: 0, fy: 0 }));
   }
 
   /**

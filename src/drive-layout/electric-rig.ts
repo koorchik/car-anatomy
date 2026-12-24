@@ -17,6 +17,7 @@ import { FRONT, REAR } from '../drivetrain/awd.ts';
 import type { WheelGround } from '../drivetrain/diff-rig.ts';
 import { electricVehicle, type ElectricDrive } from '../drivetrain/electric.ts';
 import { DIFF_CASE, PINION, SIDE_LEFT, SIDE_RIGHT } from '../drivetrain/final-drive.ts';
+import type { MetresPerS, Radians } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../vehicle/surface.ts';
@@ -109,8 +110,8 @@ export class ElectricRig {
     Object.assign(chassis.spec, { frontShare: setup.frontShare, cgHeightM: setup.cgHeightM });
     setup.grounds.forEach((g, k) => this.setGround(k, g));
     // With every wheel in the air nothing is left for the grade to act through: the car hangs still, as on a lift.
-    if (this.hangs) chassis.v = 0;
-    chassis.gradeRad = this.hangs ? 0 : Math.atan(setup.grade);
+    if (this.hangs) chassis.v = 0 as MetresPerS;
+    chassis.gradeRad = (this.hangs ? 0 : Math.atan(setup.grade)) as Radians;
     this.foot();
   }
 

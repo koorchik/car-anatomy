@@ -7,7 +7,7 @@
 import { AutomaticControl, type AutomaticSpec, type Selector } from '../drivetrain/control/automatic.ts';
 import type { CrankInput, EngineRequest, LoadCommand } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
-import { type CrankNm, RPM_PER_RAD_S } from '../shared/units.ts';
+import { type CrankNm, type Rpm, RPM_PER_RAD_S, type Seconds, type WheelNm } from '../shared/units.ts';
 import { automaticFrame } from './automatic-frame.ts';
 import { carCommand, carCrankEnd, GearedLoad, straightCar, type CarCommand, type GearedReadings, type GearedSnapshot, type StraightCarSpec } from './geared-load.ts';
 import type { LongitudinalChassis } from './longitudinal.ts';
@@ -37,9 +37,9 @@ export interface AutomaticReadings extends GearedReadings<'automatic'> {
   kickdown: boolean;
   /** Lock-up clamp share and its slip, rpm, at the end. */
   lockup: number;
-  lockupSlipRpm: number;
+  lockupSlipRpm: Rpm;
   /** Mean drive torque on the driven hubs together, N·m. */
-  wheelNm: number;
+  wheelNm: WheelNm;
 }
 
 export type AutomaticSnapshot = GearedSnapshot<'automatic'>;
@@ -58,7 +58,7 @@ export class AutomaticLoad extends GearedLoad<AutomaticLoadSpec, AutomaticReadin
     this.control = new AutomaticControl(spec.control);
   }
 
-  protected move(input: CrankInput, dt: number): void {
+  protected move(input: CrankInput, dt: Seconds): void {
     this.control.step(this.vehicle.solver, this.vehicle.bus, input, dt);
     this.vehicle.step(dt);
   }
@@ -98,7 +98,7 @@ export class AutomaticLoad extends GearedLoad<AutomaticLoadSpec, AutomaticReadin
       phase: c.phase,
       kickdown: c.kickdown,
       lockup: s.command[lockup]!,
-      lockupSlipRpm: (s.memberSpeed(pump) - s.memberSpeed(turbine)) * RPM_PER_RAD_S,
+      lockupSlipRpm: ((s.memberSpeed(pump) - s.memberSpeed(turbine)) * RPM_PER_RAD_S) as Rpm,
     };
   }
 

@@ -203,7 +203,7 @@ export function turnOverlay(run: TurnRun, m: K2Moment, car: TurnCar, out: Overla
     out.dx[w] = longitudinalPeakN(set, fz as Newtons, 0, mu);
     out.dy[w] = lateralPeakN(set, fz as Newtons, 0, mu);
     out.kappa[w] = Math.abs(m.v) > STANDS_MS ? waySlip(m, w) : 0;
-    out.kappaPeak[w] = peak.at(fz, mu);
+    out.kappaPeak[w] = peak.at(fz as Newtons, mu);
     out.steer[w] = w < 2 ? m.steer : 0;
     const axle = w < 2 ? drive.front : drive.rear;
     // The record has the torque on the hub: ahead of a reduction the halfshaft carries that much less.

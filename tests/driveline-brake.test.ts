@@ -21,7 +21,7 @@ import type { CrankInput } from '../src/engine/load.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { CrankNm, CrankRadPerS, G, KilogramSquareMetres, Seconds } from '../src/shared/units.ts';
+import { CrankNm, CrankRadPerS, G, KilogramSquareMetres, Radians, Seconds } from '../src/shared/units.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
@@ -346,14 +346,14 @@ describe("the brakes' control in the car's load", () => {
     const { car, drive, gearbox, map } = buildCarDrive(M3);
     return oneAxleDrive({ car, driveline: { ...drivelineOfDriveCar(drive), brake }, gearbox, map });
   };
-  const input = (load: VehicleLoad): CrankInput => ({ omega: CrankRadPerS(load.crankSpeed), pedal: 0.6, engineNm: CrankNm(200), engineInertia: KilogramSquareMetres(0.2), state: 'running' });
+  const input = (load: VehicleLoad): CrankInput => ({ omega: load.crankSpeed, pedal: 0.6, engineNm: CrankNm(200), engineInertia: KilogramSquareMetres(0.2), state: 'running' });
   /** The car pulling away in first on a crank held at 2000 rpm, the wheels of one side on ice. */
   function pulling(spec: VehicleLoadSpec, seconds: number): VehicleLoad {
     const load = createLoad(structuredClone(spec)) as VehicleLoad;
-    load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.1, 1, 0.1, 1] });
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [0.1, 1, 0.1, 1] });
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
     const held = { ...input(load), omega: CrankRadPerS((2000 * Math.PI) / 30) };
-    for (let i = 0; i < seconds / H; i++) load.step(held, H);
+    for (let i = 0; i < seconds / H; i++) load.step(held, Seconds(H));
     return load;
   }
 
@@ -386,7 +386,7 @@ describe("the brakes' control in the car's load", () => {
       const sim = new EngineSim(synthConfig(d.engine).sim);
       sim.attach(new LoadedCrank(d.map, load));
       sim.startImmediately();
-      load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.1, 1, 0.1, 1] });
+      load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [0.1, 1, 0.1, 1] });
       sim.pedal = 0.7;
       for (let t = 0; t < 3; t += 0.001) sim.step(Seconds(0.001));
       return load;
@@ -403,7 +403,7 @@ describe("the brakes' control in the car's load", () => {
     const load = pulling(vehicleLoadSpec(m3(EDL)), 1);
     expect(load.vehicle.bus.brakeNm[RL]).toBeGreaterThan(100);
     load.command({ kind: 'vehicle', action: 'brakeControl', edl: false, vectoring: false });
-    for (let i = 0; i < 1500; i++) load.step({ ...input(load), omega: CrankRadPerS(200) }, H);
+    for (let i = 0; i < 1500; i++) load.step({ ...input(load), omega: CrankRadPerS(200) }, Seconds(H));
     expect(load.vehicle.bus.brakeNm[RL]).toBe(0);
   });
 
@@ -414,7 +414,7 @@ describe("the brakes' control in the car's load", () => {
     const { car } = load.chassis as RoadChassis;
     car.u = 15;
     car.steer = -0.03;
-    load.step(input(load), H);
+    load.step(input(load), Seconds(H));
     expect(load.driveline!.brakes!.yawNm).toBeLessThan(-100);
   });
 
@@ -433,8 +433,8 @@ describe("the brakes' control in the car's load", () => {
     for (let i = 0; i < 4500; i++) {
       now.omega = CrankRadPerS(200 + 5 * Math.sin(i / 50));
       if (i === 3000) for (const l of [load, ...copies]) l.command({ kind: 'vehicle', action: 'brake', value: 0.2 });
-      const t = load.step(now, H).torqueNm;
-      for (const copy of copies) if (copy.step(now, H).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);
+      const t = load.step(now, Seconds(H)).torqueNm;
+      for (const copy of copies) if (copy.step(now, Seconds(H)).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);
     }
     for (const copy of copies) {
       expect(copy.snapshot().values).toEqual(load.snapshot().values);

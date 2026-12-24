@@ -22,7 +22,7 @@ import { awdCarById } from '../src/data/awd-cars.ts';
 import { DEFAULT_PACE, PACE_RANGE } from '../src/vehicle/lap-driver.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { LAP_TRACK_WIDTH_M, TrackPath } from '../src/vehicle/track-path.ts';
-import { Celsius, CrankNm, CrankRadPerS, KilogramSquareMetres, MetresPerS2, Radians, Seconds } from '../src/shared/units.ts';
+import { Celsius, CrankNm, CrankRadPerS, KilogramSquareMetres, Metres, MetresPerS2, Radians, Seconds } from '../src/shared/units.ts';
 import { vehicleFrame } from '../src/vehicle/vehicle-frame.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { CarId } from '../src/data/ids.ts';
@@ -156,8 +156,8 @@ describe('the lap driver', () => {
     const L = path.spec.length;
     const at = new Float64Array(2);
     const put = (s: number): void => {
-      path.point(s, at);
-      road.car.place(at[0]!, at[1]!, path.heading(s), 10, 0);
+      path.point(Metres(s), at);
+      road.car.place(at[0]!, at[1]!, path.heading(Metres(s)), 10, 0);
       // A jump, as a restore is: the path searches the whole loop.
       path.forget();
       sim.step(Seconds(DT));
@@ -179,10 +179,10 @@ describe('the lap driver', () => {
     for (let t = 0; t < 22; t += DT) sim.step(Seconds(DT));
     const copy = new VehicleLoad(spec);
     copy.restore(structuredClone(load.snapshot()));
-    const input: CrankInput = { omega: CrankRadPerS(load.crankSpeed), pedal: 0, engineNm: CrankNm(150), engineInertia: d.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: load.crankSpeed, pedal: 0, engineNm: CrankNm(150), engineInertia: d.map.inertia, state: 'running' };
     for (let i = 0; i < 3000; i++) {
       input.omega = CrankRadPerS(load.crankSpeed + 0.5 * Math.sin(i / 50));
-      expect(copy.step(input, DT).torqueNm).toBe(load.step(input, DT).torqueNm);
+      expect(copy.step(input, Seconds(DT)).torqueNm).toBe(load.step(input, Seconds(DT)).torqueNm);
     }
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
     expect(copy.lap!.s).toBe(load.lap!.s);
@@ -200,9 +200,9 @@ describe('the lap driver', () => {
     const stale = b.lap.s;
     while (a.lap.s < stale + 70) a.sim.step(Seconds(DT));
     b.load.restore(structuredClone(a.load.snapshot()));
-    const input: CrankInput = { omega: CrankRadPerS(a.load.crankSpeed), pedal: 0, engineNm: CrankNm(150), engineInertia: d.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: a.load.crankSpeed, pedal: 0, engineNm: CrankNm(150), engineInertia: d.map.inertia, state: 'running' };
     for (let i = 0; i < 200; i++) {
-      expect(b.load.step(input, DT).torqueNm).toBe(a.load.step(input, DT).torqueNm);
+      expect(b.load.step(input, Seconds(DT)).torqueNm).toBe(a.load.step(input, Seconds(DT)).torqueNm);
       expect(b.lap.s).toBe(a.lap.s);
       expect(b.lap.offset).toBe(a.lap.offset);
     }
@@ -249,23 +249,23 @@ describe('the circuit as a path', () => {
     const out = { s: 0, offset: 0 };
     const at = new Float64Array(2);
     const s0 = 515;
-    path.point(s0, at);
-    const h = path.heading(s0);
-    path.locate(at[0]!, at[1]!, out);
+    path.point(Metres(s0), at);
+    const h = path.heading(Metres(s0));
+    path.locate(Metres(at[0]!), Metres(at[1]!), out);
     let side = 0;
     for (const sign of [1, -1]) {
       const probe = new TrackPath(track);
-      probe.locate(at[0]! - sign * 30 * Math.sin(h), at[1]! + sign * 30 * Math.cos(h), out);
+      probe.locate(Metres(at[0]! - sign * 30 * Math.sin(h)), Metres(at[1]! + sign * 30 * Math.cos(h)), out);
       if (Math.abs(out.s - s0) > 50) side = sign;
     }
     expect(side).not.toBe(0);
     // Walked out there sideways a metre at a time, the path keeps the leg it started on.
-    for (let k = 1; k <= 30; k++) path.locate(at[0]! - side * k * Math.sin(h), at[1]! + side * k * Math.cos(h), out);
+    for (let k = 1; k <= 30; k++) path.locate(Metres(at[0]! - side * k * Math.sin(h)), Metres(at[1]! + side * k * Math.cos(h)), out);
     expect(Math.abs(out.s - s0)).toBeLessThan(2);
     expect(Math.abs(out.offset)).toBeCloseTo(30, 0);
     // Forgotten, it finds the nearest stretch on the whole loop.
     path.forget();
-    path.locate(at[0]! - side * 30 * Math.sin(h), at[1]! + side * 30 * Math.cos(h), out);
+    path.locate(Metres(at[0]! - side * 30 * Math.sin(h)), Metres(at[1]! + side * 30 * Math.cos(h)), out);
     expect(Math.abs(out.s - s0)).toBeGreaterThan(50);
   });
 });
@@ -318,10 +318,10 @@ describe('the lap driver on tyres that warm (tyres plan, stage T5a)', () => {
     copy.restore(structuredClone(load.snapshot()));
     expect(copy.lap!.tyres).toBe(lap.tyres);
     expect(Array.from(copy.lap!.plan)).toEqual(Array.from(lap.plan));
-    const input: CrankInput = { omega: CrankRadPerS(load.crankSpeed), pedal: 0, engineNm: CrankNm(150), engineInertia: KilogramSquareMetres(0.15), state: 'running' };
+    const input: CrankInput = { omega: load.crankSpeed, pedal: 0, engineNm: CrankNm(150), engineInertia: KilogramSquareMetres(0.15), state: 'running' };
     for (let i = 0; i < 6000; i++) {
       input.omega = CrankRadPerS(load.crankSpeed + 0.5 * Math.sin(i / 50));
-      expect(copy.step(input, DT).torqueNm).toBe(load.step(input, DT).torqueNm);
+      expect(copy.step(input, Seconds(DT)).torqueNm).toBe(load.step(input, Seconds(DT)).torqueNm);
     }
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
   }, 60_000);

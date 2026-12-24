@@ -4,7 +4,7 @@
 // They came from the suspensions' scene «Tyre» with stage T3b.
 
 import { t } from '../../i18n/t.ts';
-import { degToRad, type Degrees } from '../../shared/units.ts';
+import { type Degrees, degToRad, Newtons, SlipRatio } from '../../shared/units.ts';
 import { aligningCurve, aligningPeak, camberNumbers, frictionEnvelope, lateralCurve, lateralPeak, longitudinalCurve, span, tyrePoint } from '../../vehicle/tyre-curves.ts';
 import { Chart, type Series } from '../widgets/line-chart.ts';
 import { forceCamber, type Reading } from './patch-reading.ts';
@@ -80,15 +80,15 @@ export class PatchCurves {
     const kappa = wheel.along / 100;
     const camber = degToRad(forceCamber(wheel.camber));
 
-    const four: Series[] = LOADS.map((fz, i) => ({ xs: ALPHAS, ys: kn(lateralCurve(set, fz, camber, ALPHAS)), color: LOAD_COLOURS[i]!, width: 1.6 }));
-    const now: Series = { xs: ALPHAS, ys: kn(lateralCurve(set, load, camber, ALPHAS, kappa)), color: INK, width: 2.2 };
+    const four: Series[] = LOADS.map((fz, i) => ({ xs: ALPHAS, ys: kn(lateralCurve(set, Newtons(fz), camber, ALPHAS as Degrees[])), color: LOAD_COLOURS[i]!, width: 1.6 }));
+    const now: Series = { xs: ALPHAS, ys: kn(lateralCurve(set, load, camber, ALPHAS as Degrees[], kappa)), color: INK, width: 2.2 };
     const most = Math.max(2, 1.08 * Math.max(...[...four, now].flatMap(({ ys }) => [...ys])));
     this.charts.lateral.draw({
       x: [0, 15], y: [0, most], xTicks: [0, 5, 10, 15], yTicks: ticks(most), xTitle: t('кут, °'), yTitle: t('кН'),
       series: [...four, now], marks: [{ kind: 'dot', x: wheel.slip, y: across / 1000, color: INK }],
     });
 
-    const pulls = kn(longitudinalCurve(set, load, camber, KAPPAS, alpha));
+    const pulls = kn(longitudinalCurve(set, load, camber, KAPPAS as SlipRatio[], alpha));
     const pull = 1.1 * Math.max(...pulls.map(Math.abs));
     this.charts.along.draw({
       x: [-30, 30], y: [-pull, pull], xTicks: [-30, -15, 0, 15, 30], yTicks: ticks(pull, true), xTitle: t('ковзання, %'), yTitle: t('кН'),
@@ -105,7 +105,7 @@ export class PatchCurves {
     });
 
     // The lesson of the moment is the cornering wheel's: with slip along the side force has no peak to quote.
-    const moments = aligningCurve(set, load, camber, ALPHAS);
+    const moments = aligningCurve(set, load, camber, ALPHAS as Degrees[]);
     const top = Math.max(10, 1.15 * Math.max(...moments));
     const [first, last] = [aligningPeak(set, load, camber), lateralPeak(set, load, camber)];
     this.charts.moment.draw({
@@ -114,7 +114,7 @@ export class PatchCurves {
       marks: [
         { kind: 'vline', x: first.alphaDeg, y: 0, color: MOMENT, label: t('пік моменту'), row: 0 },
         { kind: 'vline', x: Math.min(15, last.alphaDeg), y: 0, color: INK, label: t('пік сили'), row: 1 },
-        { kind: 'dot', x: wheel.slip, y: kappa === 0 ? moment : tyrePoint(set, load, alpha, 0, camber).mz, color: INK },
+        { kind: 'dot', x: wheel.slip, y: kappa === 0 ? moment : tyrePoint(set, load, alpha, SlipRatio(0), camber).mz, color: INK },
       ],
     });
     this.put('typ-moment-note', t('Момент найбільший на {mz}°, а сила вбік лише на {fy}°. Далі кермо легшає ще до того, як шина зірветься: так водій відчуває межу.', { mz: num(first.alphaDeg, 1), fy: num(last.alphaDeg, 1) }));

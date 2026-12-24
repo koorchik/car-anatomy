@@ -6,7 +6,7 @@
 
 import type { EngineSpec } from '../engine/spec.ts';
 import { brakeTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { CrankRpm } from '../shared/units.ts';
+import { CrankRpm, type KilogramSquareMetres, Seconds } from '../shared/units.ts';
 import { drivingMassKg, drivenTyreRadiusM, tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { tyreFor, type Tyre } from '../vehicle/tyre.ts';
@@ -164,8 +164,8 @@ export function hybridLoadSpec(pd: PowerSplitDrive): HybridLoadSpec {
     drivetrain: core,
     chassis: { kind: 'longitudinal', core: longitudinalSpec(pd.car) },
     tyres: [pd.tyre, pd.tyre, pd.tyre, pd.tyre],
-    wheelInertia: Array.from(pd.wheelInertia),
+    wheelInertia: Array.from(pd.wheelInertia) as KilogramSquareMetres[],
     control: thsSpec(pd, core),
-    maxStepS: Math.min(0.001, stableStep(core)),
+    maxStepS: Seconds(Math.min(0.001, stableStep(core))),
   };
 }

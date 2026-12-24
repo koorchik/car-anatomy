@@ -14,6 +14,7 @@ import { DrivePose } from '../src/drivetrain/drive-pose.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { MetresPerS } from '../src/shared/units.ts';
 import { carReadings } from '../src/ui/gearboxes/car-readings.ts';
 import { wheelSlip } from '../src/ui/gearboxes/wheel-road.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
@@ -130,7 +131,7 @@ describe('the car mode', () => {
     const { load } = drive();
     const r = 0.3;
     const f = { ...load.frame(), wheelRadius: Float64Array.of(r, r, r, r) };
-    const at = (speed: number, omega: number) => wheelSlip({ ...f, speed, wheelOmega: Float64Array.of(0, 0, omega, omega) }, 2);
+    const at = (speed: number, omega: number) => wheelSlip({ ...f, speed: MetresPerS(speed), wheelOmega: Float64Array.of(0, 0, omega, omega) }, 2);
     expect(at(20, 20 / r).slip).toBeCloseTo(0, 9);
     expect(at(20, 22 / r).slip).toBeCloseTo(0.1, 9);
     expect(at(20, 0).slip).toBeCloseTo(-1, 9);

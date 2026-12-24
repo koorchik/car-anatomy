@@ -19,7 +19,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { stateSize } from '../src/shared/state.ts';
-import { Seconds } from '../src/shared/units.ts';
+import { Radians, Seconds } from '../src/shared/units.ts';
 import { steadyLimits } from '../src/suspension/lap.ts';
 import { BRAKE_GRIP, STOP_KMH } from '../src/vehicle/launch-driver.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
@@ -180,8 +180,8 @@ describe('the hand-over between threads', () => {
     for (const copy of copies) copy.load.restore(structuredClone(load.snapshot()));
     for (let i = 0; i < 4000; i++) {
       input.theta += input.omega * DT;
-      const t = load.step(input as never, DT).torqueNm;
-      for (const copy of copies) if (copy.load.step(input as never, DT).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);
+      const t = load.step(input as never, Seconds(DT)).torqueNm;
+      for (const copy of copies) if (copy.load.step(input as never, Seconds(DT)).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);
     }
     for (const copy of copies) expect(copy.load.snapshot().values).toEqual(load.snapshot().values);
   }, RUNS_MS);
@@ -192,7 +192,7 @@ describe('whoever brakes a wheel heats its disc', () => {
     const d = withOwnBrakes(drives[E30]);
     const brake = brakeControlSpec(buildCarDrive(E30).car, { edl: true, vectoring: false });
     const { sim, load } = onCrank(d, { ...lapDriveSpec(d), driveline: { brake } as VehicleLoadSpec['driveline'] });
-    load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.1, 1, 0.1, 1] });
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [0.1, 1, 0.1, 1] });
     sim.pedal = 0.7;
     for (let t = 0; t < 3; t += DT) sim.step(Seconds(DT));
     const { system, pedalNm } = load.brakes!;
@@ -249,7 +249,7 @@ describe('the stability and the traction control in the drive', () => {
   const d = withStability(own);
   const road = (load: VehicleLoad, surface: SurfaceId): void => {
     const mu = roadShare(d.perf.car.tyre.id, surface);
-    load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [mu, mu, mu, mu] });
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [mu, mu, mu, mu] });
   };
   const esp = (load: VehicleLoad, on: boolean): void => load.command({ kind: 'vehicle', action: 'esp', on });
   const aids = (load: VehicleLoad) => vehicleFrame(load).brakes!.aids!;
@@ -355,7 +355,7 @@ describe('the stability and the traction control in the drive', () => {
     const input = { t: 0, dt: DT, omega: sim.rpm * (Math.PI / 30), theta: 0, throttle: 0.6, fuelCut: false, state: 'running' as const, engineJ: 0.15, engineNm: 200 };
     for (let i = 0; i < 4000; i++) {
       input.theta += input.omega * DT;
-      if (copy.step(input as never, DT).torqueNm !== load.step(input as never, DT).torqueNm) throw new Error(`step ${i}: the copy's torque differs`);
+      if (copy.step(input as never, Seconds(DT)).torqueNm !== load.step(input as never, Seconds(DT)).torqueNm) throw new Error(`step ${i}: the copy's torque differs`);
     }
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
     esp(load, false);

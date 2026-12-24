@@ -10,7 +10,7 @@
 // every throw that together cancel those masses and the half of each piston's first order that turns with the crank
 // (the classic 50% balance factor). Balance shafts then take out what is left of their order.
 
-import { type CrankDegrees, type CrankRpm, Kilograms, type Metres, type Millimetres, type Newtons, RAD_PER_DEG } from '../shared/units.ts';
+import { type CrankDegrees, type CrankRpm, type Kilograms, type Metres, type Millimetres, type Newtons, RAD_PER_DEG } from '../shared/units.ts';
 import type { EngineSpec } from './spec.ts';
 import { blockCamMm, harmonic, pistonAcceleration, pistonPin, type Complex, type Engine } from './kinematics.ts';
 
@@ -66,9 +66,9 @@ export const ALL_LAYERS: ForceLayers = { order1: true, order2: true, balancing: 
 
 /** Masses the spec carries. A spec written by hand gets the figures of a typical car engine. @source engines/moving-masses */
 export const massesOf = (spec: EngineSpec): BalanceMasses => ({
-  reciprocatingKg: spec.tuning?.reciprocatingKg ?? Kilograms(0.55),
-  rotatingKg: spec.tuning?.rotatingKg ?? Kilograms(0.55),
-  rotorKg: spec.tuning?.rotorKg ?? Kilograms(4.5),
+  reciprocatingKg: spec.tuning?.reciprocatingKg ?? (0.55 as Kilograms),
+  rotatingKg: spec.tuning?.rotatingKg ?? (0.55 as Kilograms),
+  rotorKg: spec.tuning?.rotorKg ?? (4.5 as Kilograms),
   shafts: spec.tuning?.balanceShafts ?? 0,
 });
 

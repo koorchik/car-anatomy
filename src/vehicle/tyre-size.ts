@@ -4,7 +4,7 @@
 // A cross-ply size of the older kind, '5.90-13', gives the section and the rim in inches and no sidewall height: the
 // height was then nearly the section itself, and CROSS_PLY_ASPECT below stands for it.
 
-import { Inches, Metres, Millimetres } from '../shared/units.ts';
+import type { Inches, Metres, Millimetres } from '../shared/units.ts';
 
 export interface TyreSize {
   /** Section width, mm. */
@@ -32,14 +32,14 @@ export const isCrossPly = (size: string): boolean => CROSS_PLY.test(size);
 /** Reads a metric or a cross-ply size. Throws on anything else, so a mistyped record fails its test instead of rolling wrong. */
 export function parseTyreSize(size: string): TyreSize {
   const old = CROSS_PLY.exec(size);
-  if (old) return { widthMm: Millimetres(Number(old[1]) * 25.4), aspect: CROSS_PLY_ASPECT, rimIn: Inches(Number(old[2])), speed: '' };
+  if (old) return { widthMm: (Number(old[1]) * 25.4) as Millimetres, aspect: CROSS_PLY_ASPECT, rimIn: Number(old[2]) as Inches, speed: '' };
   const m = SIZE.exec(size);
   if (!m) throw new Error(`Not a tyre size: ${size}`);
-  return { widthMm: Millimetres(Number(m[1])), aspect: Number(m[2]), rimIn: Inches(Number(m[4])), speed: m[3]! };
+  return { widthMm: Number(m[1]) as Millimetres, aspect: Number(m[2]), rimIn: Number(m[4]) as Inches, speed: m[3]! };
 }
 
 /** Unloaded outer diameter, m: the rim plus two sidewalls. */
-export const outerDiameterM = (s: TyreSize): Metres => Metres((s.rimIn * 25.4 + (2 * s.widthMm * s.aspect) / 100) / 1000);
+export const outerDiameterM = (s: TyreSize): Metres => ((s.rimIn * 25.4 + (2 * s.widthMm * s.aspect) / 100) / 1000) as Metres;
 
 /** Rim width as a share of the tyre's section: 8.5J on 245 and 11.5J on 305 (Porsche) give 0.88 and 0.96. */
 const RIM_WIDTH_SHARE = 0.9;
@@ -47,10 +47,10 @@ const RIM_WIDTH_SHARE = 0.9;
 const RIM_LIPS_M = 0.015;
 
 /** Rim width the 3D draws for a tyre of this section width, m: sizes do not give it. */
-export const drawnRimWidthM = (tyreWidthM: Metres): Metres => Metres(Math.min(tyreWidthM * RIM_WIDTH_SHARE, tyreWidthM - RIM_LIPS_M));
+export const drawnRimWidthM = (tyreWidthM: Metres): Metres => Math.min(tyreWidthM * RIM_WIDTH_SHARE, tyreWidthM - RIM_LIPS_M) as Metres;
 
 /** Share of the unloaded radius the tyre rolls on under load (docs/vehicle-model.md). */
 export const ROLLING_SHARE = 0.97;
 
 /** Rolling radius, m: 0.97 of half the outer diameter. */
-export const rollingRadiusM = (s: TyreSize): Metres => Metres((ROLLING_SHARE * outerDiameterM(s)) / 2);
+export const rollingRadiusM = (s: TyreSize): Metres => ((ROLLING_SHARE * outerDiameterM(s)) / 2) as Metres;

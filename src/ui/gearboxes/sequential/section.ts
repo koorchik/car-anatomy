@@ -29,7 +29,7 @@ import { t } from '../../../i18n/t.ts';
 import { SEQUENTIAL_PARTS } from '../../../scene/gearbox/sequential-parts.ts';
 import { SequentialModel, type SequentialFrame } from '../../../scene/gearbox/sequential-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
-import { RPM_PER_RAD_S, Seconds } from '../../../shared/units.ts';
+import { CrankRpm, RPM_PER_RAD_S, Seconds } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -454,7 +454,7 @@ export class SequentialSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    drive.lock(Math.max(this.engine.spec.idleRpm, this.rig.sim.rpm));
+    drive.lock(CrankRpm(Math.max(this.engine.spec.idleRpm, this.rig.sim.rpm)));
     await drive.startWhenReady();
   }
 
@@ -552,7 +552,7 @@ export class SequentialSection implements Section {
     if (this.engineOn) {
       const drive = this.drive;
       drive.setPedal(c.cut ? 0 : sim.pedal);
-      drive.lock(Math.max(this.engine.spec.idleRpm, sim.rpm));
+      drive.lock(CrankRpm(Math.max(this.engine.spec.idleRpm, sim.rpm)));
     }
     const kmh = load.speed * 3.6;
     this.lever.set(c.busy ? `${c.name}→${c.spec.detents[c.target]!.name}` : c.name);

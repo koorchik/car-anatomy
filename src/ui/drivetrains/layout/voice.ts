@@ -9,6 +9,7 @@ import type { PageSoundFrame } from '../../../audio/page-voice.ts';
 import type { ListenPosition } from '../../../audio/synth.ts';
 import type { MotorTones } from '../../../drivetrain/motor-sound.ts';
 import { t } from '../../../i18n/t.ts';
+import { Joules, Seconds } from '../../../shared/units.ts';
 import type { SoundLevel } from '../../../shell/sound-level.ts';
 import { newTyreSlip, tyreSlip, type TyreSlip } from '../../../vehicle/tyre-slip.ts';
 import type { VehicleStep } from '../../../vehicle/vehicle-step.ts';
@@ -119,7 +120,7 @@ export class SceneVoice {
   /** Sends what the scene said, and forgets it; `dt` 0, a page held still, is silent. */
   send(dt: number): void {
     const on = dt > 0;
-    const frame: PageSoundFrame = { tyres: on && this.onRoad ? this.slip : null, motors: on ? this.tones : [], lashJ: on ? this.lashJ : 0, pace: this.pace, dt };
+    const frame: PageSoundFrame = { tyres: on && this.onRoad ? this.slip : null, motors: on ? this.tones : [], lashJ: Joules(on ? this.lashJ : 0), pace: this.pace, dt: Seconds(dt) };
     this.sound.send(frame);
     this.onRoad = false;
     this.lashJ = 0;

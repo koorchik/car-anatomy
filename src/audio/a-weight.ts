@@ -1,13 +1,15 @@
 // A-weighting (IEC 61672): the ear's sensitivity, k·s⁴/((s + ω₁)²(s + ω₂)(s + ω₃)(s + ω₄)²) with poles at 20.6, 107.7,
 // 737.9 and 12194 Hz, as first-order sections by the bilinear transform, 0 dB at 1 kHz.
 
+import type { Hertz } from '../shared/units.ts';
+
 /** @source sound/a-weighting */
 const LOW_POLES = [20.6, 20.6, 107.7, 737.9];
 /** @source sound/a-weighting */
 const HIGH_POLES = [12194, 12194];
 
 /** The sound as loud as the ear takes each frequency in. A new array: `x` is left alone. @source sound/a-weighting */
-export function aWeighted(x: Float32Array, fs: number): Float32Array {
+export function aWeighted(x: Float32Array, fs: Hertz): Float32Array {
   const k = 2 * fs;
   const out = x.slice();
   const section = (hz: number, high: boolean): void => {

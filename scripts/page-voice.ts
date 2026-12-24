@@ -21,14 +21,15 @@ import { planElectric } from '../src/scene/driveline/electric-plan.ts';
 import { newTyreSlip, tyreSlip } from '../src/vehicle/tyre-slip.ts';
 import { floatToWav } from './render-audio.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { Hertz, Joules, Seconds } from '../src/shared/units.ts';
 import { askedCar } from './asked-car.ts';
 
 export const FS = 48_000;
 const FRAME = 1 / 60;
-export const silent = (): PageSoundFrame => ({ tyres: null, motors: [], lashJ: 0, pace: 1, dt: FRAME });
+export const silent = (): PageSoundFrame => ({ tyres: null, motors: [], lashJ: Joules(0), pace: 1, dt: Seconds(FRAME) });
 
 /** Plays `seconds` of the voice, a frame of `at(time)` every 1/60 s. */
-export function renderPageVoice(seconds: number, at: (t: number, dt: number) => PageSoundFrame, voice = new PageVoice(FS)): { l: Float32Array; r: Float32Array } {
+export function renderPageVoice(seconds: number, at: (t: number, dt: number) => PageSoundFrame, voice = new PageVoice(Hertz(FS))): { l: Float32Array; r: Float32Array } {
   const every = Math.round(FS * FRAME);
   const n = Math.round(seconds / FRAME);
   const l = new Float32Array(n * every);
@@ -74,7 +75,7 @@ export function lashSound(id: BodyCarId, lashScale: number, seconds: number): Re
   const sound = renderPageVoice(seconds, (_t, dt) => {
     rig.advance(dt);
     const { solver } = rig.veh;
-    const lashJ = solver.lashEnergy;
+    const lashJ = Joules(solver.lashEnergy);
     solver.lashEnergy = 0;
     joules += lashJ;
     return { ...silent(), lashJ };

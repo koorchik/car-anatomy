@@ -14,6 +14,8 @@
 //
 // No DOM, no Web Audio: the tests feed it shares.
 
+import type { Hertz, Seconds } from '../shared/units.ts';
+
 /** The rungs: 0 none, 1 the coarse step, 2 the light gear voice, 3 the offer to mute. */
 export type LadderRung = 0 | 1 | 2 | 3;
 /** @source sound/load-ladder */
@@ -67,7 +69,7 @@ export class LoadLadder {
  * both axles in the car builder has shafts so stiff (0.15 ms) that 16 samples (0.36 ms at 44.1 kHz) make them diverge.
  * @source sound/load-ladder
  */
-export function applyRung(synth: { stepSamples: number; lightGears: boolean }, rung: LadderRung, maxStepS: number, sampleRate: number): void {
+export function applyRung(synth: { stepSamples: number; lightGears: boolean }, rung: LadderRung, maxStepS: Seconds, sampleRate: Hertz): void {
   synth.stepSamples = rung >= 1 && maxStepS >= 32 / sampleRate ? 32 : maxStepS < 16 / sampleRate ? 8 : 16;
   synth.lightGears = rung >= 2;
 }

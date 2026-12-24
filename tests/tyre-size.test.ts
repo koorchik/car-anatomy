@@ -56,7 +56,7 @@ describe('the size of a tyre', () => {
       [FILE_SIZE['mf-185-80r14'], tyreVertical('classic').nominalBar, tyreVertical('classic').ktNm],
       [size(255, 55, 20), 2.6, 314931],
     ];
-    for (const [s, bar, kt] of measured) expect(Math.abs(rhyneStiffnessNm(s, bar) / kt - 1), JSON.stringify(s)).toBeLessThan(0.08);
+    for (const [s, bar, kt] of measured) expect(Math.abs(rhyneStiffnessNm(s, BarGauge(bar)) / kt - 1), JSON.stringify(s)).toBeLessThan(0.08);
   });
 
   it('leaves the measured tyres what they were', () => {
@@ -356,10 +356,10 @@ describe('another size or pressure next to the factory tyre', () => {
   it('is springy as Rhyne has it, which puts the two measured tyres within 8 % of their files', () => {
     // The factor is the sizes' ratio at one pressure: the pressure is verticalStiffness's.
     const [wide, narrow] = [FILE_SIZE['sedan-pac02'], FILE_SIZE['mf-185-80r14']];
-    expect(Math.abs(rhyneStiffnessNm(wide, 2.3) / 280835 - 1)).toBeLessThan(0.08);
-    expect(Math.abs(rhyneStiffnessNm(narrow, 1.9) / 175000 - 1)).toBeLessThan(0.08);
+    expect(Math.abs(rhyneStiffnessNm(wide, BarGauge(2.3)) / 280835 - 1)).toBeLessThan(0.08);
+    expect(Math.abs(rhyneStiffnessNm(narrow, BarGauge(1.9)) / 175000 - 1)).toBeLessThan(0.08);
     const f = sizeFactors(wide, narrow, BarGauge(2.3), BarGauge(1.9));
-    expect(f.verticalStiffness).toBeCloseTo(rhyneStiffnessNm(wide, 1.9) / rhyneStiffnessNm(narrow, 1.9), 12);
+    expect(f.verticalStiffness).toBeCloseTo(rhyneStiffnessNm(wide, BarGauge(1.9)) / rhyneStiffnessNm(narrow, BarGauge(1.9)), 12);
     expect(f.verticalStiffness).toBeGreaterThan(1.1);
   });
 

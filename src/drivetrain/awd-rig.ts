@@ -19,7 +19,7 @@
 // this core file imports no data.
 
 import { mapValue } from '../engine/torque-map.ts';
-import type { CrankRpm, MetresPerS, Radians } from '../shared/units.ts';
+import type { CrankRpm, Radians } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
@@ -532,7 +532,7 @@ export class AwdRig {
     const { roadLoad } = chassis.spec;
     // How far the car goes for a radian of the crank, m.
     const reach = bus.rEff[primaryAxle(this.ad.centre) === 'front' ? FL : RL]! / overallRatio(this.ad, this.gear, this.rangeValue);
-    return handOverNm(inputNm, roadLoadN(roadLoad, chassis.v as MetresPerS, chassis.gradeRad as Radians) * reach, solver.slip[clutch]!, this.rpm * RAD, roadLoad.massKg * reach * reach);
+    return handOverNm(inputNm, roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach, solver.slip[clutch]!, this.rpm * RAD, roadLoad.massKg * reach * reach);
   }
 
   /** The engine's torque through its clutch, N·m: its mean once the clutch is closed. */
@@ -753,7 +753,7 @@ export class AwdRig {
 
   private applyRoad(): void {
     const ch = this.chassis;
-    ch.gradeRad = Math.atan(this.gradeValue);
+    ch.gradeRad = Math.atan(this.gradeValue) as Radians;
     SLOTS.forEach((slot, k) => {
       const g = this.grounds[k]!;
       ch.surfaceMu[slot] = this.shareOf(g === 'air' ? 'dry' : g);

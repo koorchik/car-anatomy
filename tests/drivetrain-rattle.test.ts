@@ -15,7 +15,7 @@ import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { Seconds } from '../src/shared/units.ts';
+import { Hertz, Seconds } from '../src/shared/units.ts';
 import { VehicleLoad, type VehicleCommand } from '../src/vehicle/vehicle-load.ts';
 
 const CAR = 'bmw-m3-e30';
@@ -48,14 +48,14 @@ describe('rattle at idle in neutral with the clutch up (LuK 1994)', () => {
 
   it('turns the strikes into a knock of 1–4 kHz in the voice', () => {
     const fs = 48000;
-    const voice = new GearVoice(fs);
+    const voice = new GearVoice(Hertz(fs));
     const sound: GearSound = { crunchHz: 0, clunkJ: 0, rattle: disc.rattleSpeed };
     voice.set(sound);
     expect(sound.rattle).toBe(0);
     let energy = 0;
     for (let i = 0; i < 2400; i++) energy += voice.next() ** 2;
     expect(energy).toBeGreaterThan(0);
-    const quiet = new GearVoice(fs);
+    const quiet = new GearVoice(Hertz(fs));
     quiet.set({ crunchHz: 0, clunkJ: 0, rattle: 0 });
     expect(quiet.idle).toBe(true);
   });

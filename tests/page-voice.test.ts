@@ -10,6 +10,7 @@ import { electricCarById } from '../src/data/electric-cars.ts';
 import { MOTOR_LEVEL, MOTOR_MESHES, motorSoundSpec, motorTones, newMotorTones, POLE_PAIRS_ESTIMATE, type MotorTones } from '../src/drivetrain/motor-sound.ts';
 import type { DrivelineSetup } from '../src/drive-layout/edit-driveline.ts';
 import { planElectric } from '../src/scene/driveline/electric-plan.ts';
+import { Hertz, Joules, Seconds } from '../src/shared/units.ts';
 import { newTyreSlip, type TyreSlip } from '../src/vehicle/tyre-slip.ts';
 
 const TESLA = 'tesla-model-3-lr-awd';
@@ -145,26 +146,26 @@ describe('the backlash', () => {
   }, 60_000);
 
   it('sounds as √E, at any pace', () => {
-    const blow = (lashJ: number, pace = 1): Float32Array => {
+    const blow = (lashJ: Joules, pace = 1): Float32Array => {
       let first = true;
       return renderPageVoice(0.5, () => {
-        const frame = { ...silent(), pace, lashJ: first ? lashJ : 0 };
+        const frame = { ...silent(), pace, lashJ: first ? lashJ : Joules(0) };
         first = false;
         return frame;
       }).l;
     };
-    expect(peak(blow(0.4)) / peak(blow(0.1))).toBeCloseTo(2, 1);
-    expect(blow(0.4, 0.1)).toEqual(blow(0.4));
+    expect(peak(blow(Joules(0.4))) / peak(blow(Joules(0.1)))).toBeCloseTo(2, 1);
+    expect(blow(Joules(0.4), 0.1)).toEqual(blow(Joules(0.4)));
   });
 
   it('gives a replay each knock once, as its time passes it, and none on a jump back', () => {
-    const knocks = [{ t: 0, joules: 1 }, { t: 0.5, joules: 2 }, { t: 0.51, joules: 4 }, { t: 1, joules: 8 }];
-    expect(knocksBetween(knocks, 0.4, 0.51)).toBe(6);
-    expect(knocksBetween(knocks, 0.51, 1)).toBe(8);
-    expect(knocksBetween(knocks, 1, 0)).toBe(0);
-    expect(knocksBetween(knocks, 0.5, 0.5)).toBe(0);
+    const knocks = [{ t: Seconds(0), joules: Joules(1) }, { t: Seconds(0.5), joules: Joules(2) }, { t: Seconds(0.51), joules: Joules(4) }, { t: Seconds(1), joules: Joules(8) }];
+    expect(knocksBetween(knocks, Seconds(0.4), Seconds(0.51))).toBe(6);
+    expect(knocksBetween(knocks, Seconds(0.51), Seconds(1))).toBe(8);
+    expect(knocksBetween(knocks, Seconds(1), Seconds(0))).toBe(0);
+    expect(knocksBetween(knocks, Seconds(0.5), Seconds(0.5))).toBe(0);
     let sum = 0;
-    for (let k = 0; k < 100; k++) sum += knocksBetween(knocks, k / 70 - 0.01, (k + 1) / 70 - 0.01);
+    for (let k = 0; k < 100; k++) sum += knocksBetween(knocks, Seconds(k / 70 - 0.01), Seconds((k + 1) / 70 - 0.01));
     expect(sum).toBe(15);
   });
 });
@@ -211,7 +212,7 @@ describe('the page', () => {
 });
 
 function playing(): { voice: PageVoice; play: (seconds: number) => Float32Array } {
-  const voice = new PageVoice(FS);
+  const voice = new PageVoice(Hertz(FS));
   return {
     voice,
     play: (seconds) => {

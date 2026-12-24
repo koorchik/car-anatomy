@@ -30,7 +30,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { stateSize } from '../src/shared/state.ts';
-import { CrankNm, CrankRadPerS, Seconds } from '../src/shared/units.ts';
+import { CrankNm, CrankRadPerS, Radians, Seconds } from '../src/shared/units.ts';
 import type { VehicleCommand, VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
 import { coupling, COUPLING_NM, lineOf, longitudinal, oneShaftDesc, records, SELF_LOCKING, ultra } from './longitudinal-car.ts';
@@ -489,7 +489,7 @@ describe('in the car, on its engine', () => {
     expect(rearStands(s)).toBeLessThan(1e-9);
     for (const w of [RL, RR]) expect(r.load.vehicle.bus.omega[w]!).toBeGreaterThan(20);
     // The pedal just below the rule's: on ice under the driven wheels it is the slip that asks.
-    r.load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.03, 0.03, 1, 1] });
+    r.load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [0.03, 0.03, 1, 1] });
     r.load.command({ kind: 'vehicle', action: 'gear', gear: '2' });
     r.sim.pedal = 0.24;
     let back = -1;
@@ -509,7 +509,7 @@ describe('in the car, on its engine', () => {
 /** On a hill with ice under the driven axle, by a pedal below the rule's threshold: a slip has brought the rear axle in and the road keeps it. */
 const onIce = (): Rig => {
   const r = cutOff();
-  r.load.command({ kind: 'vehicle', action: 'road', gradeRad: 0.12, surfaceMu: [0.1, 0.1, 1, 1] });
+  r.load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0.12), surfaceMu: [0.1, 0.1, 1, 1] });
   r.load.command({ kind: 'vehicle', action: 'gear', gear: '2' });
   r.sim.pedal = 0.24;
   run(r, 1);
@@ -541,8 +541,8 @@ describe('the cut axle travels between the threads', () => {
     for (let i = 0; i < 6000; i++) {
       input.omega = CrankRadPerS(load.crankSpeed + 0.5 * Math.sin(i / 50));
       if (i === 1000) for (const l of [load, ...copies]) for (const cmd of later) l.command(cmd);
-      const t = load.step(input, H).torqueNm;
-      for (const copy of copies) if (copy.step(input, H).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);
+      const t = load.step(input, Seconds(H)).torqueNm;
+      for (const copy of copies) if (copy.step(input, Seconds(H)).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);
       seen.add(load.driveline!.coupling!.phase);
     }
     for (const copy of copies) {

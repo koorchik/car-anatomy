@@ -37,7 +37,7 @@ import { speedRatio } from '../drivetrain/layouts/transaxle.ts';
 import { RUN } from '../drivetrain/runs.ts';
 import type { Gearbox, StateInfo } from '../drivetrain/topology.ts';
 import { mapValue, peakPower, peakTorque, powerKw, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { CrankNm, CrankRpm, G, KMH_PER_MPS, MetresPerS, Newtons, Radians, RPM_PER_RAD_S, SlipRatio } from '../shared/units.ts';
+import { CrankNm, CrankRpm, G, KMH_PER_MPS, Metres, MetresPerS, Newtons, Radians, RPM_PER_RAD_S, SlipRatio } from '../shared/units.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 import { mfEval, newMfForces } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
@@ -688,8 +688,8 @@ function iceGrade(d: GearboxDesign, v: DesignVehicle, startPct: number): number 
   if (v.both) return null;
   const front = v.drive === 'fwd';
   const chassis = {
-    roadLoad: v.roadLoad, frontShare: v.frontShare, cgHeightM: v.cgHeightM, wheelbaseM: v.wheelbaseM,
-    radiusFront: front ? v.radius : v.otherRadius, radiusRear: front ? v.otherRadius : v.radius,
+    roadLoad: v.roadLoad, frontShare: v.frontShare, cgHeightM: Metres(v.cgHeightM), wheelbaseM: Metres(v.wheelbaseM),
+    radiusFront: Metres(front ? v.radius : v.otherRadius), radiusRear: Metres(front ? v.otherRadius : v.radius),
   };
   const { grade } = limitGradeOf({ chassis, tyre: v.tyre, drive: v.drive }, designDifferential(d));
   return Math.min(startPct, Math.max(0, 100 * grade));

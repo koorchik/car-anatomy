@@ -33,7 +33,7 @@ import type { DifferentialDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
-import { CrankRpm } from '../shared/units.ts';
+import { CrankRpm, type KilogramSquareMetres, Seconds } from '../shared/units.ts';
 
 
 /** What the drivetrain needs to know about a car with an automatic, on top of its shared record. */
@@ -275,10 +275,10 @@ export function automaticLoadSpec(ad: AutomaticDrive): AutomaticLoadSpec {
     drivetrain: core,
     chassis: { kind: 'longitudinal', core: longitudinalSpec(ad.car) },
     tyres: [ad.tyre, ad.tyre, ad.tyre, ad.tyre],
-    wheelInertia: Array.from(ad.wheelInertia),
+    wheelInertia: Array.from(ad.wheelInertia) as KilogramSquareMetres[],
     propshaft: core.springs.ids.indexOf(PROPSHAFT),
     control: automaticSpec(ad, core),
-    maxStepS: Math.min(0.001, stableStep(core)),
+    maxStepS: Seconds(Math.min(0.001, stableStep(core))),
   };
 }
 

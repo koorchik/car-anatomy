@@ -10,7 +10,7 @@ import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
-import { CrankRpm, Seconds } from '../shared/units.ts';
+import { CrankRadPerS, CrankRpm, Seconds } from '../shared/units.ts';
 import type { VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
@@ -147,7 +147,7 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
   control.phase = 'engaged';
   solver.state[core.elements.ids.indexOf(CLUTCH)] = LOCKED;
   solver.state[core.elements.ids.indexOf(gear.element)] = LOCKED;
-  load.crankSpeed = o.rpm / RPM;
+  load.crankSpeed = CrankRadPerS(o.rpm / RPM);
   sim.startImmediately();
   sim.rpm = CrankRpm(o.rpm);
   sim.pedal = 0;

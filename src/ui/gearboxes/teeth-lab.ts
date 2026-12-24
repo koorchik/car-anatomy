@@ -20,6 +20,7 @@ import { t } from '../../i18n/t.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { TOOTH_PAIR_HOME, ToothPairModel, type ToothPairFrame } from '../../scene/gearbox/tooth-pair-model.ts';
 import { TOOTH_PARTS } from '../../scene/gearbox/tooth-parts.ts';
+import { Hertz } from '../../shared/units.ts';
 import type { PageLabHost } from './page-lab.ts';
 import { MeshFigure, StringFigure } from './teeth-figures.ts';
 import { phoneLayout } from '../../shell/phone.ts';
@@ -391,7 +392,7 @@ export class TeethLab {
       const steps = settle + Math.ceil(loop / every) + 1;
       const data = renderGearSound((_k, into) => {
         into.whine = whine;
-      }, steps, every, fs);
+      }, steps, every, Hertz(fs));
       const start = settle * every;
       const buffer = this.audio.createBuffer(1, loop, fs);
       buffer.copyToChannel(data.subarray(start, start + loop), 0);

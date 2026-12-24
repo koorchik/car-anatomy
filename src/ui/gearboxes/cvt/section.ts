@@ -26,6 +26,7 @@ import { t } from '../../../i18n/t.ts';
 import { CVT_PARTS } from '../../../scene/gearbox/cvt-parts.ts';
 import { CvtModel, type CvtFrame } from '../../../scene/gearbox/cvt-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
+import { CrankRpm } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -497,7 +498,7 @@ export class CvtSection implements Section {
     if (this.engineOn) {
       const drive = this.drive;
       drive.setPedal(x.t >= 0 ? x.charge : 0);
-      drive.lock(Math.max(this.engine.spec.idleRpm, x.rpm));
+      drive.lock(CrankRpm(Math.max(this.engine.spec.idleRpm, x.rpm)));
     }
     this.set('gbc-ratio', num(x.overall, 3));
     this.set('gbc-speed', t('{kmh} км/год', { kmh: num(x.kmh) }));

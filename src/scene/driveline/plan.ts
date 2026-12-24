@@ -18,7 +18,7 @@ import { shaftChain, type ShaftChain } from '../../drivetrain/propshaft-chain.ts
 import type { GearboxSpec } from '../../drivetrain/spec.ts';
 import { CRANKCASE_BORES } from '../../engine/envelope.ts';
 import type { Engine } from '../../engine/kinematics.ts';
-import { Millimetres } from '../../shared/units.ts';
+import type { Metres, Millimetres } from '../../shared/units.ts';
 import { carPoint, type CarPackaging, type CarPoint, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
 import { boxFrame, gearboxToCar } from '../../vehicle/gearbox-place.ts';
 import { engineBoxInCar, wheelCentre } from '../../vehicle/packaging.ts';
@@ -285,7 +285,7 @@ const diffCentre = (spec: GearboxSpec): GearboxPoint => (spec.kind === 'dct' ? d
 /** Packaging that says only where the engine stands; the bay is the engine's own box, for a body shell that asks for one. */
 function packagingAt(car: CarRecord, engine: Engine, crankFront: CarPoint): CarPackaging {
   const rough: CarPackaging = {
-    crankFront, bay: { min: crankFront, max: crankFront }, exhaustExit: { at: carPoint(-car.body.wheelbaseM - 0.8, 0, 0.3), side: 'centre' }, fuelTank: null, radiator: null, intercooler: null,
+    crankFront, bay: { min: crankFront, max: crankFront }, exhaustExit: { at: carPoint((-car.body.wheelbaseM - 0.8) as Metres, 0 as Metres, 0.3 as Metres), side: 'centre' }, fuelTank: null, radiator: null, intercooler: null,
   };
   return { ...rough, bay: engineBoxInCar({ ...car, packaging: rough }, engine) };
 }
@@ -296,21 +296,21 @@ function packagingAt(car: CarRecord, engine: Engine, crankFront: CarPoint): CarP
  * road, no lower than the shaft it drives.
  */
 function estimatedCrankFront({ car, driveline, engine, gearbox }: DrivelineInputs): CarPoint {
-  const atOrigin: CarRecord = { ...car, packaging: packagingAt(car, engine, carPoint(0, 0, 0)) };
+  const atOrigin: CarRecord = { ...car, packaging: packagingAt(car, engine, carPoint(0 as Metres, 0 as Metres, 0 as Metres)) };
   const joint = driveline.driveline.diffOutputs[car.mount.position === 'front' ? 'front' : 'rear'];
   if (finalDriveInBox(gearbox) && joint) {
     const frame = boxFrame(gearbox);
     const toCar = gearboxToCar(atOrigin, engine, frame.bellhousing);
     const c = toCar(diffCentre(gearbox));
     const left = Math.max(...frame.stubs.map((s) => toCar(s)[1]));
-    return carPoint(joint[0] - c[0], car.mount.axis === 'transverse' ? joint[1] - left : 0, joint[2] - c[2]);
+    return carPoint((joint[0] - c[0]) as Metres, (car.mount.axis === 'transverse' ? joint[1] - left : 0) as Metres, (joint[2] - c[2]) as Metres);
   }
   const box = engineBoxInCar(atOrigin, engine);
   // Over a front axle of its own, whose housing stands under the crankcase.
   const crankcase = (engine.r + CRANKCASE_BORES * engine.spec.bore) / 1000;
   const overAxle = joint ? joint[2] + AXLE_HOUSING_R_M + crankcase : 0;
   const z = Math.max(PAN_OVER_ROAD_M - box.min[2], driveline.driveline.propshaft?.points[0]?.[2] ?? 0, overAxle);
-  return carPoint(-ENGINE_BEHIND_AXLE_M - (box.min[0] + box.max[0]) / 2, 0, z);
+  return carPoint((-ENGINE_BEHIND_AXLE_M - (box.min[0] + box.max[0]) / 2) as Metres, 0 as Metres, z as Metres);
 }
 
 /** A helical final drive as the gearbox has it, seen from the car's side; null when its record has no such pair. */
@@ -377,7 +377,7 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
   const placed: CarRecord = car.packaging ? car : { ...car, packaging: packagingAt(car, engine, estimatedCrankFront(inputs)) };
   const inCase = finalDriveInBox(gearbox);
   const boxAxle: AxleName = car.mount.position === 'front' ? 'front' : 'rear';
-  const toCar = gearboxToCar(placed, engine, inCase ? boxFrame(gearbox).bellhousing : Millimetres(0));
+  const toCar = gearboxToCar(placed, engine, inCase ? boxFrame(gearbox).bellhousing : 0 as Millimetres);
   // From the unit between the axles to the pinion, whichever way the record lists them.
   const recorded = d.driveline.propshaft?.points ?? null;
   const atGearbox = d.link?.kind === 'coupling' && d.link.place === 'gearbox';

@@ -20,8 +20,8 @@
 // 1 + PDY3·γ²), and the combined trail uses sign(α_t) (Chrono writes sign(κ)). Chrono's clamp of B·x at ±π/2 is not used: it bends the curve past the peak.
 
 import {
-  type FrictionCoefficient, G, Metres, type MetresPerS, NewtonMetres, Newtons, NewtonSecondsPerMetre, NewtonsPerRad, Radians, type Seconds, SlipRatio,
-  type WheelRadPerS,
+  type FrictionCoefficient, G, type Metres, MetresPerS, type NewtonMetres, type Newtons, type NewtonSecondsPerMetre, type NewtonsPerRad, type Radians,
+  Seconds, type SlipRatio, type WheelRadPerS,
 } from '../shared/units.ts';
 import { drivingMassKg, type CarBody } from './car.ts';
 import { MF_185_80R14, PEAK_OVER_MU, TYRE_MU, TYRE_SETS, type MfSet } from './tyre-data.ts';
@@ -52,7 +52,7 @@ export interface MfForces {
   ey: number;
 }
 
-export const newMfForces = (): MfForces => ({ fx: Newtons(0), fy: Newtons(0), mz: NewtonMetres(0), fx0: Newtons(0), fy0: Newtons(0), dx: Newtons(0), dy: Newtons(0), kx: Newtons(0), ky: NewtonsPerRad(0), dFxdKappa: Newtons(0), eyRaw: 0, ey: 0 });
+export const newMfForces = (): MfForces => ({ fx: 0 as Newtons, fy: 0 as Newtons, mz: 0 as NewtonMetres, fx0: 0 as Newtons, fy0: 0 as Newtons, dx: 0 as Newtons, dy: 0 as Newtons, kx: 0 as Newtons, ky: 0 as NewtonsPerRad, dFxdKappa: 0 as Newtons, eyRaw: 0, ey: 0 });
 
 /** Below this share of the dry friction the surface counts as none: the formula needs D > 0. */
 export const MU_MIN = 1e-3;
@@ -307,7 +307,7 @@ export interface TyreState {
   uy: Metres;
 }
 
-export const newTyreState = (): TyreState => ({ ux: Metres(0), uy: Metres(0) });
+export const newTyreState = (): TyreState => ({ ux: 0 as Metres, uy: 0 as Metres });
 
 /** What a tyre step gives a wheel and a chassis. */
 export interface TyreForces {
@@ -325,16 +325,16 @@ export interface TyreForces {
   dy: Newtons;
 }
 
-export const newTyreForces = (): TyreForces => ({ fx: Newtons(0), fy: Newtons(0), mz: NewtonMetres(0), dFxdOmega: 0, dFxdV: NewtonSecondsPerMetre(0), kappa: SlipRatio(0), alpha: Radians(0), dx: Newtons(0), dy: Newtons(0) });
+export const newTyreForces = (): TyreForces => ({ fx: 0 as Newtons, fy: 0 as Newtons, mz: 0 as NewtonMetres, dFxdOmega: 0, dFxdV: 0 as NewtonSecondsPerMetre, kappa: 0 as SlipRatio, alpha: 0 as Radians, dx: 0 as Newtons, dy: 0 as Newtons });
 
 /** Below this speed the deflection damper fades in, m/s (suspensions plan). */
-export const LOW_SPEED_MS = 3;
+export const LOW_SPEED_MS = MetresPerS(3);
 /**
  * The damper as a share of the carcass stiffness, s: c = K/σ · 0.05. Chrono's bristle model at low speed uses
  * 100 kN/m and 5000 N·s/m, the same ratio. It damps the wheel on its tyre (about 17 Hz) well and the car on its tyres
  * (about 3 Hz) at ζ ≈ 0.3 (our estimate).
  */
-export const LOW_SPEED_DAMPING_S = 0.05;
+export const LOW_SPEED_DAMPING_S = Seconds(0.05);
 /** VXLOW of both files, m/s: below it the zero-slip shifts fade out, and it bounds the slip of a tyre sliding at standstill. */
 const VXLOW_MS = 1;
 

@@ -5,7 +5,7 @@
 
 import { GEAR_TRIM } from '../audio/gear-trim.ts';
 import { fullLoadNm, peakTorque } from '../engine/torque-map.ts';
-import { CrankRpm } from '../shared/units.ts';
+import { CrankRpm, type KilogramSquareMetres, Seconds } from '../shared/units.ts';
 import { brakeFrontShare } from '../vehicle/brake-share.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
@@ -176,11 +176,11 @@ export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
     drivetrain: core,
     chassis: { kind: 'longitudinal', core: longitudinalSpec(cd.car) },
     tyres: [cd.tyre, cd.tyre, cd.tyre, cd.tyre],
-    wheelInertia: Array.from(cd.wheelInertia),
+    wheelInertia: Array.from(cd.wheelInertia) as KilogramSquareMetres[],
     propshaft: core.springs.ids.indexOf('awd' in cd ? REAR_SHAFT : PROPSHAFT),
     control,
     ...(between ? { driveline: { ...between, ...(def ? { brake: brakeControlSpec(cd.car, def) } : {}), ...(vectoring.length ? { vectoring } : {}) } } : {}),
-    maxStepS: Math.min(0.001, stableStep(core)),
+    maxStepS: Seconds(Math.min(0.001, stableStep(core))),
     whine: whineSpec(cd.box, core, control.gears.map((g) => g.name), control.clutch, GEAR_TRIM[cd.car.id] ?? 1, control.gears.map((g) => g.clutch ?? control.clutch)),
     rattle: rattleSpec(cd.box, core),
   };

@@ -16,7 +16,7 @@ import type { DrivetrainCore } from '../drivetrain/core.ts';
 import type { DrivetrainSolver } from '../drivetrain/solver.ts';
 import type { AnyLoadReadings, CrankInput, CrankLoad, EngineRequest, Engagement, LoadCommand, LoadFrame, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { setState, stateOf, type Carried, type State } from '../shared/state.ts';
-import { CrankNm, type KilogramSquareMetres, NewtonMetreSecondsPerRad, type Seconds } from '../shared/units.ts';
+import { CrankNm, type CrankRadPerS, type KilogramSquareMetres, type Metres, type MetresPerS, NewtonMetreSecondsPerRad, type Radians, type Seconds, type WheelNm } from '../shared/units.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
 import { longitudinalOf, type Tyre } from './tyre.ts';
 import { VehicleStep } from './vehicle-step.ts';
@@ -31,7 +31,7 @@ export interface GearedSpec<K extends string = string> {
   /** The drivetrain with the crank outside it: its damper spring ends on the crank's slot, CRANK_SLOT in a car. */
   drivetrain: DrivetrainCore;
   /** Longest stable step, s: the drivetrain's stableStep, at most 1 ms. */
-  maxStepS: number;
+  maxStepS: Seconds;
 }
 
 /** And a car's. */
@@ -39,7 +39,7 @@ export interface CarSpec<K extends string = string> extends GearedSpec<K> {
   /** Each wheel's tyre, FL, FR, RL, RR. */
   tyres: Tyre[];
   /** Each wheel with its tyre, hub and brake disc, kg·m². */
-  wheelInertia: number[];
+  wheelInertia: KilogramSquareMetres[];
 }
 
 /** A car that only goes straight, as the pages of the automatic, the CVT and the hybrid have it. */
@@ -60,19 +60,19 @@ export interface GearedReadings<K extends string = string> {
   kind: K;
   /** Steps averaged into this reading, and the seconds they cover. */
   samples: number;
-  seconds: number;
+  seconds: Seconds;
   /** Road speed, m/s, and distance, m, at the end. */
-  speed: number;
-  distance: number;
+  speed: MetresPerS;
+  distance: Metres;
   /** Mean torque the vehicle took from the crank, N·m. */
-  crankNm: number;
+  crankNm: CrankNm;
 }
 
 /** The commands every car on a road takes. */
 export type CarCommand<K extends string> =
   | { kind: K; action: 'brake'; value: number }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
-  | { kind: K; action: 'road'; gradeRad: number; surfaceMu: [number, number, number, number] };
+  | { kind: K; action: 'road'; gradeRad: Radians; surfaceMu: [number, number, number, number] };
 
 export const pedalShare = (value: number): number => Math.min(1, Math.max(0, value));
 
@@ -111,10 +111,10 @@ export function carCrankEnd({ solver, bus }: VehicleStep, kind: string): CrankEn
 export abstract class GearedLoad<S extends GearedSpec, R extends AnyLoadReadings> implements CrankLoad<R>, Carried {
   readonly spec: S;
   /** The crank as the drivetrain sees it: angle, rad, unwrapped, and speed, rad/s. */
-  crankAngle = 0;
-  crankSpeed = 0;
+  crankAngle = 0 as Radians;
+  crankSpeed = 0 as CrankRadPerS;
   /** Seconds the vehicle has been on the crank, by the simulation's own clock: the dash times 0–100 km/h by it. */
-  time = 0;
+  time = 0 as Seconds;
   protected readonly crank: CrankEnd;
   private readonly torque: LoadTorque = { torqueNm: CrankNm(0), dTorque: NewtonMetreSecondsPerRad(0) };
   private sum = { samples: 0, seconds: 0, crankNm: 0, wheelNm: 0 };
@@ -140,19 +140,19 @@ export abstract class GearedLoad<S extends GearedSpec, R extends AnyLoadReadings
   }
 
   maxStepS(): Seconds {
-    return this.spec.maxStepS as Seconds;
+    return this.spec.maxStepS;
   }
 
   /** The crank angle moves on every step, on the engine's free path too, so there is nothing to catch up. */
   engage(_state: Engagement): void {}
 
-  step(input: CrankInput, dt: number): LoadTorque {
+  step(input: CrankInput, dt: Seconds): LoadTorque {
     const t = this.torque;
     // A step of no time moves nothing: the solver divides by the step, and one NaN would stay in the car for good.
     if (!(dt > 0)) return t;
     const { solver: s, slot, damper, hubs } = this.crank;
-    this.crankAngle += dt * input.omega;
-    this.time += dt;
+    this.crankAngle = (this.crankAngle + dt * input.omega) as Radians;
+    this.time = (this.time + dt) as Seconds;
     s.anchorAngle[slot] = this.crankAngle;
     s.anchorSpeed[slot] = input.omega;
     this.move(input, dt);
@@ -170,11 +170,11 @@ export abstract class GearedLoad<S extends GearedSpec, R extends AnyLoadReadings
   }
 
   /** The steps since the last reading, and the mean torques over them: from the crank, and on the driven hubs together, N·m. */
-  protected mean(): { samples: number; seconds: number; crankNm: number; wheelNm: number } {
+  protected mean(): { samples: number; seconds: Seconds; crankNm: CrankNm; wheelNm: WheelNm } {
     const { samples, seconds, crankNm, wheelNm } = this.sum;
     this.sum = { samples: 0, seconds: 0, crankNm: 0, wheelNm: 0 };
     const n = Math.max(1, samples);
-    return { samples, seconds, crankNm: crankNm / n, wheelNm: wheelNm / n };
+    return { samples, seconds: seconds as Seconds, crankNm: (crankNm / n) as CrankNm, wheelNm: (wheelNm / n) as WheelNm };
   }
 
   carry(state: State): void {

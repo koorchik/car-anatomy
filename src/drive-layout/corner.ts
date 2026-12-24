@@ -159,7 +159,7 @@ export function circleStart(record: K2Record): CircleStart {
 /** Whether an inner wheel (0 front, 1 rear axle; the turn is to the left) spins `t` seconds into a record on a road that holds `share` of the tyre's dry friction: its slip is past the tyre's peak. */
 export function innerSpins(record: K2Record, t: number, tyre: MfSet, axle: 0 | 1, share = 1): boolean {
   const { fz, kappa } = sampleK2(record, t, newK2Moment());
-  return kappa[2 * axle]! > new PeakSlip(tyre).at(Math.max(0, fz[2 * axle]!), share);
+  return kappa[2 * axle]! > new PeakSlip(tyre).at(Math.max(0, fz[2 * axle]!) as Newtons, share);
 }
 
 /** Mean yaw moment of the drive forces over the first `forS` after the gas, N·m: positive turns the car into the turn. @source drivetrains/wheel-yaw */

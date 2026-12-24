@@ -3,7 +3,7 @@
 // wheel. Nothing moves in time, so the damper pushes nothing; the spring and the stops hold the corner where it is and
 // the tyre carries that plus the unsprung weight. Pure: no DOM, no renderer, no text.
 
-import { G, Metres } from '../../shared/units.ts';
+import { G, type Metres } from '../../shared/units.ts';
 import { bumpStopForce, coilForce } from '../../suspension/forces.ts';
 import type { ResolvedCorner } from '../../suspension/setup.ts';
 import type { CornerFrame } from './corner-model.ts';
@@ -17,14 +17,14 @@ export function rigTravelRange(resolved: ResolvedCorner): { min: number; max: nu
 /** Fills `frame` for the wheel held at `travel` (m, bump positive). Rack and spin are the caller's. */
 export function rigFrame(resolved: ResolvedCorner, travel: number, frame: CornerFrame): CornerFrame {
   const axle = resolved.axle;
-  const springLen = axle.value('springLen', Metres(travel));
-  const damperLen = axle.value('damperLen', Metres(travel));
+  const springLen = axle.value('springLen', travel as Metres);
+  const damperLen = axle.value('damperLen', travel as Metres);
   const sp = resolved.spring;
   const springN = coilForce(sp.rate, sp.freeM, springLen, sp.rate2, sp.fromM);
   const bs = resolved.bumpStop;
   const stopN =
-    damperLen < bs.contactM ? bumpStopForce(Metres(bs.contactM - damperLen), bs.rate, bs.lengthM) : damperLen > resolved.topOutM ? -bumpStopForce(Metres(damperLen - resolved.topOutM), bs.rate, bs.lengthM) : 0;
-  const support = springN * axle.value('mrSpring', Metres(travel)) + stopN * axle.value('mrDamper', Metres(travel));
+    damperLen < bs.contactM ? bumpStopForce((bs.contactM - damperLen) as Metres, bs.rate, bs.lengthM) : damperLen > resolved.topOutM ? -bumpStopForce((damperLen - resolved.topOutM) as Metres, bs.rate, bs.lengthM) : 0;
+  const support = springN * axle.value('mrSpring', travel as Metres) + stopN * axle.value('mrDamper', travel as Metres);
   frame.travel = travel;
   frame.bodyZ = resolved.bodyStaticM;
   frame.roadX = 0;

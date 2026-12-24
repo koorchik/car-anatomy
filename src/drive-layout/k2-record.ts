@@ -4,6 +4,7 @@
 
 import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
+import type { Joules, Seconds } from '../shared/units.ts';
 
 /** What is recorded of the car, in this order; SI, the axes and signs of BodyPose (road-chassis.ts). */
 export const K2_CAR = [
@@ -70,8 +71,8 @@ export const wheelChannel = (c: K2WheelChannel, wheel: number): number => WHEEL_
 
 /** A blow of the driveline's backlash: when in the run, s, and its energy, J. */
 export interface K2Knock {
-  t: number;
-  joules: number;
+  t: Seconds;
+  joules: Joules;
 }
 
 export interface K2Record {

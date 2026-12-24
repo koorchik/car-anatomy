@@ -20,7 +20,7 @@ import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, testTrack } from '../src/lubrication/scenario.ts';
 import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
-import { G, MetresPerS, Radians, type Along } from '../src/shared/units.ts';
+import { type Along, G, Metres, MetresPerS, MetresPerS2, Radians } from '../src/shared/units.ts';
 import { M_PER_IN } from '../src/shared/units.ts';
 import {
   bodyOf,
@@ -226,8 +226,8 @@ describe('derived models', () => {
     const m = drivingMassKg(car);
     const [x, , h] = cgPoint(car);
     for (const [ax, grade] of [[0, 0], [4, 0], [-8, 0], [0, 0.2], [2, -0.15]] as const) {
-      chassis.gradeRad = grade;
-      const { front, rear } = chassis.axleLoads(ax);
+      chassis.gradeRad = Radians(grade);
+      const { front, rear } = chassis.axleLoads(MetresPerS2(ax));
       // Square to the road the car neither rises nor sinks.
       expect(front + rear).toBeCloseTo(m * G * Math.cos(grade), 6);
       // The tyres push along the road, h below the centre of mass, with what the car gains and what the grade takes;
@@ -236,8 +236,8 @@ describe('derived models', () => {
       expect(front * -x + push * h - rear * (car.body.wheelbaseM + x)).toBeCloseTo(0, 6);
     }
     // Standing on the flat the scales read the record's own share.
-    chassis.gradeRad = 0;
-    expect(chassis.axleLoads(0).front / (m * G)).toBeCloseTo(car.body.frontShare, 12);
+    chassis.gradeRad = Radians(0);
+    expect(chassis.axleLoads(MetresPerS2(0)).front / (m * G)).toBeCloseTo(car.body.frontShare, 12);
   });
 
   it('adds the driver exactly once', () => {
@@ -382,7 +382,7 @@ describe('car frame', () => {
     // The CG lies between the axles, which in the front-axle frame are at x = 0 and x = −L.
     expect(cgPoint(car)[0]).toBeLessThan(0);
     expect(cgPoint(car)[0]).toBeGreaterThan(-car.body.wheelbaseM);
-    const points: CarPoint[] = [[0, 0, 0], [-car.body.wheelbaseM, 0.7, 0.3], [0.9, -0.4, 0.6]].map(([x, y, z]) => carPoint(x!, y!, z!));
+    const points: CarPoint[] = [[0, 0, 0], [-car.body.wheelbaseM, 0.7, 0.3], [0.9, -0.4, 0.6]].map(([x, y, z]) => carPoint(Metres(x!), Metres(y!), Metres(z!)));
     for (const p of points) {
       const q = back(toCg(p));
       for (let k = 0; k < 3; k++) expect(q[k]).toBeCloseTo(p[k]!, 12);

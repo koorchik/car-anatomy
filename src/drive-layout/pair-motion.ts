@@ -42,7 +42,7 @@ export function slipHistory(record: K2Record, tyre: MfSet, mu: number): SlipHist
   for (let i = 0; i < record.samples; i++) {
     sampleK2(record, i * record.sampleS, m);
     for (const [a, out] of [front, rear].entries()) {
-      for (const k of [2 * a, 2 * a + 1]) out[i] = Math.max(out[i]!, m.kappa[k]! / peak.at(Math.max(0, m.fz[k]!), mu));
+      for (const k of [2 * a, 2 * a + 1]) out[i] = Math.max(out[i]!, m.kappa[k]! / peak.at(Math.max(0, m.fz[k]!) as Newtons, mu));
     }
   }
   return { sampleS: record.sampleS, front, rear };

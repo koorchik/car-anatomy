@@ -173,7 +173,7 @@ export class LaunchPose {
       out.dx[k] = longitudinalPeakN(tyre, fz as Newtons, 0, surfaceMu);
       out.dy[k] = lateralPeakN(tyre, fz as Newtons, 0, surfaceMu);
       out.kappa[k] = m.kappa[k]!;
-      out.kappaPeak[k] = this.peaks[k < 2 ? 0 : 1].at(fz, surfaceMu);
+      out.kappaPeak[k] = this.peaks[k < 2 ? 0 : 1].at(fz as Newtons, surfaceMu);
       out.locked[k] = out.steer[k] = out.groundM[k] = 0;
       out.brakeW[k] = m.brakeNm[k]! * Math.abs(m.omega[k]!);
     }

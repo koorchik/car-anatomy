@@ -13,6 +13,7 @@
 // The voice is noise through filters, not a recording, and its shape (P_half, the bands, the shares, the gain) is set
 // by measurement against the engine, not by ear [estimates]; only the power and the speed it follows are the model's.
 
+import { type Hertz, type MetresPerS, Watts } from '../shared/units.ts';
 import { Biquad, Noise } from './dsp.ts';
 import type { ListenPosition } from './synth.ts';
 import type { TyreSlip } from '../vehicle/tyre-slip.ts';
@@ -24,7 +25,7 @@ export const TYRE_GAIN = 0.19;
 /** The sliding tyres at each listening position: under the car's floor and behind its glass they are quieter [estimates]. @source sound/tyre-level */
 export const TYRES_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.7, cabin: 0.5 };
 /** Slip power at half of the full amplitude, W [estimate: a front tyre at the limit of a bend on the lap, 5–10 kW]. @source sound/tyre-level */
-export const HALF_POWER_W = 10_000;
+export const HALF_POWER_W = Watts(10_000);
 /** The squeal's pitch at a crawl and at the fastest sliding, Hz, and the slip speed half way, m/s [estimates]. @source sound/tyre-colour */
 const SQUEAL_HZ: readonly [number, number] = [480, 1250];
 /** @source sound/tyre-colour */
@@ -47,10 +48,10 @@ const SILENT = 1e-5;
 const NOISE_RMS = 1 / Math.sqrt(3);
 
 /** The amplitude of a wheel's voice at a slip power, 0…1. @source sound/tyre-level */
-export const tyreLevel = (powerW: number): number => (powerW > 0 ? powerW / (powerW + HALF_POWER_W) : 0);
+export const tyreLevel = (powerW: Watts): number => (powerW > 0 ? powerW / (powerW + HALF_POWER_W) : 0);
 
 /** The squeal's pitch at a slip speed, Hz. @source sound/tyre-colour */
-export const squealHz = (speed: number): number => SQUEAL_HZ[0] + ((SQUEAL_HZ[1] - SQUEAL_HZ[0]) * speed) / (speed + SQUEAL_HALF_MS);
+export const squealHz = (speed: MetresPerS): Hertz => (SQUEAL_HZ[0] + ((SQUEAL_HZ[1] - SQUEAL_HZ[0]) * speed) / (speed + SQUEAL_HALF_MS)) as Hertz;
 
 /**
  * Gain that brings the noise through a filter to unit RMS, from the filter's noise width, Hz: π/2·hz/q for a band of
@@ -82,7 +83,7 @@ class WheelVoice {
 
   /** The wheel's slip on this step, and how far the colour moves towards it (0…1). */
   set(powerW: number, speed: number, follow: number, fs: number): void {
-    this.target = tyreLevel(powerW);
+    this.target = tyreLevel(powerW as Watts);
     if (this.silent) {
       this.level = 0;
       this.speed = speed;
@@ -90,13 +91,13 @@ class WheelVoice {
     }
     this.speed += (speed - this.speed) * follow;
     const s = this.speed;
-    const hz = squealHz(s);
+    const hz = squealHz(s as MetresPerS);
     // Shares of the energy: the squeal's s²/(s² + s₀²), so a tyre that only creeps rubs.
     const tone = (s * s) / (s * s + SQUEAL_FROM_MS * SQUEAL_FROM_MS);
     const top = hz * RUB_TOP;
-    this.rub.lowpass(top, Math.SQRT1_2, fs);
-    this.squeal.bandpass(hz, SQUEAL_Q, fs);
-    this.second.bandpass(2 * hz, SQUEAL_Q, fs);
+    this.rub.lowpass(top as Hertz, Math.SQRT1_2, fs as Hertz);
+    this.squeal.bandpass(hz, SQUEAL_Q, fs as Hertz);
+    this.second.bandpass((2 * hz) as Hertz, SQUEAL_Q, fs as Hertz);
     this.rubGain = Math.sqrt(1 - tone) * unitGain(lowpassWidth(top), fs);
     this.squealGain = Math.sqrt(tone * (1 - SECOND_SHARE)) * unitGain(bandWidth(hz), fs);
     this.secondGain = Math.sqrt(tone * SECOND_SHARE) * unitGain(bandWidth(2 * hz), fs);
@@ -128,7 +129,7 @@ export class TyreVoice {
   private readonly near = TYRE_GAIN * Math.sqrt(NEAR_SHARE);
   private readonly far = TYRE_GAIN * Math.sqrt(1 - NEAR_SHARE);
 
-  constructor(fs: number) {
+  constructor(fs: Hertz) {
     this.fs = fs;
     // A seed of their own for every wheel: two sliding tyres add their energy, not their waves.
     this.wheels = Array.from({ length: WHEELS }, (_, i) => new WheelVoice(0x2f6e2b1 + 0x3c6ef35 * i));

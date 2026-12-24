@@ -3,7 +3,7 @@
 // differential (demonstration 14, steps 1–2; research §13). The table script and the tests read them from here, so
 // the number the table prints is the one the dynamics is held to.
 
-import type { MetresPerS, Newtons, Radians } from '../shared/units.ts';
+import { type MetresPerS, MetresPerS2, type Newtons, Radians } from '../shared/units.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../vehicle/surface.ts';
 import { longitudinalPeakN } from '../vehicle/tyre.ts';
@@ -75,8 +75,8 @@ export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontSha
   const ch = new LongitudinalChassis(longitudinalSpec(ad.car));
   const m = ch.spec.roadLoad.massKg;
   const surplus = (grade: number): number => {
-    ch.gradeRad = Math.atan(grade);
-    const { front, rear } = ch.axleLoads(0);
+    ch.gradeRad = Radians(Math.atan(grade));
+    const { front, rear } = ch.axleLoads(MetresPerS2(0));
     const fFront = frontShare === 0 ? 0 : 2 * longitudinalPeakN(ad.tyre.set, (front / 2) as Newtons, 0, mu);
     const share = frontShare === 0 ? Number.POSITIVE_INFINITY : (fFront * (1 - frontShare)) / frontShare;
     const fRear = Math.min(share, 2 * longitudinalPeakN(ad.tyre.set, (rear / 2) as Newtons, 0, muDry));
@@ -99,8 +99,8 @@ export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontSha
  */
 export function tyreHoldN(ad: AwdDrive, grade = 0, muFront = 1, muRear = 1): number {
   const ch = new LongitudinalChassis(longitudinalSpec(ad.car));
-  ch.gradeRad = Math.atan(grade);
-  const { front, rear } = ch.axleLoads(0);
+  ch.gradeRad = Radians(Math.atan(grade));
+  const { front, rear } = ch.axleLoads(MetresPerS2(0));
   return 2 * longitudinalPeakN(ad.tyre.set, (front / 2) as Newtons, 0, muFront) + 2 * longitudinalPeakN(ad.tyre.set, (rear / 2) as Newtons, 0, muRear);
 }
 

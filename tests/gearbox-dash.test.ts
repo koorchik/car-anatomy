@@ -29,7 +29,7 @@ import { wheelSlip } from '../src/ui/gearboxes/wheel-road.ts';
 import type { Run } from '../src/ui/dyno/runs.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
-import { Seconds } from '../src/shared/units.ts';
+import { Metres, MetresPerS, RadPerS, Seconds } from '../src/shared/units.ts';
 
 const CAR = 'bmw-m3-e30';
 const DT = 1 / 3000;
@@ -423,7 +423,7 @@ describe('the full dash in the car', () => {
     // software renderer): 100 km/h comes after 27.78 / 5 = 5.56 s of the car's time.
     for (let k = 0; k <= 800; k++) {
       const time = k * 0.01;
-      meter.step({ ...f, time, speed: 5 * time, distance: 2.5 * time * time, clutchSlip: 0 }, 0.25);
+      meter.step({ ...f, time: Seconds(time), speed: MetresPerS(5 * time), distance: Metres(2.5 * time * time), clutchSlip: RadPerS(0) }, 0.25);
     }
     expect(meter.figures.to100!).toBeCloseTo(100 / 3.6 / 5, 1);
     expect(meter.figures.to400).toBeNull();
@@ -433,7 +433,7 @@ describe('the full dash in the car', () => {
     const { load } = rig();
     const strip = new DriveStrip();
     const f = load.frame();
-    for (let k = 0; k < 20 * 60; k++) strip.step({ ...f, time: k / 60, speed: k }, 1000, 1 / 60);
+    for (let k = 0; k < 20 * 60; k++) strip.step({ ...f, time: Seconds(k / 60), speed: MetresPerS(k) }, 1000, 1 / 60);
     expect(strip.count).toBe(STRIP_SECONDS * STRIP_RATE);
     // The newest is last, the oldest ten seconds back.
     expect(strip.at('kmh', strip.count - 1)).toBeCloseTo((20 * 60 - 1) * 3.6, 0);
@@ -442,7 +442,7 @@ describe('the full dash in the car', () => {
     // samples a second of the car's time, so the strip spans ten seconds, and the samples between two frames lie on
     // the line between them.
     const slow = new DriveStrip();
-    for (let k = 0; k <= 12 * 4; k++) slow.step({ ...f, time: k / 4, speed: k / 4 / 3.6 }, 1000, 0.1);
+    for (let k = 0; k <= 12 * 4; k++) slow.step({ ...f, time: Seconds(k / 4), speed: MetresPerS(k / 4 / 3.6) }, 1000, 0.1);
     expect(slow.count).toBe(STRIP_SECONDS * STRIP_RATE);
     // The newest sample is the last one due by the newest frame (12 s), at most a sample's period before it.
     const newest = slow.at('kmh', slow.count - 1);

@@ -161,7 +161,7 @@ describe('the drive of the WRX STI as made', () => {
       expect(b.snapshot()).toEqual(a.load.snapshot());
       const input = inputAt(a.sim);
       for (let i = 0; i < 3000; i++) {
-        expect(b.step(input, H).torqueNm).toBe(a.load.step(input, H).torqueNm);
+        expect(b.step(input, Seconds(H)).torqueNm).toBe(a.load.step(input, Seconds(H)).torqueNm);
       }
       expect(b.snapshot()).toEqual(a.load.snapshot());
     }
@@ -275,7 +275,7 @@ describe('the WRX STI on the lift', () => {
     b.restore(structuredClone(a.load.snapshot()));
     const input = inputAt(a.sim);
     for (let i = 0; i < 1500; i++) {
-      expect(b.step(input, H).torqueNm).toBe(a.load.step(input, H).torqueNm);
+      expect(b.step(input, Seconds(H)).torqueNm).toBe(a.load.step(input, Seconds(H)).torqueNm);
     }
     expect(b.snapshot()).toEqual(a.load.snapshot());
   });

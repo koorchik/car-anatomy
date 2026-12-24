@@ -20,7 +20,7 @@ import { electricVehicle, type ElectricDrive } from '../drivetrain/electric.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from '../drivetrain/final-drive.ts';
 import { mapValue } from '../engine/torque-map.ts';
 import { sideClutchMaxNm } from '../drivetrain/vectoring-axle.ts';
-import type { CrankRpm } from '../shared/units.ts';
+import type { CrankRpm, Radians } from '../shared/units.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis } from '../vehicle/longitudinal.ts';
@@ -394,7 +394,7 @@ export class MotorsCar implements PairCar {
   apply(drive: PairDrive): void {
     this.pedal = drive;
     const { chassis } = this;
-    chassis.gradeRad = Math.atan(drive.grade);
+    chassis.gradeRad = Math.atan(drive.grade) as Radians;
     GROUNDS[drive.road].forEach((g, k) => (chassis.surfaceMu[k] = SURFACE_MU[g]));
   }
 

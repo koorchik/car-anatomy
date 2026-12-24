@@ -15,13 +15,13 @@ import { ODD_PRESETS, designFromSpec } from '../src/designer/presets.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine, type Engine } from '../src/engine/kinematics.ts';
-import { Millimetres } from '../src/shared/units.ts';
+import { Hertz, Millimetres } from '../src/shared/units.ts';
 
 const RATE = 24000;
 
 /** Loudness of the engine as the page plays it, held at a share of its revs, dB. */
 function heldDb(engine: Engine, share: number, pedal: number): number {
-  const synth = new EngineSynth(synthConfig(engine), RATE);
+  const synth = new EngineSynth(synthConfig(engine), Hertz(RATE));
   const rpm = share * engine.spec.redlineRpm;
   Object.assign(synth.sim, { state: 'running', rpm, load: pedal, pedal, lockedRpm: rpm });
   const left = new Float32Array(256);

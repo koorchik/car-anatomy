@@ -2,7 +2,7 @@
 // wheel gives it (docs/tyre-model.md). The standing car (shod.ts) and the scene of one patch (src/ui/tyres/patch-reading.ts)
 // both ask here, so the same tyre leaves the same print on both pages.
 
-import { Metres, Millimetres, NewtonsPerMetre, SquareMillimetres, type BarGauge, type Newtons, type Radians } from '../shared/units.ts';
+import { type BarGauge, type Metres, Millimetres, type Newtons, type NewtonsPerMetre, type Radians, SquareMillimetres } from '../shared/units.ts';
 import { patchLengthM } from '../vehicle/patch-length.ts';
 import { tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
 import { sizedVertical, type TyreDims } from '../vehicle/tyre-rating.ts';
@@ -30,14 +30,14 @@ export interface Print {
 }
 
 /** Vertical stiffness of a type in a size at a cold pressure. */
-export const springOf = (type: TyreId, size: TyreDims, pressure: BarGauge): NewtonsPerMetre => NewtonsPerMetre(verticalStiffness(sizedVertical(type, size), pressure));
+export const springOf = (type: TyreId, size: TyreDims, pressure: BarGauge): NewtonsPerMetre => verticalStiffness(sizedVertical(type, size), pressure);
 
 /**
  * The factory tyre's length comes from its deflection, by the Magic Formula 6.1 (patchLengthM), and another size or pressure
  * changes it by the load the patch has to carry, so the area stays what the weight and the pressure make it.
  */
 export function printOf({ type, size, factory, pressure, load }: LoadedTyre): Print {
-  const nominal = tyreVertical(type).nominalBar as BarGauge;
+  const nominal = tyreVertical(type).nominalBar;
   const factors = sizeFactors(size, factory, pressure, nominal);
   const radius = outerDiameterM({ ...factory, speed: '' }) / 2;
   const own = 1000 * patchLengthM(radius, load / springOf(type, factory, nominal));

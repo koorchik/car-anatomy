@@ -12,33 +12,36 @@
 import { HoldRegulator, type RegulatorState } from '../engine/hold-regulator.ts';
 import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { type CrankNm, type CrankRadPerS, type KilogramSquareMetres, type NewtonMetreSecondsPerRad, RAD_S_PER_RPM, RadPerS, type RadPerS2, type Seconds } from '../shared/units.ts';
+import {
+  type CrankNm, type CrankRadPerS, type CrankRpm, type KilogramSquareMetres, type NewtonMetreSecondsPerRad, RAD_S_PER_RPM, RadPerS, type RadPerS2,
+  type RpmPerS, type Seconds,
+} from '../shared/units.ts';
 
 export interface LapTraceSpec {
   kind: 'lap-trace';
   /** Engine's own inertia, kg·m², for the controller's gains. */
   engineInertia: number;
-  idleRpm: number;
-  limitRpm: number;
+  idleRpm: CrankRpm;
+  limitRpm: CrankRpm;
   /** Most torque the car puts on the crank through the clutch, either way, N·m. */
-  clutchNm: number;
+  clutchNm: CrankNm;
 }
 
 export type LapTraceCommand =
   /** The lap's engine speed and throttle now, and how fast the speed changes, rpm/s. Sent every few tens of ms. */
-  | { kind: 'lap-trace'; action: 'follow'; rpm: number; rate: number; throttle: number }
+  | { kind: 'lap-trace'; action: 'follow'; rpm: CrankRpm; rate: RpmPerS; throttle: number }
   /** Lets go: the engine runs free on the pedal (the lap paused, the car standing). */
   | { kind: 'lap-trace'; action: 'off' };
 
 export interface LapTraceReadings {
   kind: 'lap-trace';
   samples: number;
-  seconds: number;
-  rpm: number;
+  seconds: Seconds;
+  rpm: CrankRpm;
   /** Mean setpoint while following, null otherwise. */
-  setpointRpm: number | null;
+  setpointRpm: CrankRpm | null;
   /** Mean torque the car took from the crank, N·m: positive brakes it. */
-  loadNm: number;
+  loadNm: CrankNm;
   throttle: number;
 }
 
@@ -46,11 +49,11 @@ export interface LapTraceReadings {
 export interface LapTraceSnapshot {
   kind: 'lap-trace';
   following: boolean;
-  setpoint: number;
-  rate: number;
-  since: number;
+  setpoint: CrankRadPerS;
+  rate: RadPerS2;
+  since: Seconds;
   throttle: number;
-  torque: number;
+  torque: CrankNm;
   regulator: RegulatorState;
   holding: boolean;
 }
@@ -85,7 +88,7 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 /** The lap-trace load for an engine of this torque map. */
 export function lapTraceSpec(map: EngineTorqueMap): LapTraceSpec {
-  return { kind: 'lap-trace', engineInertia: map.inertia, idleRpm: map.idleRpm, limitRpm: map.limitRpm, clutchNm: CLUTCH_MARGIN * peakTorque(map).nm };
+  return { kind: 'lap-trace', engineInertia: map.inertia, idleRpm: map.idleRpm, limitRpm: map.limitRpm, clutchNm: (CLUTCH_MARGIN * peakTorque(map).nm) as CrankNm };
 }
 
 export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
@@ -139,7 +142,7 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
     this.since = 0;
   }
 
-  step(input: CrankInput, dt: number): LoadTorque {
+  step(input: CrankInput, dt: Seconds): LoadTorque {
     const s = this.spec;
     this.accumulate(dt, input.omega / RAD_S_PER_RPM);
     if (this.following) {
@@ -158,7 +161,7 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
     if (!this.holding) this.regulator.reset();
     this.holding = true;
     const rate = this.since <= MAX_EXTRAPOLATION_S ? this.rate : 0;
-    this.torque = this.regulator.step(input.omega, this.setpoint as CrankRadPerS, rate as RadPerS2, input.engineNm, s.engineInertia as KilogramSquareMetres, (-s.clutchNm) as CrankNm, s.clutchNm as CrankNm, 0, 0, dt as Seconds);
+    this.torque = this.regulator.step(input.omega, this.setpoint as CrankRadPerS, rate as RadPerS2, input.engineNm, s.engineInertia as KilogramSquareMetres, (-s.clutchNm) as CrankNm, s.clutchNm, 0, 0, dt);
     return { torqueNm: this.torque as CrankNm, dTorque: 0 as NewtonMetreSecondsPerRad };
   }
 
@@ -166,11 +169,11 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
     return {
       kind: 'lap-trace',
       following: this.following,
-      setpoint: this.setpoint,
-      rate: this.rate,
-      since: this.since,
+      setpoint: this.setpoint as CrankRadPerS,
+      rate: this.rate as RadPerS2,
+      since: this.since as Seconds,
       throttle: this.throttle,
-      torque: this.torque,
+      torque: this.torque as CrankNm,
       regulator: this.regulator.snapshot(),
       holding: this.holding,
     };
@@ -203,10 +206,10 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
     const reading: LapTraceReadings = {
       kind: 'lap-trace',
       samples: m.samples,
-      seconds: m.seconds,
-      rpm: m.rpm / n,
-      setpointRpm: this.following ? m.setpoint / n : null,
-      loadNm: m.load / n,
+      seconds: m.seconds as Seconds,
+      rpm: (m.rpm / n) as CrankRpm,
+      setpointRpm: (this.following ? m.setpoint / n : null) as CrankRpm | null,
+      loadNm: (m.load / n) as CrankNm,
       throttle: this.following ? this.throttle : 0,
     };
     this.sum = { samples: 0, seconds: 0, rpm: 0, setpoint: 0, load: 0 };

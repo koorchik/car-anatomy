@@ -11,7 +11,7 @@ import { awdCarById } from '../src/data/awd-cars.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { setState, stateOf } from '../src/shared/state.ts';
-import { Seconds } from '../src/shared/units.ts';
+import { Metres, Seconds } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { declutched } from '../src/vehicle/lap-driver.ts';
 import { LapSplit, SHIFT_TAIL_S } from '../src/vehicle/lap-split.ts';
@@ -55,9 +55,9 @@ describe.each(OVERVIEW_CARS)('the lap against L2 in the %s', (id) => {
 describe('the lap split', () => {
   it('puts each step down to one set: a shift and its tail first, then the busiest tyre against the limit', () => {
     // L2 at 20 m/s round a 100 m loop; the live car at 16 m/s, so every metre loses 1/16 − 1/20 s.
-    const split = new LapSplit(new Float32Array(100).fill(20), 1, 100);
+    const split = new LapSplit(new Float32Array(100).fill(20), Metres(1), Metres(100));
     const loss = 1 / 16 - 1 / 20;
-    split.start(0, 0);
+    split.start(Seconds(0), Metres(0));
     const dt = 0.01;
     let t = 0;
     let s = 0;
@@ -65,8 +65,8 @@ describe('the lap split', () => {
       for (let i = 0; i < Math.round(seconds / dt); i++) {
         t += dt;
         s = (s + 16 * dt) % 100;
-        split.add(t, s);
-        split.classify(t, shifting, usage);
+        split.add(Seconds(t), Metres(s));
+        split.classify(Seconds(t), shifting, usage);
       }
     };
     run(1, false, 0.5);
@@ -99,15 +99,15 @@ describe('the lap split', () => {
   });
 
   it('goes on from a snapshot as from the lap itself', () => {
-    const a = new LapSplit(new Float32Array(50).fill(30), 2, 100);
-    a.start(1, 10);
-    a.classify(1.1, true, 0);
-    a.add(1.1, 12.5);
-    const b = new LapSplit(new Float32Array(50).fill(30), 2, 100);
+    const a = new LapSplit(new Float32Array(50).fill(30), Metres(2), Metres(100));
+    a.start(Seconds(1), Metres(10));
+    a.classify(Seconds(1.1), true, 0);
+    a.add(Seconds(1.1), Metres(12.5));
+    const b = new LapSplit(new Float32Array(50).fill(30), Metres(2), Metres(100));
     setState(b, stateOf(a));
     for (const x of [a, b]) {
-      x.classify(1.15, false, 0.97);
-      x.add(1.2, 15);
+      x.classify(Seconds(1.15), false, 0.97);
+      x.add(Seconds(1.2), Metres(15));
       x.close(false);
     }
     expect(Array.from(b.last)).toEqual(Array.from(a.last));

@@ -2,7 +2,7 @@
 // The loads, the slips and the tyre forces are the record's, whose drivetrain has two equal halfshafts; the torques on
 // the shafts are the scene's own split (torque-steer.ts). No DOM, no three.js, no text.
 
-import type { Newtons } from '../shared/units.ts';
+import { Newtons } from '../shared/units.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
@@ -47,7 +47,7 @@ export function steerOverlay(k2: K2Moment, m: SteerMoment, shafts: SteerShafts, 
     out.dx[i] = longitudinalPeakN(car.tyre, fz as Newtons);
     out.dy[i] = lateralPeakN(car.tyre, fz as Newtons);
     out.kappa[i] = k2.kappa[i]!;
-    out.kappaPeak[i] = car.peak.at(fz);
+    out.kappaPeak[i] = car.peak.at(Newtons(fz));
   }
   for (const s of [0, 1] as const) {
     out.shaftNm[s] = m.nm[s];

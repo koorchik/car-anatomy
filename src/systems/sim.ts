@@ -145,8 +145,8 @@ export class SystemsSim {
     heat.pressureRatio = st.air.pressureRatio;
     this.thermal.step(heat, frame.live);
     const oil = this.oilIn;
-    oil.rpm = CrankRpm(rpm);
-    oil.tempC = Celsius(st.thermal.oilC);
+    oil.rpm = rpm as CrankRpm;
+    oil.tempC = st.thermal.oilC as Celsius;
     oil.supply = this.oilSupply;
     oil.scavengeSupply = this.scavengeSupply;
     oil.running = frame.running;

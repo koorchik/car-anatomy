@@ -4,6 +4,7 @@
 // crossings are interpolated within the step. It travels in the snapshot. No DOM, nothing allocated per step.
 
 import type { State } from '../shared/state.ts';
+import type { Metres, MetresPerS, Seconds } from '../shared/units.ts';
 
 const HUNDRED = 100 / 3.6;
 /** Below this road speed the car stands, m/s [estimate, the gearbox pages' DriveMeter's]. @source vehicle/straight-clock */
@@ -33,7 +34,7 @@ export class StraightClock {
   private lastX = 0;
 
   /** The car at clock `t`, s, speed `speed`, m/s, distance `x`, m, with the brake pedal at `brake`. */
-  step(t: number, speed: number, x: number, brake: number): void {
+  step(t: Seconds, speed: MetresPerS, x: Metres, brake: number): void {
     const v = Math.abs(speed);
     const t0 = this.lastT;
     const v0 = this.lastV;

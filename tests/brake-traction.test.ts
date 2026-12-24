@@ -24,7 +24,7 @@ import { brakeControlSpec, edlOnAxle } from '../src/drivetrain/control/brakes.ts
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { DEG_PER_RAD, Seconds } from '../src/shared/units.ts';
+import { DEG_PER_RAD, Radians, Seconds } from '../src/shared/units.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 import type { VehicleLoad, VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
@@ -60,7 +60,7 @@ function onCrank(car: K2Car, surface: TractionRequest['surface'], spec: VehicleL
   const sim = new EngineSim(car.engine);
   const load = createLoad(structuredClone(spec)) as VehicleLoad;
   sim.attach(new LoadedCrank(car.map, load));
-  load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: underWheels(surface) });
+  load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: underWheels(surface) });
   return { sim, load };
 }
 

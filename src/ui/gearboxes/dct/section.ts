@@ -28,6 +28,7 @@ import { DCT_PARTS } from '../../../scene/gearbox/dct-parts.ts';
 import { DctModel, type DctFrame } from '../../../scene/gearbox/dct-model.ts';
 import { GEARBOX_PARTS } from '../../../scene/gearbox/parts.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
+import { CrankRpm } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../../shell/section.ts';
@@ -493,7 +494,7 @@ export class DctSection implements Section {
     this.engineOn = true;
     this.ignition.show(true);
     // Held at the run's revs before it starts, so the engine runs at once instead of cranking under the hold.
-    await drive.startWhenReady(() => drive.lock(Math.max(this.engine.spec.idleRpm, this.rpmShown)));
+    await drive.startWhenReady(() => drive.lock(CrankRpm(Math.max(this.engine.spec.idleRpm, this.rpmShown))));
   }
 
   // ---- Frame ----
@@ -566,7 +567,7 @@ export class DctSection implements Section {
       // The engine's torque cut in the inertia phase lowers the pedal the sound hears: the "brap".
       const cut = Math.max(0.05, Math.min(1, run.engineNm[k]! / Math.max(1, run.engineNm[k0]!)));
       drive.setPedal(which.pedal * (cut < 0.9 ? cut * 0.3 : 1));
-      drive.lock(Math.max(this.engine.spec.idleRpm, rpm));
+      drive.lock(CrankRpm(Math.max(this.engine.spec.idleRpm, rpm)));
     }
     const gear = run.gear[k]!;
     const waiting = run.waiting[k]!;

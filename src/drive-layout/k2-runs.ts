@@ -37,7 +37,7 @@ import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT } from '../drivetrain/vectoring-axle.ts';
-import type { Seconds } from '../shared/units.ts';
+import type { Joules, KmPerH, Metres, Radians, Seconds } from '../shared/units.ts';
 import type { DriverParams } from '../suspension/driver.ts';
 import { rampPaths } from '../suspension/road.ts';
 import { G } from '../vehicle/constants.ts';
@@ -199,7 +199,7 @@ export function k2CarOf(d: CarDrive | AwdDrive, chassis: Chassis, engine: SimPar
     load: {
       ...base,
       chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre, radius: Array.from(d.radius) } },
-      launch: { ...launchSpecOf(d, base), stopKmh: NEVER_KMH },
+      launch: { ...launchSpecOf(d, base), stopKmh: NEVER_KMH as KmPerH },
     },
     names,
     shafts,
@@ -211,7 +211,7 @@ export function k2CarOf(d: CarDrive | AwdDrive, chassis: Chassis, engine: SimPar
 /** The load of a car on the run's circle. */
 const onCircle = (load: VehicleLoadSpec, core: RoadSpec, p: CircleRun | TightTurnRun): VehicleLoadSpec => ({
   ...load,
-  chassis: { kind: 'road', core: { ...core, circle: { radiusM: p.radiusM, driver: p.kind === 'tight-turn' ? TIGHT_DRIVER : (p.driver ?? CIRCLE_DRIVER) } } },
+  chassis: { kind: 'road', core: { ...core, circle: { radiusM: p.radiusM as Metres, driver: p.kind === 'tight-turn' ? TIGHT_DRIVER : (p.driver ?? CIRCLE_DRIVER) } } },
 });
 
 /** The load of a car with the ramp ahead of its front left wheel. */
@@ -296,7 +296,7 @@ export class K2Run {
     this.stepS = K2_SAMPLE_S / this.every;
     this.sim.attach(new LoadedCrank<VehicleReadings>(car.map, this.load));
     this.sim.startImmediately();
-    this.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: protocol.surfaceMu });
+    this.command({ kind: 'vehicle', action: 'road', gradeRad: 0 as Radians, surfaceMu: protocol.surfaceMu });
     if (protocol.lockCentre !== undefined) {
       this.command({ kind: 'vehicle', action: 'centreLock', locked: protocol.lockCentre });
       this.command({ kind: 'vehicle', action: 'axleDog', engaged: protocol.lockCentre });
@@ -493,7 +493,7 @@ export class K2Run {
     const s = load.vehicle.solver;
     const { bus } = load.vehicle;
     // The blows before the first sample are the standing car's.
-    if (this.knocks && this.rows.length > 0 && s.lashEnergy > 0) this.knocks.push({ t: this.t, joules: s.lashEnergy });
+    if (this.knocks && this.rows.length > 0 && s.lashEnergy > 0) this.knocks.push({ t: this.t as Seconds, joules: s.lashEnergy as Joules });
     s.lashEnergy = 0;
     s.lashHits = 0;
     const c = load.control;

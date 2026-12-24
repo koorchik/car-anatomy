@@ -255,10 +255,10 @@ describe('RoadChassis over a ramp', () => {
     const bus = road.bus;
     for (let i = 0; i < Math.round(seconds * 1000); i++) {
       road.preStep(bus);
-      road.tyrePass(bus, 0.001);
+      road.tyrePass(bus, Seconds(0.001));
       bus.driveNm[2] = bus.driveNm[3] = road.v < 1 ? 450 : 0;
       stepWheels(bus, road.car.wheelInertia, Seconds(0.001));
-      road.postStep(bus, 0.001);
+      road.postStep(bus, Seconds(0.001));
     }
   };
   const state = (road: RoadChassis): number[] => Array.from(stateOf(road));

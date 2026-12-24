@@ -30,6 +30,7 @@
 import { Biquad, Noise } from './dsp.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { MeshWhine } from '../drivetrain/gear-whine.ts';
+import type { Hertz } from '../shared/units.ts';
 
 const TAU = 2 * Math.PI;
 
@@ -120,18 +121,18 @@ export class GearVoice {
   private readonly release: number;
   private readonly glide: number;
 
-  constructor(fs: number) {
+  constructor(fs: Hertz) {
     this.fs = fs;
-    this.hp.highpass(CRUNCH_BAND[0], 0.7, fs);
-    this.lp.lowpass(CRUNCH_BAND[1], 0.7, fs);
-    this.modes = CLUNK_MODES.map(([hz]) => new Biquad().bandpass(hz, CLUNK_Q, fs));
-    this.rattleModes = RATTLE_MODES.map(([hz]) => new Biquad().bandpass(hz, RATTLE_Q, fs));
-    this.lashModes = LASH_MODES.map(([hz]) => new Biquad().bandpass(hz, LASH_Q, fs));
+    this.hp.highpass(CRUNCH_BAND[0] as Hertz, 0.7, fs);
+    this.lp.lowpass(CRUNCH_BAND[1] as Hertz, 0.7, fs);
+    this.modes = CLUNK_MODES.map(([hz]) => new Biquad().bandpass(hz as Hertz, CLUNK_Q, fs));
+    this.rattleModes = RATTLE_MODES.map(([hz]) => new Biquad().bandpass(hz as Hertz, RATTLE_Q, fs));
+    this.lashModes = LASH_MODES.map(([hz]) => new Biquad().bandpass(hz as Hertz, LASH_Q, fs));
     this.attack = 1 - Math.exp(-1 / (CRUNCH_ATTACK_S * fs));
     this.release = 1 - Math.exp(-1 / (CRUNCH_RELEASE_S * fs));
     // The pitch follows the slip within a millisecond: a step of the simulation lasts a third of one.
     this.glide = 1 - Math.exp(-1 / (0.001 * fs));
-    this.caseModes = CASE_MODES.map((hz) => new Biquad().peaking(hz, CASE_Q, CASE_LIFT_DB, fs));
+    this.caseModes = CASE_MODES.map((hz) => new Biquad().peaking(hz as Hertz, CASE_Q, CASE_LIFT_DB, fs));
     this.levelGlide = 1 - Math.exp(-1 / (WHINE_LEVEL_S * fs));
     this.pitchGlide = 1 - Math.exp(-1 / (WHINE_PITCH_S * fs));
     this.coastGlide = 1 - Math.exp(-1 / (COAST_S * fs));
@@ -329,7 +330,7 @@ export class GearVoice {
 }
 
 /** Renders a sequence of sound states, one per `every` samples, into a buffer: the lab's offline sound and the tests. */
-export function renderGearSound(states: (i: number, into: GearSound) => void, steps: number, every: number, fs: number): Float32Array<ArrayBuffer> {
+export function renderGearSound(states: (i: number, into: GearSound) => void, steps: number, every: number, fs: Hertz): Float32Array<ArrayBuffer> {
   const voice = new GearVoice(fs);
   const out = new Float32Array(steps * every);
   const sound: GearSound = { crunchHz: 0, clunkJ: 0 };

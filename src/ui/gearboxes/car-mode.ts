@@ -49,6 +49,7 @@ import type { PageLookup } from './page-scope.ts';
 import { registerLoad } from '../../engine/load-registry.ts';
 import { VehicleLoad } from '../../vehicle/vehicle-load.ts';
 import type { BodyCarId } from '../../data/ids.ts';
+import { Radians } from '../../shared/units.ts';
 
 registerLoad('vehicle', VehicleLoad);
 
@@ -283,7 +284,7 @@ export class CarMode {
     const amt = !!this.cd.gearbox.amt && s.amt;
     drive.loadCommand({ kind: 'vehicle', action: 'amt', on: amt });
     this.el('gbx-clutch').hidden = amt;
-    drive.loadCommand({ kind: 'vehicle', action: 'road', gradeRad: gradeRad(s.gradePct), surfaceMu: this.panel.surfaceMu(this.cd.car.tyre.id) });
+    drive.loadCommand({ kind: 'vehicle', action: 'road', gradeRad: Radians(gradeRad(s.gradePct)), surfaceMu: this.panel.surfaceMu(this.cd.car.tyre.id) });
     this.shod(s.tyre);
     drive.loadCommand({ kind: 'vehicle', action: 'teeth', spur: s.spur });
     this.listenBefore ??= drive.listenPosition;

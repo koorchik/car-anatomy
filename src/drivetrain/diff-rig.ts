@@ -12,7 +12,7 @@
 // No DOM and no text: the page and the tests run it. The car's drive comes from a builder (src/data/car-drive.ts),
 // so this core file imports no data.
 
-import type { MetresPerS, Radians } from '../shared/units.ts';
+import type { Metres, Radians } from '../shared/units.ts';
 import { type CarDrive, carVehicle, gearHeld } from './car-model.ts';
 import type { RigMass } from './limit-grade.ts';
 import { BrakeControl, brakeControlSpec, type BrakeControlSpec } from './control/brakes.ts';
@@ -350,7 +350,7 @@ export class DiffRig {
     const { roadLoad } = chassis.spec;
     // How far the car goes for a radian of the crank, m.
     const reach = bus.rEff[cd.driven[0]]! / (cd.gears[0]!.ratio * cd.axle.ratio);
-    return handOverNm(inputNm, roadLoadN(roadLoad, chassis.v as MetresPerS, chassis.gradeRad as Radians) * reach, solver.slip[clutch]!, RIG_RPM * RAD, roadLoad.massKg * reach * reach);
+    return handOverNm(inputNm, roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach, solver.slip[clutch]!, RIG_RPM * RAD, roadLoad.massKg * reach * reach);
   }
 
   /** Whether the driven tyres push harder than the grade and the rolling resistance hold the car back. */
@@ -458,12 +458,12 @@ export class DiffRig {
   private applyMass(): void {
     const own = longitudinalSpec(this.cd.car);
     this.chassis.spec.frontShare = this.mass.frontShare ?? own.frontShare;
-    this.chassis.spec.cgHeightM = this.mass.cgHeightM ?? own.cgHeightM;
+    this.chassis.spec.cgHeightM = (this.mass.cgHeightM ?? own.cgHeightM) as Metres;
   }
 
   private applyRoad(): void {
     const ch = this.chassis;
-    ch.gradeRad = Math.atan(this.gradeValue);
+    ch.gradeRad = Math.atan(this.gradeValue) as Radians;
     const [l, r] = this.cd.driven;
     const [fl, fr] = l === FL ? [RL, RR] : [FL, FR];
     const put = (slot: number, g: WheelGround): void => {

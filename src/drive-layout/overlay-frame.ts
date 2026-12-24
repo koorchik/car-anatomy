@@ -168,7 +168,7 @@ export function wheelsFromBus(bus: WheelBus, set: MfSet, peak: PeakSlip, out: Ov
     out.dx[i] = longitudinalPeakN(set, fz as Newtons, camber, mu);
     out.dy[i] = lateralPeakN(set, fz as Newtons, camber, mu);
     out.kappa[i] = (rim - vx) / Math.max(LOW_SPEED_MS, Math.abs(vx));
-    out.kappaPeak[i] = peak.at(fz, mu);
+    out.kappaPeak[i] = peak.at(fz as Newtons, mu);
     out.locked[i] = bus.brakeNm[i]! > 0 && Math.abs(vx) > LOCK_MS && Math.abs(rim) < 0.02 * Math.abs(vx) ? 1 : 0;
     out.brakeW[i] = bus.brakeNm[i]! * Math.abs(bus.omega[i]!);
   }

@@ -151,7 +151,7 @@ export default defineModel({
           f.fy[i] = mf.fy;
           f.dx[i] = longitudinalPeakN(tyre.set, Newtons(f.fz[i]!), 0, mu);
           f.dy[i] = lateralPeakN(tyre.set, Newtons(f.fz[i]!), 0, mu);
-          f.kappaPeak[i] = peak.at(f.fz[i]!, mu);
+          f.kappaPeak[i] = peak.at(Newtons(f.fz[i]!), mu);
           f.brakeW[i] = pose.brake && !locked ? -mf.fx * 25 * (1 + f.kappa[i]!) : 0;
           sumX += mf.fx;
           sumY += mf.fy;

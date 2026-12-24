@@ -23,7 +23,7 @@ import { t } from '../../i18n/t.ts';
 import { SYNCHRO_HOME, SynchroModel, type SynchroFrame } from '../../scene/gearbox/synchro-model.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { Stage } from '../../scene/stage.ts';
-import { RPM_PER_RAD_S } from '../../shared/units.ts';
+import { Hertz, RPM_PER_RAD_S } from '../../shared/units.ts';
 import type { TimeControl } from '../../shell/section.ts';
 
 /** Engine speed at the start of the lab's upshift, rpm (the research example's 6000 rpm, §4.2). */
@@ -450,7 +450,7 @@ export class SynchroLab {
         const data = renderGearSound((k, into) => {
           into.crunchHz = r.crunchHz[labFrame(r, (k * every) / fs)]!;
           if (k === engage) into.clunkJ = r.clunkJ;
-        }, steps, every, fs);
+        }, steps, every, Hertz(fs));
         this.buffer = this.audio.createBuffer(1, data.length, fs);
         this.buffer.copyToChannel(data, 0);
       }

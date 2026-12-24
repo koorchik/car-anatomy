@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import type { DrivePose } from '../../drivetrain/drive-pose.ts';
-import { DEG_PER_RAD, Metres, SceneUnits, Seconds } from '../../shared/units.ts';
+import { DEG_PER_RAD, type Metres, type SceneUnits, type Seconds } from '../../shared/units.ts';
 import { cgPoint } from '../../vehicle/car.ts';
 import { newRoadMoment, sampleRoad, type RoadMoment, type RoadRecord } from '../../vehicle/road-record.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
@@ -42,12 +42,12 @@ export class RoadPose {
 
   /** How far the front axle stands ahead of the centre of mass. */
   get frontAxle(): Metres {
-    return Metres(-this.cg.z / ROAD_UNIT);
+    return (-this.cg.z / ROAD_UNIT) as Metres;
   }
 
   /** Where a point of the road stands in the scene, `at` metres along it, once the centre of mass has come `distance`. */
   roadZ(at: number, distance: number): SceneUnits {
-    return SceneUnits(this.cg.z + (at - distance) * ROAD_UNIT);
+    return (this.cg.z + (at - distance) * ROAD_UNIT) as SceneUnits;
   }
 
   /** Writes a moment of `record` into the car's frame and leans the car; `dt` is the time shown since the last one. */
@@ -84,7 +84,7 @@ export class RoadPose {
   /** How far the body stands over its place at rest above a wheel's patch at a moment of `record`, scene units. */
   rise(record: RoadRecord, m: RoadMoment, wheel: number): SceneUnits {
     this.lean(record, m);
-    return SceneUnits(this.riseNow(wheel));
+    return this.riseNow(wheel) as SceneUnits;
   }
 
   /** The car level on its wheels, its centre of mass `distance` metres along the road. */
@@ -102,7 +102,7 @@ export class RoadPose {
   /** The turn and the shift of the car at a moment. */
   private lean(record: RoadRecord, m: RoadMoment): void {
     let rest = this.rests.get(record);
-    if (!rest) this.rests.set(record, (rest = sampleRoad(record, Seconds(0), newRoadMoment(record))));
+    if (!rest) this.rests.set(record, (rest = sampleRoad(record, 0 as Seconds, newRoadMoment(record))));
     this.turn.set(m.pitch - rest.pitch, m.yaw, m.roll - rest.roll, 'YXZ');
     this.offset.copy(this.cg).applyEuler(this.turn).negate().add(this.cg);
     this.offset.y += (m.heave - rest.heave) * ROAD_UNIT;

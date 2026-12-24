@@ -1,6 +1,7 @@
 // Runs on the audio thread: PageVoice for the pages of the drivetrains section. A worklet of its own, apart from the
 // engine's (worklet.ts): it steps no simulation and reports nothing back.
 
+import { Hertz } from '../shared/units.ts';
 import { PageVoice, type PageSoundFrame } from './page-voice.ts';
 import type { ListenPosition } from './synth.ts';
 
@@ -13,7 +14,7 @@ declare class AudioWorkletProcessor {
 export type PageVoiceCommand = { type: 'frame'; frame: PageSoundFrame } | { type: 'listen'; position: ListenPosition };
 
 class PageVoiceProcessor extends AudioWorkletProcessor {
-  private readonly voice = new PageVoice(sampleRate);
+  private readonly voice = new PageVoice(Hertz(sampleRate));
 
   constructor() {
     super();

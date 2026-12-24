@@ -329,15 +329,15 @@ describe('slip', () => {
           mfForces(TYRE.set, 'left', SlipRatio(kappa), Radians(0), Radians(0), Newtons(fz), mu, out, 0);
           if (out.fx > best) [best, at] = [out.fx, kappa];
         }
-        expect(peak.at(fz, mu) / at, `${share} of the load, μ ${mu}`).toBeCloseTo(1, 1);
+        expect(peak.at(Newtons(fz), mu) / at, `${share} of the load, μ ${mu}`).toBeCloseTo(1, 1);
         // The force at the slip it gives is the peak itself, and near it the curve is flat: within 3 % between the bounds.
         for (const [s, tolerance] of [[1, 1e-3], [SLIP_NEAR, 0.03], [SLIP_PAST, 0.03]] as const) {
-          mfForces(TYRE.set, 'left', SlipRatio(s * peak.at(fz, mu)), Radians(0), Radians(0), Newtons(fz), mu, out, 0);
+          mfForces(TYRE.set, 'left', SlipRatio(s * peak.at(Newtons(fz), mu)), Radians(0), Radians(0), Newtons(fz), mu, out, 0);
           expect(1 - out.fx / best).toBeLessThan(tolerance);
         }
       }
     }
-    expect(peak.at(0)).toBe(0);
+    expect(peak.at(Newtons(0))).toBe(0);
   });
 
   it('has a sane peak for every tyre, whatever the wheel carries', () => {
@@ -345,12 +345,12 @@ describe('slip', () => {
     for (const id of Object.keys(TYRE_SETS) as TyreId[]) {
       const peak = new PeakSlip(tyreAt(id, Newtons(4000)).set);
       for (let share = 0.05; share < 8; share *= 1.2) {
-        const at = peak.at(share * 4000);
+        const at = peak.at(Newtons(share * 4000));
         expect(at, `${id} at ${share.toFixed(2)} of the load`).toBeGreaterThan(0.08);
         expect(at, `${id} at ${share.toFixed(2)} of the load`).toBeLessThan(0.3);
       }
       // A surface with no friction leaves the peak the tyre model's floor of μ, not none: a wheel spinning on it is past it.
-      expect(peak.at(4000, 0)).toBeGreaterThan(0);
+      expect(peak.at(Newtons(4000), 0)).toBeGreaterThan(0);
     }
   });
 

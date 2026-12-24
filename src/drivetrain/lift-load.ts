@@ -9,10 +9,11 @@ import { FL, RL, RR } from '../vehicle/wheel-bus.ts';
 import { overallRatio as awdOverallRatio, type AwdDrive } from './awd.ts';
 import { vehicleLoadSpec } from './car-load.ts';
 import type { CarDrive } from './car-model.ts';
+import { Metres } from '../shared/units.ts';
 
 /** The lift of a car: its tyres' radii for the speedometer and its driven wheels. */
 export function liftSpec(cd: CarDrive | AwdDrive): LiftSpec {
-  const radii = { radiusFront: cd.radius[FL]!, radiusRear: cd.radius[RL]! };
+  const radii = { radiusFront: Metres(cd.radius[FL]!), radiusRear: Metres(cd.radius[RL]!) };
   return 'awd' in cd ? { ...radii, driven: [RL, RR], frontShare: cd.centre.frontShare } : { ...radii, driven: [cd.driven[0], cd.driven[1]] };
 }
 

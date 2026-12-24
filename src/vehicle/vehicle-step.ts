@@ -13,7 +13,7 @@
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { DrivetrainSolver } from '../drivetrain/solver.ts';
 import type { State } from '../shared/state.ts';
-import { Metres, type MetresPerS, type NewtonMetres, Newtons, NewtonSecondsPerMetre, type Seconds, type WheelRadPerS } from '../shared/units.ts';
+import { type Metres, type MetresPerS, type NewtonMetres, Newtons, NewtonSecondsPerMetre, type Seconds, type WheelRadPerS } from '../shared/units.ts';
 import { CarHeat, type CarHeatSpec } from '../tyres/car-heat.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import type { LongitudinalTyre, TyreLongForce, TyreLongState } from './tyre.ts';
@@ -56,7 +56,7 @@ export class VehicleStep {
     this.solver = new DrivetrainSolver(spec.core);
     this.chassis = spec.chassis;
     this.tyres = spec.tyres;
-    this.tyreStates = Array.from({ length: WHEELS }, () => ({ u: Metres(0) }));
+    this.tyreStates = Array.from({ length: WHEELS }, () => ({ u: 0 as Metres }));
     this.wheelInertia = Float64Array.from(spec.wheelInertia);
     this.propshaft = spec.propshaft;
     this.bus = spec.bus ?? newWheelBus();

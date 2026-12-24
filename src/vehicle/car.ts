@@ -28,7 +28,7 @@ export type Vec3 = readonly [number, number, number];
 /** A point of a car, in the front-axle frame. */
 export type CarPoint = readonly [Metres, Metres, Metres] & Along<'front-axle'>;
 /** That point, m, from three numbers of a formula. */
-export const carPoint = (x: number, y: number, z: number): CarPoint => [Metres(x), Metres(y), Metres(z)];
+export const carPoint = (x: Metres, y: Metres, z: Metres): CarPoint => [x, y, z];
 /** A point of a car, in the centre-of-mass frame. */
 export type CgPoint = readonly [Metres, Metres, Metres] & Along<'cg'>;
 /** A box along the car's axes, in the front-axle frame. */

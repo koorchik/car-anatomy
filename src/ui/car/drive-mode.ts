@@ -82,7 +82,7 @@ import { dashHeight } from '../widgets/dash-size.ts';
 import { stopIn } from '../../data/published-figures.ts';
 import { factoryModelHtml, publishedOf, publishedText, type FigureRow } from '../widgets/factory-model.ts';
 import { footPedalKeys } from '../widgets/foot-pedal.ts';
-import { CrankRpm, MetresPerS2, Milliseconds, Radians, Seconds } from '../../shared/units.ts';
+import { CrankRpm, Milliseconds, Radians } from '../../shared/units.ts';
 import { buildArticleHtml } from './build-article.ts';
 export { buildTitle } from './build-title.ts';
 import { CarDash } from './car-dash.ts';
@@ -580,7 +580,7 @@ export class DriveMode {
   /** The road for the load on the crank: the share of its dry friction this type of tyre has there. */
   private sendSurface(): void {
     const mu = roadShare(this.drive!.perf.car.tyre.id, this.surface);
-    this.engineDrive?.loadCommand({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [mu, mu, mu, mu] });
+    this.engineDrive?.loadCommand({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [mu, mu, mu, mu] });
   }
 
   private drawSurface(): void {
@@ -1049,7 +1049,7 @@ export class DriveMode {
       // The circuit's (x, y) is the car's centre of mass, which stands at the scene's cg.
       this.track?.setPose(body.x, body.y, body.yaw, this.cg.x, this.cg.z);
       this.oil.frame(
-        Seconds(v.time), CrankRpm(running ? snap.rpm : 0), snap.load, MetresPerS2(body.ax), MetresPerS2(body.ay),
+        v.time, running ? snap.rpm : CrankRpm(0), snap.load, body.ax, body.ay,
         Radians(body.roll - rest.roll), Radians(body.pitch - rest.pitch), Milliseconds(performance.now()),
       );
     }

@@ -6,6 +6,7 @@
 // thread only: it derives.
 
 import type { AwdDrive } from '../drivetrain/awd.ts';
+import { MetresPerS2 } from '../shared/units.ts';
 import { chassisFromCore } from '../suspension/chassis-core.ts';
 import { runSkidpad } from '../suspension/skidpad.ts';
 import { DEFAULT_PACE } from '../vehicle/lap-driver.ts';
@@ -38,7 +39,7 @@ export function lapDriveSpec(drive: DriveBuild, pace = DEFAULT_PACE): VehicleLoa
       pace,
       kappa: Float32Array.from(trace.track.kappa),
       lateralLimit: skidpad.limitAy,
-      brakeDecel,
+      brakeDecel: MetresPerS2(brakeDecel),
       massKg: spec.chassis.core.chassis.massKg,
       driven: launch.driven,
       ...('awd' in drive.cd ? { shares: launch.driven.map((w) => axleShare(drive.cd as AwdDrive, w < RL) / 2) } : {}),

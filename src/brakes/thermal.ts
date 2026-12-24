@@ -332,7 +332,7 @@ export class HeatedBrake {
 
   constructor(brake: WheelBrake, options: HeatOptions = {}) {
     this.body = heatBody(brake);
-    this.air = options.air ?? Celsius(20);
+    this.air = options.air ?? (20 as Celsius);
     this.airflow = brake.kind === 'drum' ? 1 : (options.airflow ?? 1);
     this.insulated = options.insulated ?? false;
     this.vaneArea = options.blockedVanes ? 0 : this.body.vanes;

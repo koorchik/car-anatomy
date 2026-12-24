@@ -126,7 +126,7 @@ export class LiftDrive {
       }
     }
     const k = slow ?? 1;
-    view.theta = slow === null ? snap.angle : view.theta + k * crankTurn(raw.theta as CrankDegrees, snap.angle as CrankDegrees, snap.rpm as Rpm, dt as Seconds, this.model.engine.cycle);
+    view.theta = slow === null ? snap.angle : view.theta + k * crankTurn(raw.theta as CrankDegrees, snap.angle, snap.rpm, dt as Seconds, this.model.engine.cycle);
     raw.theta = snap.angle;
     for (let i = 0; i < 4; i++) {
       const at = v.wheelAngle[i]!;

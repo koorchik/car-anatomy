@@ -28,7 +28,7 @@ import { t } from '../../../i18n/t.ts';
 import { POWER_SPLIT_PARTS } from '../../../scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../../../scene/gearbox/power-split-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
-import { RPM_PER_RAD_S } from '../../../shared/units.ts';
+import { type CrankRpm, RPM_PER_RAD_S } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -130,7 +130,7 @@ export class PowerSplitSection implements Section {
     this.demoControls = {
       pedal: (value) => this.drive.loadCommand({ kind: 'hybrid', action: 'pedal', value }),
       brake: (value) => this.drive.loadCommand({ kind: 'hybrid', action: 'brake', value }),
-      hold: (rpm) => this.drive.loadCommand({ kind: 'hybrid', action: 'hold', rpm, share: 0.85 }),
+      hold: (rpm) => this.drive.loadCommand({ kind: 'hybrid', action: 'hold', rpm: rpm as CrankRpm | null, share: 0.85 }),
       reset: () => this.putCar(),
     };
   }

@@ -103,8 +103,8 @@ describe('the actuator across threads', () => {
     const input: CrankInput = { omega: CrankRadPerS(0), pedal: 1, engineNm: CrankNm(0), engineInertia: cd.map.inertia, state: 'running' };
     for (let i = 0; i < 600; i++) {
       input.omega = CrankRadPerS(load.crankSpeed - 0.3 * i * dt * 100);
-      const a = load.step(input, dt);
-      const b = copy.step(input, dt);
+      const a = load.step(input, Seconds(dt));
+      const b = copy.step(input, Seconds(dt));
       expect(b.torqueNm).toBe(a.torqueNm);
       expect(copy.engineRequest()).toEqual(load.engineRequest());
     }
@@ -114,7 +114,7 @@ describe('the actuator across threads', () => {
     third.restore(mid);
     third.command({ kind: 'vehicle', action: 'amt', on: false });
     expect(third.amt!.on).toBe(true);
-    for (let i = 0; i < 2000 && third.amt!.active; i++) third.step({ ...input, omega: CrankRadPerS(third.crankSpeed) }, dt);
+    for (let i = 0; i < 2000 && third.amt!.active; i++) third.step({ ...input, omega: third.crankSpeed }, Seconds(dt));
     expect(third.amt!.active).toBe(false);
     expect(third.amt!.on).toBe(false);
     expect(third.control.sleeve).toBe(third.amt!.to);
