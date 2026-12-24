@@ -617,6 +617,10 @@ body:not(.demo-wide) .demo-card-head [data-demo-move='close'] {
   line-height: 1.2;
 }
 
+.tool-row:where(.menus) .tool-group.still .time-note:lang(en) {
+  max-width: 116px;
+}
+
 @media (max-width: 860px), (max-height: 500px) {
   /* One strip over the tool row; a tap opens the cards above it. */
   .status-cards {
