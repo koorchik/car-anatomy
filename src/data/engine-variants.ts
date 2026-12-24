@@ -665,17 +665,16 @@ const WRITTEN: Record<string, WrittenPage> = {
         blockMaterial: 'iron',
         rodLength: 138.5,
         compression: 7.5,
-        // [estimate] The homologation form gives 38 and 34 mm and an intake lift of 7.5 mm. One small carburettor chokes
-        // the real engine, which the model does not have: with those valves it makes 38 hp instead of 30, so smaller
-        // ones with a lift of their own stand in for the choke.
-        intakeValve: 30.5,
-        exhaustValve: 26,
-        lift: 7.75,
+        // Valves and lift by the homologation form. One small carburettor chokes the real engine: the narrow runner
+        // stands for its venturi, as on the MeMZ-245.
+        intakeValve: 38,
+        exhaustValve: 34,
+        lift: 7.5,
         intakeDuration: 215,
         exhaustDuration: 211,
         springForce: 400,
-        runnerLength: 507,
-        runnerDia: 29.25,
+        runnerLength: 350,
+        runnerDia: 18,
         lambda: 0.9,
         headerLength: 1101,
         headerDia: 27.5,
@@ -1284,7 +1283,10 @@ const WRITTEN: Record<string, WrittenPage> = {
       // The cams are the sheet's timing at the 0.45 mm checking clearance: intake 9° before TDC to 48° after BDC,
       // exhaust 40° before BDC to 17° after TDC, so 237° each with 105.5° between the lobe centres. The sheet names
       // one camshaft and rocker shafts, but not where the camshaft sits, so the overhead cam is unverified.
-      // One carburettor feeds all four cylinders, so the narrow runner stands for its venturis.
+      // One carburettor feeds all four cylinders, so the narrow runner stands for its venturis. The sheet's least fuel,
+      // 285.6 g/kWh, is the model's own, so the model had 23 % too much torque for breathing too well, not for burning
+      // too well: 78.5 N·m at that consumption is 0.80 of a full charge. Short branches from one carburettor and a short
+      // cast manifold [estimate] take away the tuning of long pipes and leave 15 %.
       id: 'zaz-1102-memz-245',
       systems: { fuelSystem: 'carburettor', oilL: 3.45 },
       name: 'ЗАЗ-1102 «Таврія» (МеМЗ-245)',
@@ -1317,11 +1319,11 @@ const WRITTEN: Record<string, WrittenPage> = {
         exhaustDuration: 237,
         lobeSeparation: 105.5,
         springForce: 400,
-        runnerLength: 550,
+        runnerLength: 250,
         runnerDia: 17,
         fuel: 'ai92',
         lambda: 0.9,
-        headerLength: 600,
+        headerLength: 250,
         headerDia: 32,
         pipeDia: 42,
         pipeLength: 1800,
@@ -1372,7 +1374,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         runnerLength: 690,
         runnerDia: 36.5,
         charger: 'turbo',
-        boostBar: 1.4,
+        boostBar: 1.57,
         turboSizeHp: 256,
         lambda: 0.9,
         headerLength: 500,
@@ -2053,7 +2055,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       cars: ['Porsche 718 Cayman', 'Porsche 718 Boxster'],
       years: '2016-2025',
       engineCode: 'MA2.2',
-      note: 'Одна турбіна зі звичайним перепускним клапаном стоїть там, де у шестициліндрового були б два циліндри, і дає 1,4 бар. Porsche навмисно робить випуск різної довжини, щоб прибрати грубий тон, а турбіна згладжує імпульси, тому Car and Driver описує звук як хрипкий, не схожий на WRX. Справжній двигун ще й перемикає підйом впускних і випускних клапанів (VarioCam Plus). На скільки й на яких обертах, Porsche не пише, тому тут підйом сталий.',
+      note: 'Одна турбіна зі звичайним перепускним клапаном стоїть там, де у шестициліндрового були б два циліндри, і дає 1,4 бар. Porsche навмисно робить випуск різної довжини, щоб прибрати грубий тон, а турбіна згладжує імпульси, тому Car and Driver описує звук як хрипкий, не схожий на WRX. VarioCam Plus перемикає підйом і впускних, і випускних клапанів. На скільки й на яких обертах, Porsche не пише, тому низький кулачок і оберти перемикання тут оцінено.',
       powerHp: 300,
       powerRpm: 6500,
       torqueNm: 380,
@@ -2069,6 +2071,12 @@ const WRITTEN: Record<string, WrittenPage> = {
       },
       design: {
         camPhaser: 'dual',
+        // [estimate] Porsche names lift switching on both sides, not the small lobe nor the speed.
+        camSwitch: 'both',
+        switchKind: 'pin',
+        switchRpm: 2000,
+        lowLift: 5,
+        lowDuration: 225,
         bore: 91,
         stroke: 76.4,
         rodLength: 126,
@@ -2101,7 +2109,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       cars: ['Porsche 718 Cayman S', 'Porsche 718 Boxster S'],
       years: '2016-2025',
       engineCode: 'MA2.22',
-      note: "Більший діаметр циліндра (102 мм) і турбіна зі змінною геометрією: тиск нижчий, 1,0 бар, а момент вищий. Випуск такий самий, тому тон близький до 2,0 л, але більший об'єм дає більше енергії імпульсів. Справжній двигун ще й перемикає підйом впускних і випускних клапанів (VarioCam Plus). На скільки й на яких обертах, Porsche не пише, тому тут підйом сталий.",
+      note: "Більший діаметр циліндра (102 мм) і турбіна зі змінною геометрією: тиск нижчий, 1,0 бар, а момент вищий. Випуск такий самий, тому тон близький до 2,0 л, але більший об'єм дає більше енергії імпульсів. VarioCam Plus перемикає підйом і впускних, і випускних клапанів. На скільки й на яких обертах, Porsche не пише, тому низький кулачок і оберти перемикання тут оцінено.",
       powerHp: 350,
       powerRpm: 6500,
       torqueNm: 420,
@@ -2117,6 +2125,12 @@ const WRITTEN: Record<string, WrittenPage> = {
       },
       design: {
         camPhaser: 'dual',
+        // [estimate] Porsche names lift switching on both sides, not the small lobe nor the speed: here it is where the model's small lobe stops paying.
+        camSwitch: 'both',
+        switchKind: 'pin',
+        switchRpm: 3400,
+        lowLift: 5,
+        lowDuration: 225,
         bore: 102,
         stroke: 76.4,
         rodLength: 128,
@@ -3531,7 +3545,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         rodLength: 130,
         compression: 10.2,
         rodMaterial: 'steel',
-        intakeValve: 31.75,
+        intakeValve: 31,
         exhaustValve: 27,
         lift: 9.75,
         intakeDuration: 250,
@@ -3541,8 +3555,9 @@ const WRITTEN: Record<string, WrittenPage> = {
         runnerLength: 700,
         runnerDia: 37.75,
         charger: 'twinturbo',
-        boostBar: 0.75,
-        turboSizeHp: 154,
+        // [derived] Porsche prints about 1.2 bar for the Carrera S and its 530 N·m; 450 N·m at the same compression is 0.87.
+        boostBar: 0.87,
+        turboSizeHp: 140,
         lambda: 0.9,
         headerLength: 499,
         headerDia: 36,
@@ -4121,8 +4136,14 @@ const WRITTEN: Record<string, WrittenPage> = {
         revTimeS: 0.81,
         rough: 0.44,
       },
+      // Mercedes numbering: 1-4 in the right bank, 5-8 in the left.
+      firing: {
+        order: [1, 5, 4, 2, 6, 3, 7, 8],
+      },
       design: {
         camPhaser: 'dual',
+        numbering: 'sequential',
+        veeMirror: false,
         bore: 83,
         rodLength: 154.5,
         compression: 10.5,
