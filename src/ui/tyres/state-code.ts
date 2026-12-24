@@ -22,6 +22,8 @@ export interface WheelSettings {
   readonly along: number;
   /** Negative leans the top towards the car. */
   readonly camber: Degrees;
+  /** How fast it rolls over the water; the bend of the five cars has a speed of its own. */
+  readonly rolls: KmPerH;
 }
 
 export interface TyreSettings extends WheelSettings {
@@ -61,12 +63,13 @@ export const LOAD = { min: Newtons(2000), max: Newtons(8000), step: 100 } as con
 export const SLIP = { min: Degrees(0), max: Degrees(15), step: 0.5 } as const;
 export const ALONG = { min: -30, max: 30, step: 1 } as const;
 export const CAMBER = { min: Degrees(-5), max: Degrees(5), step: 0.5 } as const;
+export const ROLLS = { min: KmPerH(0), max: KmPerH(160), step: 1 } as const;
 const AXLE = { min: 0, max: 1, step: 1 } as const;
 const PROFILE = { min: -3, max: 3, step: 1 } as const;
 
 export const DEFAULT_SETTINGS: TyreSettings = {
   temperature: Celsius(20), speed: null, water: Millimetres(0), front: Millimetres(0), rear: Millimetres(0), profile: 0, pressure: BarDifference(0), tread: null,
-  axle: 0, load: Newtons(4000), slip: Degrees(4), along: 0, camber: Degrees(0),
+  axle: 0, load: Newtons(4000), slip: Degrees(4), along: 0, camber: Degrees(0), rolls: KmPerH(60),
 };
 
 /** The nearest step inside a range, written as short as its step; null for no number at all. */
@@ -79,25 +82,25 @@ export function onStep(v: unknown, { min, max, step }: Range): number | null {
 type Key = keyof TyreSettings;
 const RANGES: Readonly<Record<Key, Range>> = {
   temperature: TEMPERATURE, speed: SPEED, water: WATER, front: WIDTH_CHANGE, rear: WIDTH_CHANGE, profile: PROFILE, pressure: PRESSURE, tread: TREAD,
-  axle: AXLE, load: LOAD, slip: SLIP, along: ALONG, camber: CAMBER,
+  axle: AXLE, load: LOAD, slip: SLIP, along: ALONG, camber: CAMBER, rolls: ROLLS,
 };
 const KEYS = Object.keys(RANGES) as readonly Key[];
 
-/** The code, or null when everything is as made. */
-export function encode(settings: TyreSettings): string | null {
-  const rest = Object.fromEntries(KEYS.filter((key) => settings[key] !== DEFAULT_SETTINGS[key]).map((key) => [key, settings[key]]));
+/** The code, or null when everything is as made. `opens` is what the page opens with, where it is not that: only what differs is written. */
+export function encode(settings: TyreSettings, opens: TyreSettings = DEFAULT_SETTINGS): string | null {
+  const rest = Object.fromEntries(KEYS.filter((key) => settings[key] !== opens[key]).map((key) => [key, settings[key]]));
   return Object.keys(rest).length ? toBase64Url(JSON.stringify(rest)) : null;
 }
 
 /** The settings of a code: what it says, inside the widest range of each, and as made where it says nothing readable. */
-export function decode(code: string | undefined): TyreSettings {
+export function decode(code: string | undefined, opens: TyreSettings = DEFAULT_SETTINGS): TyreSettings {
   let read: Partial<Record<Key, unknown>> = {};
   try {
     if (code) read = (JSON.parse(fromBase64Url(code)) as typeof read | null) ?? {};
   } catch {
     // A cut link opens the page as it stands.
   }
-  const settings = Object.fromEntries(KEYS.map((key) => [key, onStep(read[key], RANGES[key]) ?? DEFAULT_SETTINGS[key]]));
+  const settings = Object.fromEntries(KEYS.map((key) => [key, onStep(read[key], RANGES[key]) ?? opens[key]]));
   return settings as unknown as TyreSettings;
 }
 

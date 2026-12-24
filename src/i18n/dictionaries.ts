@@ -86,6 +86,8 @@ export const DICTIONARIES = {
   tyres: { module: 'src/i18n/en/tyres.ts', load: () => import('./en/tyres.ts').then((m) => m.TYRES_EN) },
   /** A type of tyre close by: its page, the scene of the patch and the short articles (src/ui/tyres/type-page.ts). */
   'tyres-patch': { module: 'src/i18n/en/tyres-patch.ts', load: () => import('./en/tyres-patch.ts').then((m) => m.TYRES_PATCH_EN) },
+  /** Its scene of the water (src/ui/tyres/water-scene.ts, src/scene/tyres/water-parts.ts). */
+  'tyres-water': { module: 'src/i18n/en/tyres-water.ts', load: () => import('./en/tyres-water.ts').then((m) => m.TYRES_WATER_EN) },
   /** The articles of the types' pages and «What is written on a tyre» (type-article.ts, marks-article.ts), which come after the page. */
   'tyres-types': { module: 'src/i18n/en/tyres-types.ts', load: () => import('./en/tyres-types.ts').then((m) => m.TYRES_TYPES_EN) },
   /** The comparison's article (src/ui/tyres/article.ts), which comes after the page. */

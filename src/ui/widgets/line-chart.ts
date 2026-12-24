@@ -16,8 +16,10 @@ export interface Mark {
   x: number;
   y: number;
   color: string;
-  /** A filled dot, or a vertical line through the chart with its label at the top. */
-  kind: 'dot' | 'vline';
+  /** A filled dot, a vertical line through the chart with its label at the top, or a stretch of the x axis from `x` to `to` with a stop at each end: a measured interval. */
+  kind: 'dot' | 'vline' | 'span';
+  /** Where a span ends. */
+  to?: number;
   label?: string;
   /** Row of a vertical line's label from the top, so two labels do not overlap. */
   row?: number;
@@ -161,6 +163,16 @@ export class Chart {
         ctx.fill();
         ctx.strokeStyle = '#0b222a';
         ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (m.kind === 'span') {
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(X(m.x), Y(m.y));
+        ctx.lineTo(X(m.to ?? m.x), Y(m.y));
+        for (const end of [m.x, m.to ?? m.x]) {
+          ctx.moveTo(X(end), Y(m.y) - 6);
+          ctx.lineTo(X(end), Y(m.y) + 6);
+        }
         ctx.stroke();
       } else {
         ctx.setLineDash([3, 3]);
