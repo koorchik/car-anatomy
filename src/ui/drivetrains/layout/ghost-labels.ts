@@ -56,7 +56,7 @@ export class GhostLabels {
   /** Finds the page's title and the steps' card anew: as often as a scene writes its figures. */
   measure(): void {
     this.title ??= this.host.ctx.slots.root.querySelector<HTMLElement>('.engine-name')!;
-    this.titleBoxes = Array.from(this.title.querySelectorAll('h1, a, button'), (el) => el.getBoundingClientRect());
+    this.titleBoxes = Array.from(this.title.querySelectorAll('h1, p, a, button'), (el) => el.getBoundingClientRect());
     this.card = demoCardRect();
   }
 
@@ -99,7 +99,7 @@ export class GhostLabels {
       }
       const left = Math.min(box.right - EDGE_PX - label.halfPx, Math.max(from + EDGE_PX + label.halfPx, x));
       for (let i = 0; i < placed.length; i += 3) if (left - label.halfPx < placed[i + 1]! && left + label.halfPx > placed[i]! && Math.abs(bottom - placed[i + 2]!) < LABEL_PX) bottom = placed[i + 2]! - LABEL_PX;
-      // Not over the page's title and its buttons: there it would be read as part of them.
+      // Not over the page's title, the line under it and its buttons: there it would be read as part of them.
       const seen = !this.titleBoxes.some((r) => r.width > 0 && bottom > r.top && bottom - LABEL_PX < r.bottom && left - label.halfPx < r.right && left + label.halfPx > r.left);
       if (el.hidden === seen) el.hidden = !seen;
       if (!seen) return;

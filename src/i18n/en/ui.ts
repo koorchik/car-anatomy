@@ -14,6 +14,7 @@ export const UI_EN: Record<string, string> = {
   'Порівняти': 'Compare',
   'Дві схеми поруч': 'Two layouts side by side',
   'Конструктор приводу': 'Drivetrain designer',
+  'Дві схеми в русі': 'Two layouts on the move',
   'Підвіски': 'Suspensions',
   'Шини': 'Tires',
   'П’ять шин': 'Five tires',
