@@ -14,7 +14,8 @@ import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
 import { AIR_DENSITY, G } from '../vehicle/constants.ts';
 import { roadLoadCoeffs, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { parseTyreSize, rollingRadiusM } from '../vehicle/tyre-size.ts';
-import { loadRatio } from '../vehicle/tyre-rating.ts';
+import { refit } from '../tyres/refit.ts';
+import type { AxleTyres } from '../vehicle/car-tyre.ts';
 import { driveTyreAt, longitudinalPeakN, staticWheelLoadN, type Tyre } from '../vehicle/tyre.ts';
 import { dctClutches } from './dct-layout.ts';
 import { axleOutside, DEFAULT_GEARBOX_DESIGN, type GearboxDesign } from './design.ts';
@@ -55,7 +56,7 @@ export interface DesignVehicle {
   /** The axle the box drives; of a car that drives both, the one always driven. */
   drive: GearboxDesign['drive'];
   /** Both axles pull (line.ts, stage V3a2); `freeShare`: the front share free centre gears hold, so the weaker axle limits both, or null where a lock or a coupling lets each pull what it can. Absent: one driven axle. */
-  both?: { freeShare: number | null; link?: LinkGrip };
+  both?: { freeShare: number | null; link?: LinkGrip; /** Front and rear, where one axle stands on another size than it was made with. */ tyres?: AxleTyres };
   clutch: FrictionDef;
   damper: DamperDef;
   /** The clutch's part that turns with the input shaft while the clutch is open, kg·m² (clutchInputInertia). */
@@ -103,10 +104,10 @@ const SETTLED = { t: 60, v: 0 };
  * is bound by that.
  */
 export function axleGripN(v: Pick<DesignVehicle, 'tyre' | 'drive' | 'both'>, frontN: number, rearN: number, at = SETTLED): number {
-  const pair = (load: number): number => 2 * longitudinalPeakN(v.tyre.set, load / 2);
+  const pair = (load: number, tyre = v.tyre): number => 2 * longitudinalPeakN(tyre.set, load / 2);
   if (!v.both) return pair(v.drive === 'rwd' ? rearN : frontN);
-  const front = pair(frontN);
-  const rear = pair(rearN);
+  const front = pair(frontN, v.both.tyres?.[0]);
+  const rear = pair(rearN, v.both.tyres?.[1]);
   if (v.both.link) return v.both.link(front, rear, at);
   const s = v.both.freeShare;
   return s === null ? front + rear : Math.min(front + rear, front / s, rear / (1 - s));
@@ -182,14 +183,17 @@ export interface DesignEngine {
 }
 
 /**
- * The driven tyre of a design: the base car's as tyreFor() fits it, its nominal load moved by the size the design puts
- * on (tyre-rating.ts). The weight of the design is not in the fit, so a heavier car presses the same tyre harder and
- * gets less of it per newton. A copy of the base car rides on tyreFor()'s own tyre.
+ * The base car's tyre in the design's type, as tyreFor() fits it, in the size the car was made with. The weight of the
+ * design is not in the fit, so a heavier car presses the same tyre harder and gets less of it per newton.
  */
+export const factoryTyre = (d: Pick<GearboxDesign, 'car' | 'tyre'>): Tyre => driveTyreAt(d.tyre, staticWheelLoadN(CARS[d.car]!));
+
+/** The driven tyre of a design: the base car's in the size the design puts on (src/tyres/refit.ts). A copy of the base
+ *  car rides on tyreFor()'s own tyre. */
 export function designTyre(d: GearboxDesign): Tyre {
   const base = CARS[d.car]!;
   const made = d.drive === 'fwd' ? base.tyre.size : (base.tyre.sizeRear ?? base.tyre.size);
-  return driveTyreAt(d.tyre, staticWheelLoadN(base) * loadRatio(parseTyreSize(d.tyreSize), parseTyreSize(made)));
+  return refit(factoryTyre(d), { size: parseTyreSize(d.tyreSize), made: parseTyreSize(made) });
 }
 
 const vehicles = new Map<string, DesignVehicle>();
