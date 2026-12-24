@@ -38,7 +38,7 @@ export const DEMO_FACTS = {
     diagonalFirstG: 0.4, diagonalFirst500G: 0.38,
   },
   abs: { riseS: 0.07, topBar: 62, slip: 0.17, heldBar: 40, againBar: 68, cycles: 6, cycleS: 0.18 },
-  boiling: { laps: 8, discC: 818, fluidC: 49, boilsOldC: 155, minutes: 11.8, soundMm: 26, sunkMm: 84, boilsFreshC: 230, discCoolC: 626, peakC: 162 },
+  boiling: { laps: 8, discC: 829, fluidC: 49, boilsOldC: 155, minutes: 11.5, soundMm: 26, sunkMm: 84, boilsFreshC: 230, discCoolC: 633, peakC: 163 },
   warped: { runoutMm: 0.05, depositMm: 0.01, pedalMm: 0.21, kmh: 100, turnsPerS: 15, structureC: 650, discC: 478 },
 } as const;
 

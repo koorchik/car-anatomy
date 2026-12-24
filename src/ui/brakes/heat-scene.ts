@@ -21,6 +21,7 @@ import type { PanelSizes, StatusCard, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
+import { lapDistanceOf } from '../../vehicle/lap-moment.ts';
 import { G } from '../../vehicle/constants.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';
@@ -28,6 +29,7 @@ import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { demoCardRect } from '../widgets/demo-cover.ts';
 import { HeatChart } from './heat-chart.ts';
 import { HeatFailures } from './heat-failure.ts';
+import { fastLaps, lapsLossHtml, lapsTableHtml } from './heat-laps.ts';
 import { HeatMap } from './heat-map.ts';
 import { HeatPlayback } from './heat-playback.ts';
 import { HeatRunner, LATER } from './heat-runner.ts';
@@ -123,6 +125,7 @@ export class HeatScene implements SceneBody {
   private cut = true;
   private spin = 0;
   private wheelRadius: readonly [front: number, rear: number] = [0.33, 0.33];
+  /** The timer of the run to be asked for, 0 without one. */
   private asking = 0;
   private cardFor = 0;
   private readIn = 0;
@@ -168,6 +171,9 @@ export class HeatScene implements SceneBody {
       `<li id="brk-h-dab-${i}" style="--fresh:${fresh};--turned:${turned}"><i aria-hidden="true"></i>${t('{n} °C', { n: num(celsius) })}</li>`;
     return `<h3 id="brk-h-sum-title"></h3>
     <table class="brk-h-table" id="brk-h-sum"></table>
+    <div id="brk-h-lap-by-lap" hidden><h3>${t('Коло за колом')}</h3>
+    <div id="brk-h-lap-table"></div>
+    <div id="brk-h-lap-lost"></div></div>
     <h3>${t('Куди зараз іде тепло')}</h3>
     <table class="brk-h-table brk-h-ways"><tbody>${HEAT_WAYS.map(way).join('')}</tbody></table>
     <p class="brk-note">${t('з одного гальма; стрілки на моделі мають ті самі кольори')}</p>
@@ -205,7 +211,7 @@ export class HeatScene implements SceneBody {
     this.host = host;
     this.action = new ActionColumn(host.el('brk-h-action'), { primary: () => this.toggle() });
     this.chart = new HeatChart(host.el('brk-h-chart'), (at) => this.seek(at));
-    this.map = new HeatMap(host.el('brk-h-map'), (lapS) => this.seekLap(lapS));
+    this.map = new HeatMap(host.el('brk-h-map'), (lapS) => this.record && this.seekLap(lapS, this.record, this.moment.count));
     this.card = host.ctx.status.card('brk-heat');
     this.card.show(false);
     for (const key of Object.keys(HEAT_RANGES) as HeatNumber[]) {
@@ -240,6 +246,9 @@ export class HeatScene implements SceneBody {
       this.model?.setCut(this.cut);
     });
     this.writeScale();
+    host.el('brk-h-lap-lost').addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('#brk-h-harder')) this.edit({ tyre: 'slick', pace: 1 });
+    });
     host.el('brk-h-remember').addEventListener('click', () => this.remember(this.a === null));
     host.el('brk-h-factory').addEventListener('click', () => {
       const { run } = this.setup;
@@ -277,15 +286,27 @@ export class HeatScene implements SceneBody {
     for (const button of host.el('brk-h-run').querySelectorAll('button')) button.hidden = !runs.includes(button.dataset.v as HeatRunKind);
     this.modelKey = '';
     this.take(heatFromQuery(query, this.page), true);
+    this.landOn(query);
   }
 
   open(query: Readonly<Record<string, string>>): void {
     this.letGo();
     this.take(heatFromQuery(query, this.page), false);
+    this.landOn(query);
+  }
+
+  /** The address may name a place of the circuit (ls=): the last of the fast laps, the hottest, stands there. */
+  private landOn(query: Readonly<Record<string, string>>): void {
+    const s = lapDistanceOf(query);
+    if (s === null || this.setup.run !== 'laps') return;
+    const land = (record: HeatRecord): void => this.seekLap(s, record, fastLaps(record).length - 1);
+    if (this.whole && this.record && !this.asking) land(this.record);
+    else this.then = land;
   }
 
   leave(): void {
     window.clearTimeout(this.asking);
+    this.asking = 0;
     this.letGo();
     this.edge = false;
     this.runner.forget('now');
@@ -392,7 +413,8 @@ export class HeatScene implements SceneBody {
     const next = clampHeat({ ...this.setup, ...change }, this.page);
     this.edge = false;
     this.take(next, false);
-    this.host.record(heatQuery(this.setup, this.page, this.host.ctx.router.current.query.b));
+    // Where a link has put the time is not where another run stands.
+    this.host.record({ ...heatQuery(this.setup, this.page, this.host.ctx.router.current.query.b), ls: null });
   }
 
   /** Starts a run from the beginning. */
@@ -415,16 +437,14 @@ export class HeatScene implements SceneBody {
     this.writeAction();
   }
 
-  /** The same lap at a place of the circuit. */
-  private seekLap(lapS: number): void {
-    const { record: r, moment } = this;
-    if (!r) return;
+  /** A lap of the run, from 0, at a place of the circuit. */
+  private seekLap(lapS: number, r: HeatRecord, lap: number): void {
     const [phase, count, s] = [heatCarChannel('phase'), heatCarChannel('count'), heatCarChannel('lapS')];
     let best = Infinity;
     let at = 0;
     for (let i = 0; i < r.samples; i++) {
       const row = i * HEAT_STRIDE;
-      if (r.data[row + phase] !== r.data[phase] || r.data[row + count] !== moment.count) continue;
+      if (r.data[row + phase] !== r.data[phase] || r.data[row + count] !== lap) continue;
       const d = Math.abs(r.data[row + s]! - lapS);
       if (d < best) [best, at] = [d, r.data[row]!];
     }
@@ -448,7 +468,12 @@ export class HeatScene implements SceneBody {
     this.failures = new HeatFailures(heatSpec(setup, this.page));
     if (before && before.run !== setup.run) this.playback.restart(this.playback.state === 'playing' ? 'playing' : 'ready');
     window.clearTimeout(this.asking);
-    if (before && before.run === setup.run) this.asking = window.setTimeout(() => this.ask(), ASK_AFTER_MS);
+    this.asking = 0;
+    if (before && before.run === setup.run)
+      this.asking = window.setTimeout(() => {
+        this.asking = 0;
+        this.ask();
+      }, ASK_AFTER_MS);
     else {
       this.record = this.recordA = null;
       this.whole = false;
@@ -633,8 +658,8 @@ export class HeatScene implements SceneBody {
     put('brk-h-runoutMm-note', t('на скільки край диска ходить за оберт; Tesla допускає 0,05 мм'));
     put('brk-h-depositMm-value', t('{n} мм', { n: num(setup.depositMm, 3) }));
     put('brk-h-depositMm-note', t('наскільки диск там товщий; Tesla допускає 0,01 мм'));
-    // The lap of the site is driven without a load, and the brakes are what is asked here.
-    put('brk-h-bootKg-note', setup.run === 'laps' ? t('швидкість на колі лишається та сама, тож гальма мають більше роботи') : '');
+    // The lap of the site is planned without a load, and the brakes are what is asked here.
+    put('brk-h-bootKg-note', setup.run === 'laps' ? t('коло їдуть зі швидкостями авто без вантажу, тож гальма мають більше роботи') : '');
     put('brk-h-gear-note', setup.gear === 'n' ? t('авто тримають самі гальма') : t('двигун бере частину роботи на себе'));
     put('brk-h-old-note', setup.old ? t('увібрала 3,7 % води й кипить на {n} °C', { n: num(this.failures.boils) }) : t('без води, кипить на {n} °C', { n: num(this.failures.boils) }));
     put('brk-h-ducts-note', t('оцінка: +25 або +50 % до обдуву'));
@@ -723,6 +748,13 @@ export class HeatScene implements SceneBody {
   private writeSummary(): void {
     const { host, record, recordA, setup, page, a, whole } = this;
     const table = host.el('brk-h-sum');
+    const laps = setup.run === 'laps' && record !== null && whole;
+    host.el('brk-h-lap-by-lap').hidden = !laps;
+    if (laps) {
+      const other = a && recordA?.result.laps.length && recordA.result.standsAt !== null ? recordA : null;
+      host.el('brk-h-lap-table').innerHTML = lapsTableHtml(record, other, setup.axle === 'front' ? 0 : 1);
+      host.el('brk-h-lap-lost').innerHTML = lapsLossHtml(record, this.map.sectors, setup);
+    }
     if (!record || !whole) {
       table.innerHTML = `<tbody><tr><td>${t('Рахуємо заїзд…')}</td></tr></tbody>`;
       return;

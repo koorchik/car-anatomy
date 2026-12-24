@@ -92,8 +92,27 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'Енергію взяли гальма': 'Energy taken by the brakes',
   'Енергію взяв двигун': 'Energy taken by the engine',
   'Енергію взяли повітря й кочення': 'Energy taken by air and rolling',
+  'Перше коло': 'First lap',
   'Сила на педалі на останньому колі': 'Pedal force on the last lap',
-  'Забракло сповільнення': 'Deceleration missing',
+  'Останнє коло довше за перше на': 'The last lap takes longer than the first by',
+  '{n} с': '{n} s',
+  'Коло за колом': 'Lap by lap',
+  'Коло': 'Lap',
+  'повільне': 'slow',
+  'втрата, с': 'lost, s',
+  'диск, °C': 'rotor, °C',
+  'час': 'time',
+  'педаль, Н': 'pedal, N',
+  'Щоб побачити, чи коштує нагрів часу, треба хоча б два кола.': 'It takes at least two laps to see whether the heat costs time.',
+  'Час не росте. На останньому колі нога тисне щонайбільше {n} Н із {max}, тож сили ще є, і час кола визначають шини й темп водія, а не гальма.':
+    'The laps do not get slower. On the last one the foot presses with {n} N at most out of {max}, so there is force to spare, and the tires and the driver’s pace set the lap time, not the brakes.',
+  'Час ще не виріс, але на останньому колі нога вже тисне на всі {max} Н: далі водій гальмуватиме раніше.':
+    'The laps are not slower yet, but on the last one the foot already presses with all {max} N: from here on the driver has to brake earlier.',
+  'Сліки й темп 100 %': 'Slicks and 100 % pace',
+  '+{s} с': '+{s} s',
+  'Де губляться ці {s} с': 'Where these {s} s are lost',
+  'Гарячим колодкам бракує тертя, а нога сильніше не може. Тому водій гальмує раніше й до повороту їде повільніше. Секунди записано на поворот, до якого він гальмує.':
+    'The hot pads lack friction, and the foot cannot press harder. So the driver brakes earlier and is slower on the way to the corner. The seconds are put down to the corner he brakes for.',
   'Рідина кипить: педаль провалюється': 'The fluid is boiling: the pedal sinks',
   '{where} рідина нагрілася до {t} °C, а кипить на {b} °C. Нога стискає пару, а не притискає колодки: від 150 Н педаль іде на {now} мм замість {sound}.':
     '{where}, the fluid has reached {t} °C, and it boils at {b} °C. The foot squeezes vapor instead of pressing the pads: 150 N moves the pedal {now} mm instead of {sound}.',
@@ -102,6 +121,8 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'Колодки перегрілися: педаль тверда, тиснути треба сильніше': 'The pads are overheated: the pedal is hard and takes a harder push',
   'На {t} °C вони мають тертя {mu} замість {cold}. Рідина ціла, тож хід педалі звичайний.':
     'At {t} °C their friction is {mu} instead of {cold}. The fluid is sound, so the pedal travels as usual.',
+  'Нога вже тисне 500 Н, і більше сили немає. Щоб вписатися в поворот, гальмувати треба раніше.':
+    'The foot already presses with 500 N and has no more. To make the corner, the braking has to begin earlier.',
   'Щоб сповільнюватися так само, треба тиснути сильніше.': 'To slow down as before, the foot has to press harder.',
   'Нога вже тисне 500 Н, і гальмам бракує ще {g}.': 'The foot already presses with 500 N, and the brakes are still {g} short.',
   'Диск холоне, а рідина ще гріється': 'The rotor is cooling, but the fluid is still heating up',
@@ -123,7 +144,7 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
     'How much air the rotors of the real GT4 get is not published either. That is why on the laps a band lies behind the rotor’s curve: no ducts at the top, track ducts at the bottom.',
   'з трековими повітроводами й без': 'with track ducts and without',
   '{from}–{to} °C': '{from}–{to} °C',
-  'швидкість на колі лишається та сама, тож гальма мають більше роботи': 'the speed on the lap stays the same, so the brakes have more work',
+  'коло їдуть зі швидкостями авто без вантажу, тож гальма мають більше роботи': 'the lap is driven at the speeds of the car without a load, so the brakes have more work',
   'Чи холодніша кераміка': 'Does ceramic run cooler',
   'Керамічний диск удвічі легший, тож за один стоп гріється сильніше за чавунний. На спокійних колах він трохи холодніший, бо більший і віддає більше тепла, а на межі різниця зникає.':
     'A ceramic rotor weighs half as much, so a single stop heats it more than an iron one. On calmer laps it runs slightly cooler, because it is larger and gives off more heat, but at the limit the difference disappears.',
