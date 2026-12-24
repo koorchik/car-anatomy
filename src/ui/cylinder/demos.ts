@@ -254,9 +254,19 @@ const DEAR = 0.05;
 const CRUISE = 0.45;
 /** A turbo's own engine without its boost too: at so little throttle there is none. */
 const open: Partial<CylinderSetup> = { boost: 0 as BarGauge };
-const closed: Partial<CylinderSetup> = { ...open, throttle: CRUISE };
+/**
+ * The valves of all three steps, so that the slit is what they compare: the phasers at rest, for the overlap a computer gives
+ * a light load takes a part of the slit's price away by itself. Only cams that rest with a gap between the two openings, as
+ * those of a boosted engine, stand where the computer turns them.
+ */
+const steady = (run: CylinderRun): Partial<CylinderSetup> => {
+  const { exhaust, intake } = run.own;
+  return exhaust.closes >= intake.opens ? run.resting : run.gearAt({ rpm: run.factory.rpm, throttle: CRUISE }).valves;
+};
+const wide = (run: CylinderRun): Partial<CylinderSetup> => ({ ...open, ...steady(run) });
+const closed = (run: CylinderRun): Partial<CylinderSetup> => ({ ...wide(run), throttle: CRUISE });
 /** So short an opening has a low cam, as the engines with a variable lift have it. */
-const low = (run: CylinderRun): Partial<CylinderSetup> => ({ ...open, intakeLift: (run.factory.intakeLift / 2) as Millimetres });
+const low = (run: CylinderRun): Partial<CylinderSetup> => ({ ...wide(run), intakeLift: (run.factory.intakeLift / 2) as Millimetres });
 const early = (run: CylinderRun): Partial<CylinderSetup> => ({ ...low(run), intakeCloses: run.earlyClosing ?? run.factory.intakeCloses });
 
 const throttle: CylinderDemo = {
@@ -267,7 +277,7 @@ const throttle: CylinderDemo = {
     {
       title: t('Дросель відкрито'),
       text: t('Це низ великої петлі зблизька: поршень виштовхує старий газ і втягує нове повітря. Що ближче ці дві лінії, то менше це коштує.'),
-      setup: () => open,
+      setup: wide,
       stretch: exchange,
       look: 'loop',
       found: (_, a) => {
@@ -278,8 +288,8 @@ const throttle: CylinderDemo = {
     {
       title: t('Дросель прикрито'),
       text: t('Дросель лишає повітрю щілину, і поршень тягне його, наче крізь соломинку. Зафарбоване — робота, що йде лише на зміну газу.'),
-      setup: () => closed,
-      against: () => open,
+      setup: closed,
+      against: wide,
       stretch: exchange,
       look: 'loop',
       found: (_, a, b) => t('Перед клапанами {p}, у вихлопі {q}: {loop}. ККД {e} замість {f}.', { p: inletOf(a), q: outletOf(a), loop: loopText(a), e: efficiencyOf(a), f: efficiencyOf(b!) }),
@@ -288,10 +298,10 @@ const throttle: CylinderDemo = {
       title: t('Те саме повітря без щілини'),
       text: t('Дросель відкрито, але впускні клапани піднімаються невисоко й зачиняються рано. Повітря стільки ж, а тягнути його легше. Бліда лінія — з дроселем.'),
       finds: function* (run) {
-        run.earlyClosing ??= yield* run.sameAir({ ...run.factory, ...low(run) }, { ...run.factory, ...closed });
+        run.earlyClosing ??= yield* run.sameAir({ ...run.factory, ...low(run) }, { ...run.factory, ...closed(run) });
       },
       setup: early,
-      against: () => closed,
+      against: closed,
       stretch: exchange,
       look: 'loop',
       found: (_, a, b) => t('Впуск закрито {angle}: {loop}, ККД {e} замість {f}, {w}.', { angle: eventText(a.setup.intakeCloses, 'bottom'), loop: loopText(a), e: efficiencyOf(a), f: efficiencyOf(b!), w: workChange(a, b!) }),
@@ -310,10 +320,11 @@ const paidBack = (late: CylinderCycle, right: CylinderCycle): boolean =>
 const opensAt = (c: CylinderCycle): string => eventText(c.setup.exhaustOpens, 'bottom');
 /** Both valves open together for so long at the last step, degrees. */
 const OVERLAP = 50;
-/** An exhaust that shuts too early for that, as the LT1's at its park position, shuts later in both: the intake opens no sooner than its control lets it. */
+/** An exhaust that shuts too early for that, as the LT1's, shuts later in both: the intake opens no sooner than its control lets it. */
 const overlapped = (run: CylinderRun, by: number): Partial<CylinderSetup> => {
-  const exhaustCloses = Math.max(run.factory.exhaustCloses, EVENTS.intakeOpens.from + OVERLAP) as CrankDegrees;
-  return { ...closed, exhaustCloses, intakeOpens: (exhaustCloses - by) as CrankDegrees };
+  const cruise = { ...run.factory, ...closed(run) };
+  const exhaustCloses = Math.max(cruise.exhaustCloses, EVENTS.intakeOpens.from + OVERLAP) as CrankDegrees;
+  return { ...cruise, exhaustCloses, intakeOpens: (exhaustCloses - by) as CrankDegrees };
 };
 const residualOf = (c: CylinderCycle): string => percent(c.record.sums.residual);
 

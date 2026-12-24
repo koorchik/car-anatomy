@@ -13,6 +13,7 @@ import { idleTrace, mapWithRipple } from '../src/drivetrain/dmf-lab.ts';
 import { DISC_DAMPER, DMF_DAMPER, DMF_IDLE_DAMPER } from '../src/drivetrain/elements.ts';
 import { synthConfig } from '../src/audio/synth.ts';
 import { massesOf } from '../src/engine/balance-forces.ts';
+import { cylinderOf } from '../src/engine/cylinder-of.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
@@ -107,16 +108,30 @@ describe('the crank torque table', () => {
     }
   }, 60000);
 
-  it('unfired, costs the crank at least the pumping, (p_exhaust − p_intake)·V_d, and at a low charge little more', () => {
-    // On top of the pumping loop comes the heat the squeezed air leaves in the walls and the valves' own resistance.
+  it('unfired, costs the crank at least the loop of its own valves opening at once, and at a low charge about (p_exhaust − p_intake)·V_d', () => {
+    // On top of the loop comes the heat the squeezed air leaves in the walls and the valves' own resistance.
     for (const spec of piston.filter((e) => e.fuel !== 'diesel')) {
       const { pressures, table } = both(spec.id);
-      const vd = (Math.PI / 4) * (spec.bore / 1000) ** 2 * (spec.stroke / 1000) * spec.firingOrder.length;
+      const engine = buildEngine(spec);
+      const { intake: inlet, exhaust: outlet } = cylinderOf(engine);
+      const [r, l] = [engine.r / 1000, engine.l / 1000];
+      const area = (Math.PI / 4) * (spec.bore / 1000) ** 2;
+      const volume = (deg: number): number => {
+        const a = (deg * Math.PI) / 180;
+        return area * (r + l - r * Math.cos(a) - Math.sqrt(l * l - (r * Math.sin(a)) ** 2) + (2 * r) / (spec.compression - 1));
+      };
       const intake = 1.013 * pressures.air[0]!;
-      const pumping = ((exhaustBarFor(intake, spec.aspiration.includes('turbo')) - intake) * 1e5 * vd) / (4 * Math.PI);
+      const exhaust = exhaustBarFor(intake, spec.aspiration.includes('turbo'));
+      // The pipe's pressure from the exhaust's opening to the top, the manifold's until the intake shuts, a polytrope between:
+      // an exhaust that opens before the bottom gives a part of the pumping back.
+      const pressure = (deg: number): number =>
+        deg >= outlet.opens && deg < 360 ? exhaust : deg >= 360 && deg < inlet.closes ? intake : intake * (volume(inlet.closes) / volume(deg)) ** 1.35;
+      let loop = 0;
+      for (let d = 0; d < 720; d += 0.5) loop -= pressure(d + 0.25) * 1e5 * (volume(d + 0.5) - volume(d));
+      const cylinders = spec.firingOrder.length;
       const cost = -whole(table.unfired[0]!) / table.cycle;
-      expect(cost / pumping, spec.id).toBeGreaterThan(0.85);
-      expect(cost / pumping, spec.id).toBeLessThan(1.25);
+      expect(cost, spec.id).toBeGreaterThan((loop * cylinders) / (4 * Math.PI));
+      expect(cost, spec.id).toBeLessThan((1.25 * (exhaust - intake) * 1e5 * area * 2 * r * cylinders) / (4 * Math.PI));
       // At speed the valves let the gas through less readily, so the pistons work harder on it.
       expect(-whole(table.unfired[3 * pressures.air.length]!) / table.cycle, spec.id).toBeGreaterThan(cost);
     }

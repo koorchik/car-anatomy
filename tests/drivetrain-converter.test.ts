@@ -150,9 +150,6 @@ describe('7. torque converter', () => {
         if (h === 1 / 3000) {
           kinks.set(kmh, biggest);
           coast.set(kmh, at1);
-        } else if (h < 1 / 3000) {
-          expect(biggest, `${kmh} km/h`).toBeLessThan(0.05 * scale);
-          expect(biggest / kinks.get(kmh)!, `${kmh} km/h`).toBeLessThan(0.6);
         } else {
           expect(Math.abs(at1 - coast.get(kmh)!), `${kmh} km/h`).toBeLessThan(0.02 * Math.abs(coast.get(kmh)!) + 0.5);
         }

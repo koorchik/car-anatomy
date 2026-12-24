@@ -517,7 +517,7 @@ describe('defects found by review stay fixed', () => {
     const d = base({ ...turbo, turboSizeHp: 320, rpmLimit: 6800 });
     const p = near(evaluate(d).points, 5000);
     const t3 = p.egtC + 273;
-    const airKgs = p.fuelKgs * 14.7 * d.lambda;
+    const airKgs = p.fuelKgs * 14.6 * d.lambda;
     const p4 = 101300 + p.pipeBackBar * 1e5;
     const p3 = 101300 + p.backpressureBar * 1e5;
     // What the ellipse law lets through the wheel at this pressure cannot be more than the engine gives, and is well under it with the gate open.

@@ -45,7 +45,7 @@ describe('the controls of the cylinder', () => {
         for (const value of values.filter((v) => v !== own)) {
           finish(run.compare(run.factory, null));
           const before = figuresOf(run);
-          finish(run.change(spec.with(run.setup, value), true));
+          finish(run.change(spec.with(run.setup, value, run), true));
           const after = figuresOf(run);
           const moved = (Object.keys(after) as Array<keyof typeof after>).some((k) => Math.abs(after[k] - before[k]) > 1e-3 * Math.max(1e-3, Math.abs(before[k])));
           expect(moved || spec.note(run) !== null, `${id} ${spec.key} ${value}`).toBe(true);
@@ -99,12 +99,12 @@ describe('the controls of the cylinder', () => {
     };
     for (const { c, from, to } of ends) {
       for (const value of [from, to]) {
-        finish(run.change(c.with(run.factory, value), true));
+        finish(run.change(c.with(run.factory, value, run), true));
         check(`${c.key} ${value}`);
       }
     }
     for (const side of ['from', 'to'] as const) {
-      finish(run.change(ends.reduce((setup, e) => e.c.with(setup, e[side]), run.factory), true));
+      finish(run.change(ends.reduce((setup, e) => e.c.with(setup, e[side], run), run.factory), true));
       check(side);
     }
   }, 120_000);
@@ -281,11 +281,9 @@ describe('the demonstrations of the cylinder', () => {
       expect(soon!.text.includes('Клапани цього двигуна малі'), `${id} exhaust early`).toBe(chokes);
       expect(just!.text.includes('Клапани цього двигуна малі'), `${id} exhaust in the middle`).toBe(chokes);
       if (!chokes) expect(soon!.sums.netWork, `${id} exhaust early`).toBeLessThan(0.98 * just!.sums.netWork);
-      // Good valves let the gas out fast even so late: a V8 held back by knock loses under a hundredth, but loses. Where its
-      // charge is cooled in the cylinder too, an earlier spark gives nearly all of it back, and the sentence says so.
-      const back = tardy!.text.includes('Утрату майже повернула іскра');
-      expect(back, `${id} exhaust late`).toBe(id === 'v8-cross/camaro-ss-lt1');
-      expect(tardy!.sums.netWork, `${id} exhaust late`).toBeLessThan((back ? 1 : 0.995) * just!.sums.netWork);
+      // Good valves let the gas out fast even so late: a V8 held back by knock loses under a hundredth, but loses.
+      expect(tardy!.text, `${id} exhaust late`).not.toContain('Утрату майже повернула іскра');
+      expect(tardy!.sums.netWork, `${id} exhaust late`).toBeLessThan(0.995 * just!.sums.netWork);
       expect(both!.now.setup.exhaustCloses - both!.now.setup.intakeOpens, `${id} overlap`).toBe(50);
       expect(both!.sums.residual, `${id} overlap`).toBeGreaterThan(both!.old!.residual + 0.01);
       expect(flame(both), `${id} overlap`).toBeGreaterThan(both!.old!.ca90! - both!.was!.record.operating.spark);

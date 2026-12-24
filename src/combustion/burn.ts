@@ -7,15 +7,15 @@ import type { CrankDegrees, MetresPerS, Seconds } from '../shared/units.ts';
 import type { Operating } from './cylinder.ts';
 
 /** u' at inlet closing over the mean piston speed, times the cube root of the compression [fitted]. @source combustion/burn-fit */
-export const TURBULENCE = 1;
+export const TURBULENCE = 1.12;
 /** The young flame feels only the eddies smaller than itself: u' grows as 1 − exp(−r/this) [fitted]. @source combustion/burn-fit */
-export const KERNEL_GROWTH_M = 8e-3;
+export const KERNEL_GROWTH_M = 14e-3;
 /** The eddy the flame burns out, in τ = EDDY_M/S_L·√(2/u')·√(6/ρ_u) [fitted]. @source combustion/burn-fit */
-export const EDDY_M = 0.22e-3;
+export const EDDY_M = 0.2e-3;
 /** Radius of the kernel the spark leaves [estimate]. @source combustion/kernel-radius */
 export const KERNEL_M = 1.5e-3;
-/** Share of the released heat that reaches the gas: crevices and blow-by take the rest [estimate]. @source combustion/burnt-heat-share */
-export const COMBUSTION_EFFICIENCY = 0.92;
+/** Share of the released heat that reaches the gas, by MIT's curve of heat released (lecture 9, p. 11: 905 of 955 J): crevices and blow-by take the rest. @source combustion/burnt-heat-share */
+export const COMBUSTION_EFFICIENCY = 0.95;
 
 /**
  * λ a homogeneous petrol charge burns at. Leaner, the flame dies between the plug and the walls (MIT 2.61, lecture 10), and
@@ -51,7 +51,7 @@ export function refuseMixture(o: Operating): void {
 
 /**
  * Laminar burning speed by Metghalchi and Keck, as Conway writes it (eqs. 3.6–3.9): temperature (K) and pressure (Pa) of
- * the fresh charge, residual the share of exhaust gas in it.
+ * the fresh charge, residual the share of exhaust gas in it. Of iso-octane: see PETROL_FLAME.
  * @source combustion/laminar-speed
  */
 export function laminarSpeed(lambda: number, t: number, p: number, residual: number): MetresPerS {
@@ -61,6 +61,9 @@ export function laminarSpeed(lambda: number, t: number, p: number, residual: num
   const beta = -0.16 + 0.22 * (richness - 1);
   return (s0 * (t / 298) ** alpha * (p / PA_PER_ATM) ** beta * Math.max(0.15, 1 - 2.1 * residual)) as MetresPerS;
 }
+
+/** How much faster petrol burns than the iso-octane of that correlation, at the pressures of an engine (Conway, p. 167). @source combustion/laminar-speed */
+export const PETROL_FLAME = 1.1;
 
 /**
  * Turbulence of the charge: it scales with the mean piston speed and spins up as the charge is squeezed.

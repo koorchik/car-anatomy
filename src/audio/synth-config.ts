@@ -88,6 +88,13 @@ export function runnerOffsets(engine: Engine): Map<number, number> {
 /** Shortest primary pipe the offsets may leave, metres. @source sound/runner-offsets */
 const MIN_RUNNER_M = 0.1;
 
+/**
+ * Where a Wankel chamber uncovers its ports, shares of its cycle of 1080° of the shaft: the exhaust 75° before the largest
+ * volume and the intake 32° after the smallest, as in the RX-7 of 1992.
+ * @source sound/rotor-ports
+ */
+const ROTOR_PORTS = { exhaust: 0.18, intake: 0.53 };
+
 /** @source sound/crank-events, sound/rotor-ports */
 export function synthConfig(engine: Engine, trimOverride?: number): SynthConfig {
   const spec = engine.spec;
@@ -120,9 +127,8 @@ export function synthConfig(engine: Engine, trimOverride?: number): SynthConfig 
     },
     cylinders: engine.cylinders.map((c) => ({
       fire: c.fire,
-      // A Wankel chamber is at 25 % of its cycle when its flank uncovers the port.
-      evo: mod(c.fire + (isRotary ? 0.22 * engine.cycle : engine.timing.exhaustOpen), engine.cycle),
-      ivo: mod(c.fire + (isRotary ? 0.48 * engine.cycle : engine.timing.intakeOpen), engine.cycle),
+      evo: mod(c.fire + (isRotary ? ROTOR_PORTS.exhaust * engine.cycle : engine.timing.exhaustOpen), engine.cycle),
+      ivo: mod(c.fire + (isRotary ? ROTOR_PORTS.intake * engine.cycle : engine.timing.intakeOpen), engine.cycle),
       group: groupOf.get(c.n) ?? 0,
       // Lengths given pipe by pipe already hold their differences.
       headerM: typeof header === 'number' ? Math.max(MIN_RUNNER_M, header + (offsets.get(c.n) ?? 0)) : (header[c.n - 1] ?? 0.6),
