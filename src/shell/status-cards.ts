@@ -185,6 +185,6 @@ export class ShellStatus implements StatusControl {
 
   /** Folded, the strip says what the cards do; open, they stand right over it, and it only folds them. */
   private writeStrip(): void {
-    this.el.strip.textContent = this.expanded ? `${t('Сховати')} ▴` : `${this.said} ▾`;
+    this.el.strip.textContent = this.expanded ? `${t('Сховати')} ▴` : `${this.said}\u00a0▾`;
   }
 }
