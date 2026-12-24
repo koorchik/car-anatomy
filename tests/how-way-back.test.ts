@@ -218,7 +218,7 @@ describe('«Other ways» on the cards', () => {
       clutch: 'gearboxes',
       gears: 'gearboxes',
       differential: 'drivetrains',
-      tyre: 'drivetrains',
+      tyre: 'tyres',
       spring: 'suspensions',
       // The suspensions' until the brakes have a section of their own.
       brakes: SECTIONS.some((s) => (s.id as string) === 'brakes' && s.pages?.length) ? 'brakes' : 'suspensions',

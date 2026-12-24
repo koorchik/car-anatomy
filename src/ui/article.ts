@@ -195,7 +195,7 @@ const VOICE_EVIDENCE: Record<EngineFacts['voiceEvidence'], string> = {
 };
 
 function factsHtml(facts: EngineFacts, voice: string, rotary: boolean, assumed: string[]): string {
-  const line = [facts.cars.join(', '), facts.years, facts.engineCode].filter(Boolean).join('; ');
+  const line = [facts.cars.join(', '), facts.years.replace('-', '–'), facts.engineCode].filter(Boolean).join('; ');
   const figure = (value: number | null, unit: string, rpm: number | null): string =>
     value === null ? '' : rpm === null ? `${num(value)} ${unit}` : t('{value} {unit} при {rpm} об/хв', { value: num(value), unit, rpm: num(rpm) });
   const figures = [figure(facts.powerHp, t('к. с.'), facts.powerRpm), figure(facts.torqueNm, t('Н·м'), facts.torqueRpm)].filter(Boolean).join(', ');

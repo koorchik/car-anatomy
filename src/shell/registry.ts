@@ -21,7 +21,7 @@ import { loadTyres, tyreText } from '../ui/tyres/load.ts';
 import { loadSuspensions, suspensionText } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
-import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
+import { DEFAULT_CAR, OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
 import type { FirstText } from './boot-frame.ts';
 import type { PageKind, SectionCatalogue } from './catalogue.ts';
 import type { Route, SectionId } from './routes.ts';
@@ -177,6 +177,8 @@ export const SECTIONS: readonly SectionEntry[] = [
   {
     id: 'car',
     load: loadCar,
+    // The cars with an overview; the address of any other car is nobody's.
+    openPages: OVERVIEW_CARS,
     catalogue: () => withDictionaries(['car', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'driving'], () => import('../ui/car/catalogue.ts')).then((m) => m.CAR_CATALOGUE),
     text: (route) =>
       route.page === 'how'

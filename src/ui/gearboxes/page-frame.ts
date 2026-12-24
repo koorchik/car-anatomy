@@ -62,9 +62,9 @@ export function tableDriveModes(route: Route, mode: GearboxMode, drive: boolean)
   ];
 }
 
-/** What a mode of the page means, for the card over the stage. */
+/** What a mode of the page means, over the figures of 'Performance'. */
 export function modeText(mode: GearboxMode): string {
-  return mode === 'drive' ? t('двигун везе авто через зчеплення й коробку, зчеплення працює саме') : t('двигун крутить первинний вал, вихід вільний');
+  return mode === 'drive' ? t('Двигун везе авто через зчеплення й коробку, а зчеплення працює саме.') : t('Двигун крутить первинний вал, а вихід вільний.');
 }
 
 /**

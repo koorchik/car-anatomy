@@ -46,7 +46,7 @@ export function sequentialArticleHtml(f: SequentialFacts): string {
     [t('Від колінвала до колеса'), overall],
     [t('Швидкість на межі {rpm} об/хв, км/год', { rpm: num(f.limitRpm) }), limit],
     [t('Кулачки кілець'), t('{n} на кожному боці кільця, зазор {deg}°', { n: f.desc.dogs.teeth, deg: num(f.desc.dogs.backlashDeg) })],
-    [t('Мотоцикл'), `${escapeHtml(b.name)}, ${escapeHtml(b.years)}, ${t('{kg} кг у спорядженому стані, база {mm} мм', { kg: num(b.massKg), mm: num(b.wheelbaseM * 1000) })}`],
+    [t('Мотоцикл'), `${escapeHtml(b.name)}, ${escapeHtml(b.years.replace('-', '–'))}, ${t('{kg} кг у спорядженому стані, база {mm} мм', { kg: num(b.massKg), mm: num(b.wheelbaseM * 1000) })}`],
     [t('Шини'), `${escapeHtml(b.tyres.front)} / ${escapeHtml(b.tyres.rear)}`],
     [t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}`],
   ];

@@ -46,7 +46,7 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Драбина передач: оберти двигуна залежно від швидкості, з перемиканням на межі обертів': 'Gear ladder: engine speed vs. road speed, shifting at the rev limit',
   'швидкість': 'speed',
   'На столі': 'On the bench',
-  'двигун крутить первинний вал, вихід вільний': 'the engine turns the input shaft, the output spins freely',
+  'Двигун крутить первинний вал, а вихід вільний.': 'The engine turns the input shaft; the output spins freely.',
   'Налаштувати': 'Setup',
   'Синхронізатор': 'Synchronizer',
   // The page's demonstrations in the TitleBlock's menu (page-frame.ts).
@@ -113,7 +113,7 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   // The car mode (stage K3a).
   'Режим': 'Mode',
   'В авто': 'In the car',
-  'двигун везе авто через зчеплення й коробку, зчеплення працює саме': 'the engine drives the car through the clutch and the transmission; the clutch works by itself',
+  'Двигун везе авто через зчеплення й коробку, а зчеплення працює саме.': 'The engine drives the car through the clutch and the transmission; the clutch works by itself.',
   'В авто час іде в реальному темпі': 'In the car, time runs only at its real pace',
   'км/год': 'km/h',
   '{kmh} км/год': '{kmh} km/h',

@@ -379,6 +379,8 @@ describe('about the pair', () => {
     expect(html.match(/<h3>/g)!.length).toBeLessThanOrEqual(4);
     expect(html).toContain(labelText('halfshaft-left', model.figures('a')));
     for (const link of [...linksOf(a), ...linksOf(b)]) expect(SECTIONS.some((s) => s.id === parseRoute(link.href).section)).toBe(true);
+    // Neither has an overview: a link to one opened «no such page».
+    expect(html).not.toContain('#/car/');
     model.dispose();
   });
 

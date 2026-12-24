@@ -1142,7 +1142,7 @@ input[type='range']::-moz-range-thumb {
 @media (max-width: 860px), (max-height: 500px) {
   .parts-callout {
     left: 50%;
-    bottom: calc(var(--dash-h) + var(--tools-h, 80px) + 12px);
+    bottom: calc(var(--dash-h) + max(var(--tools-h, 0px), var(--tool-row-h, 62px) + 12px) + 12px);
     width: max-content;
     transform: translateX(-50%);
     font-size: 14px;
@@ -1205,9 +1205,10 @@ input[type='range']::-moz-range-thumb {
     display: none;
   }
 
-  /* The panels' names are long in English ('About the suspension'): the right one gives way before it leaves the screen. */
+  /* The panels' names are long in English ('About the suspension'): the right one gives way before it leaves the screen.
+   * With these gaps that one still fits 390 px whole. */
   .topbar {
-    gap: 6px;
+    gap: 5px;
   }
 
   .topbar > #results-open,

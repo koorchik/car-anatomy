@@ -329,6 +329,13 @@ body.section-car.car-lift #parts-callout {
   display: none;
 }
 
+/* The drive's cards reach down to the dash, over the scale's place, and the road is no drawing to scale. */
+@media (min-width: 861px) and (min-height: 501px) {
+  body.section-car.car-drive .scale-bar {
+    display: none;
+  }
+}
+
 body.section-car .dash > .car-dash-tacho {
   flex: 0 0 180px;
   padding: var(--s-2) !important;
@@ -487,6 +494,14 @@ body.section-car .dash > .car-dash-extra {
 
   .lift-wheels > div:has(#lift-case) {
     display: none;
+  }
+}
+
+/* The GT4's own column beside the modes' and the brakes': a run's time and way stay in sight, and the maker's figure
+ * under each name takes the lines it needs. */
+@container (max-width: 230px) {
+  .drive-figures {
+    grid-template-columns: minmax(0, 1fr) max-content;
   }
 }
 

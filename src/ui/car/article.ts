@@ -139,7 +139,7 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
 
 export function carArticleHtml(car: CarRecord, pages: PageIndex): string {
   const rows: Array<[string, string]> = [[t('Компоновка'), summaryLine(car)]];
-  rows.push([t('Роки'), escapeHtml(car.years)]);
+  rows.push([t('Роки'), escapeHtml(car.years.replace('-', '–'))]);
   rows.push([t('Маса'), car.massBasis === 'kerb' ? t('{kg} кг, споряджена', { kg: num(car.massKg) }) : t('{kg} кг', { kg: num(car.massKg) })]);
   const d = car.dimensions;
   if (d) rows.push([t('Довжина, ширина, висота'), t('{l} × {w} × {h} мм', { l: num(d.lengthM * 1000), w: num(d.widthM * 1000), h: num(d.heightM * 1000) })]);

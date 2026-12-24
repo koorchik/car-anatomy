@@ -68,7 +68,7 @@ describe('the cars of the last step', () => {
 });
 
 describe('the doors', () => {
-  it('lead to the four catalogues with their numbers and the overview of the car shown', async () => {
+  it('lead to the catalogues of the parts with their numbers and the overview of the car shown', async () => {
     const counts = new Map<string, number>();
     for (const section of DOOR_SECTIONS) counts.set(section, (await SECTIONS.find((s) => s.id === section)!.catalogue()).count());
     const shown = doors('civic-type-r-fk8', (section) => counts.get(section));
@@ -77,13 +77,15 @@ describe('the doors', () => {
       `Коробки: ${counts.get('gearboxes')}`,
       `Приводи: ${counts.get('drivetrains')}`,
       `Підвіски: ${counts.get('suspensions')}`,
+      `Шини: ${counts.get('tyres')}`,
+      `Гальма: ${counts.get('brakes')}`,
       'Огляд авто',
     ]);
     // Each brings the visitor back to this step, and a catalogue opens as its table.
     for (const d of shown) expect(parseRoute(d.href).query.ret, d.label).toBe('how-whole');
-    expect(shown.slice(0, 4).map((d) => parseRoute(d.href).section)).toEqual([...DOOR_SECTIONS]);
+    expect(shown.slice(0, DOOR_SECTIONS.length).map((d) => parseRoute(d.href).section)).toEqual([...DOOR_SECTIONS]);
     expect(shown.map((d) => d.table)).toEqual([...DOOR_SECTIONS, undefined]);
-    expect(parseRoute(shown[4]!.href)).toMatchObject({ section: 'car', page: 'overview', path: ['civic-type-r-fk8'] });
+    expect(parseRoute(shown.at(-1)!.href)).toMatchObject({ section: 'car', page: 'overview', path: ['civic-type-r-fk8'] });
   });
 
   it('stand on the last card alone, without numbers until they are known', () => {
