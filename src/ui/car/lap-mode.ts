@@ -44,6 +44,7 @@ import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
 import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
 import { GgMeter, PressureGauge, TrackMap } from '../sump/gauges.ts';
 import { suspensionLapTarget } from '../sump/lap-links.ts';
+import { attackTarget } from '../tyres/attack-target.ts';
 import { Tacho } from '../widgets/tacho.ts';
 import { escapeHtml } from './article.ts';
 import { FrictionCircles } from './friction-circles.ts';
@@ -202,6 +203,7 @@ export class CarLapMode {
         <li><a id="car-lap-oil-link" href="#/sump">${t('Відкрити на сторінці оливи')}</a></li>
         <li><a id="car-lap-susp-link" href="#/suspensions">${t('Відкрити на сцені підвісок')}</a></li>
         <li><a id="car-lap-heat-link" href="#/brakes">${t('Відкрити нагрів гальм')}</a></li>
+        <li><a id="car-lap-attack-link" href="#/tyres/attack">${t('На час: коло за колом, поки гріються шини')}</a></li>
       </ul>
       <p class="car-note" id="car-lap-links-note"></p>
       <details class="car-lap-limits" id="car-lap-limits">
@@ -390,7 +392,7 @@ export class CarLapMode {
     const peak = r.events.reduce((m, e) => Math.max(m, e.peak), 0);
     const limits = [
       t('Коло квазістатичне: у кожній точці траси авто на межі зчеплення, яку дає перенесення ваги, і перемикає передачі миттєво. Водій не помиляється й не береже шини.'),
-      t('Кузов, крен, клювання й навантаження коліс дає модель шасі в заданому режимі: вона програє прискорення кола із запізненням шин 0,15 с, сама не кермує й не ковзає. Геометрія підвіски, пружини, амортизатори й стабілізатори типові для такого авто, а не заводські.'),
+      t('Кузов, крен, клювання й навантаження коліс дає модель шасі в заданому режимі: вона програє прискорення кола із запізненням шин 0,15 с, сама не кермує й не ковзає. Геометрія підвіски, пружини й амортизатори типові для такого авто, а не заводські. Діаметри стабілізаторів заводські лише там, де їх називає документ.'),
       t('Шини моделі шасі підібрано так, щоб вона тримала μ кола на скідпеді й на гальмуванні по прямій, як і авто кола.'),
       t('Неможливі миті: {share} % кола, {events} подій, найдовша {long} с, до {peak} % понад еліпс тертя осі. Тоді вісь у моделі шасі потребує більше, ніж може дати. Причин дві. Кузов перехитується після входу в поворот чи різкого гальмування, а квазістатичне коло цього не знає. І коло ділить перенесення ваги між осями за оцінкою із запису авто, а модель шасі за своїми пружинами й стабілізаторами, тож у довгому повороті й на виході з нього вісь може не дотягувати й кілька секунд. Модель таких митей не обрізає.', {
         share: fmt(r.impossibleShare * 100),
@@ -695,10 +697,10 @@ export class CarLapMode {
     heatLink.closest<HTMLElement>('li')!.hidden = !heat;
     if (heat) heatLink.href = this.ctx.router.href(heat);
     this.brakes.write(s);
-    // A car no other page lists has the oil page's link alone.
-    const note = susp || heat
-      ? t('Посилання відкривають те саме місце траси: вони несуть відстань від старту, а не час.')
-      : t('Посилання відкриває те саме місце траси: воно несе відстань від старту, а не час.');
+    // Every car of this lap has the laps against the clock too (tests/tyres-attack-links.test.ts); its page leads back here.
+    const attack = attackTarget(d.car, d.tyre, s)!;
+    this.$<HTMLAnchorElement>('car-lap-attack-link').href = this.ctx.router.href({ ...attack, query: { ...attack.query, car: d.car } });
+    const note = t('Посилання відкривають те саме місце траси: вони несуть відстань від старту, а не час.');
     const noteEl = this.$('car-lap-links-note');
     if (noteEl.textContent !== note) noteEl.textContent = note;
     this.syncButtons();

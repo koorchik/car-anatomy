@@ -37,6 +37,7 @@ export function engineToCar(mount: EngineMount, [x, y, z]: Vec3): Vec3 {
   }
 }
 
+/** @source vehicle/numerics */
 const corners = (box: Box3): Vec3[] =>
   [0, 1, 2, 3, 4, 5, 6, 7].map((i): Vec3 => [(i & 1 ? box.max : box.min)[0], (i & 2 ? box.max : box.min)[1], (i & 4 ? box.max : box.min)[2]]);
 
@@ -69,6 +70,7 @@ export const containsBox = (outer: Box3, inner: Box3): boolean => containsPoint(
 /**
  * Layout questions the overview's bodies and their cards both ask (stage C1d), so the picture and the words agree. A
  * radiator this far along the car from the engine (a rear engine's, in the nose) takes its hoses under the floor.
+ * @source vehicle/layout-choice
  */
 export const UNDERFLOOR_FROM_M = 1.5;
 

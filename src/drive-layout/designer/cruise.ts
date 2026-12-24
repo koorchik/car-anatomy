@@ -37,11 +37,11 @@ export interface CruiseLoss {
   pedal: number;
 }
 
-/** Tyres count to this slip: past their peak, and no lead of the designer's asks for more. */
+/** Tyres count to this slip: past their peak, and no lead of the designer's asks for more. @source drivetrains/designer-cruise */
 const MOST_SLIP = 0.4;
 const mf = newMfForces();
 
-/** Where a function that falls from above zero at `lo` to below it at `hi` crosses it (the Illinois rule). */
+/** Where a function that falls from above zero at `lo` to below it at `hi` crosses it (the Illinois rule). @source drivetrains/numerics */
 function crossing(f: (x: number) => number, lo: number, hi: number, tolerance: number): number {
   let [a, b] = [lo, hi];
   let [fa, fb] = [f(a), f(b)];
@@ -71,6 +71,7 @@ interface Balance {
   slip: number;
 }
 
+/** @source drivetrains/designer-cruise */
 function balance(car: CruiseCar, lead: number, pedal: number): Balance {
   const { v, roadN, tyre, loadN } = car;
   const force = (axle: 0 | 1, kappa: number): number => {
@@ -96,6 +97,7 @@ function balance(car: CruiseCar, lead: number, pedal: number): Balance {
   return { clutchW: Math.abs(f2 * slip) * v, tyreW: ((roadN - f2) * k1 + f2 * k2) * v, slip };
 }
 
+/** @source drivetrains/designer-cruise */
 export function cruiseLoss(car: CruiseCar): CruiseLoss {
   const power = car.roadN * car.v;
   const { fullN } = car;

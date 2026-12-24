@@ -1,7 +1,7 @@
 // Plays the demonstrations of a brakes' page (demos.ts) in the shell's card. A step turns the page to its scene, sets the
 // scene's own controls and does what a hand would do (SceneDemo); nothing of it goes into the address, which keeps what
 // the visitor had set. Closing the card therefore opens that address anew, and the little it does not carry (the pace,
-// a stop half way, the panel) is put back by hand. A visitor who moves a control meanwhile takes the page over: the card
+// a stop half way) is put back by hand; the panels and the card's room are the shell's (src/shell/demo-room.ts). A visitor who moves a control meanwhile takes the page over: the card
 // closes and everything stays as it stands.
 //
 // The steps, with their words, and the scene both come late, so a step waits in `next` until the frame that has both.
@@ -10,7 +10,6 @@ import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
 import type { BrakeSceneId } from '../../data/brakes.ts';
-import { phoneLayout } from '../../shell/phone.ts';
 import type { DemoEntry, DemoStep, SectionContext, TimeMode } from '../../shell/section.ts';
 import type { DemoAct } from './demo-act.ts';
 import { demosOfPage, type BrakeDemo } from './demos.ts';
@@ -37,7 +36,6 @@ interface Kept {
   readonly scene: BrakeSceneId;
   readonly mode: TimeMode;
   readonly factor: number;
-  readonly right: boolean;
   /** Puts back what the scene the visitor was in keeps beside its address. */
   readonly resume: (() => void) | null;
 }
@@ -102,7 +100,7 @@ export class DemoPlayer {
     const { time, panels } = page.ctx;
     if (!this.kept) {
       page.settle();
-      this.kept = { scene: page.scene.id, mode: time.mode, factor: time.factor, right: panels.isOpen('right'), resume: page.scene.demo?.keep() ?? null };
+      this.kept = { scene: page.scene.id, mode: time.mode, factor: time.factor, resume: page.scene.demo?.keep() ?? null };
     }
     if (page.scene.id !== demo.scene) page.turnTo(demo.scene, null);
     const body = page.scene.demo;
@@ -113,8 +111,7 @@ export class DemoPlayer {
     page.wear(act.brakes);
     body.play(act);
     if (pedal) this.trace = new steps.PedalTrace(extra);
-    // The card takes the room of the panel: the model stands between them otherwise, small.
-    if (panels.isOpen('right') && !phoneLayout()) panels.setOpen('right', false);
+    // The step's own scene keeps other room for its labels than the one before.
     panels.relayout();
   }
 
@@ -130,26 +127,20 @@ export class DemoPlayer {
       page.turnTo(kept.scene, demo.id);
       kept.resume?.();
       time.open(kept.mode, kept.factor);
-      this.openRight(kept);
     }
-    // The card still stands in the page while it closes.
+    // The card still stands in the page while it closes, and a phone's dash is still folded: the scene measures its room after.
     queueMicrotask(() => {
       if (page.present) panels.relayout();
     });
   }
 
-  private openRight({ right }: Kept): void {
-    if (right && !phoneLayout()) this.page.ctx.panels.setOpen('right', true);
-  }
-
   /**
-   * The address leads on under a demonstration: there is no scene to go back to, but its slow motion and the panel it closed
-   * do not go along. Gives the pace the visitor had, and in which scene.
+   * The address leads on under a demonstration: there is no scene to go back to, but its slow motion does
+   * not go along. Gives the pace the visitor had, and in which scene.
    */
   moveOn(): Pick<Kept, 'scene' | 'mode' | 'factor'> | null {
     const { kept } = this;
     this.forget();
-    if (kept) this.openRight(kept);
     return kept;
   }
 

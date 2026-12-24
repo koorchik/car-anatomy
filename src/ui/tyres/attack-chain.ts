@@ -28,7 +28,7 @@ export interface AttackChain {
 }
 
 /** The order they are named in when several moved at once, as from a link. */
-const ORDER: readonly Setting[] = ['tyre', 'pace', 'road', 'air', 'front', 'rear', 'laps'];
+export const ORDER: readonly Setting[] = ['car', 'tyre', 'wideFront', 'wideRear', 'pace', 'road', 'air', 'front', 'rear', 'laps'];
 
 /** The same lap of another run: the one of this number among the laps against the clock. */
 const lapLike = (laps: readonly AttackLap[], { number }: StripLap): AttackLap | undefined => laps.find((lap) => !lap.warming && lap.number === number);

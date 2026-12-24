@@ -7,7 +7,8 @@
 
 import { newStopMoment, sampleStop, stopCarAt, stopDuration, stopWheelAt, STOP_STRIDE, type StopMoment, type StopRecord } from '../../../brakes/runs/stop-record.ts';
 import { M, Ms, S, type Kmh, type N } from '../../../brakes/units.ts';
-import { SURFACE_MU } from '../../../vehicle/surface.ts';
+import { roadShare } from '../../../brakes/grip.ts';
+import { TYRE_MU } from '../../../vehicle/tyre-data.ts';
 import { tailLimitOf, type Lane } from './comparison.ts';
 
 export interface LaneResult {
@@ -179,7 +180,7 @@ export const RISE_S = 0.1;
 export const roadLoadShare = ({ result }: StopRecord): number => result.roadLoadJ / result.kineticJ;
 
 /** A road on which the tyres hold so little that the air matters at any speed. */
-export const isSlippery = (r: LaneResult): boolean => SURFACE_MU[r.lane.surface] < 0.5;
+export const isSlippery = (r: LaneResult): boolean => roadShare(r.lane.tyre, r.lane.surface) * TYRE_MU[r.lane.tyre] < 0.5;
 
 /** q of ln(1 + q) = q·(1 − share): the air at the speed of the run over what the tyres hold. */
 function airOverTyres(share: number): number {

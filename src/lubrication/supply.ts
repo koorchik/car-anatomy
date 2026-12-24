@@ -8,18 +8,20 @@ import { BarAbsolute, G, Litres, PA_PER_BAR, type CrankRpm, type LitresPerS, typ
  * Share of oil in what enters the screen, 0..1, from how far the surface stands over the top of its bell and the
  * bell's height. Clean oil from PICKUP_SUBMERGED over the bell, nothing once the surface is below its rim;
  * squared because air passes the open part of the screen more easily than oil (estimate).
+ * @source lubrication/pickup-share
  */
 export function pickupOil(immersion: SceneUnits, bell: SceneUnits): number {
   const share = Math.min(1, Math.max(0, (immersion + bell) / (bell + PICKUP_SUBMERGED)));
   return share * share;
 }
 
-/** Air the crank's windage beats into the oil, as a share of the volume (SAE 2014-01-2786: linear in speed). */
+/** Air the crank's windage beats into the oil, as a share of the volume (SAE 2014-01-2786: linear in speed). @source lubrication/windage-aeration */
 export const windageAeration = (rpm: CrankRpm, redline: CrankRpm, kind: number): number => (AERATION_IDLE + AERATION_SPAN * Math.min(1.2, Math.max(0, rpm / redline))) * kind;
 
 /**
  * Pressure at the pump's inlet: the atmosphere less the lift from the oil's surface and the loss in the
  * screen and tube at this flow.
+ * @source lubrication/pump-inlet
  */
 export function inletPressure(lift: Metres, flow: LitresPerS, tubeD: Metres, tubeL: Metres): BarAbsolute {
   const area = (Math.PI / 4) * tubeD * tubeD;
@@ -28,12 +30,13 @@ export function inletPressure(lift: Metres, flow: LitresPerS, tubeD: Metres, tub
   return (ATM_BAR - (OIL_DENSITY * G * Math.max(0, lift) + loss) / PA_PER_BAR) as BarAbsolute;
 }
 
-/** Air that comes out of the oil when the inlet pressure drops below CAVITATION_BAR (estimate: up to 15 %). */
+/** Air that comes out of the oil when the inlet pressure drops below CAVITATION_BAR (estimate: up to 15 %). @source lubrication/inlet-losses */
 export const cavitationAeration = (inlet: BarAbsolute): number => 0.15 * Math.min(1, Math.max(0, (CAVITATION_BAR - inlet) / 0.3));
 
 /**
  * A pipe that delivers what entered it a volume ago: the suction tube between screen and pump, or the gallery between
  * pump and lifters. Plug flow, volume-weighted. Fixed capacity, no allocation per step.
+ * @source lubrication/suction-delay, lubrication/numerics
  */
 export class DelayLine {
   private readonly values: Float64Array;

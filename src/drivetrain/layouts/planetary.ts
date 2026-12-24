@@ -74,6 +74,7 @@ export function planetTeeth(sun: number, ring: number): number {
 /**
  * Planet counts from 2 to 8 that can be assembled evenly spaced: (z_s + z_r)/n whole. Research §10.2 lists them for
  * the 8HP sets; none of the sources gives the real count.
+ * @source gearboxes/planetary-assembly
  */
 export function assemblableCounts(sun: number, ring: number): number[] {
   const out: number[] = [];
@@ -81,14 +82,21 @@ export function assemblableCounts(sun: number, ring: number): number[] {
   return out;
 }
 
-/** The smallest gap between neighbouring planet tips we accept, in modules: room for the carrier's posts (an estimate). */
+/**
+ * The smallest gap between neighbouring planet tips we accept, in modules: room for the carrier's posts (an estimate).
+ * @source gearboxes/planetary-assembly
+ */
 export const POST_GAP_MODULES = 2;
-/** Most planets per set we choose: more share the load, but the carrier's posts need room between them (an estimate). */
+/**
+ * Most planets per set we choose: more share the load, but the carrier's posts need room between them (an estimate).
+ * @source gearboxes/planetary-assembly
+ */
 export const MAX_PLANETS = 5;
 
 /**
  * The planet count we choose for a set: the most the assembly condition allows, up to MAX_PLANETS or the maker's own
  * limit `most`, that leaves at least POST_GAP_MODULES between neighbouring tips. Null when none fits.
+ * @source gearboxes/planetary-assembly
  */
 export function chosenPlanetCount(sun: number, ring: number, module: number, pressureAngle = 20, most = MAX_PLANETS): number | null {
   const zp = planetTeeth(sun, ring);
@@ -98,18 +106,20 @@ export function chosenPlanetCount(sun: number, ring: number, module: number, pre
   return fits.length ? Math.max(...fits) : null;
 }
 
-/** The speeds of a simple set: z_s·ω_s + z_r·ω_r = (z_s + z_r)·ω_c (research §10.1). */
+/** The speeds of a simple set: z_s·ω_s + z_r·ω_r = (z_s + z_r)·ω_c (research §10.1). @source gearboxes/willis */
 export const carrierSpeed = (sun: number, ring: number, omegaSun: number, omegaRing: number): number => (sun * omegaSun + ring * omegaRing) / (sun + ring);
 
 /**
  * Inertia of the parts that are not teeth [estimate]: each carrier two steel plates of 4 mm out to the planet circle
  * plus a module, each ring a drum shell of 3 mm as wide as the set, the input shaft of 22 mm and the output of 30 mm
  * over the length of the box. Gears add their own (topology.ts).
+ * @source gearboxes/steel
  */
 const STEEL = 7850;
+/** @source gearboxes/rotor-inertia */
 const ringInertia = (w: number, r1: number, r2: number): number => (STEEL * Math.PI * (w / 1000) * ((r2 / 1000) ** 4 - (r1 / 1000) ** 4)) / 2;
 
-/** Expands a planetary description into the core's GearboxSpec. Throws on a description that cannot be built. */
+/** Expands a planetary description into the core's GearboxSpec. Throws on a description that cannot be built. @source gearboxes/rotor-inertia */
 export function planetarySpec(desc: PlanetaryDesc): GearboxSpec {
   const axes: AxisDef[] = [{ id: 'main', x: 0, y: 0 }];
   const members: MemberDef[] = [];
@@ -184,5 +194,5 @@ export function planetarySpec(desc: PlanetaryDesc): GearboxSpec {
   };
 }
 
-/** The set a member belongs to (1-based), from its name. */
+/** The set a member belongs to (1-based), from its name. @source gearboxes/willis */
 export const setOf = (member: string): number => Number(member.slice(1));

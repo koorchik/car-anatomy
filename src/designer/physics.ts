@@ -35,70 +35,98 @@ import {
   type CamChoice,
 } from './valvetrain.ts';
 
+/** @source combustion/outside-air */
 const P_ATM = 101.3e3; // Pa
+/** @source combustion/outside-air */
 export const T_ATM = 298; // K, also the outside air of the systems layers
+/** @source engines/gas-at-room */
 const R_AIR = 287;
+/** @source engines/gas-at-room */
 const CP_AIR = 1005;
+/** @source engines/gas-at-room */
 const CP_EXH = 1150;
+/** @source engines/gas-at-room */
 const COMPRESSOR_EXP = 0.286; // (gamma - 1) / gamma for air
+/** @source engines/gas-at-room */
 const TURBINE_EXP = 0.248; // the same for exhaust gas
 
 // Global calibration, fixed against the validation table in tests/designer-physics.test.ts.
+/** @source engines/cycle-realism */
 const CYCLE_REALISM = 0.825; // real indicated efficiency relative to the ideal fuel-air cycle
 /**
  * Heat the walls take from the gas before it leaves the cylinder, as a number of transfer units on wallLaw. One law sets
  * how it falls with speed and size, both here and in the work it costs. Calibrated on exhaust temperature near peak power.
+ * @source engines/wall-heat
  */
 const WALL_UNITS = { petrol: 0.25, diesel: 0.25, rotary: 0.15 };
-/** Mean heat capacity of exhaust gas between the intake and T, J/(kg K): CP_BASE + CP_SLOPE T. Tables give 1095 up to 700 K, 1165 up to 1100, 1210 up to 1400. */
+/** Mean heat capacity of exhaust gas between the intake and T, J/(kg K): CP_BASE + CP_SLOPE T. Tables give 1095 up to 700 K, 1165 up to 1100, 1210 up to 1400. @source engines/exhaust-heat-capacity */
 const CP_BASE = 1025;
+/** @source engines/exhaust-heat-capacity */
 const CP_SLOPE = 0.13;
 /** Temperature of exhaust gas that takes this much heat, J/kg, from the intake's temperature. */
 const warmed = (from: number, heat: number): number => {
   const b = CP_BASE + CP_SLOPE * from;
   return from + (Math.sqrt(b * b + 4 * CP_SLOPE * heat) - b) / (2 * CP_SLOPE);
 };
-/** Share of the heat left in the gas that is still there in the manifold: the port and dissociation keep the rest. */
+/** Share of the heat left in the gas that is still there in the manifold: the port and dissociation keep the rest. @source engines/wall-heat */
 const EXHAUST_KEPT = 0.95;
-/** Hotter gas earlier in the stroke gives the walls more heat, later ignition less, per degree [fitted to the exhaust of the cylinder model: 130 to 190 K hotter at 20° late]. */
+/** Temperature at the exhaust valve of the gas RpmPoint.egtC tells in the manifold, K: the cylinder model's place to look. @source engines/exhaust-at-valve */
+export const valveExhaustK = (egtC: number, intakeK: number): number => {
+  const t = egtC + 273;
+  return warmed(intakeK, ((CP_BASE + CP_SLOPE * t) * (t - intakeK)) / EXHAUST_KEPT);
+};
+/** Hotter gas earlier in the stroke gives the walls more heat, later ignition less, per degree [fitted to the exhaust of the cylinder model: 130 to 190 K hotter at 20° late]. @source engines/wall-heat */
 const SPARK_WALL = 0.012;
 /**
- * Direct injection cools the charge in the cylinder. What it adds to the air trapped, K, and to the coolness of the end gas:
- * there the vapour takes no room from the air that would eat a part of the gain. About a unit of compression, as makers use it.
+ * Direct injection cools the charge in the cylinder. What it adds to the air trapped, K: of the coolness of the end gas,
+ * DIRECT_COOLER, the vapour takes a part back, for it needs room among the air.
+ * @source engines/charge-warming
  */
 const DIRECT_DENSER = 8;
-const DIRECT_COOLER = 14;
-/** The heat capacity of the vapour holds back the heating of a rich charge as it is squeezed: exponent per unit of fuel over λ 1 [from tables of petrol vapour]. */
+/**
+ * And to the coolness of the end gas, K: by so much hotter could the air of an engine measured with both injections be, on
+ * petrol, to knock at the same point. About a unit of compression, as makers use it. The cylinder's page cools by it too.
+ * @source combustion/direct-cooling
+ */
+export const DIRECT_COOLER = 14;
+/** The heat capacity of the vapour holds back the heating of a rich charge as it is squeezed: exponent per unit of fuel over λ 1 [from tables of petrol vapour]. @source engines/charge-warming */
 const VAPOUR_HEATING = 0.036;
-/** What the valves, the walls and the gas pushed about warm the fresh charge by until the intake closes, K [fitted to the cylinder model: 20 to 40]. */
+/** What the valves, the walls and the gas pushed about warm the fresh charge by until the intake closes, K [fitted to the cylinder model: 20 to 40]. @source engines/charge-warming */
 const WALL_WARMING = 25;
-/** Exponent the temperature grows with on compression, walls included: that of the cylinder model, whose pressure without fire is the measured one. */
+/** Exponent the temperature grows with on compression, walls included: that of the cylinder model, whose pressure without fire is the measured one. @source engines/charge-warming */
 const SQUEEZE = 0.33;
-/** Times its rated flow, where the falling efficiency of the wheel eats what more gas would add: the most power it gives. */
+/** Times its rated flow, where the falling efficiency of the wheel eats what more gas would add: the most power it gives. @source engines/turbine */
 const TURBINE_MOST_FLOW = 2.6;
 /**
  * What the blowdown pulses give a turbine beyond a steady flow of the same mean, as a share, where the mean pressure ratio is
  * low: the work grows faster than the pressure, so the peaks count for more (the pulse factor of Watson and Janota). Fitted
  * to the speeds at which the makers' torque plateaus begin [estimate].
+ * @source engines/turbine
  */
 const PULSE_GAIN = 0.8;
-/** Exhaust flow at which a turbine sized for one horsepower works at its rated point, kg/s. */
+/** Exhaust flow at which a turbine sized for one horsepower works at its rated point, kg/s. @source engines/turbine */
 const TURBINE_KGS_PER_HP = 0.0005;
+/** @source engines/units */
 const HP_PER_KW = 1.35962;
 // Residual gas and dilution. Structure after Fox, Cheng and Heywood (SAE 931025), constants mine.
+/** @source engines/residual-gas */
 const BACKFLOW_CD = 0.6; // discharge coefficient of the overlap opening, as of a plain orifice
+/** @source engines/residual-gas */
 const DILUTION_GAIN = 0.15; // cooler burn per unit of residual above 6 %
+/** @source engines/residual-gas */
 const DILUTION_LIMIT = 0.2; // past this share of residual gas the burn turns unstable
+/** @source engines/residual-gas */
 const DILUTION_LIMIT_K = 8;
-/** Least valve-to-piston gap the reliefs are cut for, mm. */
+/** Least valve-to-piston gap the reliefs are cut for, mm. @source engines/valve-gap */
 const RELIEF_GAP = 1.5;
 /**
  * Retard a calibrator accepts from the variable valve gear before it backs off, degrees. My estimate, kept
  * under LONG_RETARD, at which diagnostics call an engine knock-limited, so that the computer's own choice of
  * phase never earns that warning. Interpolation between the schedule speeds may add a little.
+ * @source engines/retard-bounds
  */
 export const KNOCK_MARGIN = 10;
-/** Heat lost by the gas trapped in a resting cylinder each time it is squeezed, bar of mean pressure. */
+/** Heat lost by the gas trapped in a resting cylinder each time it is squeezed, bar of mean pressure. @source engines/gas-spring */
 const GAS_SPRING_BAR = 0.1;
 
 export interface ValveEvents {
@@ -126,6 +154,7 @@ export interface CamState {
 /** Share of fuel energy that reaches the shaft. BSFC in g/kWh, heating value in MJ/kg; 1 kWh is 3.6 MJ. */
 export const brakeEfficiency = (bsfc: number, lhv: number): number => 3600 / (bsfc * lhv);
 
+/** @source engines/valve-events */
 export function valveEvents(d: Design): ValveEvents {
   // Centre lines around the lobe separation, with the customary 4 degree intake advance.
   const intakeCentre = d.lobeSeparation - 4;
@@ -258,6 +287,7 @@ export interface Performance {
 /**
  * Power at the crank that holds an ordinary car at 100 km/h on the level, kW: 570 N of drag and rolling, the middle of the
  * site's road cars (420 in the Prius, 670 in the Z06), over 0.93 of the driveline.
+ * @source engines/cruise
  */
 export const CRUISE_KW = 17;
 
@@ -301,13 +331,14 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 export type ChargerMachine = 'turbo' | 'roots' | 'centrifugal';
 
-/** Pressure ratio one wheel holds before the speed it needs costs efficiency [estimate, from typical compressor maps]. */
+/** Pressure ratio one wheel holds before the speed it needs costs efficiency [estimate, from typical compressor maps]. @source engines/compressor */
 const SINGLE_STAGE = 3.5;
 
 /**
  * Isentropic efficiency of the machine near its best flow. One figure sets both the power it takes and the heat it adds.
  * A Roots blower doesn't compress inside: it pushes the air out against the full manifold pressure, so its work grows as
  * PR - 1 and the ideal share of it falls on its own. The 0.7 stands for leaks round the rotors and gears.
+ * @source engines/compressor
  */
 export function chargerEfficiency(machine: ChargerMachine, pressureRatio: number): number {
   if (machine === 'roots') {
@@ -324,12 +355,31 @@ export const compressorOutletK = (pressureRatio: number, efficiency: number): nu
 /**
  * Pressure ratio of a belt-driven supercharger at full throttle. The drive ratio is fixed by the pulleys, not by the
  * rev limit: sized for a mean piston speed of 17 m/s. A Roots blower is full early, a centrifugal one goes with speed squared.
+ * @source engines/compressor
  */
 export const superchargerRatio = (kind: 'roots' | 'centrifugal', boostBar: number, rpm: number, strokeM: number): number => {
   const speedShare = (rpm * 2 * strokeM) / 60 / 17;
   return 1 + boostBar * (kind === 'roots' ? clamp(speedShare / 0.28, 0, 1) : clamp(speedShare, 0, 1) ** 2);
 };
-/** Taylor's limit: flow falls off sharply past an inlet Mach index of about 0.6 and cannot pass about 0.75/Z. */
+/**
+ * How the number of transfer units of an intercooler, UA / (m cp), falls with the air it cools. In turbulent flow the
+ * charge side's transfer grows as m^0.8, which alone would leave m^-0.2; a cold side that does not follow the engine
+ * takes it towards m^-1. So a cooler is at its worst at full flow and takes more of the heat in the middle of the revs,
+ * where knock asks for it. The exponent is an estimate near the cautious end of those bounds: no measured curve found.
+ * @source engines/intercooler
+ */
+const COOLER_FLOW = 0.3;
+
+/**
+ * Share of the compressor's heat the intercooler takes off, 1 − e^(−NTU). rated is that share at full boost and the rev
+ * limit, flow the air of now over the air of then. @source engines/intercooler
+ */
+export function coolerEffectiveness(rated: number, flow: number): number {
+  if (rated <= 0) return 0;
+  return 1 - (1 - Math.min(rated, 0.99)) ** (clamp(flow, 0.05, 1.5) ** -COOLER_FLOW);
+}
+
+/** Taylor's limit: flow falls off sharply past an inlet Mach index of about 0.6 and cannot pass about 0.75/Z. @source engines/valve-flow */
 const choked = (z: number): number => Math.min(1 / (1 + (z / 0.9) ** 3.5), 0.78 / Math.max(z, 0.01));
 
 /** Gaussian bump around a speed, on a ratio scale. */
@@ -338,6 +388,7 @@ const tuneBump = (n: number, centre: number, width: number): number => {
   return Math.exp(-x * x);
 };
 
+/** @source engines/pipe-tuning */
 export const intakeTuneRpm = (d: Design): number => {
   // Runner tuning: the suction wave returns as the valve is about to close. Heuristic, see the model notes.
   const closedDeg = 480;
@@ -346,16 +397,17 @@ export const intakeTuneRpm = (d: Design): number => {
   return (closedDeg * a) / (96 * effective);
 };
 
+/** @source engines/pipe-tuning */
 export const exhaustTuneRpm = (d: Design, events: ValveEvents): number => {
   // Primary-pipe tuning after A. Graham Bell: L[in] = 850 ED / N - 3, with ED = 180 + EVO BBDC.
   const lengthIn = d.headerLength / 25.4;
   return (850 * (180 + events.evoBbdc)) / (lengthIn + 3);
 };
 
-/** Piston with its pin and rings, kg. Scales with the cube of the bore. */
+/** Piston with its pin and rings, kg. Scales with the cube of the bore. @source engines/moving-masses */
 const pistonMass = (d: Design): number => 0.55e-6 * d.bore ** 3 * { cast: 1.08, forged: 1, light: 0.78 }[d.pistonMaterial];
 
-/** Connecting rod, kg. Scales with its own size. */
+/** Connecting rod, kg. Scales with its own size. @source engines/moving-masses */
 const rodMass = (d: Design): number => 5.35e-7 * d.rodLength * d.bore ** 2 * { steel: 1, titanium: 0.62 }[d.rodMaterial];
 
 /** Peak inertia mass, kg: the piston and the third of the rod that moves with it. */
@@ -366,6 +418,7 @@ export function reciprocatingMass(d: Design): number {
 /**
  * Mass that turns on the crankpin for one cylinder, kg: the rest of the rod and its share of the pin,
  * a steel cylinder of the size the 3D model draws. Webs are left out. An estimate, used by the balance arrows.
+ * @source engines/moving-masses
  */
 export function rotatingMass(d: Design): number {
   const bore = d.bore / 1000;
@@ -373,15 +426,17 @@ export function rotatingMass(d: Design): number {
   return (rodMass(d) * 2) / 3 + pin;
 }
 
-/** One rotor with its bearing, kg, scaled from the 13B's 4.5 kg. */
+/** One rotor with its bearing, kg, scaled from the 13B's 4.5 kg. @source engines/moving-masses */
 export const rotorMass = (d: Design): number => 4.5 * (d.rotorWidth / 80) * (d.rotorR / 105) ** 2;
 
+/** @source engines/piston-inertia */
 const pistonAccelAt = (d: Design, rpm: number): number => {
   const w = (rpm * Math.PI) / 30;
   const r = d.stroke / 2000;
   return r * w * w * (1 + d.stroke / 2 / d.rodLength);
 };
 
+/** @source engines/rod-strength */
 const rodStressAt = (d: Design, rpm: number): number => {
   // Rod section area grows with the bore square. Stress in MPa.
   const area = 0.028 * d.bore * d.bore;
@@ -391,21 +446,24 @@ const rodStressAt = (d: Design, rpm: number): number => {
 /**
  * Stress in the rod's section at which something in the chain from crown to bolts gives way, MPa. A cast piston tears at
  * its pin boss long before a forged one, and the rods and bolts that come with it are made for no more [estimate].
+ * @source engines/rod-strength
  */
 const rodFailStress = (d: Design): number => ({ steel: 235, titanium: 250 })[d.rodMaterial] * (d.pistonMaterial === 'cast' ? 0.735 : 1);
 
-/** Mean piston speed at which rings and oil film give up, m/s. Racing engines stay near 25. */
+/** Mean piston speed at which rings and oil film give up, m/s. Racing engines stay near 25. @source engines/piston-speed */
 export const PISTON_SPEED_LIMIT = 30;
 
+/** @source engines/rod-strength */
 const rodFailureRpm = (d: Design): number => {
   if (isRotary(d)) return 14000 * (15 / d.rotorE) ** 0.5;
   const reference = 1000;
   return reference * Math.sqrt(rodFailStress(d) / rodStressAt(d, reference));
 };
 
-/** What speed alone breaks first: the rod, the piston or, in a rotary, the rotor. */
+/** What speed alone breaks first: the rod, the piston or, in a rotary, the rotor. @source engines/piston-speed */
 const failureRpm = (d: Design): number => (isRotary(d) ? rodFailureRpm(d) : Math.min(rodFailureRpm(d), (PISTON_SPEED_LIMIT * 30000) / d.stroke));
 
+/** @source engines/valve-float */
 const floatRpm = (d: Design): number => {
   if (isRotary(d)) return Infinity;
   const train = { dohc: 0.1, sohc: 0.13, ohv: 0.17 }[d.valvetrain] * (d.intakeValve / 34);
@@ -423,10 +481,10 @@ export const dieselHaste = (d: Design, rpm: number): number => (FUELS[d.fuel].di
 /** Lambda under which a diesel smokes at this speed. */
 export const smokeLambda = (d: Design, rpm: number): number => smokeLimit(dieselHaste(d, rpm));
 
-/** Share of the work kept when the end of a diesel's burn falls late into the expansion [estimate]. */
+/** Share of the work kept when the end of a diesel's burn falls late into the expansion [estimate]. @source engines/diesel-late-burn */
 export const lateBurn = (haste: number): number => 1 - 0.55 * (1 - Math.exp(-1.1 * haste ** 1.4));
 
-/** Loss coefficient of a muffler by how open it is. Passes through the three typical mufflers. */
+/** Loss coefficient of a muffler by how open it is. Passes through the three typical mufflers. @source engines/muffler-loss */
 const mufflerLoss = (open: number): number => {
   const points: Array<[number, number]> = [[0, 5], [0.25, 3], [0.62, 1.15], [0.95, 0.25], [1, 0.2]];
   for (let i = 1; i < points.length; i++) {
@@ -449,12 +507,13 @@ export interface OperatingPoint {
   active?: number;
 }
 
-/** Turbine inlet pressure from Stodola's ellipse law: p3^2 - p4^2 grows with flow^2 and with T3. */
+/** Turbine inlet pressure from Stodola's ellipse law: p3^2 - p4^2 grows with flow^2 and with T3. @source engines/turbine */
 export const turbineInletPressure = (p4: number, flow: number, t3: number): number => Math.hypot(p4, P_ATM * 1.96 * flow * Math.sqrt(t3 / 1150));
 
-/** Below this end-of-compression temperature on a cold start, diesel fuel won't light by itself, glow plugs or not. */
+/** Below this end-of-compression temperature on a cold start, diesel fuel won't light by itself, glow plugs or not. @source engines/diesel-cold-start */
 export const COLD_IGNITION_K = 600;
 
+/** @source engines/model-run */
 export class Model {
   readonly d: Design;
   readonly fuel: (typeof FUELS)[keyof typeof FUELS];
@@ -634,6 +693,7 @@ export class Model {
     return (1e5 * this.vdM3) / (4 * Math.PI);
   }
 
+  /** @source engines/friction */
   private frictionBar(sp: number, peakBar: number): number {
     const d = this.d;
     if (isRotary(d)) return 0.35 + 0.004 * peakBar + 0.0016 * sp * sp + 0.012 * sp;
@@ -670,6 +730,11 @@ export class Model {
   private burnMs(sp: number): number {
     const d = this.d;
     return (isRotary(d) ? d.rotorR * 0.5 : d.bore) * 0.7 / (1.6 * sp + 5);
+  }
+
+  /** Crank degrees the flame takes at this speed: what the peak and the cost of a late spark go by. */
+  burnDegrees(rpm: number): number {
+    return 0.006 * rpm * this.burnMs((2 * this.strokeM() * rpm) / 60);
   }
 
   /**
@@ -735,7 +800,7 @@ export class Model {
       // Back pressure feeds back on the flow that causes it, so a small turbine chatters unless the steps shrink.
       const relax = Math.max(0.06, 0.55 / (1 + pass * 0.18));
       const t2 = compressorOutletK(pressureRatio, compressorEff);
-      const cooled = charger === 'none' ? T_ATM : t2 - d.intercooler * (t2 - T_ATM);
+      const cooled = charger === 'none' ? T_ATM : t2 - coolerEffectiveness(d.intercooler, (pressureRatio * op.throttle * rpm) / ((1 + d.boostBar) * d.rpmLimit)) * (t2 - T_ATM);
       const icDrop = charger !== 'none' && d.intercooler > 0 ? 3000 * clamp(pressureRatio - 1, 0, 2) : 0;
       const pIm = Math.max(5e3, (P_ATM * pressureRatio - icDrop) * op.throttle);
       const tIm = Math.max(240, cooled - fuel.chargeCooling - (d.directInjection && !fuel.diesel ? DIRECT_DENSER : 0));
@@ -761,7 +826,7 @@ export class Model {
       const ec = this.endOfCompression(rho, tIm, cam, ve, residual, Math.max(calmT3 * 0.75, 400), lambda);
       // Heat of one chamber's burn over p·V at the end of compression, Q/(p·V). The work factor of a mixture is that of its peak as well.
       const clearanceM3 = perCylinder / Math.max(d.compression - 1, 0.5);
-      const burn: Burn = { diesel: fuel.diesel, rotary: isRotary(d), compression: d.compression, degrees: 0.006 * rpm * burnMs, heat: (((rho * ve * perCylinder) / stoich) * fuel.lhv * 1e6 * workFactor) / (ec.p * 101325 * clearanceM3) };
+      const burn: Burn = { diesel: fuel.diesel, rotary: isRotary(d), compression: d.compression, degrees: this.burnDegrees(rpm), heat: (((rho * ve * perCylinder) / stoich) * fuel.lhv * 1e6 * workFactor) / (ec.p * 101325 * clearanceM3) };
       const { retard, severity } = this.knock(ec.p, ec.t, burn, burnMs, state.retard ?? 0);
       const late = retard - d.ignitionOffset;
       const peakBar = ec.p * 1.01325 * peakRatio(burn, late);
@@ -769,7 +834,7 @@ export class Model {
       const heatW = (burntAir / stoich) * fuel.lhv * 1e6 * workFactor;
       const dilution = fuel.diesel ? 1 : 1 + DILUTION_GAIN * Math.max(0, residual - 0.06) - DILUTION_LIMIT_K * Math.max(0, residual - DILUTION_LIMIT) ** 2;
       const bestEfficiency = this.cycleEfficiency(sp, lambda) * Math.max(0.3, dilution) * lateBurn(dieselHaste(d, rpm)) * this.blowdown(sp, cam);
-      const efficiency = bestEfficiency * timingKept(late);
+      const efficiency = bestEfficiency * timingKept(late, burn.degrees);
       const indicated = heatW * efficiency;
       const swept = this.vdM3 * cycles;
       const imepBar = indicated / Math.max(swept, 1e-9) / 1e5;
@@ -782,7 +847,7 @@ export class Model {
       const releasedW = (burntAir / stoich) * fuel.lhv * 1e6 * releasedHeatFactor(lambda, fuel.diesel, smoke);
       const wallUnits = WALL_UNITS[isRotary(d) ? 'rotary' : fuel.diesel ? 'diesel' : 'petrol'] * this.wallLaw(sp);
       const exhaustAt = (late: number): { heatW: number; kelvin: number } => {
-        const spark = timingKept(Math.max(late, 0));
+        const spark = timingKept(Math.max(late, 0), burn.degrees);
         const units = wallUnits * Math.max(0.5, 1 - SPARK_WALL * late);
         const left = EXHAUST_KEPT * Math.max(0, releasedW * Math.exp(-units) - heatW * bestEfficiency * spark);
         return { heatW: left, kelvin: clamp(warmed(tIm, left / Math.max(exhaustKgs, 1e-9)), 400, 1500) };
@@ -907,7 +972,7 @@ export class Model {
   }
 }
 
-/** Smallest piston-to-valve distance through the overlap, mm. */
+/** Smallest piston-to-valve distance through the overlap, mm. @source engines/valve-gap */
 export function valveClearance(d: Design, events: Pick<ValveEvents, 'exhaustOpen' | 'exhaustClose' | 'intakeOpen' | 'intakeClose'>): number {
   if (isRotary(d)) return Infinity;
   const r = d.stroke / 2;
@@ -927,6 +992,7 @@ export function valveClearance(d: Design, events: Pick<ValveEvents, 'exhaustOpen
   return least;
 }
 
+/** @source engines/engine-mass */
 function estimateMass(d: Design): number {
   const litres = displacementL(d) * (isRotary(d) ? 2 : 1);
   const material = d.blockMaterial === 'aluminium' ? 0.72 : 1;
@@ -938,6 +1004,7 @@ function estimateMass(d: Design): number {
   return (base + heads) * diesel + charger + d.flywheelKg + d.balanceShafts * 5 + sumpMassKg(d);
 }
 
+/** @source engines/inertia */
 function rotatingInertia(d: Design, reciprocating: number): number {
   const flyR = 0.13 * (d.flywheelKg / 9) ** (1 / 3);
   const fly = 0.5 * d.flywheelKg * flyR * flyR;
@@ -950,6 +1017,7 @@ function rotatingInertia(d: Design, reciprocating: number): number {
   return fly + crank + (d.cylinders * reciprocating * r * r) / 2;
 }
 
+/** @source engines/roughness */
 function firingRoughness(d: Design, intervals: number[]): number {
   const mean = intervals.reduce((a, b) => a + b, 0) / intervals.length;
   const spread = Math.sqrt(intervals.reduce((a, v) => a + (v - mean) ** 2, 0) / intervals.length) / mean;
@@ -968,16 +1036,17 @@ interface NodeChoice {
 
 const spread = (from: number, to: number, count: number): number[] => (from === to ? [from] : Array.from({ length: count }, (_, i) => from + ((to - from) * i) / (count - 1)));
 
-/** Speeds the engine computer's full-load schedule is set at, as shares of the rev limit. */
+/** Speeds the engine computer's full-load schedule is set at, as shares of the rev limit. @source engines/schedule-search */
 const NODES = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05];
 
-/** MultiAir closes early at full load on the low end, which stops the piston pushing the charge back. */
+/** MultiAir closes early at full load on the low end, which stops the piston pushing the charge back. @source engines/multiair-close */
 const MULTIAIR_SHARES = [1, 0.837, 0.674];
 
 /**
  * The engine computer's best choice at one speed and one load, found by coordinate descent: intake phase
  * first, then exhaust, then how early MultiAir closes. Park is always among the candidates, so the
  * mechanisms never make a node worse than the plain cam.
+ * @source engines/schedule-search
  */
 function bestChoice(d: Design, score: (choice: CamChoice) => RpmPoint | null, better: (a: RpmPoint, b: RpmPoint) => boolean, high: boolean, warm: { exhaust: number }): NodeChoice | null {
   const lim = shiftLimits(d);
@@ -1009,6 +1078,7 @@ function bestChoice(d: Design, score: (choice: CamChoice) => RpmPoint | null, be
 /**
  * Solves for the setting that makes the target power, by regula falsi: power is close to linear in the
  * butterfly, the lift share and the mixture, so a few steps do what bisection needed 26 for.
+ * @source engines/numerics
  */
 function solvePower(at: (x: number) => RpmPoint, lo: number, hi: number, target: number, rising: boolean, seed?: number): RpmPoint | null {
   const f = (p: RpmPoint): number => (p.powerKw - target) * (rising ? 1 : -1);
@@ -1074,6 +1144,7 @@ export function evaluate(d: Design): Performance {
 /** Calls of the model's single-point solver in the last evaluation, for the cost test. */
 export let lastEvaluateCalls = 0;
 
+/** @source engines/model-run */
 function compute(d: Design): Performance {
   const model = new Model(d);
   const fuel = model.fuel;
@@ -1320,7 +1391,7 @@ const interpolateTable = (xs: number[], ys: number[], x: number): number => {
   return ys[ys.length - 1]!;
 };
 
-/** Lowest speed from 2500 rpm up at which the engine makes the cruise power with something in hand, or the one tried that makes the most. */
+/** Lowest speed from 2500 rpm up at which the engine makes the cruise power with something in hand, or the one tried that makes the most. @source engines/cruise */
 function cruiseSpeed(model: Model, limit: number): number {
   let rpm = Math.min(2500, limit * 0.7);
   const top = Math.max(rpm, limit * 0.8);
@@ -1340,6 +1411,7 @@ function cruiseSpeed(model: Model, limit: number): number {
 /**
  * Cruise at 100 km/h. A top gear is made for the engine, so one too small for the power at 2500 rpm turns faster, as a
  * small car's or a motorcycle's does. The computer picks phases, cylinders and lift for the least fuel.
+ * @source engines/cruise
  */
 function cruiseState(d: Design, model: Model, limit: number): CruiseState {
   const fuel = model.fuel;

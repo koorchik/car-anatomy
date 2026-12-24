@@ -7,11 +7,13 @@
 // manual and a product cx x A of 0.688 m².
 // No EPA row is used and the top speed is limited, so the drag is the maker's Cd times the area, and the area is that
 // product over the rounded Cd 0.33: derived, so it stays unverified, though what the model reads, the product, is BMW's.
-// The weight split is an estimate: the press kit only calls it "nahezu 50 : 50", which allows 0.51 and does not measure
-// it. So is the CG height. No dimensions or packaging yet: the car is not in the overview.
+// The weight split is the training's: "50/50 weight distribution"; the press kit has "nahezu 50 : 50". The CG height is
+// an estimate. No dimensions or packaging yet: the car is not in the overview.
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'bmw-m3-e46',
@@ -24,15 +26,10 @@ export const CAR: CarRecord = {
   massKg: 1495,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.51, cgHeightM: CG_CLASS_M.passenger, cgKnown: { method: 'class' }, wheelbaseM: 2.731, trackFrontM: 1.508, trackRearM: 1.525, inertia: null, seat: null },
+  body: { frontShare: 0.5, cgHeightM: CG_CLASS_M.passenger, cgKnown: { method: 'class' }, wheelbaseM: 2.731, trackFrontM: 1.508, trackRearM: 1.525, inertia: null, seat: null },
   tyre: { size: '225/45 ZR18', sizeRear: '255/40 ZR18', id: 'street' },
   roadLoad: null,
   aero: { cd: 0.33, areaM2: 2.085 },
   published: { vmaxKmh: 250, vmaxLimited: true, vmaxGear: null, zeroTo100S: 5.2 },
-  sources: [
-    'https://www.press.bmwgroup.com/austria/article/attachment/T0034198DE/54123',
-    'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/1%20M3%20Complete%20Vehicle.pdf',
-    'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/4%20RunningGear.pdf',
-  ],
-  unverified: ['body.frontShare', 'body.cgHeightM', 'aero.areaM2'],
+  ...statedOf(STATED, 'bmw-m3-e46'),
 };

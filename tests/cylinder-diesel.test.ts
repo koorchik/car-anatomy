@@ -1,6 +1,6 @@
 // The diesel on the page «Inside the cylinder»: its injector's rules and jets (src/combustion/injector.ts, jet.ts), what a
-// visitor can set, and what the demonstration says, for every diesel the page walks through and the variants it can be
-// linked to. The drawing of it: tests/cylinder-spray.test.ts.
+// visitor can set, and what the demonstration says, for every diesel layout of the catalogue and variants it can be linked
+// to. The drawing of it: tests/cylinder-spray.test.ts.
 
 import { describe, expect, it, vi } from 'vitest';
 import { fireRise, firstBurnRate } from '../src/combustion/diesel.ts';
@@ -19,7 +19,6 @@ const { DIESEL_DEMO } = await import('../src/ui/cylinder/diesel-demos.ts');
 const { dieselFigures, dieselLine, mainWait } = await import('../src/ui/cylinder/diesel-figures.ts');
 const { clampDiesel } = await import('../src/ui/cylinder/diesel-setup.ts');
 const { finish } = await import('../src/ui/cylinder/run.ts');
-const { CYLINDER_WALK, DIESEL_WALK } = await import('../src/ui/cylinder/choice.ts');
 const { KINDS, kindOf } = await import('../src/ui/cylinder/kinds.ts');
 
 type Run = InstanceType<typeof DieselRun>;
@@ -32,7 +31,9 @@ const set = (run: Run, change: Partial<Run['setup']>) => {
   finish(run.compare({ ...run.factory, ...change }, null));
   return run.shown!.record;
 };
-const ALL = [...DIESEL_WALK.map((w) => w.id), 'i4d/vw-20-tdi-ea288', 'i6d/toyota-1hd-fte'];
+/** The ways a diesel gets its fuel: a pump-injector, a chamber beside the cylinder, a truck's pump. */
+const DIESELS = ['i4d', 'i5/mercedes-300d-om617', 'i6d'];
+const ALL = [...DIESELS, 'i4d/vw-20-tdi-ea288', 'i6d/toyota-1hd-fte'];
 
 describe('the injector and its jets', () => {
   it('spread the fuel over the crank as a pump does: half of it takes half the time, and a pilot is part of it', () => {
@@ -94,11 +95,8 @@ describe('the injector and its jets', () => {
 });
 
 describe('the diesels of the page', () => {
-  it('are the catalogue\'s three, and the petrol list has none of them', () => {
-    expect(DIESEL_WALK.map((w) => w.id)).toEqual(['i4d', 'i5/mercedes-300d-om617', 'i6d']);
-    // A diesel added to the catalogue's layouts belongs into the list as well.
-    for (const spec of ENGINES.filter((e) => e.layout.kind !== 'wankel')) expect((kindOf(spec) === 'diesel' ? DIESEL_WALK : CYLINDER_WALK).includes(spec), spec.id).toBe(true);
-    for (const spec of CYLINDER_WALK) expect(kindOf(spec), spec.id).toBe('petrol');
+  it('has every diesel layout of the catalogue among those checked here', () => {
+    for (const spec of ENGINES.filter((e) => kindOf(e) === 'diesel')) expect(DIESELS, spec.id).toContain(spec.id);
   });
 
   it('stand at a sound point as the page opens: lit about TDC, burnt out, under a believable pressure', () => {

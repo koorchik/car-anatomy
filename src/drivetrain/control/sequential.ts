@@ -56,29 +56,37 @@ export const SEQ_PHASES = ['ready', 'opening', 'turning', 'cut', 'blip', 'launch
  */
 export type SeqPhase = (typeof SEQ_PHASES)[number];
 
-/** The drum's turn by one detent, s [estimate, gearbox plan: 30 ms]. */
+/** The drum's turn by one detent, s [estimate, gearbox plan: 30 ms]. @source gearboxes/sequential-shift */
 export const DRUM_S = 0.03;
-/** The ignition cut of an upshift, s [estimate, gearbox plan: 40–60 ms]. */
+/** The ignition cut of an upshift, s [estimate, gearbox plan: 40–60 ms]. @source gearboxes/sequential-shift */
 export const CUT_S = 0.05;
-/** The old dog slips out this long into the cut, once the torque has fallen away, s [estimate]. */
+/** The old dog slips out this long into the cut, once the torque has fallen away, s [estimate]. @source gearboxes/sequential-shift */
 export const DOG_OUT_S = 0.012;
-/** A downshift's dog waits for the revs to be within this share of the speed the gear needs [estimate]. */
+/** A downshift's dog waits for the revs to be within this share of the speed the gear needs [estimate]. @source gearboxes/sequential-shift */
 const MATCH = 0.06;
-/** And drops in after this long whatever the revs, s [estimate]. */
+/** And drops in after this long whatever the revs, s [estimate]. @source gearboxes/sequential-shift */
 export const BLIP_MAX_S = 0.15;
-/** The clutch opens in this time, s, and closes in CLOSE_S on the move [estimates]. */
+/** The clutch opens in this time, s, and closes in CLOSE_S on the move [estimates]. @source gearboxes/sequential-shift */
 const OPEN_S = 0.08;
+/** @source gearboxes/sequential-shift */
 const CLOSE_S = 0.2;
-/** Engine speed a pull-away holds, rpm, from a shut to a floored throttle [estimate: a small single pulls away revving]. */
+/**
+ * Engine speed a pull-away holds, rpm, from a shut to a floored throttle [estimate: a small single pulls away revving].
+ * @source gearboxes/sequential-shift
+ */
 export const LAUNCH_RPM: readonly [number, number] = [3000, 6000];
+/** @source gearboxes/sequential-shift */
 const LAUNCH_GAIN = 8;
-/** In a gear the clutch lets go below this share of idle and takes hold again above the second [estimates]. */
+/** In a gear the clutch lets go below this share of idle and takes hold again above the second [estimates]. @source gearboxes/sequential-shift */
 const LET_GO_SHARE = 1.15;
+/** @source gearboxes/sequential-shift */
 const HOLD_SHARE = 1.3;
 
 const RAD = Math.PI / 30;
+/** @source gearboxes/numerics */
 const SIZE = 13;
 
+/** @source gearboxes/sequential-shift */
 export class SequentialControl {
   readonly spec: SequentialSpec;
   /** The detent the drum rests at, or turns from. */

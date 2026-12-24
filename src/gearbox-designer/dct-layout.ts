@@ -22,7 +22,10 @@ import { unshiftedMinTeeth, type PickedPair } from './teeth.ts';
 
 const DEG = Math.PI / 180;
 
-/** Directions of the two output shafts, degrees clockwise from +Y seen from the front (the PDK record's) [estimate]. */
+/**
+ * Directions of the two output shafts, degrees clockwise from +Y seen from the front (the PDK record's) [estimate].
+ * @source gearboxes/designer-layout
+ */
 export const DCT_OUTPUT_DEG: readonly [number, number] = [230, 130];
 /** The output shaft a forward speed's loose gear sits on. */
 export const dctOutputOf = (speed: number): 0 | 1 => (speed <= 4 ? 0 : 1);
@@ -36,7 +39,10 @@ export const REVERSE_SHARES = 1;
 const SHAFT_CLEAR = DCT_SHAFT_R;
 const TIP_CLEAR = 1;
 
-/** The constant pair of a rear-drive final drive: its module, within these, and its centre distance per output centre. */
+/**
+ * The constant pair of a rear-drive final drive: its module, within these, and its centre distance per output centre.
+ * @source gearboxes/designer-layout
+ */
 const TRANSFER_MODULE = { min: 2.5, max: 4 };
 
 /** The output shafts' axes, mm. */
@@ -44,7 +50,7 @@ export function dctOutputAxes(centreMm: number): Array<{ x: number; y: number }>
   return DCT_OUTPUT_DEG.map((deg) => ({ x: centreMm * Math.sin(deg * DEG), y: centreMm * Math.cos(deg * DEG) }));
 }
 
-/** Sleeves and the order along the shafts for n forward speeds (6–8). */
+/** Sleeves and the order along the shafts for n forward speeds (6–8). @source gearboxes/designer-layout */
 export function dctSleeves(n: number): { sleeves: DctSleeveDesc[]; stack: Array<DctSpeed | string> } {
   const sleeves: DctSleeveDesc[] = [{ id: '2-4', output: 0, front: 2, back: 4 }];
   const stack: Array<DctSpeed | string> = [2, '2-4', 4];
@@ -70,6 +76,7 @@ export function dctSleeves(n: number): { sleeves: DctSleeveDesc[]; stack: Array<
 /**
  * The two wet clutches [estimates after the PDK record: K2's outer radius 0.76 of K1's, inner radii 0.77 and 0.74 of
  * the outer, 8 and 10 friction faces], both at the design's clamp force.
+ * @source gearboxes/wet-clutch
  */
 export function dctClutches(d: Pick<GearboxDesign, 'clutchMm' | 'clampN'>): { odd: DctClutchDesc; even: DctClutchDesc } {
   const r1 = d.clutchMm / 2;
@@ -108,6 +115,7 @@ const reverseCache = new Map<string, DctReverse | null>();
  * loose reverse gear on output shaft 1 through a spur pair of the low module. The reverse shaft's axis follows from
  * the two centre distances, so every gear must clear the shafts and gears of its plane it does not mesh with; of the
  * combinations that do, the nearest ratio, and among equals the smallest gears.
+ * @source gearboxes/reverse-layout
  */
 export function pickDctReverse(d: Pick<GearboxDesign, 'reverseRatio' | 'centreMm' | 'lowModule' | 'pressureAngle'>, first: PickedPair, faceWidth: number): DctReverse | null {
   const key = JSON.stringify([d.reverseRatio, d.centreMm, d.lowModule, d.pressureAngle, first.teeth, first.module, first.shift, faceWidth]);
@@ -164,7 +172,7 @@ export function pickDctReverse(d: Pick<GearboxDesign, 'reverseRatio' | 'centreMm
 
 export { REVERSE_OUTPUT, REVERSE_SIDE };
 
-/** The constant pair of a rear-drive final drive: equal gears whose centre distance is about the outputs' own. */
+/** The constant pair of a rear-drive final drive: equal gears whose centre distance is about the outputs' own. @source gearboxes/designer-layout */
 export function dctTransfer(d: Pick<GearboxDesign, 'centreMm' | 'mainModule' | 'helix'>, faceWidth: number): NonNullable<Extract<DctFinalDesc, { kind: 'bevel' }>['transfer']> {
   const module = Math.min(TRANSFER_MODULE.max, Math.max(TRANSFER_MODULE.min, d.mainModule));
   const teeth = Math.max(17, Math.round((d.centreMm * Math.cos(d.helix * DEG)) / module));

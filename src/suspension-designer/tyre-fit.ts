@@ -32,7 +32,7 @@ export function heightsOnTyre(a: AxleParams, tyre: TyreFields): Pick<AxleParams,
   };
 }
 
-/** Heights are kept in micrometres, and a tyre changed there and back may leave one. */
+/** Heights are kept in micrometres, and a tyre changed there and back may leave one. @source suspension/numerics */
 export const SAME_MM = 0.002;
 
 type HeightKey = keyof ReturnType<typeof heightsOnTyre>;

@@ -38,71 +38,88 @@ export const HUB_GEAR_RIGHT = 'hub-gear-right';
 /** The dogs of the freewheeling hubs. */
 export const HUB_LOCK_LEFT = 'hub-lock-left';
 export const HUB_LOCK_RIGHT = 'hub-lock-right';
-/** What turns a cut-off axle's shaft and crown wheel down to a standstill (AxleParts.decoupler): a friction element to the case. */
+/**
+ * What turns a cut-off axle's shaft and crown wheel down to a standstill (AxleParts.decoupler): a friction element to the case.
+ * @source gearboxes/decoupled-drag
+ */
 export const DECOUPLED_DRAG = 'decoupled-drag';
 
 /**
  * Torque bias ratio of a helical (Torsen-type) differential whose maker publishes none, as for the Civic Type R
  * [estimate: research §13 gives Torsen T-2 2–2.5:1 and community estimates of 2–4:1 for helical ones like the
  * Quaife ATB; 2.5 sits at the low end of both].
+ * @source gearboxes/helical-bias
  */
 export const HELICAL_TBR_ESTIMATE = 2.5;
 
-/** Locking value S = (TBR − 1)/(TBR + 1) of a torque bias ratio: T_high − T_low = S·(T_high + T_low). */
+/** Locking value S = (TBR − 1)/(TBR + 1) of a torque bias ratio: T_high − T_low = S·(T_high + T_low). @source gearboxes/limited-slip */
 export const lockOfTbr = (tbr: number): number => (tbr - 1) / (tbr + 1);
 
-/** Shear modulus and density of steel, Pa and kg/m³. */
+/** Shear modulus and density of steel, Pa and kg/m³. @source gearboxes/steel */
 export const STEEL_G = 80e9;
+/** @source gearboxes/steel */
 const STEEL_DENSITY = 7850;
 
 export { FINAL_DRIVE_EFFICIENCY } from './mesh-efficiency.ts';
 
-/** Pinion with its flange; crown wheel with the case and a plate pack; side gear with the inner joint and half the shaft, kg·m² [estimates]. */
+/**
+ * Pinion with its flange; crown wheel with the case and a plate pack; side gear with the inner joint and half the shaft, kg·m² [estimates].
+ * @source gearboxes/axle-inertias
+ */
 export const PINION_INERTIA = 0.002;
+/** @source gearboxes/axle-inertias */
 export const CASE_INERTIA = 0.03;
+/** @source gearboxes/axle-inertias */
 export const SIDE_INERTIA = 0.004;
-/** What turns with the wheel in a hub ahead of its bearing: the reduction's big gear or the freewheel's body, kg·m² [estimate, of the side gear's order]. */
+/**
+ * What turns with the wheel in a hub ahead of its bearing: the reduction's big gear or the freewheel's body, kg·m² [estimate, of the side gear's order].
+ * @source gearboxes/axle-inertias
+ */
 export const HUB_INERTIA = 0.004;
-/** Yokes, flanges and joints at each end of a propshaft, kg·m² [estimate]. */
+/** Yokes, flanges and joints at each end of a propshaft, kg·m² [estimate]. @source gearboxes/axle-inertias */
 export const PROPSHAFT_FITTINGS = 0.002;
 /**
  * Drag of a cut-off axle's bearings, seals and oil at its pinion, N·m [estimate: a warm rear axle turned without load takes
  * a few N·m there]. While the axle is joined it is part of the coast-down road load (FINAL_DRIVE_EFFICIENCY), so the
  * coupling's control applies it only with the dog out; what a cut-off axle saves on the road is not taken off that load.
+ * @source gearboxes/decoupled-drag
  */
 export const DECOUPLED_DRAG_NM = 2;
-/** Material damping of the shafts as a damping ratio of the two masses each joins [gearbox plan: ζ ≈ 0.05]. */
+/** Material damping of the shafts as a damping ratio of the two masses each joins [gearbox plan: ζ ≈ 0.05]. @source gearboxes/shaft-damping */
 export const SHAFT_ZETA = 0.05;
 
 /**
  * Backlash of a passenger car's driveline in first gear, the whole gap 2α referred to the wheels, rad (Lagerberg and
  * Egardt, ECC 2003: 2α ≈ 0.06 rad; research §15.2). The model keeps it in every gear [estimate: the gearbox's own
  * share shrinks in the higher gears] and splits it (lashOf).
+ * @source gearboxes/driveline-lash
  */
 export const DRIVELINE_LASH_RAD = 0.06;
 /**
  * Share of that backlash in the propshaft, the rest in the halfshafts [estimate: the crown wheel's and the gearbox's
  * teeth sit ahead of the propshaft's far end, the side gears and the splines behind it].
+ * @source gearboxes/driveline-lash
  */
 export const PROPSHAFT_LASH_SHARE = 0.5;
 
 /**
  * The backlash of an axle with or without a propshaft, rad of each spring's own twist, `scale` times the usual one: the
  * halfshafts take theirs at the wheels, the propshaft its share times the final drive's ratio.
+ * @source gearboxes/driveline-lash
  */
 export function lashOf(ratio: number, propshaft: boolean, scale = 1): { halfshaftRad: number; propshaftRad: number } {
   const share = propshaft ? PROPSHAFT_LASH_SHARE : 0;
   return { halfshaftRad: scale * DRIVELINE_LASH_RAD * (1 - share), propshaftRad: scale * DRIVELINE_LASH_RAD * share * ratio };
 }
 
-/** Torsional stiffness of a solid round shaft, N·m/rad: G·π·d⁴/(32·L). */
+/** Torsional stiffness of a solid round shaft, N·m/rad: G·π·d⁴/(32·L). @source gearboxes/shaft-torsion */
 export const shaftTorsion = (diameterMm: number, lengthM: number): number => (STEEL_G * Math.PI * (diameterMm / 1000) ** 4) / (32 * lengthM);
 
-/** Torsional stiffness of a tube, N·m/rad: G·π·(D⁴ − d⁴)/(32·L). */
+/** Torsional stiffness of a tube, N·m/rad: G·π·(D⁴ − d⁴)/(32·L). @source gearboxes/shaft-torsion */
 export const tubeTorsion = (outerMm: number, wallMm: number, lengthM: number): number =>
   (STEEL_G * Math.PI * ((outerMm / 1000) ** 4 - ((outerMm - 2 * wallMm) / 1000) ** 4)) / (32 * lengthM);
 
-/** Polar inertia of a steel tube, kg·m²: ρ·π·(D⁴ − d⁴)·L/32. */
+/** Polar inertia of a steel tube, kg·m²: ρ·π·(D⁴ − d⁴)·L/32. @source gearboxes/shaft-torsion */
 export const tubeInertia = (outerMm: number, wallMm: number, lengthM: number): number =>
   (STEEL_DENSITY * Math.PI * ((outerMm / 1000) ** 4 - ((outerMm - 2 * wallMm) / 1000) ** 4) * lengthM) / 32;
 
@@ -155,6 +172,7 @@ export interface AxleParts {
  * A plate differential's friction element in torque units: μ_k = 1 on one face of 1 m at 1 N, so its command is its
  * kinetic capacity in N·m, which the solver sets from the case torque every step (DraftDiff). Static 10 % above, the
  * hysteresis the solver needs against chatter (gearbox plan); wet plates decay over the dry facing's slip speed.
+ * @source gearboxes/limited-slip
  */
 export const PLATE_UNIT: FrictionDef = { faces: 1, rIn: 1000, rOut: 1000, muStatic: 1.1, muKinetic: 1, stribeck: DRY_STRIBECK, clampN: 1, actuator: 'electric' };
 
@@ -208,6 +226,7 @@ function hubDraft(d: CoreDraft, parts: AxleParts, prefix: string): [string, stri
  * The axle on the gearbox output `output`: members, links, springs, the differential and the final drive's loss. A
  * four-wheel-drive car has two (awd.ts): `prefix` goes in front of every id of this axle, so the front and the rear
  * axle do not share a member; the one axle of a two-wheel-drive car has none.
+ * @source gearboxes/differential
  */
 export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDraft {
   const [PINION, DIFF_CASE, SIDE_LEFT, SIDE_RIGHT, PROP_FRONT, PROPSHAFT, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, LSD, VISCOUS] = AXLE_IDS.map((id) => prefix + id);

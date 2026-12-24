@@ -98,6 +98,9 @@ export function saysOf(results: readonly LaneResult[], colds: ReadonlyArray<Stop
         : t('На слизькому шини майже не тримають, тож багато роботи робить повітря: {car} віддає йому й опору кочення {p} % енергії руху.', words),
     );
   }
+  if (done.some((r) => r.lane.surface === 'gravel' && r.lane.abs)) {
+    out.push(t('На гравії ABS подовжує шлях: колесо, що котиться, не нагортає перед собою клину з камінців, а заблоковане нагортає, і той клин гальмує. Зате з ABS авто слухається керма.'));
+  }
   results.forEach((r, i) => {
     const cold = colds[i];
     if (!r.lane.hot || !r.stop?.warm || cold?.result.end !== 'stopped') return;

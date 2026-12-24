@@ -22,6 +22,7 @@
 // as in the GR Yaris, so both sides have equal halfshafts.
 
 import { THROUGH_SHAFT, type Driveline } from '../../drivetrain/driveline-record.ts';
+import { statedDriveline } from './link-stated.ts';
 
 export const FORD_FOCUS_RS_MK3: Driveline = {
   car: 'ford-focus-rs-mk3',
@@ -58,27 +59,5 @@ export const FORD_FOCUS_RS_MK3: Driveline = {
       ],
     },
   },
-  sources: [
-    'https://www.drive.gr/sites/default/files/node-files/attachments/news/2015/03/ford_focus_rs_awd.pdf',
-    'https://web.archive.org/web/20220323235442/https://media.ford.com/content/dam/fordmedia/Europe/documents/productReleases/Focus%20RS/FocusRS_TechnicalSpecifications_EU.pdf',
-    'https://autorevue.at/autowelt/ford-focus-rs-allradantrieb-technik',
-    'https://www.mynewsdesk.com/se/ford/pressreleases/all-new-ford-focus-rs-makes-global-auto-show-debut-pioneers-innovative-awd-and-performance-technologies-1124368',
-    'https://web.archive.org/web/20220704141342/https://media.ford.com/content/dam/fordmedia/Europe/de/Produkte/PKW/Focus%20RS/Preisliste_Ford_Focus_RS_neu.pdf',
-  ],
-  unverified: [
-    'rear.device.overspeed',
-    'rear.device.maxNm',
-    'rear.device.lagS',
-    'front.finalDrive.teeth',
-    'rear.finalDrive',
-    'front.shaft',
-    'rear.shaft',
-    'front.halfshaft',
-    'rear.halfshaft',
-    'brake.edl',
-    'clutch',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-  ],
+  ...statedDriveline('ford-focus-rs-mk3'),
 };

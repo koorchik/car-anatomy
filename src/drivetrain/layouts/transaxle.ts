@@ -101,23 +101,31 @@ export interface TransaxleDesc {
   meshEfficiency: number;
 }
 
-/** Spacing along the shafts, mm (layout estimates for the 3D, not data), as in layshaft.ts. */
+/** Spacing along the shafts, mm (layout estimates for the 3D, not data), as in layshaft.ts. @source gearboxes/layout-spacing */
 const FRONT_WALL = 12;
+/** @source gearboxes/layout-spacing */
 const CONE = 9;
+/** @source gearboxes/layout-spacing */
 const GAP = 4;
-/** mm the speed gears keep from the crown wheel's tips. */
+/** mm the speed gears keep from the crown wheel's tips. @source gearboxes/layout-spacing */
 const CROWN_CLEAR = 6;
 
 /**
  * Shaft radii and the needle bearing under a loose gear as the 3D draws them (transaxle-model.ts), in shares of the
  * input-to-output centre distance [estimates]. The settings panel holds a re-toothed loose gear to them, so whatever
  * it allows the 3D can draw.
+ * @source gearboxes/setup-ranges
  */
 export const TRANSAXLE_SHAFTS = { input: 0.17, output: 0.19, needle: 0.07 } as const;
 
-/** Shafts for the dynamics [estimate, as layshaft.ts]: steel, 0.4 of the centre distance across, the input 150 mm on to the clutch. */
+/**
+ * Shafts for the dynamics [estimate, as layshaft.ts]: steel, 0.4 of the centre distance across, the input 150 mm on to the clutch.
+ * @source gearboxes/shaft-stiffness
+ */
 const SHAFT_SHARE = 0.4;
+/** @source gearboxes/shaft-stiffness */
 const INPUT_REACH = 150;
+/** @source gearboxes/steel */
 const STEEL = 7850;
 const ringInertia = (w: number, r1: number, r2: number): number => (STEEL * Math.PI * (w / 1000) * ((r2 / 1000) ** 4 - (r1 / 1000) ** 4)) / 2;
 
@@ -351,7 +359,7 @@ export function speedRatio(box: Gearbox, state: StateInfo): number | null {
 
 // ---- Where the case, the differential and the halfshaft stubs sit (for the 3D and for the car) ----
 
-/** Layout estimates, mm (not data): case walls, the bellhousing's depth, the differential case and the stubs. */
+/** Layout estimates, mm (not data): case walls, the bellhousing's depth, the differential case and the stubs. @source gearboxes/layout-spacing */
 export const TRANSAXLE_LAYOUT = {
   wall: 10,
   /** The bellhousing's face to the case's front wall: the flywheel, the clutch and its release bearing. */
@@ -399,7 +407,7 @@ export interface TransaxleFrame {
   bellhousing: number;
 }
 
-/** Where everything of a transaxle spec sits (layout estimates on top of the data). */
+/** Where everything of a transaxle spec sits (layout estimates on top of the data). @source gearboxes/layout-spacing */
 export function transaxleFrame(spec: GearboxSpec): TransaxleFrame {
   const fd = spec.finalDrive;
   if (!fd) throw new Error(`${spec.id}: no final drive inside the case`);

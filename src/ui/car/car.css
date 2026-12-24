@@ -631,7 +631,8 @@ body.section-car .dash > .car-dash-extra {
 }
 
 .drive-published[hidden],
-.drive-factory[hidden] {
+.drive-factory[hidden],
+.drive-factory[hidden] + .drive-factory-warm {
   display: none;
 }
 

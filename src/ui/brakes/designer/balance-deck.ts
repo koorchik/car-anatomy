@@ -13,7 +13,7 @@ import { PeakSlip } from '../../../drive-layout/overlay-frame.ts';
 import { t } from '../../../i18n/t.ts';
 import type { StatusCard, TimeCapabilities } from '../../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
-import { SURFACE_MU } from '../../../vehicle/surface.ts';
+import { roadShare } from '../../../brakes/grip.ts';
 import { tyreFor } from '../../../vehicle/tyre.ts';
 import { TimeChart } from '../../drivetrains/layout/time-chart.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
@@ -186,7 +186,7 @@ export class BalanceDeck implements Deck {
     const step = (target > this.footN ? PRESS_N_S : RELEASE_N_S) * dt;
     this.footN += Math.max(-step, Math.min(step, target - this.footN));
     if (holding || this.foot === 0) this.pedal.show(this.footN / PEDAL_MAX);
-    const { donor, surface } = host.shown();
+    const { donor, surface, tyre } = host.shown();
     footState(this.statics, donor.body, this.grip, this.footN, state);
     this.pitch += (state.z * PITCH_PER_G - this.pitch) * (1 - Math.exp(-dt / PITCH_LAG_S));
     let speed = this.calm ? 0 : ROAD_MS;
@@ -202,7 +202,7 @@ export class BalanceDeck implements Deck {
       f.fy[w] = 0;
       f.dx[w] = f.dy[w] = state.peak[a] / 2;
       f.locked[w] = state.locked[a] ? 1 : 0;
-      f.kappaPeak[w] = this.peak.at(f.fz[w]!, SURFACE_MU[surface]);
+      f.kappaPeak[w] = this.peak.at(f.fz[w]!, roadShare(tyre, surface));
       // Before the peak the slip grows with the force and faster and faster [illustration: a brush tyre's shape].
       const use = state.peak[a] > 0 ? Math.min(1, state.force[a] / state.peak[a]) : 0;
       f.kappa[w] = state.locked[a] ? -1 : -f.kappaPeak[w]! * (1 - Math.sqrt(1 - use * use) * (1 - use / 2)) * use;

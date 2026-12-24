@@ -226,8 +226,21 @@ describe('which cars the scene shows', () => {
     const e30 = steeringCar(e30Page, pageCar(e30Page, 'bmw-325i-e30')!)!;
     expect(e30.assistBasis).toBe('before-electric');
     expect(axleOf(e30.design, 'F').assist).toBe('hydraulic');
-    const mx5Page = page('double-wishbone');
-    expect(steeringCar(mx5Page, pageCar(mx5Page, 'mazda-mx5-nd')!)!.assistBasis).toBe('typical');
+    const wishbones = page('double-wishbone');
+    expect(steeringCar(wishbones, pageCar(wishbones, 'subaru-brz-zd8')!)!.assistBasis).toBe('typical');
+  });
+
+  it('takes an assist from the documents of the car before the rule of its year', () => {
+    for (const [p, id, assist] of [['double-wishbone', 'mazda-mx5-nd', 'electric-pinion'], ['de-dion', 'alfa-romeo-75', 'none'], ['trailing-arm', 'citroen-2cv', 'none']] as const) {
+      const sc = steeringCar(page(p), pageCar(page(p), id)!)!;
+      expect(sc.assistBasis, id).toBe('document');
+      expect(axleOf(sc.design, 'F').assist, id).toBe(assist);
+    }
+  });
+
+  it('says which cars had a box where the scene can only show a rack', () => {
+    const swapped = SUSPENSION_PAGES.flatMap((p) => p.cars.flatMap((c) => (steeringCar(p, c)?.gearSwapped ? [[c.link.car, steeringCar(p, c)!.gearSwapped]] : [])));
+    expect(swapped).toEqual([['chevrolet-corvair', 'recirculating-ball'], ['vw-beetle', 'worm-roller']]);
   });
 
   it('draws an independent front with its rack moved by the gear', () => {

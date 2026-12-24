@@ -7,7 +7,7 @@ import { brakeTorque, holdCharge, leakCharge, mapValue, type EngineTorqueMap } f
 
 const RPM = 30 / Math.PI;
 
-/** Proportional gain of the idle governor, charge per relative speed error [estimate]. */
+/** Proportional gain of the idle governor, charge per relative speed error [estimate]. @source gearboxes/converter-protocol */
 const IDLE_GAIN = 2;
 
 /**

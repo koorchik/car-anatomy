@@ -20,6 +20,7 @@ export interface CentreCommand {
 /** The nearest level the car has. */
 export const clampLevel = (c: CentreLevels, level: number): number => Math.min(c.levels, Math.max(0, Math.round(level)));
 
+/** @source drivetrains/centre-lock */
 export function centreCommand(c: CentreLevels, level: number): CentreCommand {
   const n = clampLevel(c, level);
   return { clutch: n / c.levels, locked: n === c.levels };

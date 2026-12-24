@@ -3,6 +3,7 @@
 // docs/vehicle-model.md.
 import type { RoadLoadTrim } from './road-load.ts';
 
+/** @source vehicle/road-load-trim */
 export const ROAD_LOAD_TRIM: RoadLoadTrim = {
   kEpa: 1.0413,
   rolling: { aPerKg: 0.08619, bPerKg: 0.0020682 },
@@ -10,7 +11,7 @@ export const ROAD_LOAD_TRIM: RoadLoadTrim = {
   cars: {
     'bmw-m3-e30': { rule: 'vmax', cdA: 0.7117 },
     'bmw-m3-e46': { rule: 'brochure', cdA: 0.7165 },
-    'luaz-969m': { rule: 'vmax', cdA: 3.0787 },
+    'luaz-969m': { rule: 'vmax', cdA: 3.1071 },
     'porsche-718-cayman-gt4': { rule: 'vmax', cdA: 0.7338 },
     'porsche-cayman-s-981': { rule: 'vmax', cdA: 0.6035 },
     'toyota-gr-yaris': { rule: 'brochure', cdA: 0.8247 },

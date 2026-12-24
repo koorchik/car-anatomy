@@ -619,7 +619,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   '{s} с, закручування {nm} Н·м': '{s} s, wind-up {nm} N·m',
   'понад {n}': 'more than {n}',
   'Зараз 2WD: тягнуть лише передні колеса, а задній міст від’єднано. Рушайте, потім поставте передню вісь на лід і ввімкніть задній міст у «Налаштувати».':
-    'This is 2WD: only the front wheels pull, and the rear axle is disconnected. Set off, then put the front axle on ice and engage the rear one under “Settings”.',
+    'This is 2WD: only the front wheels pull, and the rear axle is disconnected. Set off, then put the front axle on ice and engage the rear one on the “Setup” tab.',
   '4WD: задній міст увімкнено': '4WD: rear axle engaged',
   '2WD: тягне лише перед': '2WD: only the front pulls',
   'Зубчаста муфта з’єднує обидва мости в один вал, диференціала між ними немає. На сухому асфальті так не їздять: у повороті вали закручуються.':

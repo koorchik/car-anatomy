@@ -9,6 +9,8 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-layouts.ts';
 
 export const MR_ARTICLE: LayoutArticle = {
   lead: () => t('Двигун стоїть між кабіною й задньою віссю, а коробка з головною передачею й диференціалом одразу за ним. Найважче в авто лежить поруч із колесами, які його штовхають, і недалеко від середини.'),
@@ -34,13 +36,5 @@ export const MR_ARTICLE: LayoutArticle = {
   ],
   others: [() => t('Porsche 718 Boxster і 718 Spyder: той самий вузол у відкритому кузові'), () => t('Porsche 911 RSR для перегонів на витривалість: з 2017 року його двигун стоїть перед задньою віссю')],
   seeAlso: ['rr', 'fr', 'hang-on-rear'],
-  sources: [
-    'https://www.autobild.de/artikel/porsche-718-cayman-gt4-porsche-911-gt3-vergleich-21256469.html',
-    'https://newsroom.porsche.com/en/2021/products/porsche-718-cayman-gt4-rs-la-auto-show-26459.html',
-    'https://newsroom.porsche.com/en/2020/products/porsche-dual-clutch-transmission-718-22146.html',
-    'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF',
-    'https://newsroom.porsche.com/dam/jcr:1db20d79-c699-4911-831e-d9045d25157c/PAG_718_Spyder_PDK_EN.pdf',
-    'https://newsroom.porsche.com/dam/jcr:a6e80e45-d9d7-4cb8-a43d-16a6da449e0b/2020_718_Cayman_GT4_and_718_Spyder_tech_specs.pdf.PDF',
-    'https://newsroom.porsche.com/dam/jcr:470e9736-5c08-4dad-93d2-9d5c786abeef/PM_911_RSR_2017_ENG.pdf',
-  ],
+  sources: allSources(statedOf(STATED, 'mr')),
 };

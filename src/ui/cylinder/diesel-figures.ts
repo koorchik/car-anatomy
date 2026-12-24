@@ -5,7 +5,7 @@ import type { CycleRecord } from '../../combustion/cycle.ts';
 import { t } from '../../i18n/t.ts';
 import type { Milliseconds } from '../../shared/units.ts';
 import type { DieselRun } from './diesel-run.ts';
-import { capital, loopText, was } from './figures.ts';
+import { capital, loopText, was, workLine, workShort } from './figures.ts';
 import type { LinePart } from './kind.ts';
 import { angleText, bar, celsius, fmt, percent } from './words.ts';
 
@@ -42,18 +42,16 @@ export function dieselLine(run: DieselRun, short = false, loop = false): LinePar
   if (!shown) return [{ text: t('Рахую цикл…') }];
   const { record } = shown;
   const now = record.sums;
-  const share = run.share(shown);
   const wait = delayText(record);
   const { ignition = null } = record.diesel ?? {};
   // With a pilot it is the main injection's wait that the pilot shortens.
   const waited = (time: string): LinePart => ({ text: run.shown!.setup.pilot ? t('Головна порція чекала {t}.', { t: time }) : t('Паливо чекало {t}.', { t: time }) });
   const unlit = { text: ignition === null ? t('Паливо не спалахнуло.') : t('Головна порція не спалахнула.'), bad: true };
-  if (short && !loop) return [{ text: t('Робота {work}, вихлоп {t}.', { work: percent(share ?? 1), t: celsius(now.exhaustTemperature) }) }, wait === null ? unlit : waited(wait)];
+  if (short && !loop) return [{ text: t('Робота {work}, вихлоп {t}.', { work: workShort(run, shown), t: celsius(now.exhaustTemperature) }) }, wait === null ? unlit : waited(wait)];
   const old = before?.record;
-  const oldShare = run.share(before);
   if (loop) {
     return [
-      ...(share === null ? [] : [{ text: t('Робота {n} від заводської.', { n: was(percent(share), short || oldShare === null ? undefined : percent(oldShare)) }) }]),
+      ...workLine(run, short),
       { text: `${capital(loopText(shown))}.` },
       ...(short ? [] : [{ text: t('Старого газу {n}.', { n: was(percent(now.residual), old && percent(old.sums.residual)) }) }]),
       ...(wait === null ? [unlit] : []),
@@ -61,7 +59,7 @@ export function dieselLine(run: DieselRun, short = false, loop = false): LinePar
   }
   const lit = wait === null ? null : { wait: was(wait, (old && delayText(old)) ?? undefined), rise: was(riseText(record), old?.diesel?.ignition == null ? undefined : riseText(old)) };
   return [
-    ...(share === null ? [] : [{ text: t('Робота {n} від заводської.', { n: was(percent(share), oldShare === null ? undefined : percent(oldShare)) }) }]),
+    ...workLine(run),
     { text: t('ККД {n}.', { n: was(percent(now.efficiency), old && percent(old.sums.efficiency)) }) },
     { text: t('Вихлоп {t}.', { t: was(celsius(now.exhaustTemperature), old && celsius(old.sums.exhaustTemperature)) }) },
     { text: t('Пік {p} {angle}.', { p: was(bar(now.peakPressure), old && bar(old.sums.peakPressure)), angle: angleText(now.peakAngle) }) },

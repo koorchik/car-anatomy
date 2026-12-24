@@ -24,17 +24,24 @@ import { multilink, multilinkDefaults } from './templates/multilink.ts';
 import { aligned, hubTrackM, typicalCamberDeg } from './templates/static-camber.ts';
 import { typicalHeightsOn } from './templates/tyre-height.ts';
 import { asLinksCorner } from './pivot-links.ts';
-import { CornerSteering } from './steering.ts';
+import { CornerSteering, type SteeringAssist } from './steering.ts';
 import { lockForCircle, middleDiameterM, type PublishedTurning } from './turning-circle.ts';
 import { PIVOT_TYPICAL, pivotAxle } from './templates/pivot.ts';
 import { typicalCorner } from './templates/typical-corner.ts';
-import type { Source } from '../shared/stated.ts';
+import type { Stated } from '../shared/stated.ts';
+
+/** An anti-roll bar's section, mm: the outer diameter and, for a tube, its wall. */
+export interface BarSize {
+  mm: number;
+  wallMm?: number;
+}
 
 /** How one axle of a real car is built: the layouts this stage has. */
 export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind; damper?: StrutDamper } | { layout: 'multilink' } | { layout: 'semi-trailing' } | { layout: 'double-wishbone' };
 
-/** What the suspension knows of a real car beyond its shared record (src/data/chassis/<id>.ts). */
-export interface ChassisCar {
+/** What the suspension knows of a real car beyond its shared record (src/data/chassis/<id>.ts). What it says of its
+ *  sources comes from the register (src/data/stated/chassis.ts). */
+export interface ChassisCar extends Stated {
   /** Shared car id. */
   car: string;
   front: AxleChoice;
@@ -50,14 +57,16 @@ export interface ChassisCar {
    * and where it varies at the lock; or, where only that is given, the turns from lock to lock.
    */
   steering?: { ratioCentre: number; ratioLock?: number } | { turns: number };
+  /** What helps the driver turn the wheel, where a document says it; the designer's typical assist when left out. */
+  assist?: SteeringAssist;
   /** Anti-roll bars as the maker lists them. */
   antiRollBars: { front: boolean; rear: boolean };
-  sources: readonly Source[];
-  /** Fields not confirmed by a source, as paths: 'turning.kind'. */
-  unverified: string[];
+  /** Their sizes, where a document gives them; the typical ones (BAR_TYPICAL_MM of the designer) when left out. */
+  barSizes?: { front: BarSize; rear: BarSize };
 }
 
-/** Unsprung mass of a corner, kg: the reference quarter car of the research (typical-corner.ts), not the car's. */
+/** Unsprung mass of a corner, kg: the reference quarter car of the research (typical-corner.ts), not the car's.
+ *  @source suspension/typical-corner */
 export const UNSPRUNG_KG = 40;
 
 /** The car's wheel as the 3D draws it: from the tyre size, the rim a little narrower than the tyre's section. */
@@ -69,6 +78,7 @@ export interface WheelSize {
   tyreWidthM: number;
 }
 
+/** @source suspension/chassis-of-a-car */
 export function wheelSize(size: string): WheelSize {
   const s = parseTyreSize(size);
   const tyreWidthM = s.widthMm / 1000;
@@ -112,7 +122,7 @@ export interface CarChassis {
   rear: ChassisAxle;
 }
 
-/** Bump travel the wheel arches leave room for above the static wheel, m: typical. */
+/** Bump travel the wheel arches leave room for above the static wheel, m: typical. @source suspension/travel-range */
 export const ARCH_BUMP_M = 0.04;
 
 /** Every lateral position of a corner on links moved by `dy` (out for dy > 0): the same linkage on a wider track. */
@@ -173,6 +183,7 @@ export function carSteering(car: CarRecord, chassis: ChassisCar): { steering: Co
 /**
  * Points of the tyre as a cylinder of its free radius and section width, at a solved pose, axle frame: rings at five
  * places across the tread, every 10°.
+ * @source suspension/chassis-of-a-car
  */
 function tyrePoints(axle: Axle, pose: Float64Array, wheel: WheelSize, out: Vec3[]): void {
   const spec = axle.spec;
@@ -202,7 +213,8 @@ function tyrePoints(axle: Axle, pose: Float64Array, wheel: WheelSize, out: Vec3[
   }
 }
 
-/** Tyre points of the left wheel over the arches' travel (design and ARCH_BUMP_M of bump) and, steered, the lock. */
+/** Tyre points of the left wheel over the arches' travel (design and ARCH_BUMP_M of bump) and, steered, the lock.
+ *  @source suspension/chassis-of-a-car */
 export function sweepPoints(corner: CornerSpec, wheel: WheelSize, lockRackM: number | null): Vec3[] {
   const axle = new Axle(corner.axle, { table: false });
   const racks = lockRackM === null ? [0] : [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => k * lockRackM);
@@ -269,7 +281,8 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
   return { ...drawn, track: which === 'front' ? car.body.trackFrontM : car.body.trackRearM, spinAxis };
 }
 
-/** The axle with its wheels upright, their centres where the static camber wants them. */
+/** The axle with its wheels upright, their centres where the static camber wants them.
+ *  @source suspension/chassis-of-a-car */
 function uprightAxle(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, diffOutput: Vec3 | 'typical' | null, camberDeg: number): AxleSpec {
   const h = tyreRadiiM(car)[which];
   const track = hubTrackM(which === 'front' ? car.body.trackFrontM : car.body.trackRearM, h, camberDeg);

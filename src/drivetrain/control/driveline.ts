@@ -38,9 +38,9 @@ import { directSpin, VectoringControl, type VectoringBody, type VectoringInput, 
 import type { VectoringUnit } from '../vectoring-axle.ts';
 import { ViscousHumpControl } from './viscous-hump.ts';
 
-/** The range changes below this road speed, m/s [estimate: makers ask for a standing car or a walking pace]. */
+/** The range changes below this road speed, m/s [estimate: makers ask for a standing car or a walking pace]. @source drivetrains/dog-window */
 export const RANGE_STAND = 0.5;
-/** A dog goes in with less slip than this, rad/s [estimate: no more than the teeth of a chamfered sleeve take]. */
+/** A dog goes in with less slip than this, rad/s [estimate: no more than the teeth of a chamfered sleeve take]. @source drivetrains/dog-window */
 export const DOG_IN_SLIP = 5;
 
 /** Plain data for either thread: element and spring indices of the load's core, −1 or null for what the car has not. */
@@ -107,6 +107,7 @@ export interface DrivelineFrame {
 
 const RANGES = ['high', 'low'] as const;
 
+/** @source drivetrains/dog-window */
 export class DrivelineControl {
   readonly spec: DrivelineControlSpec;
   readonly coupling: CouplingControl | null;

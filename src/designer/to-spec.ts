@@ -55,7 +55,7 @@ const aspiration = (d: Design): Aspiration => {
 export type SpecInputs = Pick<Performance, 'events' | 'idleRpm' | 'redlineRpm' | 'revTimeS' | 'roughness' | 'torqueTable' | 'boostLagS' | 'catches'> &
   Partial<Pick<Performance, 'valvetrain' | 'cruise' | 'points'>>;
 
-/** The same figures for a design on factory calibration, with no need to run the model. */
+/** The same figures for a design on factory calibration, with no need to run the model. @source sound/blow-off */
 const BLOWOFF_LEVEL = { recirculated: 0, soft: 0.35, vented: 1 };
 
 export function factoryInputs(d: Design): SpecInputs {
@@ -83,7 +83,7 @@ function cheapHighGain(d: Design, rpms: number[]): number[] {
   return rpms.map((rpm) => fill(rpm, true) / Math.max(fill(rpm, false), 1e-6));
 }
 
-/** The variable valve gear as the crank simulation, the sound and the 3D model read it. */
+/** The variable valve gear as the crank simulation, the sound and the 3D model read it. @source engines/design-spec */
 export function variableValves(d: Design, perf: SpecInputs): VariableValves | undefined {
   if (!hasVariableValves(d) || isRotary(d)) return undefined;
   const ranges = phaserRanges(d);
@@ -137,6 +137,7 @@ const breathingOf = (points: Performance['points']): BreathingCurve => ({
   retard: points.map((p) => p.knockRetard),
 });
 
+/** @source engines/design-spec */
 export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
   const rotary = isRotary(d);
   const firing = rotary ? null : firingFromCrank(d, d.throws);

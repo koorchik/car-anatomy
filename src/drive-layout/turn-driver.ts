@@ -23,28 +23,33 @@ import type { VehicleLoad } from '../vehicle/vehicle-load.ts';
  * The hands on the circle [our choice]: the scenes' driver looking 0.7 s ahead and hardly pulling back to the line. With the
  * scenes' own pull the Civic and the Cayman weave about the circle, half a degree of steer either way every 3.7 s, and the
  * record would begin at any point of that; these settle in a second, 0.2 m outside the line.
+ * @source drivetrains/circle-driver
  */
 export const CIRCLE_DRIVER: DriverParams = Object.freeze({ ...DEFAULT_DRIVER, previewS: 0.7, pathIntegral: 0.02 });
 
 /**
  * The hands in a tight turn [our choice]: they look 2 m ahead, less than the radius of any car's full lock, and may turn
  * the road wheels to 40°, past what a car on tied axles needs on its smallest circle.
+ * @source drivetrains/circle-driver
  */
 export const TIGHT_DRIVER: DriverParams = Object.freeze({ ...CIRCLE_DRIVER, previewS: 0.5, previewMinM: 2, maxSteerRad: (40 * Math.PI) / 180 });
 
-/** Acceleration the run-up asks for on a dry road, g; on a slippery one as much less as its friction [our choice: far from any axle's limit]. */
+/** Acceleration the run-up asks for on a dry road, g; on a slippery one as much less as its friction [our choice: far from any axle's limit]. @source drivetrains/circle-driver */
 const GATHER_G = 0.25;
 /** The run's gear is the lowest that turns the engine at no more than this share of its shift speed at the run's speed, and
- *  the way there leaves each gear at the second one [our choice: the step of gas finds the engine in its middle range]. */
+ *  the way there leaves each gear at the second one [our choice: the step of gas finds the engine in its middle range]. @source drivetrains/circle-driver */
 const GEAR_SHARE = 0.6;
+/** @source drivetrains/circle-driver */
 const UP_SHARE = 0.5;
 /** The car goes round steadily once its speed has been this near to the run's, as a share, its rear axle this near to the
- *  circle, m, and its steering has moved no faster than this, rad/s, all for this long, s. */
+ *  circle, m, and its steering has moved no faster than this, rad/s, all for this long, s. @source drivetrains/circle-driver */
 const HELD_SHARE = 0.01;
 const HELD_OFFSET_M = 1;
+/** @source drivetrains/circle-driver */
 const HELD_STEER = (0.2 * Math.PI) / 180;
+/** @source drivetrains/circle-driver */
 const HELD_S = 1.5;
-/** So far outside its circle, m, the car has lost it: no steering brings it back at that speed. */
+/** So far outside its circle, m, the car has lost it: no steering brings it back at that speed. @source drivetrains/circle-driver */
 const LOST_M = 3;
 
 export class TurnDriver {

@@ -24,6 +24,7 @@ export interface LubricationFigures {
 
 const cache = new Map<string, LubricationFigures>();
 
+/** @source lubrication/numerics */
 export function lubricationFigures(d: Design): LubricationFigures {
   const key = JSON.stringify([d.layout, d.cylinders, d.bore, d.stroke, d.rodLength, d.veeAngle, d.narrowAngle, d.wAngle, d.rotorR, d.rotorE, d.rotorWidth, d.sump, d.oilL, d.throws, d.numbering, d.rpmLimit, d.charger, d.fuel, d.pistonJets, d.oilPump]);
   const hit = cache.get(key);

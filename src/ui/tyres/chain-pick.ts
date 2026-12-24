@@ -4,6 +4,7 @@
 import type { MetresPerS } from '../../shared/units.ts';
 import { newTread } from '../../tyres/shod.ts';
 import { chainOf, type Chain, type ChainRun } from '../../tyres/chain.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
 import { BEND, type Comparison } from './compare.ts';
 import { carOn, laneStates, roadOf, usualLane } from './lanes.ts';
 import { allowed, DEFAULT_TYPES, type CompareState, type Differ } from './state.ts';
@@ -37,6 +38,10 @@ export function controlChain(state: CompareState, control: Control, speed: Metre
 }
 
 const runOf = (state: CompareState, speed: MetresPerS): ChainRun => ({ car: carOn(state, state.types[0]!), road: roadOf(state), bend: BEND.radius, speed });
+
+/** The type the chain tells of, where five of them stand in the lanes and the chain itself does not name it. */
+export const typeOfChain = ({ state }: Comparison, { changed }: Chain): TyreId | null =>
+  (state.differ === 'type' && changed[0] && changed[0].of !== 'type' ? state.types[0]! : null);
 
 /** The chain of `control`; of `lane` beside the usual lane where no control was touched, or it stands where it started. */
 export function pickChain(comparison: Comparison, control: Control | null, lane: number): Chain {

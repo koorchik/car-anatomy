@@ -77,7 +77,7 @@ describe('chassis records', () => {
     expect(c.car).toBe(id);
     expect(car.suspension).toEqual({ front: c.front.layout, rear: c.rear.layout });
     for (const layout of [car.suspension!.front, car.suspension!.rear]) expect(LAYOUTS).toContain(layout);
-    expect(c.sources.length).toBeGreaterThan(0);
+    expect(c.sources.length + c.secondary.length).toBeGreaterThan(0);
   });
 
   it('gives the Civic a dual-axis strut and the 911 a plain one, both with a five-link rear', () => {

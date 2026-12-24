@@ -5,9 +5,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Source, Stated } from '../../src/shared/stated.ts';
+import type { RecordKind } from './domain.ts';
 import { DOMAINS, domainOfRecord, kindOf } from './domains.ts';
-import { commonOf, factsFor, originsOf, type Figure, type Origin } from './figures.ts';
-import { ROOT, TRUST, factRecords, isBasis, isFinding, type Doc, type Finding, type Trust } from './register.ts';
+import { commonOf, covers, factsFor, originsOf, type Figure, type Origin } from './figures.ts';
+import { ROOT, TRUST, factRecords, fieldsOf, isBasis, isFinding, isSearch, type Doc, type Finding, type Trust } from './register.ts';
 import { recordNames } from './records.ts';
 
 const PRIMARY: readonly Trust[] = ['maker', 'official', 'measured', 'study'];
@@ -19,9 +20,12 @@ const pagesIn = (at: string | undefined): string[] => [...(at ?? '').matchAll(/\
 /** An address as a browser sends it: letters that are not Latin go in as codes. */
 const encoded = (url: string): string => url.replace(/[^\x20-\x7e]+/g, encodeURIComponent);
 
+/** The Internet Archive's page of a book, where a reader can leaf through it, for the bare text of its scan. */
+const itemPage = (url: string): string => url.replace(/^(https:\/\/archive\.org)\/download\/([^/]+)\/.*\.txt$/, '$1/details/$2');
+
 /** A document as the reader gets it: its open address, the copy of a page that is gone, or its name and pages. */
 export function shown(doc: Doc, rows: ReadonlyArray<{ at?: string }> = []): Source {
-  if (doc.url && !doc.hidden && doc.closed !== 'gone') return encoded(doc.page ?? doc.url);
+  if (doc.url && !doc.hidden && doc.closed !== 'gone') return encoded(doc.page ?? itemPage(doc.url));
   if (doc.copy) return encoded(doc.copy);
   const pages = [...new Set(rows.flatMap((r) => pagesIn(r.at)))].join(', ');
   return { title: doc.title, publisher: doc.publisher, ...(doc.year ? { year: doc.year } : {}), ...(pages ? { pages } : {}) };
@@ -51,6 +55,18 @@ function unsupported(record: string, origins: ReadonlyMap<Figure, Origin>): stri
   return [...out, ...[...without].filter((p) => !told.has(p))];
 }
 
+/** The words of a kind that has them, for the fields that no document gives and that are no estimate of the whole kind. */
+function wordsFor(record: string, origins: ReadonlyMap<Figure, Origin>, { words = {}, defaults = [] }: RecordKind): string[] {
+  const without = [...origins].filter(([, o]) => o.state === 'unverified' || o.state === 'open').map(([f]) => f.path);
+  // A field the record takes over from another one is not among its figures, but it was looked for all the same.
+  const own = [...origins.keys()].map((f) => f.path);
+  const found = factsFor(record).filter(isFinding).filter((f) => f.verdict !== 'corrects').flatMap(fieldsOf);
+  for (const row of factsFor(record)) {
+    if (isSearch(row) && !row.absent) without.push(...row.searched.filter((f) => !defaults.includes(f) && !own.some((p) => covers(f, p)) && !found.some((p) => covers(p, f))));
+  }
+  return Object.entries(words).filter(([, fields]) => fields.some((field) => without.some((p) => covers(field, p)))).map(([word]) => word);
+}
+
 export function statedFor(record: string, docs: ReadonlyMap<string, Doc>): Stated {
   const origins = originsOf(record, docs);
   const rows = new Map<Doc, Finding[]>();
@@ -60,8 +76,10 @@ export function statedFor(record: string, docs: ReadonlyMap<string, Doc>): State
   }
   const ranked = [...rows].sort(([a], [b]) => RANK.indexOf(a.trust) - RANK.indexOf(b.trust));
   const list = (primary: boolean): Source[] => ranked.filter(([d]) => PRIMARY.includes(d.trust) === primary).map(([d, r]) => shown(d, r));
-  const beside = besideOf(origins, domainOfRecord(record)?.records[kindOf(record)]?.beside ?? [], docs);
-  return { sources: list(true), secondary: list(false), unverified: unsupported(record, origins), ...(Object.keys(beside).length ? { beside } : {}) };
+  const kind = domainOfRecord(record)?.records[kindOf(record)];
+  const beside = besideOf(origins, kind?.beside ?? [], docs);
+  const unverified = kind?.words ? wordsFor(record, origins, kind) : unsupported(record, origins);
+  return { sources: list(true), secondary: list(false), unverified, ...(Object.keys(beside).length ? { beside } : {}) };
 }
 
 /** The source of each part of a record that the page shows with its source: the first document its figures stand on. */

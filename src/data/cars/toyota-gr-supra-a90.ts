@@ -10,6 +10,8 @@
 // the driveline geometry the gearbox section's cross links check (DriveCar), as for the Prius.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'toyota-gr-supra-a90',
@@ -27,11 +29,5 @@ export const CAR: CarRecord = {
   roadLoad: { a: 205.508, b: 0, c: 0.44316, source: 'EPA test car list MY2023 (23-testcar-2024-05-17_0.xlsx): Supra 3.0, 8-speed automatic, axle 3.15, vehicle W047372' },
   aero: null,
   published: { vmaxKmh: 250, vmaxLimited: true, vmaxGear: null, zeroTo100S: 4.3 },
-  sources: [
-    'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240429-GR-Supra-Tech-Specs.pdf',
-    'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240429-GR-Supra-Press-Pack.pdf',
-    'https://news.yahoo.com/no-toyota-supras-center-gravity-154000724.html',
-    'https://www.epa.gov/system/files/documents/2024-05/23-testcar-2024-05-17_0.xlsx',
-  ],
-  unverified: [],
+  ...statedOf(STATED, 'toyota-gr-supra-a90'),
 };

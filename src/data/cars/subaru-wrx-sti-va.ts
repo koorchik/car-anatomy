@@ -16,6 +16,8 @@
 // before it, was rated at 10.3 %, a factor of 1.44.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'subaru-wrx-sti-va',
@@ -53,24 +55,5 @@ export const CAR: CarRecord = {
     intercooler: { at: [0.3, 0, 0.7], side: 'centre' },
   },
   published: { vmaxKmh: 255, vmaxLimited: false, vmaxGear: null, zeroTo100S: 5.2 },
-  sources: [
-    'https://web.archive.org/web/20211115224859/https://www.media.subaru-global.com/en/news/1831',
-    'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti',
-    'https://media.subaru.com/download.do?id=559',
-    'https://www.subaru.de/hubfs/Service%20und%20Zubeh%C3%B6r/Prospektarchiv/WRX/WRX_STI_MJ2015_PTA.pdf',
-    'https://open.canada.ca/data/en/dataset/913f8940-036a-45f2-a5f2-19bde76c1252',
-    'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
-    'https://en.wikipedia.org/wiki/Subaru_WRX',
-  ],
-  unverified: [
-    'body.cgHeightM',
-    'published.vmaxLimited',
-    'dimensions.profile',
-    'packaging.crankFront',
-    'packaging.bay',
-    'packaging.exhaustExit',
-    'packaging.fuelTank',
-    'packaging.radiator',
-    'packaging.intercooler',
-  ],
+  ...statedOf(STATED, 'subaru-wrx-sti-va'),
 };

@@ -4,14 +4,14 @@
 
 import { exhaustGroups, type Design } from './design.ts';
 
-/** How unequal primaries lie along the engine: shares of the spread, repeated. */
+/** How unequal primaries lie along the engine: shares of the spread, repeated. @source engines/primary-lengths */
 const PATTERN = [0.5, -0.5, 0.15, -0.2, 0.35, -0.35, 0.05, -0.05];
 
-/** What the spread does to the mean length: the pattern does not balance out over every number of cylinders. */
+/** What the spread does to the mean length: the pattern does not balance out over every number of cylinders. @source engines/primary-lengths */
 const spreadMean = (d: Design): number =>
   1 + (Math.max(0, d.headerSpread) * 1.4 * Array.from({ length: d.cylinders }, (_, i) => PATTERN[i % PATTERN.length]!).reduce((a, b) => a + b, 0)) / d.cylinders;
 
-/** Length of each cylinder's primary, m. */
+/** Length of each cylinder's primary, m. @source engines/primary-lengths */
 export function primaryLengths(d: Design): number[] {
   if (d.headerLengths) return d.headerLengths.map((mm) => mm / 1000);
   const nominal = d.headerLength / 1000;

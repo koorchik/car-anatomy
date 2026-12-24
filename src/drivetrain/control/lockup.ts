@@ -5,14 +5,16 @@
 
 const RPM = 30 / Math.PI;
 
-/** Slip the controller holds, rpm [estimate inside the gearbox plan's 30–60]. */
+/** Slip the controller holds, rpm [estimate inside the gearbox plan's 30–60]. @source gearboxes/lockup-clutch */
 export const SLIP_TARGET_RPM = 40;
-/** Clamp share per rad/s of slip error, and its integral per rad/s·s [estimates, stable on the 8HP lab]. */
+/** Clamp share per rad/s of slip error, and its integral per rad/s·s [estimates, stable on the 8HP lab]. @source gearboxes/lockup-clutch */
 const KP = 0.004;
+/** @source gearboxes/lockup-clutch */
 const KI = 0.06;
-/** Time the piston takes to fill to the touch point, s (gearbox plan: 0.1 s). */
+/** Time the piston takes to fill to the touch point, s (gearbox plan: 0.1 s). @source gearboxes/lockup-clutch */
 const FILL_S = 0.1;
 
+/** @source gearboxes/lockup-clutch */
 export class LockupControl {
   /** Clamp share 0…1 commanded in the last step. */
   command = 0;

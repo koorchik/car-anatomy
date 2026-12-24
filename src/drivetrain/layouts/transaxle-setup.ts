@@ -17,23 +17,24 @@ import { gearGeometry, helixForCentre } from '../gear-geometry.ts';
 import { pairCandidates } from '../gear-pick.ts';
 import { bevelSizes, TRANSAXLE_SHAFTS, type TransaxleDesc, type TransaxleFinalDesc, type TransaxlePairDesc, type TransaxleSleeveDesc } from './transaxle.ts';
 
-/** Speed counts the panel offers: the 911's seven at most (the brief of K6a-geom). */
+/** Speed counts the panel offers: the 911's seven at most (the brief of K6a-geom). @source gearboxes/setup-ranges */
 export const TRANSAXLE_SPEEDS: readonly number[] = [4, 5, 6, 7];
-/** Final drive range of the panel, as on the layshaft page. */
+/** Final drive range of the panel, as on the layshaft page. @source gearboxes/setup-ranges */
 export const TRANSAXLE_FINAL_RANGE: readonly [number, number] = [2, 5.5];
-/** A speed's ratio range on its slider: the 911's seventh is 0.62. */
+/** A speed's ratio range on its slider: the 911's seventh is 0.62. @source gearboxes/setup-ranges */
 export const TRANSAXLE_RATIO_RANGE: readonly [number, number] = [0.5, 5];
-/** Helix angles a re-toothed speed pair or helical final drive may take, degrees (as layshaft-setup.ts). */
+/** Helix angles a re-toothed speed pair or helical final drive may take, degrees (as layshaft-setup.ts). @source gearboxes/setup-ranges */
 export const TRANSAXLE_HELIX: [number, number] = [15, 35];
-/** Fewest teeth on a speed gear and on a helical final drive's pinion. */
+/** Fewest teeth on a speed gear and on a helical final drive's pinion. @source gearboxes/setup-ranges */
 const MIN_TEETH = 12;
-/** Fewest teeth on a crown wheel's pinion: the 911's has 9, with a long addendum. */
+/** Fewest teeth on a crown wheel's pinion: the 911's has 9, with a long addendum. @source gearboxes/setup-ranges */
 const MIN_BEVEL_PINION = 8;
-/** How far a re-toothed crown wheel and pinion's cone distance may stray from the factory pair's, in teeth (hypot). */
+/** How far a re-toothed crown wheel and pinion's cone distance may stray from the factory pair's, in teeth (hypot). @source gearboxes/setup-ranges */
 const BEVEL_SIZE_SPAN = 12;
 /**
  * The rim a loose gear keeps between its root circle and the needle bearing in its bore, in modules: half the tooth
  * height of 2.25 modules, the thinnest rim AGMA 2001's rim thickness factor still admits (backup ratio 0.5) [to verify].
+ * @source gearboxes/setup-ranges
  */
 const RIM_MODULES = 0.5 * 2.25;
 
@@ -138,6 +139,7 @@ export function transaxleStepTeeth(desc: TransaxleDesc, index: number, which: 0 
  * Teeth of the final drive nearest a ratio. A helical pair keeps its centre distance and module, so its tooth sum is
  * what a helix of 15–35° allows. A crown wheel and pinion keep their module and a cone distance near the factory
  * pair's, and the face must stay within a third of the cone distance (transaxleSpec checks the same).
+ * @source gearboxes/setup-ranges
  */
 export function finalTeethForRatio(factory: TransaxleFinalDesc, ratio: number): [number, number] | null {
   if (factory.kind === 'helical') {

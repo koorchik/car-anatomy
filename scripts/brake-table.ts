@@ -2,8 +2,7 @@
 // source, whether the model was fitted on it or only checked, and the model's own figure.
 // node scripts/brake-table.ts   What each row means: docs/brake-model.md.
 //
-// A row whose model comes with a later stage says which; that stage puts the figure in. Exit code 1 when a computed
-// figure is out of its band.
+// Exit code 1 when a computed figure is out of its band.
 
 import { BOILING, boilingPoint } from '../src/brakes/fluid.ts';
 import { COLD_MU, WheelFriction } from '../src/brakes/friction.ts';
@@ -15,10 +14,12 @@ import { heatRunOf } from '../src/data/brake-heat.ts';
 import { idealFrontShare } from '../src/brakes/balance.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
-import { stopRunOf } from '../src/data/brake-stops.ts';
+import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
+import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf } from '../src/data/drive-layouts.ts';
 import { brakingDistance } from '../src/suspension/brake-turn.ts';
+import { settleAt } from '../src/suspension/statics.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { G } from '../src/vehicle/constants.ts';
@@ -31,7 +32,7 @@ import { splitTables } from './brake-table-split.ts';
 import { stopTables } from './brake-table-stops.ts';
 
 /** Fit: a constant was set by it. Check: none was. Later: its model is not built yet. None: nothing to hold it against. */
-type Status = 'fit' | 'check' | 'later' | 'none';
+type Status = 'fit' | 'check' | 'none';
 
 interface Row {
   what: string;
@@ -49,10 +50,14 @@ function figure(what: string, source: string, status: Status, value: number, fro
 }
 const around = (what: string, source: string, status: Status, value: number, target: number, share: number, unit: string, digits = 0): void =>
   figure(what, source, status, value, target * (1 - share), target * (1 + share), unit, digits);
-const later = (what: string, source: string, target: string, stage: string): void => void rows.push({ what, source, status: 'later', target, model: `stage ${stage}` });
 
 const GT4 = 'porsche-718-cayman-gt4';
 const E30 = 'bmw-m3-e30';
+const TESLA = 'tesla-model-3-lr-awd';
+const LUAZ = 'luaz-969m';
+/** Exact by definition. */
+const KMH_PER_MPH = 1.609344;
+const M_PER_FT = 0.3048;
 
 /** The stop from 100 km/h with every brake beyond the tyres and the ideal anti-lock: cold brakes, as the first stop is. */
 function firstStop(car: string, tyre: TyreId): number {
@@ -64,9 +69,23 @@ around('GT4 100–0, semi', 'auto motor und sport, 34.4 m', 'check', gt4Stop, 34
 around('GT4 100–0, semi', 'Auto Zeitung, cold, 33.9 m', 'check', gt4Stop, 33.9, 0.1, 'm', 1);
 around('GT4 100–0, semi', 'Auto Zeitung, warm, 32.2 m', 'check', gt4Stop, 32.2, 0.1, 'm', 1);
 around('E30 100–0, street', 'auto motor und sport 2022, 39.5 m', 'check', firstStop(E30, 'street'), 39.5, 0.15, 'm', 1);
-later('Tesla 60–0 mph, street', 'Consumer Reports, 46.3 m', '39.4–53.2 m', 'B6a');
+{
+  const stop = stopRunOf({ car: TESLA, tyre: 'street', surface: 'dry', fromKmh: Kmh(60 * KMH_PER_MPH) }).finish().result.brakingM;
+  around('Tesla 60–0 mph, street, the first stop', 'Consumer Reports, 130 ft', 'check', stop, 130 * M_PER_FT, 0.15, 'm', 1);
+  // The series was made on brakes and tyres that got hotter; no brakes make this stop of the site's own street tyre (docs/brake-model.md).
+  rows.push({ what: 'Tesla 60–0 mph, street, the mean of the series', source: 'Consumer Reports, 152 ft', status: 'none', target: '46.3 m', model: `${stop.toFixed(1)} m, from cold brakes` });
+}
 rows.push({ what: 'LuAZ 80–0, 1360 kg', source: 'owner’s manual, 1989', status: 'none', target: '≤ 50.7 m', model: 'a norm, not a measurement; the model stops the car with its driver alone' });
-later('Ideal split, formula against FreeCar', 'the axle loads of the settled car', '1 %', 'B1a');
+{
+  const off = (car: string, tyre: TyreId): number =>
+    Math.max(...[0.3, 0.7, 1].map((z) => {
+      const { fz } = settleAt(brakeChassis(car, tyre), { ax: -z * G });
+      const settled = (fz[0]! + fz[1]!) / (fz[0]! + fz[1]! + fz[2]! + fz[3]!);
+      return Math.abs(idealFrontShare(brakeCarOf(carBodyById(car)!), z) / settled - 1);
+    }));
+  figure('Ideal split, formula against the settled chassis, up to 1 g', 'the axle loads of GT4, E30 and Tesla', 'check', 100 * Math.max(off(GT4, 'semi'), off(E30, 'street'), off(TESLA, 'street')), 0, 1, '%', 1);
+  rows.push({ what: 'The same for the LuAZ', source: 'the formula keeps the car level, a tall one pitches', status: 'none', target: '–', model: `${(100 * off(LUAZ, 'classic')).toFixed(1)} %` });
+}
 
 // With the split the GT3's ideal curve gives at 1.25 g, the GT4 crosses its own at β − share over h/L.
 {

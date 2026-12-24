@@ -79,40 +79,45 @@ export const PHASES = ['engaged', 'opening', 'shifting', 'closing', 'launch'] as
  */
 export type ShiftPhase = (typeof PHASES)[number];
 
-/** The auto clutch opens in this time, s [estimate, gearbox plan]. */
+/** The auto clutch opens in this time, s [estimate, gearbox plan]. @source gearboxes/auto-clutch */
 export const OPEN_S = 0.15;
-/** And closes in this time on the move, s [estimate, gearbox plan]. */
+/** And closes in this time on the move, s [estimate, gearbox plan]. @source gearboxes/auto-clutch */
 export const CLOSE_S = 0.3;
-/** The sleeve's way out of the dog teeth to neutral, s [estimate: half the table's 0.2 s from neutral to a gear]. */
+/** The sleeve's way out of the dog teeth to neutral, s [estimate: half the table's 0.2 s from neutral to a gear]. @source gearboxes/auto-clutch */
 export const SLEEVE_OUT_S = 0.1;
-/** The engine speed a pull-away holds, rpm, from a shut to a floored throttle [estimate, gearbox plan]. */
+/** The engine speed a pull-away holds, rpm, from a shut to a floored throttle [estimate, gearbox plan]. @source gearboxes/auto-clutch */
 export const LAUNCH_RPM: readonly [number, number] = [1500, 2000];
-/** How fast the pull-away brings the engine to that speed, 1/s [estimate]. */
+/** How fast the pull-away brings the engine to that speed, 1/s [estimate]. @source gearboxes/auto-clutch */
 const LAUNCH_GAIN = 8;
-/** In a gear the auto clutch lets go below this share of idle, and takes hold again above the second [estimates]. */
+/** In a gear the auto clutch lets go below this share of idle, and takes hold again above the second [estimates]. @source gearboxes/auto-clutch */
 const LET_GO_SHARE = 1.1;
+/** @source gearboxes/auto-clutch */
 const HOLD_SHARE = 1.25;
 
-/** The blip opens the throttle fully until the engine is within this share of the speed it is to meet [estimate]. */
+/** The blip opens the throttle fully until the engine is within this share of the speed it is to meet [estimate]. @source gearboxes/rev-match */
 const BLIP_BAND = 0.15;
-/** No blip for a gap smaller than this share: the engine is close enough. */
+/** No blip for a gap smaller than this share: the engine is close enough. @source gearboxes/rev-match */
 const BLIP_DEADBAND = 0.02;
 /**
  * The blip looks this far ahead, s, at the engine's present acceleration: the throttle closes about this slowly
  * (EngineSim), so a blip that waited for the engine to arrive would overshoot [estimate].
+ * @source gearboxes/rev-match
  */
 const BLIP_LEAD_S = 0.12;
-/** The blip waits for the clutch to open this far: a blip through a clamped clutch pushes the car [estimate]. */
+/** The blip waits for the clutch to open this far: a blip through a clamped clutch pushes the car [estimate]. @source gearboxes/rev-match */
 const BLIP_CLAMP = 0.2;
 /**
  * Without the clutch the blip aims this share past the speed the gear needs, so that the engine falls back through it
  * and the cone only has to stop it there [estimate].
+ * @source gearboxes/rev-match
  */
 const CLUTCHLESS_OVERSHOOT = 0.04;
 
 const RAD = Math.PI / 30;
+/** @source gearboxes/numerics */
 const CONTROL_SIZE = 12;
 
+/** @source gearboxes/auto-clutch */
 export class ManualControl {
   readonly spec: ManualSpec;
   /** The gear the lever asks for, an index into spec.gears; −1 neutral. */

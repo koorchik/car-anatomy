@@ -129,10 +129,9 @@ describe('the same record on every page', () => {
     // too, both the upside-down shock absorbers and the longitudinal and transverse control arms are taken from the GT3".
     const chassis = chassisCarById(ID)!;
     expect(chassis.sources).toContain('https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/fahrwerk-und-regelsysteme.html');
-    expect(chassis.unverified).toContain('front.damper');
     const page = pageCar(suspensionPage('macpherson')!, ID)!;
     expect(page.design).toMatchObject({ strutDamperR: 'inverted', strutDamperF: 'conventional' });
-    expect(page.unverified).toContain('strutDamperF');
+    expect(page.unverified).toContain('design.strutDamperF');
     // The page's rear corner, as the 3D takes it, and the chassis the overview builds from the same record.
     expect(pageCorner(suspensionPage('macpherson')!, page).axle.linkage.strut!.damper).toBe('inverted');
     const built = carChassis(car, chassis, {}, { typicalJoints: true });

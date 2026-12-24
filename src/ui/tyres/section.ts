@@ -19,7 +19,7 @@ import { drivingMassKg } from '../../vehicle/mass.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
-import { pickChain, tellingLane, type Control } from './chain-pick.ts';
+import { pickChain, tellingLane, typeOfChain, type Control } from './chain-pick.ts';
 import { compareWalk } from './catalogue.ts';
 import { ChainStrip } from './chain-strip.ts';
 import { BEND, compare, type Comparison } from './compare.ts';
@@ -31,6 +31,7 @@ import { TYRE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
 import { fitAhead, laneWidths, roadOf, usualLane, widthsAlike } from './lanes.ts';
 import { bendHtml, dashHtml, resultsHtml, settingsHtml } from './markup.ts';
 import { stopHref } from './pages.ts';
+import { roomForBoth } from './room.ts';
 import { holdsTo, laneName, limitText, reason, verdict } from './says.ts';
 import { boundNote, SetupPanel } from './setup-panel.ts';
 import { allowed, DEFAULT_STATE, factorySizes, queryOf, stateOf, withType, type CompareState, type Differ } from './state.ts';
@@ -40,8 +41,6 @@ import { degrees, esc, inSentence, mm, num, signed, sizeText, speedText, surface
 
 const BODY_CLASS = 'section-tyres';
 const PANEL_CLOSED = 'panel-closed';
-/** The least window for both side panels beside the bend, px, as on the drivetrains' pages. */
-const BOTH_PANELS = 1200;
 /** From this height of the window down the chart gives some of its own to the bend, px. */
 const LOW_PX = 820;
 /** The cars stand where they came to a moment before the clock stops, s. */
@@ -186,9 +185,9 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   layout({ width, height, small }: Viewport): PanelSizes {
-    // Both panels at once leave a narrow desktop's bend no room: the left one gives way.
+    // Both panels at once leave the bend of a narrow or a low desktop no room: the left one gives way.
     const { panels } = this.ctx;
-    if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
+    if (!small && !roomForBoth(width, height) && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
     return { right: 380, left: 320, dash: dashHeight(height <= LOW_PX ? 168 : 212, small), rightLabel: t('Про шини') };
   }
 
@@ -396,7 +395,9 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   private writeChain(): void {
-    this.chain.show(pickChain(this.comparison, this.touched, this.lane));
+    const chain = pickChain(this.comparison, this.touched, this.lane);
+    const type = typeOfChain(this.comparison, chain);
+    this.chain.show(chain, type ? TYRE_NAMES[type] : '');
   }
 
   private writeResults(): void {
@@ -469,16 +470,16 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     return Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined));
   }
 
-  /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
+  /** A narrow or a low desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (!roomForBoth() || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
     const { panels } = this.ctx;
     const open = !panels.isOpen('left');
     panels.setOpen('left', open);
-    if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
+    if (open && !roomForBoth()) panels.setOpen('right', false);
     panels.relayout();
   }
 
@@ -532,7 +533,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     keys.use(TYRE_KEY_CONTEXTS);
     panels.frame({ kind: 'catalogue', settings: true, left: true, first: 'settings' });
     panels.setOpen('right', !small);
-    panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
+    panels.setOpen('left', !small && roomForBoth());
     this.ctx.time.refresh();
     panels.relayout();
   }

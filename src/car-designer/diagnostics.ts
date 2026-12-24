@@ -28,7 +28,7 @@ export interface CarDiagnostic {
   link?: { to: 'attack'; type: TyreId; car: string };
 }
 
-/** Thresholds [ours]. */
+/** Thresholds [ours]. @source vehicle/build-thresholds */
 export const CAR_LIMITS = {
   /** Peak torque over the donor engine's that its gearbox stops being "made for". */
   torqueRatio: 1.3,

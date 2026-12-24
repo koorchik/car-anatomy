@@ -175,7 +175,7 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
     this.hydraulics.solve(foot, this.foot, seen);
   }
 
-  /** The vapour follows the fluid's temperature: due after the heat of the brakes is set from outside. */
+  /** The vapour follows the fluid's temperature: whoever sets the heat of a brake from outside asks for it. */
   boil(): void {
     for (let w = 0; w < WHEELS; w++) {
       const temp = (this.fluidC[w] = this.heat[w]!.fluid);

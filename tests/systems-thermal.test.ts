@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
-import { evaluate } from '../src/designer/physics.ts';
+import { evaluate, Model } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
 import { buildEngine, type Engine } from '../src/engine/kinematics.ts';
@@ -11,7 +11,7 @@ import { EngineSim } from '../src/engine/sim.ts';
 import { AMBIENT_C } from '../src/systems/air.ts';
 import { WARNING_BAR } from '../src/systems/oil.ts';
 import { IDLE_LOAD, SystemsSim, type SystemsFrame } from '../src/systems/sim.ts';
-import { THERMOSTAT_FULL_C, THERMOSTAT_OPEN_C, WARMUP_SPEED, airFlowShare, thermostatTarget } from '../src/systems/thermal.ts';
+import { THERMOSTAT_FULL_C, THERMOSTAT_OPEN_C, WARMUP_SPEED, airFlowShare, frictionBar, frictionKw, thermalParams, thermostatTarget } from '../src/systems/thermal.ts';
 
 const design = (over: Partial<Design>): Engine => {
   const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
@@ -125,6 +125,20 @@ describe('warm-up', () => {
     expect(sim.state.thermal.engineC).toBeGreaterThan(88);
     expect(sim.state.thermal.engineC).toBeLessThan(92);
     expect(sim.state.thermal.thermostat).toBeLessThan(0.3);
+  });
+
+  it('the heat of friction is the designer’s friction times the volume swept a second', () => {
+    // A rod of twice the stroke leaves the side load out, as the heat does.
+    const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], stroke: 80, rodLength: 160 });
+    expect(d.rodLength / d.stroke).toBeGreaterThan(1.7);
+    const model = new Model(d);
+    const engine = buildEngine(designToSpec(d, evaluate(d)));
+    const p = thermalParams(engine, systemsOf(engine.spec), 300);
+    for (const rpm of [2000, 4000, 6000]) {
+      expect(frictionBar(p, rpm, 0, 1) - frictionBar(p, 1000, 0, 1)).toBeCloseTo(model.motoringBar(rpm) - model.motoringBar(1000), 9);
+      // A four-stroke sweeps its volume every other turn, and 1e5 Pa over a cubic metre is 100 kJ.
+      expect(frictionKw(p, rpm, 0, 1)).toBeCloseTo((frictionBar(p, rpm, 0, 1) * 100 * (p.litres / 1000) * rpm) / 120, 9);
+    }
   });
 
   it('balances heat in and heat out once steady', () => {

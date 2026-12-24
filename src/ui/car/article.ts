@@ -47,7 +47,7 @@ const unverifiedName = (path: string): string =>
     years: t('роки випуску'),
     massKg: t('маса авто'),
     massBasis: t('що саме включає маса'),
-    mount: t('куди дивиться двигун'),
+    'mount.front': t('куди дивиться двигун'),
     'body.frontShare': t('розподіл ваги між осями'),
     'body.cgHeightM': t('висота центра мас'),
     'body.inertia': t('моменти інерції'),
@@ -160,5 +160,6 @@ export function carArticleHtml(car: CarRecord, pages: PageIndex): string {
     <p class="note">${t('Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу) і профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.')}</p>
     ${measured ? `<p class="note">${escapeHtml(measured)}</p>` : ''}
     ${car.unverified.length ? `<p class="verify">${t('Не звірено: {list}.', { list: car.unverified.map(unverifiedName).join(', ') })}</p>` : ''}
-    ${car.sources.length ? `<p class="note small">${t('Джерела: {list}.', { list: sourceLinks(car.sources) })}</p>` : ''}`;
+    ${car.sources.length ? `<p class="note small">${t('Джерела: {list}.', { list: sourceLinks(car.sources) })}</p>` : ''}
+    ${car.secondary.length ? `<p class="note small">${t('Преса, каталоги й енциклопедії: {list}.', { list: sourceLinks(car.secondary) })}</p>` : ''}`;
 }

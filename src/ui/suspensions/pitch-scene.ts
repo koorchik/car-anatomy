@@ -28,7 +28,7 @@ import { isDriven, type ChassisDesign } from '../../suspension-designer/design.t
 import { TYPICAL_FINAL_DRIVE } from '../../suspension/templates/typical-chassis.ts';
 import type { PageCar } from '../../suspension-designer/page-cars.ts';
 import { canInboardRear, hasPropshaft, liveRear, ownInboardRear, pitchCamaro, withRearBrakes } from '../../suspension-designer/pitch-cars.ts';
-import { inertiaSource, rollChassis, rollDesignOf, rollSpec } from '../../suspension-designer/roll-cars.ts';
+import { barsStated, inertiaSource, rollChassis, rollDesignOf, rollSpec } from '../../suspension-designer/roll-cars.ts';
 import { pageName, type PageChoice } from './pages.ts';
 import { PitchChart, type PitchSeries } from './pitch-chart.ts';
 import { brakeLinkHtml, showBrakeLink } from './brake-link.ts';
@@ -292,19 +292,20 @@ export class PitchScene {
   }
 
   /** The design and record id of the car picked, before the rear brakes move. */
-  private base(): { design: ChassisDesign; carId: string | null; name: string; propshaft: boolean } {
+  private base(): { design: ChassisDesign; carId: string | null; name: string; ownBars: boolean; propshaft: boolean } {
     const choice = this.choice ?? { page: SUSPENSION_PAGES[0]!, car: null };
     if (this.car === 'mustang') {
       const m = mustang();
-      if (m) return { design: m.design, carId: m.link.car, name: m.link.name, propshaft: true };
+      if (m) return { design: m.design, carId: m.link.car, name: m.link.name, ownBars: barsStated(m), propshaft: true };
     }
-    if (this.car === 'camaro') return { design: pitchCamaro(), carId: null, name: CAMARO_NAME, propshaft: true };
+    if (this.car === 'camaro') return { design: pitchCamaro(), carId: null, name: CAMARO_NAME, ownBars: false, propshaft: true };
     const design = rollDesignOf(choice.page, choice.car);
     const carId = choice.car ? choice.car.link.car : null;
     return {
       design,
       carId,
       name: choice.car ? choice.car.link.name : pageName(choice.page.id),
+      ownBars: !!choice.car && barsStated(choice.car),
       propshaft: hasPropshaft(design, choice.car, choice.car ? null : choice.page.id),
     };
   }
@@ -382,11 +383,13 @@ export class PitchScene {
   }
 
   /** What car this is, in one line. */
-  private carLine(base: { carId: string | null; name: string; design: ChassisDesign; propshaft: boolean }, b: Built): string {
+  private carLine(base: { carId: string | null; name: string; design: ChassisDesign; ownBars: boolean; propshaft: boolean }, b: Built): string {
     const who = this.car === 'camaro'
       ? t('Chevrolet Camaro SS (2016–2024): маса, розподіл ваги, база, колії й шини з даних авто; спереду стійки, ззаду незалежна п’ятиважільна підвіска на типовій геометрії, пружини й стабілізатори типові.')
       : base.carId
-        ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: base.name })
+        ? base.ownBars
+          ? t('{car}: маса, розподіл ваги, колії й стабілізатори з даних авто, пружини типові.', { car: base.name })
+          : t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: base.name })
         : t('Типове авто сторінки «{page}» (оцінка): маса, центр мас і геометрія типові.', { page: base.name });
     const brakes = t('Частка гальм спереду {pct} %: оцінка за вагою осей на гальмуванні 0,8 g, бо виробники її не публікують.', { pct: fmt(Math.round(b.own.spec.longitudinal.brakeFront * 100), 0) });
     // The propshaft's torque is the drive force over the final drive: say where its ratio comes from.

@@ -43,7 +43,7 @@ export const controlsOf = (d: DrivelineDesign): DrivelineControl[] =>
 
 export type DesignValue = DrivelineDesign[DesignKey];
 
-/** Values to try instead of the current one: every other option, or a step of `share` of the range each way. */
+/** Values to try instead of the current one: every other option, or a step of `share` of the range each way. @source drivetrains/numerics */
 export function triesOf(d: DrivelineDesign, key: DesignKey, share = 0.1): DesignValue[] {
   if (key === 'donor') return [];
   const options = optionsOf(d, key);

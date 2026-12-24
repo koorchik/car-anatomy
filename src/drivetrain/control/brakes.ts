@@ -40,21 +40,39 @@ import type { BrakeControlDef } from '../driveline-record.ts';
 import { BRAKE_ON } from './coupling.ts';
 import { STEER_GRIP, vectoringBodyOf } from './vectoring.ts';
 
-/** How far a wheel runs ahead of its axle's mean before the EDL brakes it, rad/s [estimate: about 100 rpm between the two wheels]. */
+/**
+ * How far a wheel runs ahead of its axle's mean before the EDL brakes it, rad/s [estimate: about 100 rpm between the two wheels].
+ * @source gearboxes/brakes-as-lock
+ */
 export const EDL_THRESHOLD = 5;
-/** Past the threshold, the speed at which the proportional part alone brakes with everything it has, rad/s [estimate]. */
+/**
+ * Past the threshold, the speed at which the proportional part alone brakes with everything it has, rad/s [estimate].
+ * @source gearboxes/brakes-as-lock
+ */
 export const EDL_BAND = 20;
-/** The integral part's reset time, s [estimate]. */
+/** The integral part's reset time, s [estimate]. @source gearboxes/brakes-as-lock */
 export const EDL_RESET_S = 0.3;
-/** Friction the largest brake torque stands for, on a wheel's load at rest [estimate: below a road tyre's dry grip, so that the wheel which gets the torque holds it]. */
+/**
+ * Friction the largest brake torque stands for, on a wheel's load at rest [estimate: below a road tyre's dry grip, so that the wheel which gets the torque holds it].
+ * @source gearboxes/brakes-as-lock
+ */
 export const BRAKE_GRIP = 0.7;
-/** Lag of the pressure in a wheel's brake, s [estimate: a hydraulic pump and its valves]. */
+/** Lag of the pressure in a wheel's brake, s [estimate: a hydraulic pump and its valves]. @source gearboxes/brakes-as-lock */
 export const BRAKE_LAG_S = 0.05;
-/** Yaw moment into the turn per m·L·a_steer [estimate: half of what the vectoring clutches are asked for, since a brake pays for it with T·ω]. */
+/**
+ * Yaw moment into the turn per m·L·a_steer [estimate: half of what the vectoring clutches are asked for, since a brake pays for it with T·ω].
+ * @source gearboxes/brakes-as-lock
+ */
 export const BRAKE_YAW_PER_TURN = 0.03;
-/** Slip of the axle's other wheel up to which it counts as gripping; at twice this the EDL has let go [estimate: a little past a dry tyre's peak]. */
+/**
+ * Slip of the axle's other wheel up to which it counts as gripping; at twice this the EDL has let go [estimate: a little past a dry tyre's peak].
+ * @source gearboxes/brakes-as-lock
+ */
 export const GRIP_SLIP = 0.15;
-/** Slip of the braked inner wheel up to which the vectoring holds its torque; at twice this it has let go [estimate: a dry tyre's peak]. */
+/**
+ * Slip of the braked inner wheel up to which the vectoring holds its torque; at twice this it has let go [estimate: a dry tyre's peak].
+ * @source gearboxes/brakes-as-lock
+ */
 export const YAW_SLIP = 0.1;
 
 /** One driven axle as the control needs it. */
@@ -128,6 +146,7 @@ export interface BrakeControlFrame {
   heatJ: Float64Array;
 }
 
+/** @source gearboxes/brakes-as-lock */
 export class BrakeControl {
   readonly spec: BrakeControlSpec;
   /** What is switched on now; it starts as the car's own (BrakeControlDef). */

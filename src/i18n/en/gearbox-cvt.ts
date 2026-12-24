@@ -7,7 +7,7 @@ export const GEARBOX_CVT_EN: Record<string, GearboxTextEn> = {
     verifyNote:
       'The ratio range 3.581–0.570, the reverse 3.667 and the final drive 3.70 come from Subaru of America\'s specifications of the 2014 Forester 2.5i with the CVT; the EPA list agrees through its 26.9 rpm per mph at the top ratio. ' +
       'We took the name TR580, the chain instead of a belt and the 250 N·m torque rating from the English Wikipedia. ' +
-      'Subaru does not publish the pulley sizes, the 165 mm centre distance, the 11° sheave angle, the chain\'s friction of 0.09 and clamping safety factor of 1.3, the rate of ratio change, the torque converter, the forward clutch pack or the losses: these are our estimates. ' +
+      'Subaru does not publish the pulley sizes, the 165 mm centre distance, the 11° sheave angle, the chain\'s friction of 0.09 and clamping safety factor of 1.3, the rate of ratio change, the size and clamping force of the forward clutch or the losses: these are our estimates. That this clutch has three plates is from the service manual of the 2015 Forester. ' +
       'We derived the 40/28 reduction pair from one assumption: if both pulleys have the same smallest and largest radii, the variator spans ρ to 1/ρ, so 3.581/0.570 = ρ² gives a pair of √(3.581·0.570) = 1.4287. ' +
       'The reverse gearset is not drawn: its teeth are not in the sources.',
   },

@@ -13,7 +13,7 @@
 //
 // The manual gives the figures of every motor Tesla put into the Model 3 (`motorCodes` by its own names) and says that
 // which of them a car has depends on when it was made; it does not say which pair makes the Long Range AWD. 3D3 in front and
-// 3D5 at the rear is our reading.
+// 3D5 at the rear is our reading, the nearest in power to the 147 and 188 kW Tesla told the EPA of this car.
 //
 // Published: Tesla's European page of July 2019, 0-100 km/h in 4.8 s and 233 km/h; its German page a month later says
 // 4.6 s. The page does not say what holds the top speed. The motors have the power for more, so it is taken as a
@@ -22,6 +22,8 @@
 // silhouette.
 
 import type { ElectricCar } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/electric-cars.ts';
 
 export const CAR: ElectricCar = {
   id: 'tesla-model-3-lr-awd',
@@ -46,17 +48,5 @@ export const CAR: ElectricCar = {
     profile: { bonnetFront: [0.72, 0.66], cowl: [-0.4, 0.95], roofX: [-1.45, -1.95] },
   },
   published: { vmaxKmh: 233, vmaxLimited: true, vmaxGear: null, zeroTo100S: 4.8 },
-  sources: [
-    'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-56562137-FC31-4110-A13C-9A9FC6657BF0.html',
-    'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html',
-    'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-FDDB10EF-FFA9-46EB-B8CC-03614AE92B6B.html',
-    'https://www.epa.gov/sites/default/files/2018-10/18tstcar-2018-10-24.xlsx',
-    'https://web.archive.org/web/20190711213232/https://www.tesla.com/en_EU/model3',
-  ],
-  unverified: [
-    'motorCodes',
-    'body.cgHeightM',
-    'published.vmaxLimited',
-    'dimensions.profile',
-  ],
+  ...statedOf(STATED, 'tesla-model-3-lr-awd'),
 };

@@ -7,12 +7,14 @@ import { BlendRun } from '../brakes/runs/blend.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import type { HeatOptions } from '../brakes/thermal.ts';
 import { Kg, Ms, Pa, type Celsius, type Kmh, type S } from '../brakes/units.ts';
+import { roadShare } from '../brakes/grip.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
-import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
+import { SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakeSpecOf } from './brake-heat.ts';
 import { brakeChassis } from './brake-stops.ts';
+import { carBodyById } from './car-bodies.ts';
 import { electricDriveById } from './k2-electric.ts';
 import { REGEN } from './brake-regen.ts';
 
@@ -84,7 +86,7 @@ export function blendRunOf(r: BlendRequest): BlendRun {
     levelG: r.levelG,
     soc: r.soc ?? DEFAULT_SOC,
     batteryC: r.batteryC ?? DEFAULT_BATTERY_C,
-    surfaceMu: new Float64Array(4).fill(SURFACE_MU[r.surface ?? 'dry']),
+    surfaceMu: new Float64Array(4).fill(roadShare(r.tyre ?? carBodyById(r.car)!.tyre.id, r.surface ?? 'dry')),
     plough: new Float64Array(4).fill(SURFACE_PLOUGH[r.surface ?? 'dry']),
     rampS: r.rampS,
     heat: r.heat,

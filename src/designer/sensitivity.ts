@@ -16,6 +16,7 @@ import { lubricationFigures } from './lubrication-figures.ts';
 
 export { compareMetrics, type Effect, type Metric };
 
+/** @source engines/sensitivity */
 export function metricsOf(perf: Performance, rel: Reliability): Metric[] {
   const metrics: Metric[] = [
     { id: 'power', name: t('Потужність'), value: perf.peakPower.powerHp, format: 'percent' },
@@ -45,7 +46,7 @@ export function snapshot(d: Design): Metric[] {
 
 export type Probe = CoreProbe<Design>;
 
-/** A number can go both ways: tries ten percent of its range up and down, where there is room. */
+/** A number can go both ways: tries ten percent of its range up and down, where there is room. @source engines/sensitivity */
 export function numberProbe(key: NumericKey, name: string): Probe {
   return {
     key,
@@ -79,12 +80,12 @@ const MODEL: SensitivityModel<Design> = {
   edit: (d, patch) => editDesign({ ...d, factory: null }, patch),
 };
 
-/** What moves one metric the most, for this engine, from where it stands. */
+/** What moves one metric the most, for this engine, from where it stands. @source engines/sensitivity */
 export function causesOf(d: Design, metricId: string, probes: Probe[], limit = 5): Cause[] {
   return coreCausesOf(MODEL, d, metricId, probes, limit);
 }
 
-/** A preview of moving one control, without moving it. */
+/** A preview of moving one control, without moving it. @source engines/sensitivity */
 export function previewEffects(d: Design, key: keyof Design, value: unknown, limit = 5): Effect[] {
   return corePreviewEffects(MODEL, d, key, value, limit);
 }

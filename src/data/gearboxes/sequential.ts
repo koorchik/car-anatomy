@@ -5,22 +5,22 @@
 // - four speeds, constant mesh, chain final drive, the 2.50-18 and 3.00-17 tyres, a 1204 mm wheelbase and 100 kg dry:
 //   Atlas Honda's page of the CG125 it still builds (Honda's licensee; Wikipedia says the bike is unchanged from the
 //   1980s Japanese one), the 4 speeds, 95 kg dry and 105 km/h also in the English Wikipedia (secondary);
-// - the 14 and 45 tooth sprockets with a 428 chain of the 2006 CG125: JT Sprockets' catalogue (secondary).
+// - the ratios 2.769 / 1.722 / 1.272 / 1.000 with the teeth 13/36, 18/31, 22/28 and 25/25, the primary drive 18/73
+//   (4.055) and the bike's 15/41 sprockets: the service manual of 1999 of Hartford, another maker's copy of the engine,
+//   p. 2-5, all in one column (no Honda manual of the four-speed box was found). Haynes has the same primary drive in
+//   Honda's UK bikes of 1976 to 1985, all of them five-speeds.
 //
-// - first gear 13/36, 2.769: the Haynes manual 433 of the UK CG125 (specifications, p. 17 and 108). Its boxes have five
-//   speeds, so only first gear is shared with this one.
-//
-// Not checked [Н]: the other three ratios, 1.722 / 1.272 / 1.000, agree in several secondary sources (research §3.4) but
-// not against a Honda service manual: the copies online could not be opened (2026-12-05). The primary reduction is
-// quoted as 3.333, 3.833 or 4.055 in different places; with the stock sprockets 3.333 comes nearest the published
-// 105 km/h (the others give a top speed well under 90 km/h at the limiter), so the page takes it and says so. Teeth, module, centre distance, the dog
-// rings and the drum's tracks are our reconstruction: Honda publishes none of them.
+// The five-speed bikes from 1985 on have other sets: a primary of 3.333 (21/70), chains of 14/41 to 14/45. The published
+// 105 km/h may belong to one of them: the four-speed set gives about 90 km/h at the limiter, and the page says so.
+// The modules, the centre distance, the dog rings and the drum's tracks are our reconstruction.
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { GEARBOX_SEQUENTIAL_ARTICLE_EN, GEARBOX_SEQUENTIAL_EN } from '../../i18n/en/gearbox-sequential.ts';
 import { locale } from '../../i18n/locale.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 const CG125: GearboxRecord = {
   id: 'sequential',
@@ -34,12 +34,11 @@ const CG125: GearboxRecord = {
       centreMm: 49,
       module: 2,
       pressureAngle: 20,
-      // 36/13 = 2.769, 31/18 = 1.722, 28/22 = 1.273, 24/24 = 1.000: the smallest teeth that give the quoted ratios.
       speeds: [
         { teeth: [13, 36], faceWidth: 12 },
         { teeth: [18, 31], faceWidth: 11 },
         { teeth: [22, 28], faceWidth: 10 },
-        { teeth: [24, 24], faceWidth: 10 },
+        { teeth: [25, 25], faceWidth: 10 },
       ],
       rings: [
         { id: 'ring-12', front: 1, back: 2 },
@@ -48,8 +47,8 @@ const CG125: GearboxRecord = {
       ringWidth: 12,
       dogs: { teeth: 4, backlashDeg: 25, backCutDeg: 3 },
       drum: ['1', 'N', '2', '3', '4'],
-      // 60/18 = 3.333.
-      primary: { teeth: [18, 60], module: 2, faceWidth: 12 },
+      // 73/18 = 4.056, printed 4.055. The module is ours: 1.5 mm keeps the clutch basket under 115 mm.
+      primary: { teeth: [18, 73], module: 1.5, faceWidth: 12 },
       spinLoss: { a: 0.1, b: 0.0003 },
       meshEfficiency: 0.985,
     },
@@ -57,16 +56,10 @@ const CG125: GearboxRecord = {
   published: { ratios: [2.769, 1.722, 1.272, 1.0], reverse: null, ratedTorqueNm: null, centreMm: null },
   verifyNote:
     'Чотири ступені з постійним зачепленням і ланцюг до заднього колеса підтверджує сторінка Atlas Honda, яка досі випускає CG125. ' +
-    'Першу передачу, 36/13 = 2,769, дає посібник Haynes для британських CG125 із п’ятиступінчастою коробкою. Решта чисел, 1,722 / 1,272 / 1,000, збігаються в кількох вторинних джерелах, але з сервісним посібником Honda ми їх не звірили: його копії в мережі не відкрилися. ' +
-    'Первинну передачу різні джерела називають 3,333, 3,833 або 4,055. Ми взяли 3,333: із зірочками 14 і 45 зубців лише вона підводить найбільшу швидкість близько до опублікованих 105 км/год, інші дають помітно менше 90 км/год. ' +
-    'Зубці решти передач, модуль 2 мм, міжосьову 49 мм, кулачкові кільця й доріжки барабана Honda не публікує, це наша реконструкція.',
-  sources: [
-    'https://www.atlashonda.com.pk/cg-125-red/',
-    'https://www.todomecanica.com/component/k2/download/2177_476f4008c01eacebfd887006d3e835cb.html',
-    'https://en.wikipedia.org/wiki/Honda_CG125',
-    'https://www.jtsprockets.com/catalogue/model/s166',
-  ],
-  unverified: ['published.ratios', 'primary', 'speeds', 'centreMm', 'module', 'rings', 'dogs', 'drum', 'spinLoss', 'meshEfficiency'],
+    'Числа 2,769 / 1,722 / 1,272 / 1,000 разом із зубцями 13/36, 18/31, 22/28 і 25/25 друкує сервісний посібник Hartford (1999) до копії цього двигуна. Посібника Honda до чотириступінчастої коробки ми не знайшли; Haynes описує п’ятиступінчасті CG125 для Британії, і перша в них та сама, 13/36. ' +
+    'Первинна передача 4,055 (73/18) і зірочки 15 і 41 — з тієї самої таблиці Hartford; у Haynes така сама первинна в британських CG125 до 1985 року, а пізніші п’ятиступінчасті мають 3,333 й інші зірочки. ' +
+    'Модулі 2 і 1,5 мм, міжосьова 49 мм, кулачкові кільця й доріжки барабана — наша реконструкція.',
+  ...statedOf(STATED, 'sequential'),
 };
 
 // The article (stage K17a). Research §5: the drum, the dog clutch, few big dogs with wide windows and back-cut faces,

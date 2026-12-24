@@ -55,6 +55,10 @@ export function espFit(id: string, chassis: Chassis): UnitFit {
   return { brakes: new ColdBrakes(spec), electronics: (car) => espElectronicsOf(spec, car, characteristicMs) };
 }
 
+/**
+ * The road takes the same share of every tyre here (SURFACE_MU), not the type's own as the stops have it (roadShare):
+ * the control was set on it, and a summer tyre with its own share of snow passes no moose test at all.
+ */
 function partsOf({ car, tyre, surface = 'dry', esp }: StabilityRequest) {
   const chassis = brakeChassis(car, tyre);
   const all = (share: number): number[] => new Array<number>(WHEELS).fill(share);

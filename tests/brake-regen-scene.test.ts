@@ -107,9 +107,9 @@ describe('the figures of the scene', () => {
     // Nothing to hand over, or nobody to take it.
     expect(handoverOf(stop({ ...town, soc: 1 }))).toBeNull();
     expect(handoverOf(stop({ ...town, mode: 'motor' }))).toBeNull();
-    // On ice it is the road that gives way as the pads take over, and the words blame it, not the pump.
-    // Just under what the ice holds, so the motors alone still do; the slider's 0.1 g is held to the end.
-    const ice: RegenSetup = { ...town, askG: 0.115, ...wired, surface: 'ice' };
+    // On ice it is the road that gives way as the pads take over, and the words blame it, not the pump. Just over what
+    // these tyres hold there; at the slider's 0.1 g the anti-lock has sent the motors away long before.
+    const ice: RegenSetup = { ...town, askG: 0.06, ...wired, surface: 'ice' };
     const slid = handoverOf(stop(ice))!;
     expect([own.slipping, wire.slipping, slid.slipping]).toEqual([false, false, true]);
     expect(slid.sag).toBeGreaterThan(wire.sag);

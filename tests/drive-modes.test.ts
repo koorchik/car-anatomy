@@ -74,13 +74,13 @@ describe('the figures of a mode', () => {
       expect(sources.length).toBeGreaterThan(0);
       expect(new Set(modes.map((m) => m.id)).size).toBe(modes.length);
       // Whatever a mode changes is ours, but for the top gear and the kind of start, which the makers do name.
-      const own = [...unverified];
-      for (const m of modes) {
+      for (const [i, m] of modes.entries()) {
+        const own = (path: string): boolean => unverified.some((u) => u === `modes[${i}].${path}` || u.startsWith(`modes[${i}].${path}.`));
         const differs = {
           pedalPower: m.pedalPower !== 1, coupling: JSON.stringify(m.coupling) !== JSON.stringify(NEUTRAL_MODE.coupling), idleRaiseRpm: m.idleRaiseRpm !== 0,
           'shift.later': m.shift.later !== 0, 'shift.hysteresis': m.shift.hysteresis !== null, 'shift.cornerMs2': m.shift.cornerMs2 !== null, 'shift.time': m.shift.time !== 1,
         };
-        for (const [path, changed] of Object.entries(differs)) if (changed) expect(own, `${box} ${m.id}`).toContain(path);
+        for (const [path, changed] of Object.entries(differs)) if (changed) expect(own(path), `${box} ${m.id} ${path}`).toBe(true);
       }
       // The launch control comes with the last mode only.
       expect(modes.slice(0, -1).every((m) => m.launch !== 'control')).toBe(true);
@@ -319,7 +319,8 @@ describe('a car without modes, and one in its own', () => {
         }
         return seen;
       };
-      expect([...waits(45)]).toEqual([4]);
+      // Sixth goes in at some 21 s.
+      expect([...waits(30)]).toEqual([4]);
       load.command({ kind: 'vehicle', action: 'dctAuto', on: false });
       expect(waits(2)).toContain(6);
     }, 60_000);

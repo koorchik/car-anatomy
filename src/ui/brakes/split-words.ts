@@ -6,7 +6,7 @@ import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { plural, t } from '../../i18n/t.ts';
 import { DRIVE_OVERLAY, SPLIT_TRACE } from '../../scene/palette.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
-import { SURFACE_MU } from '../../vehicle/surface.ts';
+import { roadShare } from '../../brakes/grip.ts';
 import { fateOf, LANE_HALF_M, type SplitEnd, type SplitPlayback } from './split-playback.ts';
 import type { SplitSetup } from './split-setup.ts';
 import { num } from './words.ts';
@@ -15,7 +15,7 @@ import { num } from './words.ts';
 const toSide = (v: number): string => (v > 0 ? t('ліворуч') : t('праворуч'));
 
 /** Which side holds better: 1 the left, −1 the right, 0 neither. */
-export const betterSide = ({ onLeft, onRight }: Pick<SplitSetup, 'onLeft' | 'onRight'>): number => Math.sign(SURFACE_MU[onLeft] - SURFACE_MU[onRight]);
+export const betterSide = ({ tyre, onLeft, onRight }: Pick<SplitSetup, 'tyre' | 'onLeft' | 'onRight'>): number => Math.sign(roadShare(tyre, onLeft) - roadShare(tyre, onRight));
 
 /** Hands that hold the car keep it under this, °; the ones that lose it go far past [chosen]. */
 const LATE_DEG = 12;

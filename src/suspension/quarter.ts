@@ -22,7 +22,7 @@ export interface RoadInput {
 
 export const FLAT_ROAD: RoadInput = { heightAt: () => 0, slopeAt: () => 0 };
 
-/** Fixed physics step, s. */
+/** Fixed physics step, s. @source suspension/numerics */
 export const QUARTER_STEP_S = 0.001;
 
 /** What one step leaves behind for the 3D, the arrows and the strip chart. Forces in N, along their own axes. */
@@ -51,8 +51,10 @@ export interface QuarterOut {
   actuatorW: number;
 }
 
+/** @source suspension/quarter-car */
 const STATE = 4; // zb, vb, w, vw
 
+/** @source suspension/quarter-car */
 export class QuarterSim {
   readonly corner: ResolvedCorner;
   road: RoadInput;

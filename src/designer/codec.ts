@@ -7,6 +7,7 @@ import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 /**
  * What a field left out of a link means. It never changes, or every link and saved design that left the field out would
  * open as another engine: when a default in DEFAULT_DESIGN changes, the value it had stays here.
+ * @source engines/design-defaults
  */
 const LINK_BASE: Design = { ...DEFAULT_DESIGN, springForce: 700 };
 

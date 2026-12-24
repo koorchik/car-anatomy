@@ -32,17 +32,17 @@ import type { PairGeometry } from '../drivetrain/gear-geometry.ts';
 import { buildGearbox, type Gearbox, type MeshInfo } from '../drivetrain/topology.ts';
 import { toothFormFactor } from './tooth-form.ts';
 
-/** Elasticity factor of steel on steel, √MPa. */
+/** Elasticity factor of steel on steel, √MPa. @source gearboxes/tooth-contact-stress */
 const Z_E = 189.8;
 /** σ_FE = 2σ_Flim of good case-hardened gear steel, MPa [textbook, research §2.5, unverified]. */
 export const REFERENCE_BENDING_MPA = 1000;
-/** σ_Hlim of case-hardened steel, MPa [research §2.5 via the plan, unverified]. */
+/** σ_Hlim of case-hardened steel, MPa [research §2.5 via the plan, unverified]. @source gearboxes/tooth-contact-stress */
 export const REFERENCE_CONTACT_MPA = 1500;
-/** Slope of the bending life curve: N ∝ load^−k [estimate, gearbox plan]. */
+/** Slope of the bending life curve: N ∝ load^−k [estimate, gearbox plan]. @source gearboxes/tooth-life */
 export const LIFE_EXPONENT = 8.7;
-/** TTAC: the MZ6's first gear lasts about 12 000 full-throttle starts behind about 450 lb-ft (610 N·m). */
+/** TTAC: the MZ6's first gear lasts about 12 000 full-throttle starts behind about 450 lb-ft (610 N·m). @source gearboxes/tooth-calibration */
 const LIFE_ANCHOR = { torqueNm: 450 * 1.3558179483, starts: 12000 };
-/** The calibration pair's rated input torque, N·m (GM: validated to 428 lb-ft). */
+/** The calibration pair's rated input torque, N·m (GM: validated to 428 lb-ft). @source gearboxes/tooth-calibration */
 export const CALIBRATION_TORQUE_NM = 580;
 
 /** Strength of one mesh at a given input torque. */
@@ -71,7 +71,7 @@ export interface GearStrength {
   weakest: MeshStrength | null;
 }
 
-/** Root stress of the weaker gear of a pair under tangential force F, MPa (no calibration). */
+/** Root stress of the weaker gear of a pair under tangential force F, MPa (no calibration). @source gearboxes/tooth-bending */
 export function bendingStress(g: PairGeometry, forceN: number): number {
   const beta = Math.abs(g.a.beta);
   const b = Math.min(g.a.faceWidth, g.b.faceWidth);
@@ -83,7 +83,7 @@ export function bendingStress(g: PairGeometry, forceN: number): number {
   return (forceN / (b * g.a.module)) * y * yBeta;
 }
 
-/** Flank stress at the pitch point under tangential force F, MPa (no calibration). */
+/** Flank stress at the pitch point under tangential force F, MPa (no calibration). @source gearboxes/tooth-contact-stress */
 export function contactStress(g: PairGeometry, forceN: number): number {
   const beta = Math.abs(g.a.beta);
   const at = g.a.alphaT;
@@ -111,7 +111,7 @@ function rawMesh(m: MeshInfo, j: number, force: number) {
   return { mesh: j, teeth: [m.geometry.a.teeth, m.geometry.b.teeth] as [number, number], forceN: force, bendingMpa: bendingStress(m.geometry, force), contactMpa: contactStress(m.geometry, force) };
 }
 
-/** The calibration pair: the MZ6 record's first gear at its rating. */
+/** The calibration pair: the MZ6 record's first gear at its rating. @source gearboxes/tooth-calibration */
 function calibrationStresses(): { bending: number; contact: number } {
   const box = buildGearbox(gearboxSpec(TR6060_MZ6));
   const forces = meshForces(box, '1');
@@ -138,7 +138,7 @@ export const FLANK_LIMIT_MPA = Math.max(CONTACT_LIMIT_MPA, CAL.contact);
 /** Bending load up to which a tooth does not tire: the endurance stress of its steel over the calibrated limit. */
 export const ENDURANCE_LOAD = REFERENCE_BENDING_MPA / BENDING_LIMIT_MPA;
 
-/** Full-throttle starts a gear lasts at this bending load; Infinity up to the endurance load. */
+/** Full-throttle starts a gear lasts at this bending load; Infinity up to the endurance load. @source gearboxes/tooth-life */
 export function startsAt(load: number): number {
   if (!(load > ENDURANCE_LOAD)) return Infinity;
   const anchor = LIFE_ANCHOR.torqueNm / CALIBRATION_TORQUE_NM;

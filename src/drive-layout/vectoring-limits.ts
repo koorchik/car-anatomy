@@ -35,6 +35,7 @@ export const twinClutchMargin = (g: TwinClutchGeometry, radiusM: number): number
  * Both roots of f(R), as the interval of radii at which the outer clutch cannot drive its wheel; null when it always can
  * (enough overspeed). Squared, f = 0 is (k² − 1)·R² − t·R + k²·L² − t²/4 = 0 with k = 1 + o, both of whose roots are
  * f's own, since R + t/2 > 0 at each.
+ * @source drivetrains/twin-clutch
  */
 export function twinClutchNoDrive(g: TwinClutchGeometry): NoDriveInterval | null {
   const { overspeed: o, trackM: t, wheelbaseM: L } = g;
@@ -51,7 +52,7 @@ export function twinClutchNoDrive(g: TwinClutchGeometry): NoDriveInterval | null
 /** The same axle with the front tyres pulling at a longitudinal slip κ (0.01 is 1 %): their slip is overspeed too. */
 export const withFrontSlip = (g: TwinClutchGeometry, slip: number): TwinClutchGeometry => ({ ...g, overspeed: (1 + g.overspeed) * (1 + slip) - 1 });
 
-/** The tightest radius at which a superposition stage `ratio` faster than the case still drives the outer wheel, m: t/(2q). */
+/** The tightest radius at which a superposition stage `ratio` faster than the case still drives the outer wheel, m: t/(2q). @source drivetrains/superposition */
 export function superpositionMinRadius(ratio: number, trackM: number): number {
   if (!(ratio > 0 && trackM > 0)) throw new Error('vectoring limits: need a faster stage and a track');
   return trackM / (2 * ratio);

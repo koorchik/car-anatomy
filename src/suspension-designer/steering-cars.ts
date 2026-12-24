@@ -2,7 +2,9 @@
 // it adds on the MacPherson page. The scene takes the page's car (pageDesign) and steers its front axle; the designer's
 // chain (chassisToSpec) gives the ChassisSpec the steering rig reads, so the scene and the designer agree.
 //
-// - An independent front axle is steered by its rack. A box with a pitman arm, a centre link and an idler arm was
+// - An independent front axle is steered by a rack here: the 3D of an independent axle has no pitman arm. A car whose
+//   documents name a box (the Corvair's recirculating ball, the Beetle's worm and roller) keeps it in its design, and the
+//   scene steers it by the rack and says so (`gearSwapped`). A box with a pitman arm, a centre link and an idler arm was
 //   decision 20's front axle (the Mercedes-Benz 190, build order A1), but no primary source confirmed the W201's gear
 //   (src/data/steering-examples.ts), so the scene does not show a car whose gear is unconfirmed and not a rack: the
 //   W201 has no steering scene, rather than a rack it never had.
@@ -10,11 +12,12 @@
 //   springs, per Wikipedia). The solid axle model locates an axle by its leaves or by rods and a track bar, not both, so a
 //   leaf-sprung front axle is shown on rods with a Panhard rod (`leafSwapped`); the steering is the same, the springs
 //   are not. Its gear is a box (the designer's BOX_GEARS).
-// - The assist the designer gives every car (a motor on the column) is not checked for any of them, and for a car older
+// - The assist the designer gives every car (a motor on the column) is not checked for most of them, and for a car older
 //   than the first of a kind it is impossible: by Wikipedia («Power steering»), the first production car with power
 //   steering was the 1951 Chrysler Imperial and the first with electric assist the 1988 Suzuki Cervo. So a car first
 //   built before 1951 starts with none, and one first built before 1988 with hydraulic assist (whether it had any is
-//   not checked); `assistBasis` says which, and the panel says it.
+//   not checked); `assistBasis` says which, and the panel says it. An assist with a document of its own (or a document
+//   that says there is none) stands in the car's design and is taken as it is ('document').
 
 import { STEERING_EXAMPLES } from '../data/steering-examples.ts';
 import { evaluateSteering, kinematicsOf } from '../suspension/evaluate-steering.ts';
@@ -25,15 +28,18 @@ import { pageDesign } from './from-setup.ts';
 import type { PageCar, SuspensionPage } from './page-cars.ts';
 import { chassisToSpec } from './to-spec.ts';
 import type { KnuckleKind } from '../suspension/spec.ts';
+import type { SteeringGearKind } from '../suspension/steering.ts';
 import { STEER_LEVEL_G } from '../suspension/evaluate-steering.ts';
 
-/** First years of production power steering and of electric assist (Wikipedia, «Power steering»; see the header). */
+/** First years of production power steering and of electric assist (Wikipedia, «Power steering»; see the header).
+ *  @source suspension/steering-years */
 export const FIRST_POWER_STEERING_YEAR = 1951;
+/** @source suspension/steering-years */
 export const FIRST_ELECTRIC_ASSIST_YEAR = 1988;
 
-/** Where the scene's starting assist comes from: none existed yet, electric did not exist yet, or the designer's
+/** Where the scene's starting assist comes from: a document about the car, none existed yet, electric did not exist yet, or the designer's
  *  typical one (not checked for the car). */
-export type AssistBasis = 'before-power' | 'before-electric' | 'typical';
+export type AssistBasis = 'document' | 'before-power' | 'before-electric' | 'typical';
 
 /** The first year in a car's `years` ('1987–1995', '2015–'), or null. */
 export const firstYear = (years: string): number | null => {
@@ -48,6 +54,10 @@ export interface SteeringCar {
   /** The design's front axle is the designer's stand-in for the car's own (PageCar.frontStandIn). */
   frontStandIn: boolean;
   assistBasis: AssistBasis;
+  /** The car's own gear where the scene steers it by a rack instead (see the header). */
+  gearSwapped: SteeringGearKind | null;
+  /** Whether a document names the car's gear. */
+  gearStated: boolean;
   /** The car's steering example, when it has one (gear and linkage, what is unverified). */
   example: (typeof STEERING_EXAMPLES)[number] | null;
 }
@@ -64,6 +74,8 @@ export function steeringCar(page: SuspensionPage, car: PageCar | null): Steering
   let design = pageDesign(page, car);
   const front = axleOf(design, 'F');
   let leafSwapped = false;
+  let gearSwapped: SteeringGearKind | null = null;
+  const stated = (field: string): boolean => !!car && !car.unverified.includes(`design.${field}`);
   const patch: Partial<ChassisDesign> = {};
   if (front.layout === 'live-axle') {
     if (front.solidLateral === 'leaf') {
@@ -71,12 +83,14 @@ export function steeringCar(page: SuspensionPage, car: PageCar | null): Steering
       leafSwapped = true;
     }
   } else if (front.steeringGear !== 'rack') {
-    // An independent axle's box is decision 20's centre link, unconfirmed on every car (see the header).
+    // The 3D has no centre link for an independent axle's box (see the header).
+    gearSwapped = front.steeringGear;
     patch.steeringGearF = 'rack';
   }
   const year = car ? firstYear(car.link.years) : null;
   let assistBasis: AssistBasis = 'typical';
-  if (year !== null && year < FIRST_POWER_STEERING_YEAR) {
+  if (stated('assistF')) assistBasis = 'document';
+  else if (year !== null && year < FIRST_POWER_STEERING_YEAR) {
     patch.assistF = 'none';
     assistBasis = 'before-power';
   } else if (year !== null && year < FIRST_ELECTRIC_ASSIST_YEAR) {
@@ -90,7 +104,7 @@ export function steeringCar(page: SuspensionPage, car: PageCar | null): Steering
     return null;
   }
   const example = car ? (STEERING_EXAMPLES.find((e) => e.id === car.link.car) ?? null) : null;
-  return { design, leafSwapped, frontStandIn: !!car?.frontStandIn, assistBasis, example };
+  return { design, leafSwapped, frontStandIn: !!car?.frontStandIn, assistBasis, gearSwapped, gearStated: stated('steeringGearF'), example };
 }
 
 /** One knuckle of the comparison: its kingpin offset at the hub and what the drive puts on it. */

@@ -195,8 +195,10 @@ export interface IceFacts {
  * How much steeper than the car's own limit the steps' grade is, and the share of the way to the limit with the brake it
  * takes at most: studs on a front-driven car hold the ice so well that the two limits stand close, and a hill right under
  * the second is climbed too slowly to come to the speeds the captions name.
+ * @source drivetrains/ice-scene
  */
 const PAST_LIMIT = 0.05;
+/** @source drivetrains/ice-scene */
 const MOST_OF_WAY = 0.5;
 
 export function iceFacts(run: IceRun): IceFacts {

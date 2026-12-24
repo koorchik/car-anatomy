@@ -71,6 +71,7 @@ export const VARIABLE_RAMP_RAD = Math.PI;
 /**
  * Forward efficiency of each gear (driver to wheels), the share of the work at the steering wheel that reaches the
  * kingpins. Estimates of the model, not a maker's figures (docs/suspension-model.md).
+ * @source suspension/gear-efficiency
  */
 export const GEAR_EFFICIENCY: Record<SteeringGearKind, number> = { rack: 0.9, 'recirculating-ball': 0.85, 'worm-roller': 0.75 };
 
@@ -113,7 +114,8 @@ export function linkTravelRate(gear: SteeringGear, theta: number): number {
   return Math.abs(out) >= Math.PI / 2 ? 0 : gear.pitmanArmM * Math.cos(out) * rate;
 }
 
-/** The steering-wheel angle that gives `out` of `fn` (monotonic in θ), rad; bisection to a microradian. */
+/** The steering-wheel angle that gives `out` of `fn` (monotonic in θ), rad; bisection to a microradian.
+ *  @source suspension/steering-mechanism */
 export function gearInputFor(fn: (theta: number) => number, out: number, maxTheta = 8 * Math.PI): number {
   let lo = 0;
   let hi = maxTheta;
@@ -208,13 +210,14 @@ export interface SteerSample {
   dropRight: number;
 }
 
-/** Largest step of the rack between two solves of a sweep, m. */
+/** Largest step of the rack between two solves of a sweep, m. @source suspension/numerics */
 const RACK_STEP_M = 0.01;
 
 /**
  * Steering of an independent front axle: the left corner solved at the rack travels that both wheels need (the right
  * wheel at rack r is the left corner at −r). Solves are exact, walked out from straight ahead with a first-order
  * predictor and kept, so a sweep to the lock and back pays for each travel once.
+ * @source suspension/steering-mechanism
  */
 export class CornerSteering {
   readonly axle: Axle;
@@ -339,6 +342,7 @@ const steerOf = (s: SteerSample): number => Math.max(s.left, s.right);
  * Where `steerOf` of a linkage's sample reaches `lockRad` (to 10⁻⁶ rad), walking out from straight ahead, `first`
  * and then in `step`s of its input to `max`, and closing in by secant steps. Where the linkage stops short or turns
  * back, the walk halves its step until it closes in on that point and returns the last sample it reached there.
+ * @source suspension/steering-mechanism
  */
 function findLock(at: (x: number) => SteerSample, lockRad: number, step: number, max: number, first = step): SteerSample {
   let lo = 0;
@@ -396,7 +400,7 @@ function findLock(at: (x: number) => SteerSample, lockRad: number, step: number,
   return Math.abs(steerOf(loSample) - lockRad) < Math.abs(steerOf(hiSample) - lockRad) ? loSample : hiSample;
 }
 
-/** pose ← pose + v·Δ (translation, rotation, and the split knuckle's turn). */
+/** pose ← pose + v·Δ (translation, rotation, and the split knuckle's turn). @source suspension/steering-mechanism */
 function predict(pose: Float64Array, v: Float64Array, delta: number, split: boolean): void {
   pose[0] += v[0] * delta;
   pose[1] += v[1] * delta;
@@ -434,7 +438,7 @@ export function rotateAbout(p: Vec3, a: Vec3, u: Vec3, t: number): Vec3 {
   return add(a, add(add(scale(r, c), scale(cross(u, r), s)), scale(u, dot(u, r) * (1 - c))));
 }
 
-/** A solid axle with its knuckles, tie rod, drag link and pitman arm. */
+/** A solid axle with its knuckles, tie rod, drag link and pitman arm. @source suspension/steering-mechanism */
 export class SteeredBeam {
   readonly axle: SolidAxle;
   readonly beam: SteeredBeamSpec;

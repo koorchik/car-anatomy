@@ -27,11 +27,11 @@ export interface GearboxDiagnostic {
 
 /** Under this many full-throttle starts the teeth «will break»; above it they last a limited time [estimate]. */
 const FEW_STARTS = 1000;
-/** Grade a first gear must pull away on, per cent (gearbox plan). */
+/** Grade a first gear must pull away on, per cent (gearbox plan). @source gearboxes/start-grade */
 export const START_GRADE_PCT = 15;
-/** Top gear counts as an overdrive when its speed at the rev limit is this much above v_max [estimate]. */
+/** Top gear counts as an overdrive when its speed at the rev limit is this much above v_max [estimate]. @source gearboxes/verdicts */
 const OVERDRIVE_SHARE = 1.1;
-/** The helical base pair of NASA TM-106511 (20°, ε_α 1.38, ε_β 1.25) by the overlap law, dB (research §18.1). */
+/** NASA's helical base pair (20°; ε_α 1.38 and ε_β 1.25 by TM-106647, table 1) by the overlap law, dB (research §18.1). @source gearboxes/helical-base-noise */
 const HELICAL_BASE_DB = whineDb({ epsAlpha: 1.38, epsBeta: 1.25 });
 
 const n0 = (v: number): string => Math.round(v).toLocaleString(numberLocale);
@@ -39,6 +39,7 @@ const n1 = (v: number): string => v.toLocaleString(numberLocale, { maximumFracti
 const n2 = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 const pair = (teeth: readonly number[]): string => teeth.join('/');
 
+/** @source gearboxes/verdicts */
 export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel: GearboxReliability): GearboxDiagnostic[] {
   const out: GearboxDiagnostic[] = [];
   const add = (id: string, severity: GearboxSeverity, title: string, text: string, fix?: string): void => {

@@ -5,6 +5,7 @@
 // the design itself, and is judged in full. No DOM, no text.
 
 import { ALL_GEARBOXES } from '../data/gearboxes.ts';
+import { TR6060_MZ6 } from '../data/gearboxes/tr6060-mz6.ts';
 import type { GearboxDesign } from './design.ts';
 
 const keyOf = (centreMm: number, p: { teeth: readonly number[]; module: number }): string => `${centreMm}|${p.teeth[0]}/${p.teeth[1]}|${p.module}`;
@@ -15,8 +16,8 @@ function records(): Set<string> {
   if (known) return known;
   known = new Set();
   for (const r of ALL_GEARBOXES) {
-    // The TR-6060 MZ6's first pair is measured, width and all. The E30's teeth are published, but not their width.
-    if (!r.unverified.includes('teeth') && !r.unverified.includes('faceWidth')) continue;
+    // The TR-6060 MZ6's first pair is measured, width and all. The E30's and the 0B5's teeth are published, but not their width.
+    if (r === TR6060_MZ6) continue;
     if (r.layout.kind === 'layshaft' || r.layout.kind === 'transaxle') {
       const { centreMm, speeds } = r.layout.desc;
       for (const p of speeds) if (p !== 'direct') known.add(keyOf(centreMm, p));

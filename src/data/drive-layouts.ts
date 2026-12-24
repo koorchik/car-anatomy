@@ -44,7 +44,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'porsche-718-cayman-gt4': { powerHp: 420, compared: true },
   'porsche-911-carrera-t-992': { powerHp: 385, compared: true },
   'toyota-land-cruiser-100': { powerHp: 205, compared: true, standInChassis: true, rti: 481 },
-  'subaru-wrx-sti-va': { powerHp: 309, compared: true, rti: 300 },
+  'subaru-wrx-sti-va': { powerHp: 309, compared: true, rti: 235 },
   'luaz-969m': { powerHp: 40, compared: false, standInChassis: true, rti: 340 },
   'toyota-gr-yaris': { powerHp: 261, compared: false, standInChassis: true, rti: 295 },
   'porsche-911-carrera-4-992': {
@@ -53,8 +53,8 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
       t('Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Крізь які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.'),
   },
   'ford-focus-rs-mk3': { powerHp: 350, compared: false, standInChassis: true },
-  // 137 + 180 kW.
-  'tesla-model-3-lr-awd': { powerHp: 431, compared: false, standInChassis: true },
+  // 147 + 188 kW.
+  'tesla-model-3-lr-awd': { powerHp: 455, compared: false, standInChassis: true },
   'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true, rti: 319 },
   'audi-q5-fy': { powerHp: 265, compared: false, standInChassis: true, rti: 297 },
   'porsche-macan-95b': { powerHp: 265, compared: false, standInChassis: true, weighedBy: 'auto motor und sport' },

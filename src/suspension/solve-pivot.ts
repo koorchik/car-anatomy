@@ -17,7 +17,8 @@ import type { AxleSpec, CornerLinkage, PivotLinkage, Vec3 } from './spec.ts';
 import { CornerSolver, SOLVE_TOLERANCE_M, type SolveResult } from './solve.ts';
 import { add, cross, dot, scale, sub, unit } from './vec.ts';
 
-/** The axis of `link` written as five distances on the knuckle around the wheel centre `c0` (see the header). */
+/** The axis of `link` written as five distances on the knuckle around the wheel centre `c0` (see the header).
+ *  @source suspension/pivot-solver */
 export function pivotAsLinks(link: PivotLinkage, c0: Vec3): CornerLinkage {
   const A = link.axisA;
   const B = link.axisB;
@@ -50,6 +51,7 @@ export function pivotFrontViewCentre(link: PivotLinkage, x: number): { y: number
   return { y: link.axisA[1] + s * e[1], z: link.axisA[2] + s * e[2] };
 }
 
+/** @source suspension/pivot-solver */
 export class PivotSolver extends CornerSolver {
   readonly pivot: PivotLinkage;
   /** Axis point and unit direction. */

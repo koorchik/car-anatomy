@@ -6,6 +6,7 @@
 import type { BrakeDesign } from '../../brake-designer/design.ts';
 import { brakesToSpec } from '../../brake-designer/to-spec.ts';
 import { Kmh, S } from '../../brakes/units.ts';
+import { rolledIn, type StopRecord } from '../../brakes/runs/stop-record.ts';
 import type { StopRequest } from '../../data/brake-stops.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
@@ -61,12 +62,15 @@ export function absQuery(setup: AbsSetup, factory: AbsSetup, b?: string): Record
 }
 
 /** The car rolls this long before the foot comes down, s [chosen]: enough to see a wheel that only rolls. */
-const ROLLS_S = 0.4;
+const ROLLS_S = S(0.4);
 
-/** The two stops of a setup, which differ in the electronics alone. */
+/** A stop as the scene shows it: the car rolls in before it. */
+export const absShown = (stop: StopRecord): StopRecord => rolledIn(stop, ROLLS_S);
+
+/** The two stops of a setup, which differ in the electronics alone: the same runs as on the page of stopping distances, so the same metres. */
 export function absRequests({ brakes, absKmh, tyre, surface }: AbsSetup): { withAbs: StopRequest; without: StopRequest } {
   const spec = { ...brakesToSpec(brakes), abs: true };
-  const stop = { car: brakes.car, spec, fromKmh: Kmh(absKmh), tyre, surface, reactionS: S(ROLLS_S) };
+  const stop = { car: brakes.car, spec, fromKmh: Kmh(absKmh), tyre, surface };
   return { withAbs: { ...stop, electronics: true }, without: { ...stop, electronics: false } };
 }
 

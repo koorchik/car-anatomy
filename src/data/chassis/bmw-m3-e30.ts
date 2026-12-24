@@ -5,10 +5,14 @@
 // springs at the rear, anti-roll bars on both axles, a turning circle of 10.9 m to the left and 11.0 m to the right,
 // steering ratio 19.6:1 and 3.50 turns of the wheel. Wikipedia's «BMW 3 Series (E30)» names the same struts and
 // semi-trailing arms for the whole range. The larger circle is taken; that it is measured kerb to kerb at the outer
-// tyre, as the German "Wendekreis" usually is, is our reading. The hardpoints are not published: both corners are
+// tyre, as the German "Wendekreis" usually is, is our reading. FISA's homologation forms: bars of 19 and 14.5 mm (N-5327,
+// article 706), a rack of 19.6:1 with power assist (A-5327, article 804); that the assist is hydraulic follows from the
+// year, 1987: no car had an electric one before 1988 (steering-cars.ts). The hardpoints are not published: both corners are
 // typical geometry (src/suspension/car-chassis.ts), the rear the semi-trailing page's typical arm.
 
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/chassis.ts';
 
 export const BMW_M3_E30: ChassisCar = {
   car: 'bmw-m3-e30',
@@ -16,7 +20,8 @@ export const BMW_M3_E30: ChassisCar = {
   rear: { layout: 'semi-trailing' },
   turning: { kind: 'kerb-diameter', m: 11.0 },
   steering: { ratioCentre: 19.6 },
+  assist: 'hydraulic',
   antiRollBars: { front: true, rear: true },
-  sources: ['https://www.auto-motor-und-sport.de/test/bmw-m3-e30/technische-daten/', 'https://en.wikipedia.org/wiki/BMW_3_Series_(E30)'],
-  unverified: ['turning.kind'],
+  barSizes: { front: { mm: 19 }, rear: { mm: 14.5 } },
+  ...statedOf(STATED, 'bmw-m3-e30'),
 };

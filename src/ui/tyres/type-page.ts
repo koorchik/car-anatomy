@@ -8,24 +8,27 @@ import './type.css';
 import { carBodyById } from '../../data/car-bodies.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { tyrePage, type TyreSceneId } from '../../data/tyres.ts';
+import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import type { ModelOptions } from '../../scene/stage.ts';
 import { kmhToMps } from '../../shared/units.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
+import { modelOpening } from '../../shell/model-note.ts';
 import { leftLabel } from '../../shell/panels.ts';
 import { phoneLayout } from '../../shell/phone.ts';
-import { parseRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
-import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { compareHref, typeOfRoute } from './catalogue.ts';
 import { controlChain, type Control } from './chain-pick.ts';
 import { ChainStrip } from './chain-strip.ts';
 import { TYRE_PAGE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
+import { stopHref } from './pages.ts';
 import { patchStateOf } from './patch-reading.ts';
+import type { MarksArticle } from './marks-article.ts';
+import { roomForBoth } from './room.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { allowed, queryOf, TELLING_KMH, type CompareState } from './state.ts';
-import { typeArticleHtml, typeModelHtml } from './type-article.ts';
 import { SCENE_ATTR, type TypeHost, type TypeScene } from './type-scene.ts';
 import { TYPE_SCENES, typeSceneModule } from './type-scenes.ts';
 import { esc, sizeText } from './words.ts';
@@ -33,8 +36,6 @@ import { carOn } from './lanes.ts';
 
 const BODY_CLASS = 'section-tyre';
 const PANEL_CLOSED = 'panel-closed';
-/** The least window for both side panels beside the wheel, px, as on the other pages of the section. */
-const BOTH_PANELS = 1200;
 /** The address follows a slider only once it rests. */
 const ADDRESS_MS = 300;
 
@@ -56,6 +57,11 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   private touched: Control | null = null;
   private present = false;
   private borrowed: Array<() => void> = [];
+  /** The articles come after the page, in a chunk of their own. */
+  private articles: typeof import('./type-article.ts') | null = null;
+  private marks: MarksArticle | null = null;
+  /** «What is written on a tyre» was asked for before it came. */
+  private wantsMarks = false;
   private readonly found = new Map<string, HTMLElement>();
   private readonly written = new Map<string, string>();
   private explode = 0;
@@ -68,7 +74,16 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     const { slots } = ctx;
     const own = (part: 'setup' | 'about' | 'figures'): string => [...this.scenes].map(([id, scene]) => `<div ${SCENE_ATTR}="${id}">${scene[part]()}</div>`).join('');
     slots.panel.add(`<div class="panel-scroll" id="typ-setup" data-panel-tab="settings" tabindex="0">${own('setup')}</div>
-  <div class="panel-scroll" id="typ-about" data-panel-tab="about" tabindex="0"><div id="typ-article"></div>${own('about')}${typeModelHtml()}</div>`);
+  <div class="panel-scroll" id="typ-about" data-panel-tab="about" tabindex="0"><div id="typ-article"></div><p id="typ-links"></p>${own('about')}<p class="ty-note">${modelOpening()}</p><section id="typ-marks"></section></div>`);
+    withDictionaries(['tyres-types'], () => import('./type-article.ts')).then(
+      (articles) => {
+        this.articles = articles;
+        this.marks = new articles.MarksArticle(this.el('typ-marks'));
+        if (this.type) this.writeArticle();
+        if (this.wantsMarks) this.showMarks();
+      },
+      (error: unknown) => console.error(error),
+    );
     slots.results.add(`<div class="panel-scroll ty-results" id="typ-results" tabindex="0">${own('figures')}</div>`);
     for (const [id, scene] of this.scenes) {
       const dash = document.createElement('template');
@@ -90,9 +105,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   enter(route: Route, _from: Route | null): void {
     const type = typeOfRoute(route);
     if (!type) {
-      // A type still to come opens in the comparison, and what is no type at all opens it as it stands; the address keeps the car and the settings.
-      const asked = TYRE_IDS.find((id) => id === route.path[0]);
-      this.ctx.router.swap(asked ? parseRoute(compareHref(asked, route.query)) : { section: 'tyres', page: 'compare', path: [], query: route.query });
+      // What is no type at all opens the comparison; the address keeps the car and the settings.
+      this.ctx.router.swap({ section: 'tyres', page: 'compare', path: [], query: route.query });
       return;
     }
     const arriving = !this.present;
@@ -103,7 +117,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     this.state = patchStateOf(type, route.query);
     if (arriving) this.touched = null;
     if (another) {
-      this.el('typ-article').innerHTML = typeArticleHtml(type);
+      this.writeArticle();
       this.el('typ-about').scrollTop = 0;
     }
     this.showScene(route.query.s, arriving);
@@ -119,6 +133,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     if (!this.present) return;
     clearTimeout(this.addressTimer);
     this.present = false;
+    // Asked for and left before the articles came: they must not open a panel of the page shown by then.
+    this.wantsMarks = false;
     this.scene?.leave();
     this.takeModelOff();
     this.scene = null;
@@ -130,9 +146,9 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   }
 
   layout(viewport: Viewport): PanelSizes {
-    const { width, small } = viewport;
+    const { width, height, small } = viewport;
     const { panels } = this.ctx;
-    if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
+    if (!small && !roomForBoth(width, height) && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
     const cover = this.scene?.cover?.(viewport);
     return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про шини'), ...(cover ? { cover } : {}) };
   }
@@ -232,7 +248,44 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     // On a dry road the chain has no word for the tread, and the scene does: a worn one holds a little more there.
     const { touched } = this;
     this.chain.show(touched && touched !== 'tread' ? controlChain(state, touched, kmhToMps(TELLING_KMH.dry)) : null);
+    this.showAttackLink();
+    this.showLinks();
     this.showTitle();
+  }
+
+  private writeArticle(): void {
+    if (!this.articles) return;
+    this.el('typ-article').innerHTML = this.articles.typeArticleHtml(this.type);
+    this.marks!.setType(this.type);
+    this.showAttackLink();
+  }
+
+  /** A track type's laps against the clock, on the page's car: the link stands in the article, which may come after the page. */
+  private showAttackLink(): void {
+    this.articles?.showAttackLink(this.el('typ-article').querySelector<HTMLElement>('#typ-attack'), this.type, this.state.car);
+  }
+
+  /** «What is written on a tyre», which every type's page carries under its own article. */
+  private showMarks(): void {
+    this.wantsMarks = !this.articles;
+    this.ctx.panels.reveal('right', 'about');
+    if (this.wantsMarks) return;
+    const title = this.el('typ-marks-title');
+    title.scrollIntoView({ block: 'start' });
+    title.focus({ preventScroll: true });
+  }
+
+  /** This tyre beside the others, and its stopping distance, which is the brakes' page. */
+  private showLinks(): void {
+    const { state, type } = this;
+    const { c } = queryOf(state);
+    const stop = stopHref(state);
+    // The comparison opens on its own road: this page stands on a dry one, where the types differ least.
+    const compare = compareHref(type, c === undefined ? {} : { c });
+    const html = [`<a href="${esc(compare)}">${t('Поруч з іншими типами в одному повороті')}</a>`, ...(stop ? [`<a href="${esc(stop)}">${t('Як вона гальмує')}</a>`] : [])].join(' · ');
+    if (this.written.get('typ-links') === html) return;
+    this.written.set('typ-links', html);
+    this.el('typ-links').innerHTML = html;
   }
 
   private showTitle(): void {
@@ -248,21 +301,24 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
       title: TYRE_NAMES[type],
       sub: [esc(carBodyById(state.car)!.name), state.axle === 0 ? t('переднє колесо') : t('заднє колесо'), sizeText(size)].join(' · '),
       ...(scenes.length > 1 ? { modes: scenes.map((id) => ({ key: id, label: typeSceneModule(id)!.label(), href: sceneHref(id), current: id === this.scene!.id })), modeLabel: t('Сцена') } : {}),
-      actions: this.figuresShown ? [{ key: 'typ-figures-open', label: leftLabel(), run: () => this.toggleFigures() }] : [],
+      actions: [
+        ...(this.figuresShown ? [{ key: 'typ-figures-open', label: leftLabel(), run: () => this.toggleFigures() }] : []),
+        { key: 'typ-marks-open', label: t('Що написано на шині'), run: () => this.showMarks() },
+      ],
     });
     document.title = t('{title}. Анатомія авто', { title: TYRE_NAMES[type] });
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (!roomForBoth() || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
     const { panels } = this.ctx;
     const open = !panels.isOpen('left');
     panels.setOpen('left', open);
-    if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
+    if (open && !roomForBoth()) panels.setOpen('right', false);
     panels.relayout();
   }
 
@@ -308,7 +364,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     keys.use(TYRE_PAGE_KEY_CONTEXTS);
     panels.frame({ kind: 'catalogue', settings: true, left: true, first: 'settings' });
     panels.setOpen('right', !small);
-    panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
+    panels.setOpen('left', !small && roomForBoth());
     panels.relayout();
   }
 

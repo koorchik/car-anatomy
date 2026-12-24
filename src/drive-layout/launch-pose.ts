@@ -37,6 +37,7 @@ export interface PoseCar {
   motorKw?: readonly [number, number];
 }
 
+/** @source drivetrains/numerics */
 export class LaunchPose {
   readonly record: K2Record;
   readonly moment: K2Moment = newK2Moment();

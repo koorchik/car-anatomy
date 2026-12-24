@@ -54,17 +54,18 @@ describe('one height of the centre of mass per car', () => {
 
   it('stands the cars of the suspension pages that NHTSA rated where its risk puts them', () => {
     // NCAP's rollover risk of the Mustang of 2011-2014, the fortwo of 2012 and the three-door Golf of 2015 and 2016.
-    for (const [page, id, risk] of [
-      ['live-axle', 'ford-mustang-gt-s197', 87],
-      ['de-dion', 'smart-fortwo-451', 212],
-      ['multilink', 'vw-golf-7', 111],
-      ['twist-beam', 'vw-golf-7-12-tsi', 111],
+    // Only the fortwo rated is the page's own car, so its height is worked out; the others' is a guess from a relative.
+    for (const [page, id, risk, own] of [
+      ['live-axle', 'ford-mustang-gt-s197', 87, false],
+      ['de-dion', 'smart-fortwo-451', 212, true],
+      ['multilink', 'vw-golf-7', 111, false],
+      ['twist-beam', 'vw-golf-7-12-tsi', 111, false],
     ] as const) {
       const { design, unverified } = pageCar(page, id);
       const factor = Array.from({ length: 100 }, (_, i) => (100 + i) / 100).find((ssf) => Math.round(rolloverRisk(ssf) * 1000) === risk)!;
       // To the centimetre the two decimals of the factor allow.
       expect(Math.abs(design.cgHeightMm - (design.trackMmF + design.trackMmR) / 4 / factor), id).toBeLessThan(5.1);
-      expect(unverified, id).toContain('cgHeightMm');
+      expect(unverified.includes('design.cgHeightMm'), id).toBe(!own);
     }
   });
 
@@ -89,14 +90,31 @@ describe('one height of the centre of mass per car', () => {
 });
 
 describe('figures of the records against their sources', () => {
-  it('weighs the Corvette Z06 with its fluids, as Car and Driver did, and not dry, as GM gives it', () => {
+  it('weighs the Corvette Z06 ready to run, as Chevrolet Europe does, and not dry, as GM’s release gives it', () => {
     const z06 = carById('chevrolet-corvette-z06-c8')!;
-    expect(z06.massKg).toBe(Math.round(3666 * LB));
+    // 1789 kg in running order, a driver of 75 kg in it.
+    expect(z06.massKg).toBe(1789 - 75);
     expect(z06.massKg - 3434 * LB).toBeGreaterThan(80);
     expect(z06.massBasis).toBe('kerb');
-    // The magazine's figure, which reached us only as others quote it.
-    expect(z06.unverified).toContain('massKg');
+    expect(z06.unverified).not.toContain('massKg');
     expect(pageCar('double-wishbone', z06.id).design.massKg).toBe(drivingMassKg(z06));
+  });
+
+  it('gives the bars and the assist of a chassis the sizes and the kind of its documents', () => {
+    const bars = (id: string) => (({ barMmF, barWallMmF, barMmR, barWallMmR, assistF }) => [barMmF, barWallMmF, barMmR, barWallMmR, assistF])(catalogueEntry(id)!.design);
+    expect(bars('civic-type-r-fk8')).toEqual([29, 5, 20.5, 0, 'electric-pinion']);
+    expect(bars('bmw-m3-e30')).toEqual([19, 0, 14.5, 0, 'hydraulic']);
+    expect(bars('subaru-wrx-sti-va')).toEqual([24, 0, 20, 0, 'hydraulic']);
+    const alfa = pageCar('de-dion', 'alfa-romeo-75').design;
+    expect([alfa.barMmF, alfa.barArmMmF, alfa.barMmR, alfa.barArmMmR, alfa.assistF]).toEqual([22, 296, 21, 240, 'none']);
+  });
+
+  it('gives the Formula 1 car a rear tyre as wide as the rules ask', () => {
+    const { tyreWidthMmF, tyreWidthMmR, tyreAspectR, rimInR } = pageCar('pushrod', 'formula-1-2022').design;
+    expect(tyreWidthMmF).toBeGreaterThanOrEqual(345);
+    expect(tyreWidthMmR).toBeGreaterThanOrEqual(440);
+    expect(tyreWidthMmR).toBeLessThanOrEqual(470);
+    expect(rimInR * 25.4 + 2 * tyreWidthMmR * (tyreAspectR / 100)).toBeLessThanOrEqual(725);
   });
 
   it('puts the M3 E30 on the 205/55 R15 of its data sheet, and the gearbox designer’s first car with it', () => {
@@ -118,8 +136,9 @@ describe('figures of the records against their sources', () => {
   it('gives the 911 GT3 (992) its own tracks, wider in front than the Carrera’s', () => {
     const gt3 = pageCar('double-wishbone', 'porsche-911-gt3-992');
     expect([gt3.design.trackMmF, gt3.design.trackMmR]).toEqual([1601, 1553]);
-    // Car and Driver's scales give the split; nobody measured the height.
-    expect(gt3.unverified).toEqual(['cgHeightMm']);
+    // Car and Driver's scales give the split; nobody measured the height, and the mass has only an encyclopedia.
+    for (const path of ['design.trackMmF', 'design.trackMmR', 'design.frontShare']) expect(gt3.unverified, path).not.toContain(path);
+    for (const path of ['design.cgHeightMm', 'kerbMassKg']) expect(gt3.unverified, path).toContain(path);
   });
 
   it('gives a car of the suspension pages the figures of its record, when it has one', () => {
@@ -135,8 +154,8 @@ describe('figures of the records against their sources', () => {
         expect([d.massKg, d.frontShare, d.trackMmF, d.trackMmR, d.wheelbaseMm], `${page.id}/${car.id}`).toEqual(
           [drivingMassKg(car), body.frontShare, body.trackFrontM * 1000, body.trackRearM * 1000, body.wheelbaseM * 1000].map((x) => expect.closeTo(x, 6)),
         );
-        expect(c.unverified.includes('trackMmF'), car.id).toBe(car.unverified.includes('body.trackFrontM'));
-        expect(c.unverified.includes('massKg'), car.id).toBe(car.unverified.includes('massKg'));
+        expect(c.unverified.includes('design.trackMmF'), car.id).toBe(car.unverified.includes('body.trackFrontM'));
+        expect(c.unverified.includes('kerbMassKg'), car.id).toBe(car.unverified.includes('massKg'));
       }
     }
     expect(n).toBeGreaterThanOrEqual(5);
@@ -145,7 +164,7 @@ describe('figures of the records against their sources', () => {
   it('knows the two locking values Porsche publishes for the GT4 with PDK', () => {
     const gt4 = driveCarById('porsche-718-cayman-gt4')!;
     expect(gt4.differential).toMatchObject({ lockDrive: 0.3, lockCoast: 0.37 });
-    expect(gt4.unverified).toContain('differential.preloadNm');
+    expect(gt4.differential).not.toHaveProperty('preloadNm');
     expect(gt4.unverified).not.toContain('differential.lockCoast');
     expect(driveCarById(DIFFERENTIAL_PAGE_CAR)!.unverified).toContain('differential.lockCoast');
   });

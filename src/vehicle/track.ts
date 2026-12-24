@@ -174,6 +174,7 @@ export type TestSectorId = (typeof TEST_SECTORS)[number];
  * chicane, a slalom that reverses the load near the pan's slosh frequency (about 0.75 Hz on street tyres), a fast
  * sweeper, a crest that unloads the car, a 180° carousel (about eight seconds of steady cornering on street tyres, six
  * on slicks) and a right-hander, because wet pans are not symmetric.
+ * @source vehicle/test-circuit
  */
 export const TEST_CIRCUIT: TrackDef = {
   id: 'test',

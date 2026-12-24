@@ -4,15 +4,17 @@
 import type { MfSet } from './tyre-data.ts';
 import { loadChange, longitudinalPeakN, MU_MIN } from './tyre.ts';
 
+/** @source vehicle/numerics */
 const PEAK_NODES = 33;
 /**
  * Loads the table spans, as multiples of the load the tyre is fitted to; a heavier wheel keeps the last value. The
  * published coefficients do not reach further: near three times the fitted load the 'classic' set's curve no longer has a
  * peak at all, and its slip would come out some thirty times too large.
+ * @source vehicle/peak-slip
  */
 const PEAK_SPAN = 2.5;
 
-/** The argument B·κ at which sin(C·atan(x − E·(x − atan x))) reaches 1. */
+/** The argument B·κ at which sin(C·atan(x − E·(x − atan x))) reaches 1. @source vehicle/peak-slip */
 function peakArgument(c: number, e: number): number {
   const target = Math.tan(Math.PI / (2 * c));
   let lo = 0;

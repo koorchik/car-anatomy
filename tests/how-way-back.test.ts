@@ -254,7 +254,7 @@ describe('«Other ways» on the cards', () => {
 
 describe('the ways on from the last step', () => {
   it('are the car to drive, the builder and the engine to start, the first the main one, each with the way back', () => {
-    expect(onward().map((o) => o.label)).toEqual(['Проїхатися цим авто', 'Зібрати своє авто', 'Завести двигун']);
+    expect(onward().map((o) => o.label)).toEqual(['Проїхатися цим авто', 'Зібрати авто', 'Завести двигун']);
     const [drive, build, engine] = onward().map((o) => parseRoute(o.href));
     expect(drive).toMatchObject({ section: 'car', path: [HOW_CAR] });
     expect(carMode(drive!)).toBe('drive');

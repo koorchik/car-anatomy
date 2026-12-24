@@ -17,8 +17,10 @@ import { faceFor, handRatios, speedPart, type WidePart } from './to-spec.ts';
 /** Changes that do not touch the engineering. */
 const COSMETIC: ReadonlySet<keyof GearboxDesign> = new Set(['name']);
 
+/** @source gearboxes/designer-limits */
 const widen = (d: GearboxDesign, p: PairSetting, part: WidePart): PairSetting => ({ ...p, faceWidth: Math.min(14 * p.module, Math.max(6 * p.module, faceFor(d, part))) });
 
+/** @source gearboxes/designer-starts */
 export function editGearboxDesign(d: GearboxDesign, asked: Partial<GearboxDesign>): GearboxDesign {
   const patch = { ...asked };
   // A module no pair of the box can be cut at stops at the last one they can.

@@ -76,6 +76,7 @@ export interface AutomaticSnapshot {
 /**
  * The snapshot's own values ahead of the vehicle's and the control's: the crank's angle and speed, the clock, and the
  * converter's turbine torque, which the control reads of the last step before the vehicle works it out anew.
+ * @source gearboxes/numerics
  */
 const HEAD = 4;
 

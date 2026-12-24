@@ -2,7 +2,7 @@
 // src/brakes/runs/, which know no catalogue. The worker (brake-heat-worker.ts), the script and the tests ask here.
 
 import { changedBrakes, type BrakeChange } from '../brakes/change.ts';
-import { alongBrakes } from '../brakes/grip.ts';
+import { alongBrakes, roadShare } from '../brakes/grip.ts';
 import { descentRun, type DescentProtocol } from '../brakes/runs/descent.ts';
 import { reaches, type HeatRun, type HeatRunOptions } from '../brakes/runs/heat-run.ts';
 import { withBrakeLimit, type BrakeLimit } from '../brakes/lap-limit.ts';
@@ -22,7 +22,7 @@ import { gripChassisFor, gripModel, onSurface } from '../suspension/lap.ts';
 import { tyreRadiiM, vehicleSpec, type CarBody } from '../vehicle/car.ts';
 import { simulateLap, type LapTrace } from '../vehicle/lap.ts';
 import { drivingMassKg } from '../vehicle/mass.ts';
-import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import type { SurfaceId } from '../vehicle/surface.ts';
 import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
@@ -114,7 +114,7 @@ function carOn(id: string, tyre: TyreId | undefined, surface: SurfaceId, lap: bo
     const overrun = carById(id) ? overrunFor(id) : null;
     const grip = gripChassisFor(car, TYRES[tyre ?? car.tyre.id]);
     made = {
-      grip: onSurface(lap ? grip : alongBrakes(grip), SURFACE_MU[surface]),
+      grip: onSurface(lap ? grip : alongBrakes(grip), roadShare(tyre ?? car.tyre.id, surface)),
       radius: [M(front), M(rear)],
       overrun,
       pull: overrun ? (v) => overrun.pull(v) : pullOfFigure(car),

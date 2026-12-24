@@ -22,15 +22,18 @@
 import { CLUTCH_RESERVE, stiffDisc, WET_PACK } from './elements.ts';
 import type { DamperDef, FrictionDef } from './spec.ts';
 
-/** Speed ratios of the measured points (research §9, the GM 6T40 by FEV for the EPA; below 0.35 FEV's extrapolation). */
+/**
+ * Speed ratios of the measured points (research §9, the GM 6T40 by FEV for the EPA; below 0.35 FEV's extrapolation).
+ * @source gearboxes/converter-curve
+ */
 export const CONVERTER_SR: readonly number[] = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.925, 0.95];
-/** Torque ratio T_t/T_p at those points. */
+/** Torque ratio T_t/T_p at those points. @source gearboxes/converter-curve */
 export const CONVERTER_TR: readonly number[] = [1.81, 1.72, 1.63, 1.54, 1.45, 1.36, 1.27, 1.19, 1.1, 1.03, 0.99, 0.98, 1.0];
-/** K factor over K at stall at those points. */
+/** K factor over K at stall at those points. @source gearboxes/converter-curve */
 export const CONVERTER_K: readonly number[] = [1, 1, 1, 0.98, 0.975, 0.96, 0.96, 0.96, 0.97, 1.01, 1.12, 1.3, 1.89];
-/** Torque ratio of reverse flow, the turbine driving the pump (the paper). */
+/** Torque ratio of reverse flow, the turbine driving the pump (the paper). @source gearboxes/converter-reverse */
 export const REVERSE_TR = 0.98;
-/** The reverse K curve over the forward one (the paper: shifted upward by 70 %). */
+/** The reverse K curve over the forward one (the paper: shifted upward by 70 %). @source gearboxes/converter-reverse */
 export const REVERSE_K = 1.7;
 
 const RPM = 30 / Math.PI;
@@ -86,6 +89,7 @@ export const stallTorque = (rpm: number, kStall: number): number => (rpm / kStal
  * The stall test: brake held, throttle floored, the engine stops rising where its full-load torque equals what the
  * pump absorbs with the turbine standing, T(n) = (n/K_stall)². Bisection between `lo` and `hi`, rpm; null when the
  * curves do not cross there.
+ * @source gearboxes/converter-torques
  */
 export function stallSpeed(torqueAt: (rpm: number) => number, kStall: number, lo = 300, hi = 8000): number | null {
   const gap = (rpm: number) => torqueAt(rpm) - stallTorque(rpm, kStall);
@@ -127,6 +131,7 @@ export const newConverterPoint = (): ConverterPoint => ({ pump: 0, turbine: 0, s
 /**
  * The converter's torques at pump speed `wp` and turbine speed `wt`, rad/s, with K_stall in rpm/√(N·m), into `out`
  * (no allocation: the audio thread calls it every step).
+ * @source gearboxes/converter-torques
  */
 export function converterTorques(wp: number, wt: number, kStall: number, out: ConverterPoint): void {
   const q = (RPM / kStall) ** 2;
@@ -216,10 +221,14 @@ function slope(values: readonly number[], sr: number): number {
 /**
  * The converter of the 6T40 (the paper): 12.568 kg, Ø 273 mm, 0.0585 kg·m², two thirds of it the pump with the cover,
  * one third the turbine. An automatic without its own figures takes this size [estimate].
+ * @source gearboxes/converter-size
  */
 export const CONVERTER_DIAMETER_MM = 273;
+/** @source gearboxes/converter-size */
 export const CONVERTER_INERTIA = 0.0585;
+/** @source gearboxes/converter-size */
 export const PUMP_INERTIA = (2 / 3) * CONVERTER_INERTIA;
+/** @source gearboxes/converter-size */
 export const TURBINE_INERTIA = CONVERTER_INERTIA / 3;
 
 /**
@@ -236,6 +245,7 @@ export function converterDamper(engineInertia: number, pump = PUMP_INERTIA): Dam
  * The lock-up clutch [estimate for a 273 mm converter]: one wet plate between the cover and the turbine, two faces of
  * 105–130 mm, ATF friction with almost no Stribeck excess (lock-up linings are made flat against shudder), the
  * clamp at full pressure for CLUTCH_RESERVE times the engine's peak torque.
+ * @source gearboxes/lockup-clutch
  */
 export function lockupClutch(engineMaxNm: number): FrictionDef {
   const rIn = 105;

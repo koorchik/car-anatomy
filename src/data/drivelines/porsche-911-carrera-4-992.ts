@@ -31,6 +31,7 @@
 
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
 import { PTM_LAG_S } from '../../drivetrain/ptm.ts';
+import { statedDriveline } from './link-stated.ts';
 
 export const PORSCHE_911_CARRERA_4_992: Driveline = {
   car: 'porsche-911-carrera-4-992',
@@ -64,28 +65,5 @@ export const PORSCHE_911_CARRERA_4_992: Driveline = {
       ],
     },
   },
-  sources: [
-    'https://newsroom.porsche.com/en/2019/products/porsche-911-carrera-4-coupe-cabriolet-all-wheel-drive-18652.html',
-    'https://newsroom.porsche.com/dam/jcr:d5712d5c-b376-41d9-8201-09731162e143/2020_911_Carrera_S_and_911_Carrera_4S_US_specifications.pdf.PDF',
-    'https://newsroom.porsche.com/en/2020/products/porsche-911-carrera-s-4s-models-manual-transmission-20685.html',
-    'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
-    'https://www.epa.gov/system/files/documents/2024-05/23-testcar-2024-05-17_0.xlsx',
-  ],
-  unverified: [
-    'power.gearbox',
-    'link.coupling.maxNm',
-    'link.coupling.lagS',
-    'link.coupling.control',
-    'link.overspeed',
-    'front.finalDrive',
-    'front.shaft',
-    'front.halfshaft',
-    'rear.finalDrive.kind',
-    'rear.shaft',
-    'rear.halfshaft',
-    'clutch',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-  ],
+  ...statedDriveline('porsche-911-carrera-4-992'),
 };
