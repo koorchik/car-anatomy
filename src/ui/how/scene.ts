@@ -68,18 +68,25 @@ const loadFire = () => withDictionaries(['engines', 'presets', 'cylinder'], () =
 /** The first two steps look into one cylinder. */
 const looksInside = (id: HowStepId): boolean => id === 'fuel' || id === 'piston';
 
+/** Seconds into a step, the camera landed and the card being read, when the looks of the steps beside it are made ready. */
+const WARM_AFTER_S = 1.4;
+
 /**
- * Makes the shaders of something on the stage that is not seen yet. A driver may leave the last of the work to a shader's
- * first use, so each is used once here, one a frame, or all of them would hold the frame that first draws them.
+ * Makes the shaders of the stage as it is dressed at the call, or of a `part` not on it yet. A driver leaves the last of the work to a
+ * shader's first use, so each is used once here, one a frame, or all of them would hold the frame that first draws them.
  */
-async function readyShaders({ renderer, camera, scene }: SectionContext['stage'], part: THREE.Object3D): Promise<void> {
+async function readyShaders({ renderer, camera, scene }: SectionContext['stage'], part?: THREE.Object3D): Promise<void> {
   const known = new Set(renderer.info.programs);
-  const compiled = renderer.compileAsync(part, camera, scene);
-  const made = renderer.info.programs!.filter((p) => !known.has(p));
-  await compiled;
+  // A shader is made for a number of lights. Those of something already on the stage are among the scene's, and named
+  // apart from it they would count twice.
+  if (part) renderer.compile(part, camera, scene);
+  else renderer.compile(scene, camera);
+  const made = renderer.info.programs!.filter((p) => !known.has(p)) as Array<THREE.WebGLProgram & { isReady(): boolean }>;
   for (const program of made) {
-    await nextFrame();
-    program.getUniforms();
+    // Left meanwhile with the material that asked for it, it is gone.
+    do await nextFrame();
+    while (renderer.info.programs!.includes(program) && !program.isReady());
+    if (renderer.info.programs!.includes(program)) program.getUniforms();
   }
 }
 
@@ -136,6 +143,10 @@ export class HowScene {
   /** The visitor has turned or zoomed the picture since the step came: a new layout keeps their view. */
   private held = false;
   private homedFor: FreezeOptions | null = null;
+  /** Seconds the step has been shown while the looks beside it are still to be made ready; null once they are. */
+  private readFor: number | null = null;
+  /** The looks whose shaders are there: a step in a view and a layout. */
+  private readonly warmed = new Set<string>();
   /** Steps 7 to 9 on the road (road.ts); null until its chunk has come. */
   private road: HowRoad | null = null;
 
@@ -245,10 +256,12 @@ export class HowScene {
     return this.guest?.rig ?? this.rig;
   }
 
-  /** The road of steps 7 to 9 has come: the step shown stands on it at once if it is one of them. */
-  bringRoad(Road: typeof HowRoad, choice: RoadChoice): HowRoad {
-    this.road = new Road(this.ctx, this.model, this.frameState, this.neutral, choice);
+  /** The road of steps 7 to 9 has come: the step shown stands on it at once if it is one of them. `runs`: a test's own. */
+  bringRoad(Road: typeof HowRoad, choice: RoadChoice, runs?: HowRoad['runs']): HowRoad {
+    this.road = new Road(this.ctx, this.model, this.frameState, this.neutral, choice, runs);
     if (this.onStage) this.standOnRoad();
+    // Its own look is among those the steps beside this one need.
+    void readyShaders(this.ctx.stage, this.road.look);
     return this.road;
   }
 
@@ -418,6 +431,7 @@ export class HowScene {
       this.lift();
     }
     this.lightUp(step);
+    this.readFor = 0;
     void this.driveFor(step);
     void this.lightFire();
     // Only the last step, the whole car, turns slowly on show.
@@ -459,22 +473,55 @@ export class HowScene {
   /** The step's system in focus and its part lit, in place of the last step's. */
   private lightUp(step: HowStep): void {
     this.light?.dispose();
+    this.light = this.dress(step);
     const inside = looksInside(step.id);
-    if (inside !== this.opened) {
-      this.opened = inside;
-      this.model.engineModel.setSystemsLook({ intakeGlass: inside, ownSparks: true });
-      // The car's own rules over the engine's look: which bodies cast a shadow.
-      this.model.setView(this.ctx.view.mode);
-    }
     // A step on the road poses the car itself, so the engine takes its cylinder back here.
     if (!inside) this.fire?.show(false);
     // A closed body shows neither the gas nor the piston: an arrow over it would point at nothing.
     this.arrow.show(inside && this.ctx.view.mode !== 'solid');
     this.clutch.group.visible = step.id === 'clutch';
-    // The lift counts whole: on the way back from the road it is not up, and so not drawn, yet.
-    this.light = showStep(this.shown, step, this.phone, (raised(step) ? this.rigShown.meshCount : 0) + (inside ? FIRE_ROOM : 0));
     this.standOnRoad();
     this.nameParts(step.system);
+  }
+
+  /** The car as a step has it; gives back the step's light. */
+  private dress(step: HowStep): ReturnType<typeof showStep> {
+    const inside = looksInside(step.id);
+    const { mode } = this.ctx.view;
+    if (inside !== this.opened) {
+      this.opened = inside;
+      this.model.engineModel.setSystemsLook({ intakeGlass: inside, ownSparks: true });
+      // The car's own rules over the engine's look: which bodies cast a shadow.
+      this.model.setView(mode);
+    }
+    // The lift counts whole: on the way back from the road it is not up, and so not drawn, yet.
+    return showStep(this.shown, step, this.phone, (raised(step) ? this.rigShown.meshCount : 0) + (inside ? FIRE_ROOM : 0), mode);
+  }
+
+  /**
+   * Another step's look asks for shaders of its own, a third of a second of work on a slow machine, which would hold the
+   * first frame of that step. So while this one is read the car is dressed for its neighbours, between two frames and one
+   * of them a frame, and their shaders are made.
+   */
+  private warmUp(): void {
+    const { step, shown } = this;
+    const at = HOW_STEPS.indexOf(step!);
+    for (const near of [HOW_STEPS[at + 1], HOW_STEPS[at - 1]]) {
+      if (!near || shown !== this.model) continue;
+      const look = `${near.id} ${this.ctx.view.mode} ${this.phone}`;
+      if (this.warmed.has(look)) continue;
+      this.warmed.add(look);
+      this.ctx.idle.add(() => {
+        if (this.step !== step || this.shown !== shown || !this.onStage) return this.warmed.delete(look);
+        this.light?.dispose();
+        const light = this.dress(near);
+        void readyShaders(this.ctx.stage);
+        light?.dispose();
+        this.light = null;
+        this.lightUp(step!);
+        return true;
+      });
+    }
   }
 
   /** A new layout framed the whole car again (Stage.resize): back to the step's part. */
@@ -486,6 +533,10 @@ export class HowScene {
     const { time, stage } = this.ctx;
     const step = this.step;
     if (!this.onStage || !step) return;
+    if (this.readFor !== null && this.opening === null && !time.frozen && (this.readFor += dt) > WARM_AFTER_S) {
+      this.readFor = null;
+      this.warmUp();
+    }
     if (this.opening !== null && !time.frozen) {
       this.opening -= dt;
       if (this.opening <= 0) {

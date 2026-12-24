@@ -4,11 +4,9 @@
 // slowed eightfold is the same run, and one more press starts it from its beginning.
 //
 // The road appears under the car as step 7 comes and goes as step 9 is left. The car stays under the camera and the road
-// moves, as in «the drive»; the hump and the marks of a stop are moved with it. A chunk of its own with the car
-// builder's evaluation in it, brought while the visitor still reads step 6 (page.ts).
+// moves, as in «the drive»; the hump and the marks of a stop are moved with it. A chunk of its own, brought while the
+// visitor still reads step 6 (page.ts); the runs are worked out beside it, in a worker (road-runner.ts).
 
-import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
-import { factoryBuild } from '../../car-designer/build.ts';
 import { DrivePose } from '../../drivetrain/drive-pose.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import { focusOnly, LEFT_OUT_LAYER } from '../../scene/car/detail.ts';
@@ -16,8 +14,8 @@ import { HighlightOverlay } from '../../scene/car/highlight-overlay.ts';
 import { ROAD_COLOURS, ROAD_UNIT, RoadRoom, SNOW_COLOURS } from '../../scene/car/road-look.ts';
 import { RoadModel } from '../../scene/car/road-model.ts';
 import { RoadPose } from '../../scene/car/road-pose.ts';
-import { ChalkMark, humpGeometry, type LightTrace, PushArrows, stopMarks, wheelTraces } from '../../scene/car/road-show.ts';
-import { DRIVE_OVERLAY, SUSPENSION_FORCE } from '../../scene/palette.ts';
+import { chalkMaterial, ChalkMark, humpGeometry, type LightTrace, PushArrows, stopMarks, traceMaterial, wheelTraces } from '../../scene/car/road-show.ts';
+import { DRIVE_OVERLAY, LIGHT_TRACE, SUSPENSION_FORCE } from '../../scene/palette.ts';
 import { IndependentAxleModel } from '../../scene/suspension/axle-model.ts';
 import type { SectionContext } from '../../shell/section.ts';
 import { type Joules, KmPerH, Metres, SceneUnits, Seconds } from '../../shared/units.ts';
@@ -26,11 +24,13 @@ import { newRoadMoment, roadDuration, sampleRoad, type RoadMoment, type RoadReco
 import { FL, RL } from '../../vehicle/wheel-bus.ts';
 import * as THREE from 'three';
 import { partsOf } from './places.ts';
-import { RoadRuns } from './road-queue.ts';
+import type { RouteCar } from './road-job.ts';
+import type { RoadRuns } from './road-queue.ts';
 import { carKmh, drivenKmh, lockedAt, runOf, startDistance, stopOf, stopShown, swingOf, timeAt, type StopRecord } from './road-readings.ts';
+import { routeRuns } from './road-runner.ts';
 import { RoadSound } from './road-sound.ts';
 import { newRoadReading, runKey, runsFor, type RoadChoice, type RoadReading, type RoadStepId, type RoadSurface, type RunKey } from './road-steps.ts';
-import { HOW_CAR, type HowStepId } from './steps.ts';
+import type { HowStepId } from './steps.ts';
 
 /** Seconds the road takes to come out of the background under the car, and the last of a run it slows down in [our choice]. */
 const APPEAR_S = 0.7;
@@ -60,7 +60,7 @@ interface Playing {
 }
 
 export class HowRoad {
-  readonly runs: RoadRuns<DriveBuild>;
+  readonly runs: RoadRuns<RouteCar>;
   reading: RoadReading = newRoadReading('tyre');
   private readonly ctx: SectionContext;
   private readonly model: CarAssembly;
@@ -75,6 +75,8 @@ export class HowRoad {
   /** The run the visitor waits for. */
   private waited: RunKey | null = null;
   private readonly roads: Partial<Record<RoadSurface, RoadModel>> = {};
+  /** What the road draws with, never on the stage: its shaders are made before step 7 and kept from step to step. */
+  readonly look = new THREE.Group();
   /** What stands on the road, moved with it: the hump, the marks of a stop and the traces of light. */
   private readonly onRoad = new THREE.Group();
   private fixed: { key: string; mesh: THREE.Mesh } | null = null;
@@ -90,17 +92,22 @@ export class HowRoad {
 
   /**
    * `frameState`: what the scene shows its car by; `standing`: the gearbox of a standing car in it; the choice is the
-   * page's own object and changes under the hand.
+   * page's own object and changes under the hand. `runs`: a test's own.
    */
-  constructor(ctx: SectionContext, model: CarAssembly, frameState: CarFrame, standing: CarFrame['gearbox'], choice: RoadChoice) {
+  constructor(ctx: SectionContext, model: CarAssembly, frameState: CarFrame, standing: CarFrame['gearbox'], choice: RoadChoice, runs?: RoadRuns<RouteCar>) {
     this.ctx = ctx;
     this.model = model;
     this.frameState = frameState;
     this.choice = choice;
     this.standing = standing;
-    this.runs = new RoadRuns(ctx.idle, driveSteps(factoryBuild(HOW_CAR)));
+    this.runs = runs ?? routeRuns(ctx.idle);
     this.sound = new RoadSound(ctx.audio, model.engine);
     this.onRoad.name = 'how-road';
+    const road = (this.roads.dry = new RoadModel(ROAD_COLOURS));
+    road.setView(ctx.view.mode);
+    // A shader depends on what the geometry has too: the road's own, and bare points as a mark's and a trace's.
+    const points = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(9, 3));
+    this.look.add(new THREE.Mesh((road.group.children[0] as THREE.Mesh).geometry, road.look.material), ...[chalkMaterial(), traceMaterial(LIGHT_TRACE.wheel)].map((m) => new THREE.Mesh(points, m)));
   }
 
   /** The runs a step of the route may want, worked out while it is read. */
@@ -224,6 +231,7 @@ export class HowRoad {
   dispose(): void {
     this.show(null);
     for (const road of Object.values(this.roads)) road.dispose();
+    for (const mesh of this.look.children) ((mesh as THREE.Mesh).material as THREE.Material).dispose();
     this.sound.set(false, false);
   }
 
@@ -246,7 +254,7 @@ export class HowRoad {
     const car = this.runs.car;
     if (car && this.pose?.driven) return this.pose;
     if (!car && this.pose) return this.pose;
-    const driven = car ? new DrivePose(this.model.gearboxModel.box, car.spec.drivetrain, car.cd.box) : null;
+    const driven = car ? new DrivePose(this.model.gearboxModel.box, car.spec.drivetrain, car.box) : null;
     return (this.pose = new RoadPose(this.model, driven));
   }
 

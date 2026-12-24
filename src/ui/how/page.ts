@@ -66,12 +66,8 @@ const loadScene = () =>
 /** The steps whose part a closed engine or gearbox hides. */
 const INSIDE: ReadonlySet<HowStepId> = new Set(['fuel', 'piston', 'crank', 'clutch', 'gears']);
 
-/** Steps 7 to 9 on the road: the car builder's evaluation comes with it, and so do its words. */
-const loadRoad = () =>
-  withDictionaries(
-    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
-    () => import('./road.ts'),
-  );
+/** Steps 7 to 9 on the road; its runs come from a worker (road-runner.ts). */
+const loadRoad = () => withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./road.ts'));
 
 /** The TitleBlock of a step: the route's name, its car, and the steps on both sides. */
 export function howTitle(at: number): TitleState {
