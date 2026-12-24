@@ -81,7 +81,7 @@ const direct: ControlSpec = {
   note: (run) => (run.carburettor && !run.setup.direct ? t('Сам цей двигун має карбюратор: паливо приходить у канал разом із повітрям.') : null),
 };
 
-/** Richer than this the pre-chamber of the measured engine hardly helped, and the model's still does. */
+/** Richer than this the pre-chamber of the measured engine helped less and less, and the model's as much as ever. */
 const TOO_RICH = 0.95;
 const prechamber: ControlSpec = {
   key: 'prechamber',
@@ -94,7 +94,7 @@ const prechamber: ControlSpec = {
   with: (setup, value) => ({ ...setup, prechamber: value === 1 }),
   note: ({ setup }) => {
     if (!setup.prechamber) return null;
-    return setup.lambda < TOO_RICH ? `${jetsCaption()} ${t('З багатою сумішшю справжня передкамера майже не допомагає, а тут допомагає забагато.')}` : jetsCaption();
+    return setup.lambda < TOO_RICH ? `${jetsCaption()} ${t('З багатою сумішшю справжня передкамера допомагає мало, а тут забагато.')}` : jetsCaption();
   },
 };
 

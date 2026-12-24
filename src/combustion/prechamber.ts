@@ -1,6 +1,6 @@
 // A pre-chamber: a thimble round the plug with a few holes and a little fuel of its own. What is lit in it shoots out of the
-// holes as jets, and each of them lights the charge where it goes. Neither the burn inside it nor the flight of the jets is
-// computed; three things of the burn change:
+// holes as jets of hot gas (so small a hole puts the flame itself out), and each of them lights the charge where it goes.
+// Neither the burn inside it nor the flight of the jets is computed; three things of the burn change:
 //
 //   the front: JETS flames that hold the volume of one have ∛JETS times its front;
 //   the turbulence: the jets bring their own, so the young flames feel all of the charge's and not only the small eddies;
