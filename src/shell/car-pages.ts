@@ -11,7 +11,7 @@ import type { CarRecord } from '../vehicle/car.ts';
 import { drillTarget, type CarSystem, type PageShown } from '../vehicle/car-systems.ts';
 import type { CarPages } from './menu-model.ts';
 import { pageHasCar, type SectionEntry } from './registry.ts';
-import { formatRoute, type Route, type SectionId } from './routes.ts';
+import { formatRoute, parseRoute, type Route, type SectionId } from './routes.ts';
 
 /** The car the visitor has with them: the one they came from, or the one the overview shows; none on the builder. */
 export function chosenCar(route: Route): CarRecord | null {
@@ -37,8 +37,11 @@ const SYSTEM_OF_PAGE: Readonly<Record<string, CarSystem>> = {
  * section, or the site has no page of it (an engine of the designer alone).
  */
 export function carPageHref(car: CarRecord, section: SectionId, key: string, sections: readonly SectionEntry[]): string | null {
+  if (section === 'engines' && car.engine.startsWith('design:')) return null;
+  // The cylinder is no system of the overview, so drillTarget does not know its page: it is the car's engine again.
+  if (section === 'engines' && key === 'cylinder') return formatRoute({ section, page: 'cylinder', path: car.engine.split('/'), query: { car: car.id } });
   const system = SYSTEM_OF_PAGE[`${section}/${key}`];
-  if (!system || (section === 'engines' && car.engine.startsWith('design:'))) return null;
+  if (!system) return null;
   const shown: PageShown = (id, page, of) => {
     const entry = sections.find((s) => s.id === id);
     return !!entry?.pages?.length && (entry.openPages === undefined || entry.openPages.includes(page)) && (of === undefined || pageHasCar(id, page, of));
@@ -47,8 +50,18 @@ export function carPageHref(car: CarRecord, section: SectionId, key: string, sec
   return target?.section === section ? formatRoute({ ...target, section }) : null;
 }
 
-/** The pages of the route's chosen car, for the menu (menuItems); null when the visitor has no car with them. */
+/** An address of another section with the car in `car=`; the car's own section says its car itself. */
+function withCar(hash: string, car: CarRecord): string {
+  const target = parseRoute(hash);
+  return target.section === 'car' ? hash : formatRoute({ ...target, query: { ...target.query, car: car.id } });
+}
+
+/**
+ * The pages of the route's chosen car, for the menu (menuItems); null when the visitor has no car with them. A page with
+ * nothing of this car opens as it always does, and still takes the car along: from the overview, whose address has no
+ * `car=` for the router to keep, the way back and every section after it would lose the car.
+ */
 export const chosenCarPages: CarPages = (route, sections) => {
   const car = chosenCar(route);
-  return car && ((section, key) => carPageHref(car, section, key, sections));
+  return car && ((section, page) => ({ own: carPageHref(car, section, page.key, sections), other: withCar(page.href, car) }));
 };

@@ -27,6 +27,7 @@ import { pageHasCar, pageShown, SECTIONS } from '../src/shell/registry.ts';
 import { Router } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { compareCarOf } from '../src/ui/drivetrains/race.ts';
 import { layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
 import { BRAKE_PAGE_OF_CAR, CAR_SYSTEMS, drillTarget, focusForRoute, isCarSystem, returnFocus, type PageShown } from '../src/vehicle/car-systems.ts';
 
@@ -336,6 +337,21 @@ describe('the chosen car stays chosen (stage X10)', () => {
     }
   });
 
+  it('takes the car along to a page that has nothing of it, so the section after it still knows the car', () => {
+    for (const carId of OVERVIEW_CARS) {
+      for (const item of items(`#/car/${carId}`)) {
+        if (item.id === 'car') continue;
+        for (const href of [item.href!, ...item.tabs.map((tab) => tab.href)]) {
+          expect(parseRoute(href).query.car, href).toBe(carId);
+          expect(itemHref(href, 'suspensions'), href).toBe(itemHref(`#/car/${carId}`, 'suspensions'));
+        }
+      }
+      expect(tabHref(`#/car/${carId}`, 'engines', 'cylinder')).toBe(`#/cylinder/${carById(carId)!.engine}?car=${carId}`);
+    }
+    // The comparison of the drives takes the car the visitor came with (compareCarOf).
+    expect(compareCarOf(parseRoute(tabHref('#/car/bmw-m3-e30', 'drivetrains', 'compare')).query)).toBe('bmw-m3-e30');
+  });
+
   it('leads every item of the menu to the chosen car’s page of the section', () => {
     for (const carId of OVERVIEW_CARS) {
       const car = carById(carId)!;
@@ -343,7 +359,7 @@ describe('the chosen car stays chosen (stage X10)', () => {
         for (const [id, system] of [['engines', 'engine'], ['gearboxes', 'gearbox'], ['drivetrains', 'final-drive'], ['suspensions', 'front-suspension']] as const) {
           const target = drillTarget(car, system, shown)!;
           // The WRX STI's gearbox has no page of its own yet: its section opens as it always does.
-          const href = target.section === id ? formatRoute(target) : SECTIONS.find((s) => s.id === id)!.pages![0]!.href;
+          const href = target.section === id ? formatRoute(target) : `${SECTIONS.find((s) => s.id === id)!.pages![0]!.href}?car=${carId}`;
           expect(itemHref(from, id), `${from}: ${id}`).toBe(href);
         }
         expect(itemHref(from, 'car')).toBe(`#/car/${carId}`);
@@ -358,7 +374,7 @@ describe('the chosen car stays chosen (stage X10)', () => {
     expect(plain).toEqual(items('#/brakes').map((item) => item.id).map((id) => SECTIONS.find((s) => s.id === id)!.pages![0]!.href));
     for (const car of ['no-such-car', 'constructor']) expect(items(`#/brakes?car=${car}`).map((item) => item.href), car).toEqual(plain);
     // A designed engine (the LuAZ's) has no page of the catalogue: the section opens as it always does.
-    expect(itemHref('#/drivetrains?car=luaz-969m', 'engines')).toBe(SECTIONS[0]!.pages![0]!.href);
+    expect(itemHref('#/drivetrains?car=luaz-969m', 'engines')).toBe(`${SECTIONS[0]!.pages![0]!.href}?car=luaz-969m`);
     expect(itemHref('#/drivetrains?car=luaz-969m', 'drivetrains')).toContain('#/drivetrains/part-time');
   });
 
