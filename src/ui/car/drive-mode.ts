@@ -37,6 +37,7 @@ import type { Drive } from '../../audio/drive.ts';
 import { factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { decodeBuild } from '../../car-designer/codec.ts';
 import { withOwnBrakes } from '../../car-designer/drive-brakes.ts';
+import { onTyres, withTyreHeat, type OtherTyres } from '../../car-designer/drive-tyres.ts';
 import { boxOf, driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
 import { estimateSentence } from '../drive-modes/words.ts';
 import { drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
@@ -78,6 +79,7 @@ export { buildTitle } from './build-title.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
 import { DriveBrakes } from './drive-brakes.ts';
+import { DriveTyres, tyresText } from './drive-tyres.ts';
 import { ModeDash } from './mode-dash.ts';
 import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
 import { DriveOil } from './drive-oil.ts';
@@ -162,8 +164,8 @@ export function driveTarget(c: DriveChoice, road: DriveRoad = 'straight'): Route
   return { ...target, query: { ...target.query, road: road === 'lap' ? 'lap' : null } };
 }
 
-/** The build's drive, prepared over frames. */
-export const prepareDrive = async (build: CarBuild): Promise<DriveBuild> => withOwnBrakes(await inPortions(driveSteps(build)));
+/** The drive of the build, on other tyres when the visitor has put them on, prepared over frames. */
+export const prepareDrive = async (build: CarBuild, tyres: OtherTyres = {}): Promise<DriveBuild> => withTyreHeat(withOwnBrakes(await inPortions(driveSteps(onTyres(build, tyres)))));
 
 const factory = new Map<string, CarPerformance>();
 
@@ -212,6 +214,7 @@ const cardHtml = (): string => `<div class="drive-card" id="drive-caption">
       <button class="btn" type="button" data-road="lap" aria-pressed="false">${t('Тестове коло')}</button>
       <a class="btn link drive-mine" id="drive-mine" href="#/car" hidden>${t('Моя збірка')}</a>
     </div>
+    <button class="btn drive-tyres-open" id="drive-tyres-open" type="button"></button>
     <label class="drive-pace" id="drive-pace-row" hidden><span>${t('Темп')}</span>
       <input type="range" id="drive-pace" min="${Math.round(PACE_RANGE[0] * 100)}" max="${Math.round(PACE_RANGE[1] * 100)}" step="5" value="${Math.round(DEFAULT_PACE * 100)}" aria-label="${t('Темп водія, відсотків швидкості канонічного кола')}" />
       <output id="drive-pace-out">${Math.round(DEFAULT_PACE * 100)} %</output></label>
@@ -247,6 +250,10 @@ export class DriveMode {
   private readonly centre: CentreDash;
   /** The brakes' column, card and lines, on a car that drives on its own brakes (stage B7a). */
   private readonly brakes: DriveBrakes;
+  /** The tyres' settings, column and colours (tyres plan, stage T5a). */
+  readonly tyres: DriveTyres;
+  /** Other tyres are being put on: what waits for them; null: none. */
+  private tyreWait: object | null = null;
   /** The drive modes' column, on a car whose gearbox has them (stage W10). */
   private readonly modes: ModeDash;
   /** The status cards: the drive's words, the lap's map, the live oil, and the warning that offers the drive without sound. */
@@ -339,6 +346,7 @@ export class DriveMode {
     this.gauges = fromHtml(gaugesHtml());
     this.oilCard.el.append(this.gauges);
     this.brakes = new DriveBrakes(ctx, () => this.engineDrive);
+    this.tyres = new DriveTyres(ctx, () => this.engineDrive, () => void this.retyre(), () => this.drawTyres());
     this.offerCard = ctx.status.card('drive-offer');
     this.offerCard.set({ text: t('Пристрій не встигає рахувати звук для цілого авто, тому він може тріщати. Без звуку авто поїде далі, як їхало.'), tone: 'warn' });
     this.offer = fromHtml(offerHtml());
@@ -397,8 +405,13 @@ export class DriveMode {
       if (!button || !this.choice) return;
       const target = driveTarget(this.choice, button.dataset.road === 'lap' ? 'lap' : 'straight');
       // The other road is the same car in the same mode: a system in focus stays so.
-      const { focus } = this.ctx.router.current.query;
-      this.ctx.router.push({ ...target, query: focusQuery(target.query ?? {}, focus ?? null) });
+      // So do the tyres on it.
+      const { focus, t: type = null, y = null } = this.ctx.router.current.query;
+      this.ctx.router.push({ ...target, query: focusQuery({ ...target.query, t: type, y }, focus ?? null) });
+    });
+    this.$('drive-tyres-open').addEventListener('click', () => {
+      this.ctx.panels.tab('settings');
+      this.ctx.panels.reveal('right');
     });
     this.$<HTMLInputElement>('drive-pace').addEventListener('input', (event) => {
       this.pace = Number((event.target as HTMLInputElement).value) / 100;
@@ -445,7 +458,7 @@ export class DriveMode {
    * `fellBack`: the address asked for a build the drive cannot take, and this is the first car's drive instead.
    */
   enter(model: CarAssembly, drive: DriveBuild, choice: DriveChoice, fellBack = false, road: DriveRoad = 'straight'): void {
-    if (this.model) this.leave();
+    if (this.model) this.unload();
     this.model = model;
     this.drive = drive;
     this.choice = choice;
@@ -491,16 +504,42 @@ export class DriveMode {
     this.drawFactory(null);
     this.centre.setCar('awd' in drive.cd ? drive.cd : null, levelsOf(drive));
     this.brakes.setCar(drive.perf.donor.id, !!drive.spec.brakes);
+    this.tyres.setCar(choiceBuild(choice), model);
     this.modes.setCar(driveModesOfBox(boxOf(drive.perf)));
     keys.use([DRIVE_KEY_CONTEXT, ...this.centre.keys, 'car']);
     this.show(true);
   }
 
+  /** The same car on the tyres the panel asks for: another build, so it stands at the start again, its engine as it was. */
+  private async retyre(): Promise<void> {
+    const { model, choice } = this;
+    if (!model || !choice) return;
+    const wait = (this.tyreWait = {});
+    const prepared = prepareDrive(choiceBuild(choice), this.tyres.state);
+    this.ctx.loading.part(prepared);
+    const drive = await prepared.catch(() => null);
+    if (!drive || this.tyreWait !== wait) return;
+    const ran = this.engineDrive!.wantsRunning;
+    this.enter(model, drive, choice, false, this.roadKind);
+    if (ran) void this.startEngine(this.engineDrive!);
+  }
+
+  private drawTyres(): void {
+    this.$('drive-tyres-open').textContent = this.tyres.buttonText;
+  }
+
   /** Off the road: the car stands on the overview's floor again, the engine quiet. */
   leave(): void {
-    const model = this.model;
-    if (!model) return;
-    this.runWait = null;
+    if (!this.model) return;
+    this.unload();
+    this.ctx.keys.use(['car']);
+    this.show(false);
+  }
+
+  /** The car off the crank and off the road; the mode's own things stay on the page. */
+  private unload(): void {
+    const model = this.model!;
+    this.runWait = this.tyreWait = null;
     const drive = this.engineDrive!;
     this.carDash.pedal.reset();
     drive.setLoad(null);
@@ -517,14 +556,13 @@ export class DriveMode {
     this.oil.stop();
     this.centre.setCar(null, null);
     this.brakes.setCar(null, false);
+    this.tyres.putAway();
     this.modes.setCar(null);
     this.model = null;
     this.drive = null;
     this.pose = null;
     this.brakeKey = this.clutchKey = false;
     this.brakePointer = this.clutchPointer = 0;
-    this.ctx.keys.use(['car']);
-    this.show(false);
   }
 
   /** The car's load on the road it is on: the straight's, or the lap's at the slider's pace. */
@@ -575,6 +613,7 @@ export class DriveMode {
     drive.setLoad(this.loadSpec());
     this.centre.resend();
     this.brakes.resend();
+    this.tyres.resend();
     this.modes.resend();
     this.brakeSent = this.clutchSent = -1;
     this.autoClutch = true;
@@ -883,6 +922,7 @@ export class DriveMode {
     if (v.lap) this.drawLap(v.lap);
     this.centre.frame(v);
     this.brakes.frame(v, model);
+    this.tyres.frame(v);
     this.modes.frame(v);
 
     const pose = this.pose.update(v, dt);
@@ -1055,18 +1095,26 @@ export class DriveMode {
   private lapCaption(l: LapFrame, running: boolean): string {
     if (!running) return t('Авто стоїть на старті кола. Заведіть двигун{start}, і водій-автомат поїде сам.', KEYS);
     if (l.phase === 'visitor') return t('Педалі ваші, поки ви їх тримаєте: водій кермує далі й візьме газ і гальмо, щойно ви їх відпустите.');
-    return t('Водій-автомат кермує й тримає темп від канонічного кола, а в поворотах — не швидше, ніж авто тримає на скідпеді. Газ{gas} і гальмо{brake} ваші, поки тиснете; передача (1–{n}) забирає важіль.', {
+    const driver = t('Водій-автомат кермує й тримає темп від канонічного кола, а в поворотах — не швидше, ніж авто тримає на скідпеді. Газ{gas} і гальмо{brake} ваші, поки тиснете; передача (1–{n}) забирає важіль.', {
       ...KEYS,
       n: String(this.drive!.cd.gears.length),
     });
+    return `${tyresText(l.tyres)} ${driver}`.trim();
   }
 
   private show(on: boolean): void {
     // Only the dash of the mode on the road is in the page, so its ids (#ignition, #pedal) stay unique.
-    const parent = this.ctx.slots.dash.parent;
-    for (const el of this.carDash.columnsWith([this.centre.column, this.brakes.column], this.modes.column)) {
+    const { dash, panel } = this.ctx.slots;
+    const parent = dash.parent;
+    for (const el of this.carDash.columnsWith([this.centre.column, this.brakes.column, this.tyres.column], this.modes.column)) {
       if (on) parent.append(el);
       else el.remove();
+    }
+    // The tyres' settings share the right panel with the car's article while the car drives.
+    if (on !== this.tyres.panel.isConnected) {
+      if (on) panel.add(this.tyres.panel);
+      this.ctx.panels.frame(on ? { kind: 'catalogue', settings: true } : null);
+      if (!on) this.tyres.panel.remove();
     }
     this.card.show(on);
     this.mapCard.show(on && this.roadKind === 'lap');

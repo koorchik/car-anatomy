@@ -62,6 +62,8 @@ export interface AxleModel extends SceneModel<AxleFrame> {
   setHighlight(on: boolean): void;
   setGhost(alpha: number): void;
   setRenderBand(base: number): void;
+  /** What the left (0) or the right (1) tyre is drawn with, in either view: its own, so a page can paint one tyre (tyre-tint.ts). */
+  tyreMaterials?(side: 0 | 1): readonly THREE.MeshStandardMaterial[];
   /** Named points in the axle's frame, scene units: 'left.wheelCentre', 'right.diffOutput', 'left.rackEnd', … */
   anchors(): Record<string, THREE.Vector3>;
   dispose(): void;
@@ -709,6 +711,10 @@ export class IndependentAxleModel implements AxleModel {
         this.failures.push(markDamaged(mat));
       }
     }
+  }
+
+  tyreMaterials(side: 0 | 1): readonly THREE.MeshStandardMaterial[] {
+    return (side === 0 ? this.left : this.right).tyreMaterials();
   }
 
   setHighlight(on: boolean): void {

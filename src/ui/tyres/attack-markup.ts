@@ -6,9 +6,9 @@ import { t } from '../../i18n/t.ts';
 import { TYRE_IDS } from '../../vehicle/vehicle.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { gaugesHtml } from './attack-gauges.ts';
-import { AIR, LAPS, type AttackState } from './attack-state.ts';
+import { LAPS, type AttackState } from './attack-state.ts';
 import { stripHtml } from './attack-strip-view.ts';
-import { PRESSURE, TEMPERATURE } from './state-code.ts';
+import { AIR, PRESSURE, TEMPERATURE } from './state-code.ts';
 import { paceText } from './attack-says.ts';
 
 export type SliderKey = Extract<keyof AttackState, 'front' | 'rear' | 'air' | 'road' | 'laps'>;

@@ -10,10 +10,9 @@ import { WARMING_LAPS, type AttackPace } from '../../tyres/attack.ts';
 import { nominalPressure } from '../../tyres/shod.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
-import { onStep, PRESSURE, TEMPERATURE } from './state-code.ts';
+import { AIR, onStep, PRESSURE, TEMPERATURE } from './state-code.ts';
 
 export const LAPS = { min: 1, max: 15, step: 1 } as const;
-export const AIR = { min: Celsius(-10), max: Celsius(45), step: 1 } as const;
 
 /** The page has one car so far; others, and other tyres beside it as ghosts, come with stage T4c. */
 export const ATTACK_CAR: CarRecord = CARS['porsche-718-cayman-gt4']!;

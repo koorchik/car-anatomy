@@ -11,7 +11,7 @@ import { carOf } from './own.ts';
 import { resolveBuild } from './resolve.ts';
 import { axleDims, tyresOf } from './tyres.ts';
 
-/** The weather a drive starts in: that of the laps against the clock. */
+/** The weather a drive starts in: that of the laps against the clock. @source vehicle/drive-tyre-weather */
 export const DRIVE_WEATHER = { air: Celsius(20), road: Celsius(20) } as const;
 
 /** What a build stands on, said out. */

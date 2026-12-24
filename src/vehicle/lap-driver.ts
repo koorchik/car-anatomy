@@ -108,7 +108,7 @@ const BACK_OFF_LEAST = 0.6;
 const RECOVER_S = 1.5;
 /** A pedal the visitor holds past this is theirs. */
 const PRESSED = 0.02;
-/** The driver plans anew once the tyres hold this much more or less than the plan counts on [our choice: half a percent of speed in a corner]. */
+/** The driver plans anew once the tyres hold this much more or less than the plan counts on: half a percent of speed in a corner. @source vehicle/driver-tyre-step */
 const TYRES_CHANGED = 0.01;
 /** The start line: a lap ends where the car goes from the last LINE_M metres to the first, once it has been round:
  *  past the lap's middle third since the line, so backing over the line and driving on is no lap. */

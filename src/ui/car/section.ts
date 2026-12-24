@@ -336,7 +336,10 @@ export class CarSection implements Section {
     if (lifted && placed && !lift) this.afterLift();
     this.driveRoad = route.query.road === 'lap' ? 'lap' : 'straight';
     if (drive) this.setDrive(drive);
-    if (drive && this.drive?.on) this.drive.setRoad(this.driveRoad);
+    if (drive && this.drive?.on) {
+      this.drive.setRoad(this.driveRoad);
+      this.drive.tyres.follow(route.query);
+    }
     if (lap) this.openLap(route);
     this.publishTitle();
   }
@@ -385,16 +388,19 @@ export class CarSection implements Section {
       let fell = !choice;
       choice ??= fallBack();
       const drive = (this.drive ??= new m.DriveMode(this.ctx));
+      // The tyres the address asks for; what it says nothing of stays as the visitor has it.
+      drive.tyres.read(this.ctx.router.current.query);
       let built: DriveBuild;
       try {
-        built = await m.prepareDrive(m.choiceBuild(choice));
+        built = await m.prepareDrive(m.choiceBuild(choice), drive.tyres.state);
       } catch (error) {
         if (choice.kind === 'car') throw error;
         console.warn(error);
         if (ticket !== this.liftTicket || !this.shown) return;
         choice = fallBack();
         fell = true;
-        built = await m.prepareDrive(m.choiceBuild(choice));
+        drive.tyres.read(this.ctx.router.current.query);
+        built = await m.prepareDrive(m.choiceBuild(choice), drive.tyres.state);
       }
       if (ticket !== this.liftTicket || !this.shown) return;
       const { perf } = built;
@@ -643,7 +649,8 @@ export class CarSection implements Section {
     this.focused = system;
     this.touched = null;
     model.focusSystem(system);
-    model.highlightSystem(system);
+    // Tyres painted by their temperature say more than the system's tint, which would cover them.
+    model.highlightSystem(system === 'wheels' && this.drive?.tyres.painted ? null : system);
     model.setCards(this.hoverCards, system);
     this.ctx.slots.partCard.hidden = true;
     this.drawFocus();
@@ -652,6 +659,7 @@ export class CarSection implements Section {
     if ((system ?? undefined) !== query.focus) this.ctx.router.replace({ query: focusQuery(query, system) });
     // On a wide screen the card lives in the right panel, which a focus opens if the visitor had closed it. The page is
     // laid out before the camera moves: a relayout frames the stage again (Stage.resize), which would stop the move.
+    if (system && changed && !this.small && this.drive?.on) this.ctx.panels.tab('about');
     if (system && !this.small && !this.ctx.panels.isOpen('right')) {
       this.ctx.panels.setOpen('right', true);
       this.article.card(true);

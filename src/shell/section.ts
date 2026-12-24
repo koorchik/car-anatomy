@@ -12,7 +12,7 @@ import type { Stage } from '../scene/stage.ts';
 import type { FreezeOptions } from './freeze.ts';
 import type { Router } from './router.ts';
 import type { Route, SectionId } from './routes.ts';
-import type { PanelFrameSpec } from './panels.ts';
+import type { PanelFrameSpec, PanelTab } from './panels.ts';
 import type { SoundLevel } from './sound-level.ts';
 import type { TitleState } from './title-block.ts';
 
@@ -137,6 +137,8 @@ export interface PanelControl {
    * data-panel-tab="about" or "settings". Null gives the page its own sizes and names from Section.layout again.
    */
   frame(spec: PanelFrameSpec | null): void;
+  /** Chooses a tab of the framed right panel, as the visitor would: for a page that points at something in it. */
+  tab(tab: PanelTab): void;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,114 @@
+/* The tyres of the drive (drive-tyres.ts, stage T5a): their column of the dash, built as the brakes' one
+ * (drive-brakes.css), their button in the drive's card and their settings in the right panel. */
+
+.drive-tyre {
+  align-items: stretch;
+}
+
+.drive-tyre i {
+  height: auto;
+}
+
+.drive-tyre b {
+  display: block;
+  line-height: 1.15;
+}
+
+.drive-tyre small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--bone-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.drive-tyres-open {
+  margin-top: var(--s-1);
+  padding: 3px 10px;
+  font-size: 13px;
+}
+
+.drive-ctl {
+  margin: 0 0 var(--s-4);
+}
+
+.drive-ctl-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-bottom: 2px;
+}
+
+.drive-ctl-head output {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.drive-ctl input[type='range'] {
+  display: block;
+  width: 100%;
+}
+
+.drive-ctl input:disabled {
+  opacity: 0.45;
+}
+
+.drive-ctl select {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 8px;
+  font: inherit;
+  color: var(--bone);
+  background: var(--petrol-deep);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+
+.drive-ctl .note {
+  margin: 2px 0 0;
+}
+
+.drive-warm {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 600;
+}
+
+.drive-warm input {
+  accent-color: var(--ignition);
+}
+
+body.section-car .dash > .tyre-col {
+  flex-basis: 196px;
+}
+
+/* The brakes' column and the drive modes' one beside it are more than a wide screen holds: the narrow columns of
+ * mode-dash.css a little longer, and what is still left over scrolls sideways, as on a laptop. */
+@media (min-width: 1401px) and (max-width: 1800px) {
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) > .car-dash-tacho {
+    flex-basis: 150px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) > .car-dash-pedals {
+    flex-basis: 170px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) > .gear-col .gear-gate {
+    grid-template-columns: repeat(3, 38px);
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) > .gear-col .gear-pos {
+    height: 38px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) > .car-dash-extra {
+    flex: 1 0 200px;
+  }
+}
