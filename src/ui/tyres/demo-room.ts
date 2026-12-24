@@ -19,6 +19,7 @@ export function besideDemo({ panels, slots }: SectionContext, { height, small }:
     : demoCardCover(panels.isOpen('left') ? LEFT_PX : 0, false).cover;
   if (!card) return own;
   const both: Cover = { ...own, ...card };
+  if (card.left !== undefined) both.left = Math.max(card.left, own?.left ?? 0);
   // On a phone the card is a sheet: what the page keeps over the dash lies under it or above it, whichever is higher.
   if (card.bottom !== undefined) both.bottom = Math.max(card.bottom, own?.bottom ?? 0);
   if (card.top !== undefined) both.top = Math.max(card.top, own?.top ?? 0);

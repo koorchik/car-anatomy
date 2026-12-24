@@ -30,7 +30,7 @@ import { TYRE_PAGE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
 import { stopHref } from './pages.ts';
 import { patchStateOf } from './patch-reading.ts';
 import type { MarksArticle } from './marks-article.ts';
-import { roomForBoth } from './room.ts';
+import { roomForBoth, titleRoom } from './room.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { allowed, queryOf, TELLING_KMH, type CompareState } from './state.ts';
 import { SCENE_ATTR, type TypeHost, type TypeScene } from './type-scene.ts';
@@ -168,7 +168,9 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const { width, height, small } = viewport;
     const { panels } = this.ctx;
     if (!small && !roomForBoth(width, height) && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    const cover = besideDemo(this.ctx, viewport, this.scene?.cover?.(viewport));
+    const own = this.scene?.cover?.(viewport);
+    const left = titleRoom(viewport, panels.isOpen('left') ? LEFT_PX : 0, panels.isOpen('right') ? 380 : 0);
+    const cover = besideDemo(this.ctx, viewport, left > 0 ? { ...own, left } : own);
     return { right: 380, left: LEFT_PX, dash: dashHeight(212, small), rightLabel: t('Про шини'), ...(cover ? { cover } : {}) };
   }
 

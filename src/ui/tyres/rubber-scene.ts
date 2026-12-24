@@ -14,10 +14,12 @@ import type { PanelSizes, StatusCard, TimeCapabilities, Viewport } from '../../s
 import { Celsius, FrictionCoefficient, Millimetres, Seconds } from '../../shared/units.ts';
 import { treadMarks } from '../../tyres/warmth.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
 import { Chart } from '../widgets/line-chart.ts';
 import { ticks } from './patch-curves.ts';
 import { SAYS, SCALE_NOTE, rubberAboutHtml, rubberDashHtml, rubberFiguresHtml, rubberSetupHtml, type RubberRow } from './rubber-markup.ts';
 import { readRubber, rubberCurve, rubberQueryOf, rubberStateOf, SLIDE, SLIDE_S, type RubberReading } from './rubber-reading.ts';
+import { titleRoom } from './room.ts';
 import type { CompareState } from './state.ts';
 import type { TypeHost, TypeScene } from './type-scene.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
@@ -33,6 +35,10 @@ const FILLS_IN = 0.35;
 /** A stage this wide has the title and the status card side by side, px; on a narrower one the block gives way to the card by this much. */
 const ROOMY = 900;
 const BESIDE_CARD = 230;
+/** Where the status card ends in a low window, px from its top. */
+const UNDER_CARD = 195;
+/** The tool row there takes two lines, for this scene has the choice of its slowdown, px: the rubber on the road stands over them. */
+const TWO_TOOL_ROWS = 130;
 /** Of the stage's free part: the block may come close to its edges, the road runs past them. */
 const FILLS = 0.93;
 const INK = '#f1efe6';
@@ -110,10 +116,14 @@ export class RubberScene implements TypeScene {
   }
 
   /** Between both panels the status card has no room beside the title and comes down over the stage: the block stands to its left. */
-  cover({ width, small }: Viewport): PanelSizes['cover'] {
+  cover(viewport: Viewport): PanelSizes['cover'] {
+    const { width, small } = viewport;
     const { panels } = this.host.ctx;
     const right = panels.isOpen('right') ? 380 : 0;
-    const free = width - right - (panels.isOpen('left') ? 320 : 0);
+    const left = panels.isOpen('left') ? 320 : 0;
+    // In a low window the page keeps the title's side free, so the block stands under the card.
+    if (titleRoom(viewport, left, right) > 0) return { top: UNDER_CARD, bottom: dashHeight(212, false) + TWO_TOOL_ROWS };
+    const free = width - right - left;
     return small || free > ROOMY ? undefined : { right: right + BESIDE_CARD };
   }
 
