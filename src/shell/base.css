@@ -136,6 +136,8 @@ body[data-section='home'] #app {
   color: var(--ignition-ink);
   font: 600 1rem var(--body);
   cursor: pointer;
+}
+
 /* A finger needs 40 px (the plan of one layout), and the rows of a phone's page have no height to give: a button drawn
  * smaller takes the taps round it too, as far as its middle ± 20 px. Where two such areas meet, the later one has the
  * gap between them. No weight in the cascade, so a button that places itself keeps its place. */
