@@ -16,6 +16,7 @@ import type { HomePage } from './home/home.ts';
 import { withDictionaries } from './i18n/dictionaries.ts';
 import type { FreezeOptions } from './shell/freeze.ts';
 import { SECTIONS, sectionEntry } from './shell/registry.ts';
+import { router } from './shell/router.ts';
 import { parseRoute, type Route } from './shell/routes.ts';
 import type { DesignerPage } from './ui/designer/designer-page.ts';
 import type { DynoPanel } from './ui/dyno/dyno-panel.ts';
@@ -65,6 +66,8 @@ if (beganHome) {
       const next = parseRoute(location.hash);
       if (next.section === 'home') return;
       window.removeEventListener('hashchange', follow);
+      // «All engines: 132»: the shell is not here to open the table, so the history entry says it has one.
+      if (page.opensTable(location.hash)) router.cover('page');
       page.leaving();
       resolve(next);
     };

@@ -36,6 +36,9 @@ function cardHtml(card: HomeCard, wide = false): string {
 /** The link to the item a section opens on: its tab's name until the catalogue names the item. */
 const firstText = (card: SectionCard, summary: CatalogueSummary | undefined): string => (summary?.first ? t('Відкрити: {item}', { item: summary.first }) : card.first!.label);
 
+/** 'All engines: 132', the way to that very table: the shell opens it over the section's first page (data-table). */
+const countHtml = (card: SectionCard, summary: CatalogueSummary): string => `<a href="${esc(card.href!)}" data-table>${esc(summary.all)}</a>`;
+
 /**
  * A section's card: its catalogue's count over its name, what it holds, the item it opens on and its other pages. The
  * name leads where the menu's item does and covers the card; the count and the item's name come with the catalogue
@@ -43,7 +46,7 @@ const firstText = (card: SectionCard, summary: CatalogueSummary | undefined): st
  */
 export function sectionCardHtml(card: SectionCard, summary?: CatalogueSummary, wide = false): string {
   const title = card.href ? `<a class="card-title" href="${esc(card.href)}">${esc(card.title)}</a>` : esc(card.title);
-  const count = card.href ? (summary?.all ?? '') : t('готуємо');
+  const count = card.href ? (summary ? countHtml(card, summary) : '') : esc(t('готуємо'));
   const links = [
     card.first ? `<a class="card-first" href="${esc(card.first.href)}">${esc(firstText(card, summary))}</a>` : '',
     ...card.links.map((link) => `<a href="${esc(link.href)}">${esc(link.label)}</a>`),
@@ -51,7 +54,7 @@ export function sectionCardHtml(card: SectionCard, summary?: CatalogueSummary, w
   return `<article class="home-card section-card${wide ? ' wide' : ''}${card.href ? '' : ' soon'}" data-section="${card.section}">
         ${cardArtHtml(card.art)}
         <div class="card-body">
-          <span class="card-where card-count">${esc(count)}</span>
+          <span class="card-where card-count">${count}</span>
           <h3>${title}</h3>
           ${card.text ? `<p>${esc(card.text)}</p>` : ''}
           ${links ? `<p class="card-links">${links}</p>` : ''}
@@ -183,6 +186,8 @@ export class HomePage {
   readonly root: HTMLElement;
   private readonly bar: HomeTopBar;
   private scroll = 0;
+  /** Where the link followed leads, if to a section's table 'All …'. */
+  private table: string | null = null;
 
   constructor(warm: () => void) {
     const root = document.createElement('div');
@@ -199,6 +204,7 @@ export class HomePage {
       if ((event.target as Element | null)?.closest?.('a[href^="#/"]:not([href="#/"])')) warm();
     };
     for (const type of ['pointerover', 'touchstart', 'focusin']) root.addEventListener(type, intent, { passive: true });
+    root.addEventListener('click', (event) => (this.table = (event.target as Element).closest('a[data-table]')?.getAttribute('href') ?? null));
   }
 
   /** Shows the page, where the visitor left it, or hides it. */
@@ -211,6 +217,14 @@ export class HomePage {
     document.documentElement.lang = locale;
     document.title = t('Анатомія авто');
     this.root.scrollTop = this.scroll;
+  }
+
+  /**
+   * Whether the address the visitor left for is to open with its table. The shell sees to it once it runs
+   * (nav.tableOn); before that the loader asks here and marks the entry.
+   */
+  opensTable(hash: string): boolean {
+    return this.table === hash;
   }
 
   /** A link was followed and the page it leads to is loading: the page says so until it is hidden. */
@@ -233,7 +247,7 @@ export class HomePage {
         entry.catalogue().then(
           (catalogue) => {
             const summary = catalogueSummary(entry, catalogue);
-            card.querySelector('.card-count')!.textContent = summary.all;
+            card.querySelector('.card-count')!.innerHTML = countHtml(model, summary);
             const first = card.querySelector('.card-first');
             if (first) first.textContent = firstText(model, summary);
           },
