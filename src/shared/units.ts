@@ -238,6 +238,7 @@ export const M_PER_IN = 0.0254;
 export const M_PER_FT = 0.3048;
 /** The scene's unit is 100 mm. @source vehicle/units */
 export const SCENE_PER_MM = 0.01;
+/** @source vehicle/units */
 export const SCENE_PER_M = 10;
 /** @source vehicle/units */
 export const M_PER_SCENE = 0.1;
