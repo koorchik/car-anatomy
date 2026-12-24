@@ -665,6 +665,11 @@ body.section-how .engine-name::after {
   text-decoration: none;
 }
 
+/* Five doors: the last one takes the place of two, so no hole is left in either grid. */
+.how-card .how-doors .btn:last-child {
+  grid-column: span 2;
+}
+
 .how-card .how-doors .btn:hover {
   background: var(--bone-dim);
 }
