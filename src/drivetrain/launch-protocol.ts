@@ -13,9 +13,9 @@
 //   swap    a dual-clutch box changes gear under load instead of the last three;
 //   brake   (the live driver) the stop.
 //
-// Where the models differ the difference is a rule with a name (LaunchRules) and a reason; docs/gearbox-model.md, «Протокол
-// старту», lists them all with those that stay in the models. An event has a method (revs, footUp, sleeveIn, …), which does
-// nothing outside the phase it ends: a model calls it before it works out its torque or after, as its step has it.
+// Where the models differ the difference is a rule with a name (LaunchRules) and a reason; docs/gearbox-model.md lists them
+// all in its section on this file, with those that stay in the models. An event has a method (revs, footUp, sleeveIn, …),
+// which does nothing outside the phase it ends: a model calls it before it works out its torque or after, as its step has it.
 //
 // Worklet, tests and scripts: no DOM, nothing allocated per step, and the state is plain numbers (carry).
 
