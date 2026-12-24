@@ -272,7 +272,7 @@ export class CarSection implements Section {
   /** The system the visitor last went into a section from, for this car. */
   private came(carId: CarId): CarSystem | null {
     try {
-      const raw = JSON.parse(sessionStorage.getItem(CAME_KEY) ?? 'null') as { car?: CarId; system?: string } | null;
+      const raw = JSON.parse(sessionStorage.getItem(CAME_KEY) ?? 'null') as { car?: unknown; system?: string } | null;
       return raw?.car === carId && isCarSystem(raw.system) ? raw.system : null;
     } catch {
       return null;

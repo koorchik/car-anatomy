@@ -6,7 +6,8 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
-import type { SuspensionPageId } from '../../data/suspension-links.ts';
+import { SUSPENSION_PAGE_IDS, type SuspensionPageId } from '../../data/suspension-links.ts';
+import { oneOf } from '../../shared/parse.ts';
 import { Axle, newCornerSample } from '../../suspension/kinematics.ts';
 import type { ResolvedCorner } from '../../suspension/setup.ts';
 import { POSE_SIZE } from '../../suspension/solve.ts';
@@ -148,7 +149,8 @@ export class TravelScene {
     $<HTMLInputElement>('susp-rack').addEventListener('input', (e) => actions.rack(Number((e.target as HTMLInputElement).value) * this.rackRange));
     $('susp-overlays').addEventListener('change', (e) => {
       const box = e.target as HTMLInputElement;
-      const id = box.value as SuspensionPageId;
+      const id = oneOf(SUSPENSION_PAGE_IDS, box.value);
+      if (!id) return;
       if (box.checked) this.overlays.add(id);
       else this.overlays.delete(id);
       this.setChart();
