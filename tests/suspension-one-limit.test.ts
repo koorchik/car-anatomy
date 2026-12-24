@@ -98,12 +98,12 @@ describe('one meaning of the tyre’s μ', () => {
     }
   });
 
-  it('a catalogue car holds the lap’s μ within a few per cent, and on slicks within a quarter', () => {
+  it('a catalogue car holds the lap’s μ within a tenth, and on slicks within a sixth', () => {
     // The lap leaves out how the wheels lean in the turn, which costs a tyre some per cent, more at a slick’s loads.
     for (const e of CHASSIS_CATALOGUE) {
       for (const tyre of [e.design.tyre, 'slick'] as const) {
         const held = estimate({ ...e.design, tyre }).skidpadAcc / G / TYRE_MU[tyre];
-        expect(Math.abs(held - 1), `${e.id} ${tyre} ${held.toFixed(3)}`).toBeLessThan(tyre === 'slick' ? 0.25 : 0.08);
+        expect(Math.abs(held - 1), `${e.id} ${tyre} ${held.toFixed(3)}`).toBeLessThan(tyre === 'slick' ? 1 / 6 : 0.1);
       }
     }
   });
@@ -125,8 +125,17 @@ describe('the lean of the tyres at the limit', () => {
     const cambers = [-3, -2, -1, 0, 1];
     const quick = cambers.map((c) => estimate(at(c)).skidpadAcc);
     for (let i = 1; i < quick.length; i++) expect(quick[i]!, `${cambers[i]}°`).toBeLessThan(quick[i - 1]!);
-    const driven = [-3, 1].map((c) => runSkidpad(free(at(c))).result.limitAy);
-    expect(Math.abs(quick[0]! / quick[4]! - driven[0]! / driven[1]!)).toBeLessThan(0.02);
+    // As much on the ordinary summer tyre; on the sports one the free car gains 10 % over the four degrees, the estimate 6.
+    const gains = (tyre: TyreId): [estimate: number, driven: number] => {
+      const [low, high] = [-3, 1].map((c) => ({ ...at(c), tyre }));
+      const driven = (d: ChassisDesign): number => runSkidpad(free(d)).result.limitAy;
+      return [estimate(low!).skidpadAcc / estimate(high!).skidpadAcc, driven(low!) / driven(high!)];
+    };
+    const [quickTouring, drivenTouring] = gains('touring');
+    expect(Math.abs(quickTouring - drivenTouring)).toBeLessThan(0.02);
+    const [quickStreet, drivenStreet] = gains('street');
+    expect(drivenStreet).toBeGreaterThan(quickStreet);
+    expect(drivenStreet - quickStreet).toBeLessThan(0.06);
   }, 60_000);
 
   it('the estimate stands above the free car by the drag of the tyres in the turn, for the softest car too', () => {

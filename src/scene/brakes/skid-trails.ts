@@ -6,7 +6,7 @@
 // the moment shown, which show() moves the ribbons to.
 
 import * as THREE from 'three';
-import { STOP_STRIDE, stopCarAt, stopWheelAt, type StopRecord } from '../../brakes/runs/stop-record.ts';
+import { STOP_STRIDE, stopCarAt, stopWheelAt, type StopRows } from '../../brakes/runs/stop-record.ts';
 import { SKID_MARK } from '../palette.ts';
 
 /** Scene units of a metre. */
@@ -34,7 +34,7 @@ export class SkidTrails {
   private readonly until: Uint32Array;
   private readonly sampleS: number;
 
-  constructor(record: StopRecord, wheels: readonly TrailWheel[]) {
+  constructor(record: StopRows, wheels: readonly TrailWheel[]) {
     const { data, samples, sampleS } = record;
     this.sampleS = sampleS;
     this.until = new Uint32Array(samples);

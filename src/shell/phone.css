@@ -252,7 +252,27 @@
     left: 0;
     width: min(400px, 46vw);
     max-height: none;
+    padding-top: var(--s-2);
     border-radius: 0 var(--r-2) var(--r-2) 0;
+  }
+
+  /* Over a dash in use the card is some 165 px high: its name is on the button that opened it, the counter goes down
+   * between the buttons, and what is left holds four lines of the step's words. */
+  #app .demo-card-name {
+    display: none;
+  }
+
+  #app .demo-card-foot-count {
+    display: inline;
+  }
+
+  #app .demo-card-title {
+    margin-top: 0;
+    font-size: 20px;
+  }
+
+  #app .demo-card-foot {
+    padding-block: var(--s-1) var(--s-2);
   }
 }
 

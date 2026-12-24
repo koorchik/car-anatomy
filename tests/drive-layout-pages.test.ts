@@ -349,11 +349,14 @@ describe('where the weight goes on the pages of one driven axle', () => {
   it('most onto the 911’s driven axle, though the Civic’s carries as much of the car before the start', () => {
     const rr = swing('rr');
     expect(rr.restShare).toBeCloseTo(swing('fwd').restShare, 2);
-    for (const id of ['fwd', 'fr', 'mr'] as const) expect(rr.share, id).toBeGreaterThan(swing(id).share + 0.05);
+    // The mid-engined car stands on semi-slicks, pulls harder and so moves more weight, but not as much as the 911 carries.
+    for (const [id, over] of [['fwd', 0.05], ['fr', 0.05], ['mr', 0.04]] as const) expect(rr.share, id).toBeGreaterThan(swing(id).share + over);
   });
 
+  /** On one tyre for all, for the articles speak of the layouts and the mid-engined car is made on semi-slicks. */
   const boundG = (id: DriveLayoutId, surface: RoadSurfaceId): number => {
-    const car = carById(carOf(id))!;
+    const made = carById(carOf(id))!;
+    const car = made.tyre.id === 'semi' ? { ...made, tyre: { ...made.tyre, id: 'street' as const } } : made;
     const own = launchCarOf(car, LAYOUT_CARS[car.id]!.powerHp, { ...factorySetup(car), surface });
     return limitG(own, laneLimit(own, ownLane(car), 0.5));
   };

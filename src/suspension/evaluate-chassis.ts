@@ -40,7 +40,7 @@ import {
 } from './evaluate.ts';
 import { comfortBands, type ComfortBand } from './comfort.ts';
 import { camberThrustN, inclinationOf, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreAt, type Tyre } from '../vehicle/tyre.ts';
-import { patchLengthM } from '../vehicle/tyre-data.ts';
+import { patchLengthM } from '../vehicle/patch-length.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 
 /** Travel the lite chassis tables cover each way from design, m: one node of a beam's 5 mm grid either side of rest,

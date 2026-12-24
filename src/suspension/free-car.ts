@@ -16,7 +16,7 @@
 // One step follows the order of the plan's chain of force over the WheelBus (src/vehicle/wheel-bus.ts): preStep writes
 // the loads, the wheel-centre velocities in each wheel's heading and the camber to the road from the state the step
 // starts from; the tyre pass (src/vehicle/tyre.ts, with relaxation) makes the forces; wheel.ts spins the wheels; postStep
-// turns the forces into the car's frame, gives them to ChassisSim (externalForces) with a_x and a_y as they add up, and
+// turns the forces into the car's frame, gives them to ChassisSim with a_x and a_y as they add up, and
 // moves the car on the plane. The loads come from the chassis's previous evaluation: an explicit coupling one step late,
 // which the step convergence test bounds (1/3000 against 1/1000 s).
 //
@@ -57,12 +57,11 @@ import type { Chassis } from './chassis.ts';
 import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
 import { G } from './forces.ts';
 import { RoadBuffer, type WheelPaths } from './road.ts';
-import { chassisTyres } from './chassis-tyres.ts';
 import { CarHeat, type CarHeatSpec } from '../tyres/car-heat.ts';
 import { onBothAxles, type AxleTyres } from '../vehicle/car-tyre.ts';
 import type { ChassisPort } from '../vehicle/chassis-port.ts';
 import { aeroDragN, roadLoadN } from '../vehicle/road-load.ts';
-import { patchLengthM } from '../vehicle/tyre-data.ts';
+import { patchLengthM } from '../vehicle/patch-length.ts';
 import { inclinationOf, newTyreForces, newTyreState, stepTyre, type Tyre, type TyreState } from '../vehicle/tyre.ts';
 import { stepWheels } from '../vehicle/wheel.ts';
 import { newWheelBus, WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
@@ -105,7 +104,7 @@ export interface FreeCarTerms {
 export const ALL_TERMS: FreeCarTerms = Object.freeze({ camberOnRoll: true, rollSteer: true, aligning: true });
 
 export interface FreeCarOptions {
-  /** The Magic Formula tyre, one or a pair front and rear; the chassis's own (chassis-tyres.ts) by default. */
+  /** The Magic Formula tyre, one or a pair front and rear; the chassis's own by default (freeCarOf, own-tyres.ts). */
   tyre?: Tyre | AxleTyres;
   /** The linear limit instead (see the header). */
   linear?: LinearTyres | null;
@@ -184,12 +183,12 @@ export class FreeCar implements ChassisPort {
   private readonly restToe = new Float64Array(WHEELS);
   private readonly restCamber = new Float64Array(WHEELS);
 
-  constructor(chassis: Chassis, options: FreeCarOptions = {}) {
+  /** The tyres have to be named here, for the audio thread, which is sent them, has no need of the tables they come from. */
+  constructor(chassis: Chassis, options: FreeCarOptions & Required<Pick<FreeCarOptions, 'tyre'>>) {
     this.chassis = chassis;
-    this.sim = new ChassisSim(chassis);
-    this.sim.externalForces = true;
+    this.sim = new ChassisSim(chassis, null);
     this.bus = options.bus ?? newWheelBus();
-    this.tyres = onBothAxles(options.tyre ?? chassisTyres(chassis));
+    this.tyres = onBothAxles(options.tyre);
     this.linear = options.linear ?? null;
     this.heat = options.heat ? new CarHeat(options.heat, this.tyres) : null;
     this.compliance = this.linear ? null : options.compliance === undefined ? COMPLIANCE_ILLUSTRATIVE : options.compliance;

@@ -1,0 +1,36 @@
+/* A page of tyres beside the shell's card of a demonstration (demo-player.ts). The card says what the page's own verdict
+ * says, so the verdict waits behind it, and the bend takes the room beside the card. --ty-demo-h is the card's height. */
+
+body.section-tyres.demo-open :is(.ty-verdict, .ty-reason, .ty-legend) {
+  display: none;
+}
+
+@media (min-width: 861px) and (min-height: 501px) {
+  body.section-tyres.demo-open .ty-bend {
+    display: flex;
+    top: calc(var(--title-bottom, 200px) + var(--s-3));
+    left: calc(var(--left-w, 0px) + 18px + min(360px, 100vw - var(--panel-w) - var(--left-w, 0px) - 36px) + var(--s-3));
+    bottom: calc(var(--dash-h) + var(--tool-row-h, 60px) + var(--s-5));
+  }
+
+  body.section-tyres.demo-open .ty-picture {
+    margin-top: 0;
+  }
+}
+
+/* An upright phone has the card as a sheet over the dash: the bend stands above it. */
+@media (max-width: 860px) and (min-height: 501px) {
+  body.section-tyres.demo-open .ty-bend {
+    top: calc(var(--title-bottom, 200px) + var(--s-1));
+    bottom: calc(var(--dash-h) + var(--ty-demo-h, 40vh) + var(--s-1));
+  }
+}
+
+/* Held sideways, the card stands at the left edge (phone.css) and the tool row beside it, over the bend. */
+@media (max-height: 500px) {
+  body.section-tyres.demo-open .ty-bend {
+    top: calc(var(--top-h) + 44px + var(--s-2));
+    left: calc(min(400px, 46vw) + var(--s-2));
+    bottom: calc(var(--dash-h) + var(--s-1));
+  }
+}

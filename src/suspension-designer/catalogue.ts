@@ -9,7 +9,7 @@
 // the car's DriveCar its final drive and the half-shafts' inner joints. The steering ratio is the maker's where a
 // sheet gives it (car-steering.ts), the lock follows from the published turning circle. What no maker publishes
 // stays typical and is marked so: the hardpoints (the templates' typical geometry), the springs (the typical ride
-// frequency), the static camber (static-camber.ts), the brakes' split (brake-share.ts), the dampers (the «comfort» preset), the bars' sizes where
+// frequency; a stiffer one for a car made on semi-slicks), the static camber (static-camber.ts), the brakes' split (brake-share.ts), the dampers (the «comfort» preset), the bars' sizes where
 // the chassis has none (BAR_TYPICAL_MM) and the unsprung masses (40 kg a corner, as car-chassis.ts has).
 
 import { CARS } from '../data/cars.ts';
@@ -24,10 +24,10 @@ import { SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { cgHeightM, drivingMassKg, type CarRecord } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import { resolveChassis } from './constraints.ts';
+import { cornerSprungKg, resolveChassis, springForRideHz } from './constraints.ts';
 import { carParams, typicalAxle } from './defaults.ts';
 import { designOf, type AxleEnd, type AxleParams, type ChassisDesign } from './design.ts';
-import { wheelCentreZM } from './geometry.ts';
+import { axleGeometry, axleStiffnessNm, wheelCentreZM } from './geometry.ts';
 import { chassisToSpec } from './to-spec.ts';
 import { onTyre } from './tyre-fit.ts';
 import { publishedRack } from './car-steering.ts';
@@ -44,6 +44,20 @@ const mm = (m: number): number => Math.round(m * 1e6) / 1e3;
 function bar(chassis: ChassisCar, end: AxleEnd): Pick<AxleParams, 'barMm' | 'barWallMm'> {
   const { mm: barMm, wallMm: barWallMm } = barOf(chassis, end === 'F' ? 'front' : 'rear');
   return { barMm, barWallMm };
+}
+
+/**
+ * Body ride frequencies of a car its maker sells on semi-slicks, Hz [estimate]: such a car is sprung for the grip of its
+ * tyres, about 2 Hz for sports cars against 1.2–1.5 for road ones (docs/suspension-research/metrics_scenarios.md). On the
+ * road car's springs it leans so far at 1.25 g that the struts jack it up until it goes over, which no such car does. @source suspension/semi-slick-springs
+ */
+export const SEMI_SLICK_RIDE_HZ: Record<AxleEnd, number> = { F: 1.8, R: 2 };
+
+/** The springs and dampers of a car made on semi-slicks. */
+function stifflySprung(design: ChassisDesign): ChassisDesign {
+  const rate = (end: AxleEnd): number =>
+    Math.round(springForRideHz(cornerSprungKg(design, end), axleStiffnessNm(design, end), axleGeometry(design, end).mrSpring, SEMI_SLICK_RIDE_HZ[end])) / 1000;
+  return { ...design, springNmmF: rate('F'), springNmmR: rate('R'), damperF: 'sport', damperR: 'sport' };
 }
 
 /** One axle of a real car. */
@@ -77,7 +91,7 @@ function carAxle(car: CarRecord, chassis: ChassisCar, drive: DriveCar | undefine
 export function designFromCar(car: CarRecord, chassis: ChassisCar, drive?: DriveCar): ChassisDesign {
   if (chassis.car !== car.id) throw new Error(`The chassis of ${chassis.car} is not ${car.id}'s`);
   if (drive && drive.car !== car.id) throw new Error(`The drivetrain of ${drive.car} is not ${car.id}'s`);
-  return designOf(
+  const design = designOf(
     carParams({
       car: car.id,
       massKg: drivingMassKg(car),
@@ -91,6 +105,7 @@ export function designFromCar(car: CarRecord, chassis: ChassisCar, drive?: Drive
     carAxle(car, chassis, drive, 'F'),
     carAxle(car, chassis, drive, 'R'),
   );
+  return car.tyre.id === 'semi' ? stifflySprung(design) : design;
 }
 
 /** The real cars of the catalogue, by shared car id: every car with a chassis (src/data/chassis.ts). */

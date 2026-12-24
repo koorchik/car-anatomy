@@ -15,6 +15,8 @@ import { noFaults } from '../src/brakes/hydraulics.ts';
 import { Kmh, M, N } from '../src/brakes/units.ts';
 import { blendRunOf } from '../src/data/brake-blend.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
+import type { EspRecord } from '../src/brakes/runs/esp-record.ts';
+import { espSceneRunOf } from '../src/data/brake-esp-scene.ts';
 import { heatRunOf } from '../src/data/brake-heat.ts';
 import { BRAKE_PAGE_IDS, type BrakePageId } from '../src/data/brake-links.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
@@ -37,12 +39,15 @@ import { PressScene } from '../src/ui/brakes/press-scene.ts';
 import { factoryPress, writeFaults } from '../src/ui/brakes/press-setup.ts';
 import { Rebuild } from '../src/ui/brakes/rebuild.ts';
 import { RegenScene } from '../src/ui/brakes/regen-scene.ts';
+import { footN } from '../src/ui/brakes/regen-figures.ts';
 import { factoryRegen, regenRequest } from '../src/ui/brakes/regen-setup.ts';
 import { scenesHere } from '../src/ui/brakes/section.ts';
 import { ServoScene } from '../src/ui/brakes/servo-scene.ts';
 import { servoFactory, clampServo, servoResult, servoRig } from '../src/ui/brakes/servo-setup.ts';
 import { readChanges, writeB } from '../src/ui/brakes/changes.ts';
 import { editPage, pageShare, SHARE_RANGE, shareRange, splitOf, withPageShare } from '../src/ui/brakes/setup.ts';
+import { EspScene } from '../src/ui/brakes/esp-scene.ts';
+import { espFactory, espRequest } from '../src/ui/brakes/esp-setup.ts';
 import { SplitScene } from '../src/ui/brakes/split-scene.ts';
 import { splitFactory, splitRequest } from '../src/ui/brakes/split-setup.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
@@ -88,8 +93,16 @@ const FIGURES: Readonly<Record<BrakeSceneId, (p: Page, d: BrakeDesign) => unknow
     const { now, pushN, hold } = servoResult(servoRig(brakes, other), setup, car, 0.9, radii.rear);
     return [now, pushN, hold];
   },
-  regen: ({ page }, brakes) => blendRunOf({ ...regenRequest({ ...factoryRegen(page.car), brakes, scheme: brakes.booster === 'by-wire' ? 'by-wire' : 'accelerator' }), fromKmh: Kmh(60) }).finish().result,
-  esp: () => null,
+  regen: ({ page }, brakes) => {
+    const record = blendRunOf({ ...regenRequest({ ...factoryRegen(page.car), brakes, scheme: brakes.booster === 'by-wire' ? 'by-wire' : 'accelerator' }), fromKmh: Kmh(60) }).finish();
+    // A booster of another strength leaves the stop as it is and changes the foot.
+    return [record.result, footN(record)];
+  },
+  esp: ({ page, body }, brakes) => {
+    const run = espSceneRunOf(espRequest({ ...espFactory(page.id, page.car, page.balance?.tyre ?? body.tyre.id), brakes }));
+    while (!run.advance(1000));
+    return (run.finish() as EspRecord).result;
+  },
 };
 
 /** Another value of a control: the farther end of its range, or another choice. */
@@ -101,7 +114,7 @@ function moved(d: BrakeDesign, key: DesignKey): BrakeDesign[DesignKey] {
   return typeof d[key] === 'boolean' ? !d[key] : choicesOf(d, key).find((v) => v !== d[key])!;
 }
 
-const SCENES = BRAKE_PAGE_IDS.flatMap((id) => scenesHere(id).filter((scene) => scene !== 'esp').map((scene) => [id, scene] as const));
+const SCENES = BRAKE_PAGE_IDS.flatMap((id) => scenesHere(id).map((scene) => [id, scene] as const));
 
 describe.each(SCENES)('the brakes in the panel of %s, the scene %s', (id, scene) => {
   const p = pageOf(id);
@@ -358,7 +371,7 @@ describe('the frame of the panel', () => {
 
   it('gets from the scenes no control of the brakes a second time', () => {
     vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
-    const scenes = [new BalanceScene(), new PressScene(), new ServoScene(), new HeatScene(), new AbsScene(), new SplitScene(), new RegenScene()];
+    const scenes = [new BalanceScene(), new PressScene(), new ServoScene(), new HeatScene(), new AbsScene(), new SplitScene(), new RegenScene(), new EspScene()];
     vi.unstubAllGlobals();
     const rows = new Set(BRAKE_PAGE_IDS.flatMap((id) => controlsFor(pageBase(pageOf(id).page.car)).map((c) => fieldName(c.key))));
     for (const scene of scenes) {

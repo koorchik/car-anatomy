@@ -53,6 +53,9 @@ const LEAST_SHOWN = 1 as Ms2;
 /** Under this speed it sleeps, m/s: 20 km/h, where the rule lets it. @source brakes/esp-sleeps */
 export const ESP_MIN_MS = (20 / 3.6) as Ms;
 
+/** A unit made late on purpose, to show what its haste is worth: the car must be off its turn for so long, s, before a wheel is braked [illustration]. @source brakes/esp-late */
+export const LATE_S = 0.3 as S;
+
 /** No wheel: the car turns as asked. @source brakes/numerics */
 export const NO_WHEEL = -1;
 
@@ -71,12 +74,16 @@ export class StabilityControl implements BrakeController {
   private readonly dryGrip: number;
   /** 1/v_ch², s²/m²; 0 for a car that does not understeer. */
   private readonly understeers: number;
+  /** How long the car must be off its turn before a wheel is braked, s, and how long it has been. */
+  private readonly waits: number;
+  private offFor = 0;
 
-  /** `characteristic`: the car's characteristic speed; Infinity for a car that does not understeer. */
-  constructor(car: UnitCar, characteristic: Ms) {
+  /** `characteristic`: the car's characteristic speed; Infinity for a car that does not understeer. `waits`: LATE_S for a unit that is late. */
+  constructor(car: UnitCar, characteristic: Ms, waits = 0 as S) {
     this.wheelbase = car.wheelbaseM;
     this.dryGrip = this.grip = car.dryGrip;
     this.understeers = 1 / characteristic ** 2;
+    this.waits = waits;
   }
 
   /** What the unit takes the road to hold across the car now. */
@@ -89,6 +96,7 @@ export class StabilityControl implements BrakeController {
     this.wheel = NO_WHEEL;
     this.answer = Number.NaN;
     this.grip = this.dryGrip;
+    this.offFor = 0;
   }
 
   step(sense: Readonly<BrakeSense>, demand: BrakeDemand, dt: S): void {
@@ -104,7 +112,9 @@ export class StabilityControl implements BrakeController {
     // car itself turns left, and the rear one while it turns right and not enough.
     const oversteer = over * yawRate > 0;
     const wheel = over > 0 ? (oversteer ? FR : RR) : oversteer ? FL : RL;
-    if (wheel !== this.wheel) this.wheel = off > (oversteer ? OVERSTEER_BAND : UNDERSTEER_BAND) ? wheel : NO_WHEEL;
+    const past = off > (oversteer ? OVERSTEER_BAND : UNDERSTEER_BAND);
+    this.offFor = past ? this.offFor + dt : 0;
+    if (wheel !== this.wheel) this.wheel = past && this.offFor > this.waits ? wheel : NO_WHEEL;
     else if (off < LET_GO_BAND) this.wheel = NO_WHEEL;
     if (this.wheel === NO_WHEEL) return;
     const more = Math.min(MOST_PRESSURE, PRESSURE_PER_RAD_S * (off - LET_GO_BAND));
@@ -129,7 +139,7 @@ export class StabilityControl implements BrakeController {
   }
 
   snapshotSize(): number {
-    return 4;
+    return 5;
   }
 
   snapshot(out: Float64Array, offset: number): void {
@@ -137,6 +147,7 @@ export class StabilityControl implements BrakeController {
     out[offset + 1] = this.wheel;
     out[offset + 2] = this.answer;
     out[offset + 3] = this.grip;
+    out[offset + 4] = this.offFor;
   }
 
   restore(from: Float64Array, offset: number): void {
@@ -144,11 +155,12 @@ export class StabilityControl implements BrakeController {
     this.wheel = from[offset + 1]!;
     this.answer = from[offset + 2]!;
     this.grip = from[offset + 3]!;
+    this.offFor = from[offset + 4]!;
   }
 }
 
 /** The electronics of a car's record with stability control over its anti-lock; none for a car without one. */
-export function espElectronicsOf(spec: BrakeSpec, car: UnitCar, characteristic: Ms): BrakeController[] {
+export function espElectronicsOf(spec: BrakeSpec, car: UnitCar, characteristic: Ms, waits = 0 as S): BrakeController[] {
   const own = electronicsOf(spec, car);
-  return own.length === 0 ? own : [new StabilityControl(car, characteristic), ...own];
+  return own.length === 0 ? own : [new StabilityControl(car, characteristic, waits), ...own];
 }
