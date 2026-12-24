@@ -365,7 +365,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.driveline?.afterStep(s, bus, dt);
     this.brakes?.afterStep(bus, this.chassis.v as MetresPerS, dt as Seconds);
     this.launch?.afterStep(this.control, bus, this.drivenTyre, this.brakingMu, this.chassis.v, this.chassis.ax, dt);
-    this.lap?.afterStep(this.control, bus, this.drivenTyre, this.amt?.active);
+    this.lap?.afterStep(this.control, bus, this.drivenTyre, dt, this.amt?.active);
     this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);
     this.rattle?.update(s, dt);
     const S = s.core.springs;
