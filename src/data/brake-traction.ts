@@ -52,7 +52,10 @@ export function tractionCarOf(id: string, traction: boolean): K2Car {
   return carOnBrakes(id, spec, traction);
 }
 
-/** What lies under a car, as its run takes it. */
+/**
+ * What lies under a car, as its run takes it: the road's one share for every tyre (SURFACE_MU), as the drivetrains' runs and
+ * stability control have it (brake-stability.ts), not the type's own (roadShare): the control was set on it.
+ */
 export function underWheels(surface: TractionRequest['surface']): [number, number, number, number] {
   const under: readonly SurfaceId[] = typeof surface === 'string' ? [surface, surface, surface, surface] : surface;
   return under.map((id) => SURFACE_MU[id]) as [number, number, number, number];
