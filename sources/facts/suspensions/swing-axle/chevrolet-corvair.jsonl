@@ -12,9 +12,11 @@
 {"field":"engineAt","found":"rear-engined","doc":"nhtsa/nhtsa-evaluation-of-the-1960-1963-corvair-handling-and-stability-1972","quote":"A … rear-engined … vehicle","verdict":"confirms","was":"rear","read":"2026-12-23"}
 {"field":"design.drive","basis":"unverified","note":"A rear engine that drives the rear wheels; the documents read here do not say it in words."}
 {"field":"design.frontShare","basis":"unverified","note":"The shop manual of 1961 prints total weights only."}
-{"field":"design.camberDegF","basis":"estimate","note":"Upright. The manual asks for half a degree at the curb weight."}
-{"field":["design.kpiDegF","design.casterDegF"],"basis":"estimate","by":"suspension/wishbone-typical","note":"The typical steering axis. The manual gives 7° of inclination and 2° of caster, which the design does not take yet."}
-{"field":["design.steeringGearF","design.rackMmPerRevF","design.variableRatioF","design.assistF"],"basis":"estimate","note":"The design steers by the typical rack; the car had a recirculating-ball box and rods."}
+{"field":["design.kpiDegF","design.casterDegF","design.camberDegF"],"found":[7,2,0.5],"doc":"chevrolet/chevrolet-corvair-1961-shop-manual-section-12-specifications","at":"p. 12-2","quote":"Steering Axis Inclination","verdict":"corrects","was":[9.5,5.5,0],"read":"2026-12-24","note":"In degrees at the curb weight, read on the page: 7 ± ½, 2 + 0 − ½, ½ ± ½."}
+{"field":["design.kpiDegF","design.casterDegF"],"basis":"unverified","by":"suspension/wishbone-typical","note":"The typical steering axis, not the manual's."}
+{"field":"design.camberDegF","basis":"unverified","note":"Upright; the manual asks for half a degree."}
+{"field":"design.steeringGearF","found":"recirculating ball","doc":"chevrolet/chevrolet-corvair-1961-shop-manual-section-12-specifications","at":"p. 12-3, 500, 700 and 900 series","quote":"Recirculating ball","verdict":"corrects","was":"rack","read":"2026-12-24"}
+{"field":["design.steeringGearF","design.rackMmPerRevF","design.variableRatioF","design.assistF"],"basis":"unverified","note":"The design steers by the typical rack; the car had a recirculating-ball box of 18:1."}
 {"field":["design.barMmF","design.barMmR"],"basis":"unverified","note":"No bar on the car of 1960 and 1961; one was an option in front for 1962, by the encyclopaedia. The specifications of 1961 list none."}
 {"field":"facts","found":"how the car turns up to 0.6 g and what the panel concluded","doc":"nhtsa/nhtsa-evaluation-of-the-1960-1963-corvair-handling-and-stability-1972","verdict":"confirms","read":"2026-12-23","absent":true}
 {"field":"facts","found":"the history of the axle by the year","doc":"explainers/reconsidering-the-1972-nhtsa-report-on-the-corvair-2024","verdict":"weak","read":"2026-12-23","absent":true}

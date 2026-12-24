@@ -11,6 +11,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
     ],
     secondary: [],
     unverified: [
+      'design.assistF',
       'design.barMmF',
       'design.barWallMmF',
       'design.barMmR',
@@ -81,6 +82,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'design.unsprungKgR',
       'design.knuckleF',
       'design.brakeInboardR',
+      'design.steeringGearF',
+      'design.assistF',
     ],
   },
   'double-wishbone/mazda-mx5-nd': {
@@ -93,6 +96,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://en.wikipedia.org/wiki/Mazda_MX-5_(ND)',
     ],
     unverified: [
+      'design.assistF',
       'kerbMassKg',
       'design.frontShare',
       'design.cgHeightMm',
@@ -205,8 +209,10 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'design.unsprungKgF',
       'design.unsprungKgR',
       'design.brakeInboardR',
+      'design.steeringGearF',
       'design.rackMmPerRevF',
       'design.variableRatioF',
+      'design.assistF',
     ],
   },
   'double-wishbone/chevrolet-corvette-z06-c8': {
@@ -269,6 +275,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'design.brakeInboardR',
       'design.rackMmPerRevF',
       'design.variableRatioF',
+      'design.assistF',
     ],
   },
   'double-wishbone/subaru-brz-zd8': {
@@ -320,6 +327,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'design.brakeInboardR',
       'design.rackMmPerRevF',
       'design.variableRatioF',
+      'design.assistF',
     ],
   },
   'multilink/mercedes-190-w201': {
@@ -384,6 +392,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://news.yahoo.com/no-toyota-supras-center-gravity-154000724.html',
     ],
     unverified: [
+      'design.assistF',
       'design.dampers',
       'design.tyre',
       'design.kpiDegR',
@@ -482,6 +491,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
     ],
     secondary: [],
     unverified: [
+      'design.assistF',
       'design.barMmF',
       'design.barWallMmF',
       'design.barMmR',
@@ -533,6 +543,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
     unverified: [
       'design.tyreAspectF',
       'design.tyreAspectR',
+      'design.assistF',
       'design.layoutF',
       'design.knuckleF',
       'design.strutDamperF',
@@ -564,7 +575,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://www.lfs.net/attachment/44487',
     ],
     secondary: [
-      'https://www.auto-motor-und-sport.de/test/bmw-m3-e30/technische-daten/',
       'https://en.wikipedia.org/wiki/BMW_3_Series_(E30)',
     ],
     unverified: [
@@ -664,9 +674,9 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'design.tyreAspectR',
       'design.drive',
       'design.frontShare',
-      'design.camberDegF',
       'design.kpiDegF',
       'design.casterDegF',
+      'design.camberDegF',
       'design.steeringGearF',
       'design.rackMmPerRevF',
       'design.variableRatioF',
@@ -1016,6 +1026,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://en.wikipedia.org/wiki/Alfa_Romeo_75',
     ],
     unverified: [
+      'design.assistF',
       'kerbMassKg',
       'design.frontShare',
       'design.trackMmF',
@@ -1058,7 +1069,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'design.springKindR',
       'design.damperF',
       'design.damperR',
-      'design.barMmF',
       'design.barWallMmF',
       'design.barWallMmR',
       'design.barArmMmF',
@@ -1067,7 +1077,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'design.unsprungKgR',
       'design.rackMmPerRevF',
       'design.variableRatioF',
-      'design.assistF',
     ],
   },
   'de-dion/smart-fortwo-451': {
