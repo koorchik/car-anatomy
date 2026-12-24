@@ -26,6 +26,7 @@ import { chosenCarPages } from './car-pages.ts';
 import { ShellMenu } from './menu.ts';
 import { modalOpen } from './modal.ts';
 import { MODELS_ABOUT_ATTR } from './model-note.ts';
+import type { SectionCatalogue } from './catalogue.ts';
 import { ShellNav } from './nav.ts';
 import { choosePanelTab, framedSizes, leftLabel, panelTabs, panelTabsHtml, type PanelFrameSpec, type PanelTab } from './panels.ts';
 import { NotFound } from './not-found.ts';
@@ -421,11 +422,13 @@ export class Shell {
 
   /**
    * Shows the section of the current address and starts the frame loop. The loader has brought that section
-   * alongside the shell's own code.
+   * alongside the shell's own code, and its catalogue, which says whether the address names a page there is.
    */
-  start(section: Section): void {
+  start(section: Section, catalogue: SectionCatalogue | null = null): void {
     const route = router.current;
     this.loaded.set(section.id, Promise.resolve(section));
+    const entry = routeEntry(route, this.sections);
+    if (catalogue && entry?.id === section.id) this.nav.know(entry, catalogue);
     router.owner = section.id;
     this.show(section);
     new ResizeObserver(() => {
@@ -468,10 +471,14 @@ export class Shell {
       // the section waits, mounted but not entered, behind the home page.
       this.away = true;
       this.goHome(route);
+    } else if (entry && this.nav.lacks(entry, route)) {
+      // The section would write its first page over the address: it waits behind the card, not entered.
+      this.away = true;
+      this.lose(route);
     } else {
       section.enter(route, null);
       // The first section came because nobody else claims the address; it waits behind the card, ready for a link.
-      if (!routeEntry(route, this.sections)) this.lose(route);
+      if (!entry) this.lose(route);
     }
     requestAnimationFrame(this.frame);
   }
@@ -616,6 +623,10 @@ export class Shell {
       return;
     }
     const entry = this.entryFor(route);
+    if (this.nav.lacks(entry, route)) {
+      this.lose(route);
+      return;
+    }
     if (this.shown?.id === entry.id) {
       this.showLoading(null);
       this.enter(this.shown, route);
@@ -625,11 +636,18 @@ export class Shell {
     this.loadingTimer = setTimeout(() => {
       if (ticket === this.navigation) this.showLoading({ entry, failed: false, retry: () => this.go(route) });
     }, LOADING_DELAY_MS);
-    this.load(entry, route).then(
-      (section) => {
+    // The catalogue says whether the address names a page there is, before the section opens its first one instead.
+    const catalogue = this.nav.knows(entry) ? null : entry.catalogue().catch(() => null);
+    Promise.all([this.load(entry, route), catalogue]).then(
+      ([section, known]) => {
+        if (known) this.nav.know(entry, known);
         // Another address came while this one's section was loading: that one is shown instead.
         if (ticket !== this.navigation) return;
         this.showLoading(null);
+        if (this.nav.lacks(entry, route)) {
+          this.lose(route);
+          return;
+        }
         this.enter(section, route);
       },
       (error: unknown) => {

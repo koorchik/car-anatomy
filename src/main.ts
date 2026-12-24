@@ -81,14 +81,17 @@ const { made, home: beganHome } = await begin({
   sectionOf: (route) => sectionEntry(route).id,
   load: (route) => {
     const shellReady = loadShell();
+    const entry = sectionEntry(route);
     // The dev server adds a module's styles as it runs: there the section waits for the shell's, so that its own win (CLAUDE.md).
-    return Promise.all([shellReady, import.meta.env.DEV ? shellReady.then(() => sectionEntry(route).load(route)) : sectionEntry(route).load(route)]);
+    const styled = import.meta.env.DEV ? shellReady : Promise.resolve();
+    // The catalogue tells an address of a page there is from a mistyped one (Shell.start); without it the section decides.
+    return Promise.all([shellReady, styled.then(() => entry.load(route)), styled.then(() => entry.catalogue()).catch(() => null)]);
   },
   retry: bootNotice,
 });
-const [{ Shell }, first] = made;
+const [{ Shell }, first, catalogue] = made;
 const shell = new Shell(document.getElementById('app')!, SECTIONS, loadHome);
-shell.start(first);
+shell.start(first, catalogue);
 // The home page the visit began on gives way to the page, unless the visitor has gone back to it meanwhile.
 if (beganHome && address().section !== 'home') beganHome.show(false);
 
