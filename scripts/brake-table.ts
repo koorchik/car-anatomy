@@ -29,6 +29,7 @@ import type { TyreId } from '../src/vehicle/vehicle.ts';
 import { blendTables } from './brake-table-blend.ts';
 import { espFigures, espTables } from './brake-table-esp.ts';
 import { splitTables } from './brake-table-split.ts';
+import { tractionTables } from './brake-table-traction.ts';
 import { stopTables } from './brake-table-stops.ts';
 
 /** Fit: a constant was set by it. Check: none was. Later: its model is not built yet. None: nothing to hold it against. */
@@ -176,4 +177,5 @@ stopTables();
 splitTables();
 blendTables();
 espTables();
+tractionTables();
 if (rows.some((r) => r.ok === false)) process.exitCode = 1;
