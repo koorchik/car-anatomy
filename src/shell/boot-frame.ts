@@ -10,7 +10,7 @@
 
 import { t } from '../i18n/t.ts';
 import { onePanel } from './phone.ts';
-import { stageTight } from './stage-words.ts';
+import { stageShort, stageTight } from './stage-words.ts';
 import { backLabel, backToCar, crumbTabs, menuItems, onCar, sectionLabel, tabLabel } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Route } from './routes.ts';
@@ -184,7 +184,9 @@ export class BootFrame {
     el.style.setProperty('--stage-x', `${((place.left + (width - place.left - place.right) / 2) / width) * 100}%`);
     const { clientHeight, clientWidth } = el.ownerDocument.documentElement;
     // The page's name is as large as the page will have it: smaller on a stage with little room.
-    el.classList.toggle('stage-tight', !small && stageTight({ width: clientWidth - place.left - place.right, height: clientHeight - place.dash - TOP_BAR }));
+    const stage = { width: clientWidth - place.left - place.right, height: clientHeight - place.dash - TOP_BAR };
+    el.classList.toggle('stage-tight', !small && stageTight(stage));
+    el.classList.toggle('stage-short', !small && stageShort(stage));
     el.innerHTML = bootFrameHtml(route, this.sections, this.link, small, text, narrow);
     if (!el.isConnected) el.ownerDocument.body.append(el);
     this.progress(this.share);

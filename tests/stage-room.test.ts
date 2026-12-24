@@ -1,10 +1,10 @@
-// Where a model stands beside the page's words (src/scene/stage-room.ts): where it stood when nothing is over it, moved
-// aside when there is room for that, and farther away only where there is not; two models of nearly one shape come to one
-// scale, and a model that fits nowhere gets the place with the least of it covered.
+// Where a model stands beside the page's words (src/scene/stage-room.ts): in the middle while no more than a corner of it
+// is covered, moved aside a little when that is enough, and farther away only where it is not; always with air to the
+// stage's edges. Two models of nearly one shape come to one scale, and a close-up is placed by its subject.
 
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { areaInside, areaOf, outlineOf, placeModel, shapePoints, STEPS_BACK, type Eye, type ScreenBox, type StageRoom } from '../src/scene/stage-room.ts';
+import { areaInside, areaOf, EDGE, MOST_TOUCH, outlineOf, placeModel, shapePoints, STEPS_BACK, type Eye, type ScreenBox, type StageRoom } from '../src/scene/stage-room.ts';
 
 const ORIGIN = new THREE.Vector3();
 const eye: Eye = { fovDeg: 30, width: 1440, height: 900, distance: 60, direction: new THREE.Vector3(0.8, 0.4, 0.9).normalize() };
@@ -36,7 +36,7 @@ describe('the outline of a model', () => {
     expect(areaInside(square, { left: 11, top: 0, right: 50, bottom: 5 })).toBe(0);
   });
 
-  it('leaves out what stands outside the framing, unless the model names what keeps clear', () => {
+  it('leaves out what stands outside the framing, and takes the subject alone where the model names one', () => {
     const root = new THREE.Group();
     const shown = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
     const road = new THREE.Mesh(new THREE.BoxGeometry(90, 0.1, 90));
@@ -46,8 +46,12 @@ describe('the outline of a model', () => {
     root.add(shown, road, wheel);
     const reach = (): number => Math.max(...shapePoints(root, ORIGIN).map((p) => p.length()));
     expect(reach()).toBeCloseTo(Math.hypot(0.5, 0.5, 0.5), 6);
-    wheel.userData.keepClear = true;
+    wheel.userData.subject = true;
     expect(reach()).toBeCloseTo(Math.hypot(3, 3, 3), 6);
+    // A part of the picture that is no mesh of its own: a box in the axes of what it is named on.
+    wheel.userData.subject = new THREE.Box3(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));
+    expect(shapePoints(root, ORIGIN)).toHaveLength(8);
+    expect(reach()).toBeCloseTo(Math.hypot(1, 1, 1), 6);
   });
 });
 
@@ -62,24 +66,38 @@ describe('the place of a model', () => {
     expect(placeModel(box(4, 2, 4), eye, { bounds, over: title }, middle)).toMatchObject({ ...middle, back: 1 });
   });
 
-  it('is beside or under the title, at the same size, where the stage has the room', () => {
-    const points = box(14, 9, 14);
+  it('stays near the middle with a thin corner under the words rather than going clear of them', () => {
+    const points = box(12, 7, 14);
     const room = { bounds, over: title };
-    expect(covered(points, room, { ...middle, back: 1 }).words).toBeGreaterThan(0.03);
     const place = placeModel(points, eye, room, middle);
     expect(place).toMatchObject({ back: 1, free: true });
-    expect(covered(points, room, place).words).toBeLessThan(0.03);
-    expect(covered(points, room, place).past).toBeLessThan(0.04);
+    expect(covered(points, room, place).words).toBeLessThanOrEqual(MOST_TOUCH);
+    expect(Math.hypot(place.x - middle.x, place.y - middle.y)).toBeLessThan(0.12 * (bounds.right - bounds.left));
   });
 
-  it('steps back only where no place at that size is free', () => {
-    const points = box(18, 14, 24);
-    const room = { bounds, over: title };
-    const place = placeModel(points, eye, room, middle);
+  it('keeps its air to every edge of the stage', () => {
+    const air = EDGE * (bounds.right - bounds.left);
+    for (const size of [[12, 7, 14], [14, 9, 14], [18, 14, 24], [30, 4, 6]] as Array<[number, number, number]>) {
+      const points = box(...size);
+      const place = placeModel(points, eye, { bounds, over: title }, middle);
+      const outline = outlineOf(points, { ...eye, distance: eye.distance * place.back });
+      const [xs, ys] = [outline.map((p) => p[0] + eye.width / 2 + place.x), outline.map((p) => p[1] + eye.height / 2 + place.y)];
+      expect(Math.min(Math.min(...xs) - bounds.left, bounds.right - Math.max(...xs)), size.join(' ')).toBeGreaterThan(air - 1.5);
+      expect(Math.min(Math.min(...ys) - bounds.top, bounds.bottom - Math.max(...ys)), size.join(' ')).toBeGreaterThan(air - 1.5);
+    }
+  });
+
+  it('steps back only where the model would be pressed to a side or cut', () => {
+    const place = placeModel(box(18, 14, 24), eye, { bounds, over: title }, middle);
     expect(place.back).toBeGreaterThan(1);
     expect(STEPS_BACK).toContain(place.back);
-    expect(place.free).toBe(true);
-    expect(covered(points, room, place).words).toBeLessThan(0.03);
+  });
+
+  it('steps back no farther than the window allows, however little the words leave', () => {
+    const words = [{ left: 0, top: 52, right: 1060, bottom: 420 }];
+    const model = box(14, 12, 14);
+    expect(placeModel(model, eye, { bounds, over: words }, middle).back).toBeGreaterThan(1.18);
+    expect(placeModel(model, eye, { bounds, over: words, mostBack: 1.18 }, middle).back).toBeLessThanOrEqual(1.18);
   });
 
   it('gives neighbours of nearly one shape one scale', () => {
@@ -87,11 +105,10 @@ describe('the place of a model', () => {
     expect(new Set(steps).size).toBe(1);
   });
 
-  it('covers least where the words leave no free place at all', () => {
-    const wall: ScreenBox = { left: 0, top: 52, right: 900, bottom: 688 };
+  it('goes to what the words leave of the stage where they leave little', () => {
+    const wall: ScreenBox = { left: 0, top: 52, right: 700, bottom: 688 };
     const place = placeModel(box(12, 9, 12), eye, { bounds, over: [wall] }, middle);
-    expect(place.free).toBe(false);
-    expect(place.back).toBe(STEPS_BACK.at(-1));
-    expect(place.x).toBeGreaterThan(middle.x);
+    expect(place.back).toBeGreaterThan(1.2);
+    expect(place.x).toBeGreaterThan(middle.x + 200);
   });
 });

@@ -208,6 +208,18 @@ export class ShellToolRow implements ToolsControl {
     classList.toggle('menus', to === 'all');
     classList.toggle('more-menu', to === 'more');
     if (was !== to) this.openMenu(null);
+    this.tighten();
+  }
+
+  /** A row spread over several lines takes closer, smaller buttons where that saves it a line: the model gets the room. */
+  private tighten(): void {
+    const { classList } = this.el.row;
+    classList.remove('compact');
+    if (this.folded === 'all') return;
+    const lines = this.lines;
+    if (lines <= 1) return;
+    classList.add('compact');
+    if (this.lines >= lines) classList.remove('compact');
   }
 
   get folded(): ToolFold {
@@ -224,6 +236,7 @@ export class ShellToolRow implements ToolsControl {
     const now = chooseFold(between, (fold) => {
       row.classList.toggle('menus', fold === 'all');
       row.classList.toggle('more-menu', fold === 'more');
+      this.tighten();
       return { lines: this.lines, height: row.offsetHeight };
     });
     if (now !== was && open) this.openMenu(null);

@@ -36,7 +36,6 @@ export const UI_EN: Record<string, string> = {
   'Ця сторінка показує двигуни у 3D, а браузер не зміг увімкнути WebGL. Спробуй увімкнути апаратне прискорення або відкрий сторінку в іншому браузері.': 'This page shows engines in 3D, but the browser could not turn on WebGL. Try enabling hardware acceleration or open the page in another browser.',
   '{cm} см': '{cm} cm',
   'Торкнись будь-якої деталі, щоб дізнатися, що це': 'Tap any part to find out what it is',
-  'Наведи на будь-яку деталь, щоб побачити її назву. Клацни, щоб дізнатися, що вона робить': 'Hover over any part to see its name. Click to find out what it does',
   'клацни, щоб дізнатись більше': 'click to learn more',
   'усі клавіші': 'all keys',
 

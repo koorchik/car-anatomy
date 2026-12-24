@@ -21,7 +21,7 @@ import type { SectionCatalogue } from './catalogue.ts';
 import type { FreezeOptions } from './freeze.ts';
 import { ShellIdle } from './idle.ts';
 import { helpHtml, keyHelp } from './key-help.ts';
-import { keyHintHtml } from './key-hint.ts';
+import { hintRead, keyHintHtml } from './key-hint.ts';
 import { touchScreen } from './key-words.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from './keys.ts';
 import { routeEntry, sectionLabel } from './menu-model.ts';
@@ -45,7 +45,7 @@ import { ScaleBar } from './scale-bar.ts';
 import { SectionDom } from './section-dom.ts';
 import type { AudioHost, KeyBinding, PanelControl, PanelSide, PanelSizes, Section, SectionContext, TimeCapabilities } from './section.ts';
 import { skeletonHtml, skeletonOf, type SkeletonElements } from './skeleton.ts';
-import { crosses, stageShort, stageTight, titleRows } from './stage-words.ts';
+import { crosses, DESKTOP_BACK, stageShort, stageTight, titleRows, toolsUnfolded } from './stage-words.ts';
 import { ShellStatus } from './status-cards.ts';
 import { TableSearch } from './table-search.ts';
 import { ShellTime } from './time.ts';
@@ -124,6 +124,8 @@ export class Shell {
   private framedWords: object | null = null;
   /** Watches the card of a demonstration and what its step has put into it. */
   private readonly demoSize = new ResizeObserver(() => this.demoSettled());
+  /** The hint of the keys was read on an earlier visit, and is one line now. */
+  private readonly hintRead = hintRead();
   private demoExtra: Element | null = null;
   /** The demonstration and the window the card took its room for (DemoRoom.taken). */
   private demoRoomFor = '';
@@ -604,7 +606,7 @@ export class Shell {
   /** The hint over the stage, from the keys the page has in use (key-hint.ts); empty until it has put any in use. */
   private refreshHint(): void {
     const keys = this.keys;
-    this.elements.hint.innerHTML = keyHintHtml(keys.used ? keys.stack : null, (context) => keys.of(context), touchScreen());
+    this.elements.hint.innerHTML = keyHintHtml(keys.used ? keys.stack : null, (context) => keys.of(context), touchScreen(), this.hintRead);
   }
 
   /**
@@ -931,11 +933,14 @@ export class Shell {
   private stageRoom(insets: Insets, dashH: number, cover: PanelSizes['cover'], rows: readonly ScreenBox[]): StageRoom | null {
     if (phoneLayout()) return null;
     const { hint, tools, topBar } = this.elements;
-    const over = [...rows, tools.getBoundingClientRect()];
+    // And what a section keeps in a corner of the stage (the switches of an engine's systems).
+    const kept = [...this.root.querySelectorAll('[data-over-stage]')].map((el) => el.getBoundingClientRect());
+    const over = [...rows, tools.getBoundingClientRect(), ...kept];
     if (!hint.classList.contains('crowded')) over.push(hint.getBoundingClientRect());
     return {
       bounds: { left: insets.left, right: window.innerWidth - insets.right, top: Math.max(topBar.offsetHeight, cover?.top ?? 0), bottom: window.innerHeight - Math.max(dashH, cover?.bottom ?? 0) },
       over: over.filter((b) => b.right > b.left && b.bottom > b.top),
+      ...(toolsUnfolded({ width: window.innerWidth, height: window.innerHeight }) ? { mostBack: DESKTOP_BACK } : {}),
     };
   }
 
@@ -1038,7 +1043,10 @@ export class Shell {
     this.nav.fit();
     this.menu.fit();
     this.titleBottom();
-    if (small || takes(taken, 'tools')) this.tools.fold('all');
+    const desktop = toolsUnfolded({ width, height });
+    // Beside a demonstration's card the row is its three buttons; a page's own card leaves a desktop room for all of it.
+    if (small || (takes(taken, 'tools') && (this.demos.isOpen || !desktop))) this.tools.fold('all');
+    else if (desktop) this.tools.fold('none');
     else this.tools.foldFor(height - dashH - (this.root.querySelector('.engine-name')?.getBoundingClientRect().bottom ?? 0));
     this.tools.measure();
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.

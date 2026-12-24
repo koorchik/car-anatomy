@@ -62,6 +62,8 @@ const HEAT_SHARE = 0.42;
  * for every tyre, and so a wider or a shorter print looks it.
  */
 const FRAME = { size: [3.9, 2.9, 4.4], at: [0, 0.75, 0] } as const;
+/** What stays clear of the page's words: the contact patch and the foot of the tyre on it; the rest of the wheel may run behind them. */
+const SUBJECT = new THREE.Box3(new THREE.Vector3(-1.4, -0.1, -1.6), new THREE.Vector3(1.4, 1, 1.6));
 /** The layers of the cut that reach this far under the tread's surface are flattened with it, scene units. */
 const CUT_BELOW = 0.45;
 
@@ -98,8 +100,7 @@ export class PatchModel implements SceneModel<PatchFrame> {
     this.wheel.wheelFrame.add(this.solid);
     this.group.add(this.wheel.group, this.prints, this.forces, this.frame);
     this.wheel.group.userData.noFit = this.prints.userData.noFit = true;
-    // The wheel runs out of the frame round the patch, but not under the page's words; its glass road may.
-    this.wheel.wheelFrame.userData.keepClear = true;
+    this.group.userData.subject = SUBJECT;
     this.frame.position.set(...FRAME.at);
     this.frame.visible = false;
 

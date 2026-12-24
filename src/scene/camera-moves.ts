@@ -27,6 +27,8 @@ export interface MoveOptions {
 export interface FocusOptions extends MoveOptions {
   /** From the target toward the camera, of any length. Left out, the camera keeps the direction it looks from. */
   direction?: readonly [number, number, number];
+  /** What of the box keeps clear of the page's words, world units: the car on its stretch of road. Left out, all of it. */
+  subject?: THREE.Box3;
 }
 
 /** What a camera move takes when the caller says nothing. */

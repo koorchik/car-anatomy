@@ -14,11 +14,17 @@ interface StageSize {
 /** A stage lower or narrower than this gives its title block fewer and smaller lines (body.stage-tight). */
 const TIGHT: StageSize = { width: 700, height: 520 };
 
-/** A stage lower than this keeps the title's chips to one line (body.stage-short): an ordinary laptop's over a dash. */
-const SHORT_PX = 660;
+/** A stage lower than this keeps the title's name, buttons and chips small (body.stage-short): any over a dash but on a tall screen. */
+const SHORT_PX = 700;
 
 export const stageTight = ({ width, height }: StageSize): boolean => width < TIGHT.width || height < TIGHT.height;
 export const stageShort = (size: StageSize): boolean => size.height < SHORT_PX || stageTight(size);
+
+/** A window this large keeps the tool row spread out: the view and the speed are what visitors use most, and the model finds its room beside it. */
+const DESKTOP: StageSize = { width: 1400, height: 840 };
+/** How far the camera goes back for the words there at most: no model below 0.85 of the size its page frames it at. */
+export const DESKTOP_BACK = 1.18;
+export const toolsUnfolded = (window: StageSize): boolean => window.width >= DESKTOP.width && window.height >= DESKTOP.height;
 
 /** How far the tool row folds: spread out, the section's tools behind '⋯ Tools', all three groups behind their buttons. */
 export const TOOL_FOLDS = ['none', 'more', 'all'] as const;

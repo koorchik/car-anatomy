@@ -32,6 +32,24 @@
   display: contents;
 }
 
+/* Where closer buttons save the row a line (tool-row.ts). */
+.tool-row.compact {
+  gap: var(--s-2) var(--s-3);
+}
+
+.tool-row.compact .segmented button {
+  padding-inline: 5px;
+  font-size: 13px;
+}
+
+.tool-row.compact :is(.tool, .check) {
+  font-size: 13px;
+}
+
+.tool-row.compact .tool-explode-shared input {
+  width: 64px;
+}
+
 /* A mode the page lacks keeps its place, inactive; its hint says why. */
 .segmented button[aria-disabled='true'] {
   opacity: 0.42;

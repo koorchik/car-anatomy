@@ -37,6 +37,8 @@ export interface SystemsHost {
    * layers still announce (the oil page hides the card but not the oil's warnings). Left out, it follows the readout.
    */
   placeLive?(live: HTMLElement): void;
+  /** The switches went to the corner of the stage or left it (data-over-stage), so the model has another room. */
+  placed?(): void;
 }
 
 /** Layers in the order of their keys, 4 to 7. */
@@ -77,7 +79,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
 function titleRight(title: HTMLElement | null, top: number, bottom: number): number {
   if (!title) return 0;
   let right = title.getBoundingClientRect().left;
-  for (const el of title.querySelectorAll<HTMLElement>('h1, p, a, button')) {
+  for (const el of title.querySelectorAll<HTMLElement>('h1, p, a, button, .item-types')) {
     // A line of words is as wide as its words, not as the block that holds it.
     const words = document.createRange();
     words.selectNodeContents(el);
@@ -166,6 +168,8 @@ export class SystemsView {
       const root = document.documentElement;
       const phone = window.matchMedia?.(PHONE_QUERY);
       const title = document.querySelector<HTMLElement>('[data-region="title-block"]');
+      /** Where the switches stand over the stage, as the model was last framed beside them. */
+      let stands = '';
       const place = (): void => {
         const style = getComputedStyle(row);
         // Measured in one line in the row, wherever they stand now.
@@ -202,9 +206,15 @@ export class SystemsView {
         }
         const aside = tool.classList.contains('aside');
         root.style.setProperty('--systems-aside-h', `${aside ? tool.offsetHeight : 0}px`);
+        tool.toggleAttribute('data-over-stage', aside);
         // The row's own --dash-h: the shell writes it on the body, which the root does not see.
         const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
         root.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
+        const box = tool.getBoundingClientRect();
+        const now = aside && box.width > 0 ? [box.left, box.top, box.right, box.bottom].map(Math.round).join(' ') : '';
+        if (now === stands) return;
+        stands = now;
+        host.placed?.();
       };
       const observer = new ResizeObserver(place);
       observer.observe(row);
@@ -212,6 +222,8 @@ export class SystemsView {
       // Hidden while another section is shown, the switches measure nothing; they place themselves again on coming back.
       observer.observe(tool);
       if (title) observer.observe(title);
+      const hint = document.querySelector('.hint');
+      if (hint) observer.observe(hint);
       this.place = place;
     }
 

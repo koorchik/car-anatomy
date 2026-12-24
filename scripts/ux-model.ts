@@ -5,8 +5,10 @@
 
 /** What stands over the model, as shares of the model's own pixels, and how large the model is. */
 export interface ModelReport {
-  /** Left, top, right and bottom of the model on the screen, px. */
+  /** Left, top, right and bottom of the model on the screen, px; of its subject, where it names one. */
   box: [number, number, number, number];
+  /** Pixels for 100 mm at the model's middle: what two walks compare its size by, whatever moves in the picture. */
+  scale: number;
   /** The model's pixels as a share of the stage left between the panels, over the dash. */
   fills: number;
   /** The title block's words and buttons over the model's pixels, and over its box. */
@@ -20,8 +22,8 @@ export interface ModelReport {
   meets: string[];
 }
 
-/** The largest share of the model's pixels the title may lie over on a desktop: a corner of a wheel or a wire, not a part, with room for a model that moves (3 % standing still). */
-export const TITLE_SHARE = 0.05;
+/** The largest share of the model's pixels the title may lie over on a desktop. The stage allows 8 % of the outline (MOST_TOUCH, stage-room.ts); a body drawn in thin lines has few pixels inside its own, and a model may move. */
+export const TITLE_SHARE = 0.12;
 
 /** Read in the page: a ModelReport, or null where no model is drawn. */
 export const MODEL_PROBE = `(() => {
@@ -58,7 +60,27 @@ export const MODEL_PROBE = `(() => {
   const css = getComputedStyle(document.documentElement);
   const px = (name) => parseFloat(css.getPropertyValue(name)) || 0;
   const free = { left: px('--left-w'), right: innerWidth - px('--panel-w'), top: document.querySelector('.topbar').getBoundingClientRect().bottom, bottom: innerHeight - (parseFloat(getComputedStyle(document.body).getPropertyValue('--dash-h')) || 0) };
-  const on = (x, y) => alpha[(y * W + x) * 4 + 3] > 90;
+  // A close-up names its subject (stage-room.ts): the rest of the model may run behind the words, so only what stands there counts.
+  const named = [];
+  root.traverse((o) => { if (o.userData.subject) named.push(o); });
+  const outlines = named.map((o) => {
+    const s = o.userData.subject;
+    const b = s === true ? stage.framedBox().setFromObject(o) : s;
+    const at = [];
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+      const p = b.min.clone().set(x, y, z);
+      if (s !== true) p.applyMatrix4(o.matrixWorld);
+      p.project(stage.camera);
+      at.push([((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight]);
+    }
+    return at;
+  });
+  // Inside the convex outline of eight corners: from no side of the point are all of them on the other side.
+  const within8 = (at, x, y) => {
+    const turns = at.map(([a, b]) => Math.atan2(b - y, a - x)).sort((a, b) => a - b);
+    return turns.every((t, i) => (i + 1 < turns.length ? turns[i + 1] - t : turns[0] + 2 * Math.PI - t) < Math.PI);
+  };
+  const on = (x, y) => alpha[(y * W + x) * 4 + 3] > 90 && (!outlines.length || outlines.some((at) => within8(at, x * 4 + 2, y * 4 + 2)));
   let count = 0;
   const box = [Infinity, Infinity, -Infinity, -Infinity];
   for (let y = Math.ceil(free.top / 4); y < free.bottom / 4 && y < H; y++) for (let x = Math.ceil(free.left / 4); x < free.right / 4 && x < W; x++) {
@@ -110,6 +132,7 @@ export const MODEL_PROBE = `(() => {
   const cells = ((free.right - free.left) * (free.bottom - free.top)) / 16;
   return {
     box,
+    scale: Math.round(stage.pixelsPerUnit * 10) / 10,
     fills: Math.round((count / cells) * 1000) / 1000,
     title: share(title.pixels),
     titleBox: Math.round((title.inBox * 16 * 1000) / ((box[2] - box[0]) * (box[3] - box[1]))) / 1000,

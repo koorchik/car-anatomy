@@ -58,7 +58,7 @@ describe('the title block', () => {
     expect(nav).toContain(`aria-label="Наступний двигун: ${items[at + 1]!.title()} (V8 плоский)"`);
     // The buttons say where they lead in a word, and the line over them where this type stands among all.
     expect([...nav.matchAll(/<span class="item-short">([^<]*)</g)].map((m) => m[1])).toEqual(['I8', 'V8 плоский']);
-    expect(nav).toContain(`<span class="item-types">Тип ${at + 1} з ${items.length} · усього двигунів ${catalogue.count()}</span>`);
+    expect(nav).toContain(`<span class="item-types">Тип ${at + 1} з ${items.length}<span> · усього двигунів ${catalogue.count()}</span></span>`);
     expect(nav).toMatch(/>Усі двигуни: \d+</);
     expect(html).toMatch(/<nav class="item-nav" data-region="item-nav" aria-label="Двигуни: попередній і наступний">/);
     // The neighbours are links, so a key, a click and a new tab all work.

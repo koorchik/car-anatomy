@@ -569,7 +569,8 @@ export class Stage {
     const { center } = sphere;
     const direction = this.focusDirection(options);
     const near = this.fittedDistance(sphere.radius);
-    const corners = (): THREE.Vector3[] => [box.min.x, box.max.x].flatMap((x) => [box.min.y, box.max.y].flatMap((y) => [box.min.z, box.max.z].map((z) => new THREE.Vector3(x, y, z).sub(center))));
+    const { min, max } = options.subject ?? box;
+    const corners = (): THREE.Vector3[] => [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) => new THREE.Vector3(x, y, z).sub(center))));
     const place = this.place(corners, direction, near);
     this.moveTo({ target: center.clone(), direction, distance: near * place.back }, options, place);
   }

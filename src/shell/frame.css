@@ -478,7 +478,12 @@
   margin: 0;
 }
 
-/* As .stage-tight .title-shared h1 has it (regions.css), which comes with the shell. */
+/* As .stage-short and .stage-tight have it (regions.css), which come with the shell. */
+.boot.stage-short h1 {
+  font-size: 36px;
+  line-height: 38px;
+}
+
 .boot.stage-tight h1 {
   font-size: 27px;
   line-height: 30px;
