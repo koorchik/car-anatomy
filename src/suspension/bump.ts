@@ -7,7 +7,7 @@
 // The trace is the quarter car's own step output (QuarterSim.out, semi-implicit Euler at 1 ms), so its peaks are
 // the ones the tests hold against RK4. Pure: no DOM, no text.
 
-import { G } from '../shared/units.ts';
+import { G, type Kilograms } from '../shared/units.ts';
 import { QUARTER_STEP_S, QuarterSim } from './quarter.ts';
 import { EventRoad, RoadBuffer, type RoadEvent } from './road.ts';
 import { resolveCorner, type CornerSetup, type ResolvedCorner } from './setup.ts';
@@ -72,7 +72,7 @@ export function clampScene(s: Partial<BumpScene>): BumpScene {
 
 /** The corner on the chosen wheels, resolved with the setup. */
 export function resolveBumpCorner(corner: CornerSpec, setup: CornerSetup, wheel: WheelId): ResolvedCorner {
-  return resolveCorner({ ...corner, unsprungKg: corner.unsprungKg + WHEEL_UNSPRUNG_KG[wheel] }, setup);
+  return resolveCorner({ ...corner, unsprungKg: (corner.unsprungKg + WHEEL_UNSPRUNG_KG[wheel]) as Kilograms }, setup);
 }
 
 /** The road event of an obstacle that starts `atM` along the road. */

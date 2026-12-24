@@ -6,7 +6,7 @@
 // Allen et al.'s: on the cars it was made from it gives roll within ±13 % and pitch and yaw within ±22 % (tests). No
 // DOM and no text, so the audio worklet may import it.
 
-import { KGF_N } from '../shared/units.ts';
+import { KGF_N, KilogramSquareMetres, Metres, type Kilograms } from '../shared/units.ts';
 import type { VehicleBody } from './car.ts';
 
 /** One row of NHTSA's table: weight with a full tank, N; wheelbase and tracks, m; pitch, roll and yaw, kg·m². */
@@ -42,20 +42,20 @@ export const GYRATION_RATIOS = {
   yaw: mean(NHTSA_CARS.map((r) => radius(r.izz, r.weightN) / r.wheelbaseM)),
 } as const;
 
-export interface BodyInertia { ixx: number; iyy: number; izz: number; source: 'nhtsa' | 'maker' | 'estimate' }
+export interface BodyInertia { ixx: KilogramSquareMetres; iyy: KilogramSquareMetres; izz: KilogramSquareMetres; source: 'nhtsa' | 'maker' | 'estimate' }
 
 /** Whole-vehicle inertias about its centre of mass from mass, wheelbase and mean track, kg·m² (estimate). @source vehicle/gyration */
-export function estimateInertia(massKg: number, wheelbaseM: number, trackM: number): BodyInertia {
+export function estimateInertia(massKg: Kilograms, wheelbaseM: Metres, trackM: Metres): BodyInertia {
   const sq = (r: number, size: number): number => massKg * (r * size) ** 2;
   return {
-    ixx: sq(GYRATION_RATIOS.roll, trackM),
-    iyy: sq(GYRATION_RATIOS.pitch, wheelbaseM),
-    izz: sq(GYRATION_RATIOS.yaw, wheelbaseM),
+    ixx: KilogramSquareMetres(sq(GYRATION_RATIOS.roll, trackM)),
+    iyy: KilogramSquareMetres(sq(GYRATION_RATIOS.pitch, wheelbaseM)),
+    izz: KilogramSquareMetres(sq(GYRATION_RATIOS.yaw, wheelbaseM)),
     source: 'estimate',
   };
 }
 
 /** The body's own inertias, or the estimate when the record has none. */
-export function bodyInertia(body: VehicleBody, massKg: number): BodyInertia {
-  return body.inertia ?? estimateInertia(massKg, body.wheelbaseM, (body.trackFrontM + body.trackRearM) / 2);
+export function bodyInertia(body: VehicleBody, massKg: Kilograms): BodyInertia {
+  return body.inertia ?? estimateInertia(massKg, body.wheelbaseM, Metres((body.trackFrontM + body.trackRearM) / 2));
 }

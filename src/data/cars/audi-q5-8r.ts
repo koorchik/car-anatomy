@@ -20,11 +20,11 @@
 // NHTSA publishes a stability factor of this body, 1.27 for the model years 2009-2017, but no
 // weight split: 55 % in front is an estimate from the engine that stands ahead of the axle.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'audi-q5-8r',
   name: 'Audi Q5 2.0 TFSI quattro (8R)',
   years: '2008-2012',
@@ -51,4 +51,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 222, vmaxLimited: false, vmaxGear: null, zeroTo100S: 7.2 },
   ...statedOf(STATED, 'audi-q5-8r'),
-};
+});

@@ -3,6 +3,7 @@
 // wheel load; a heavier setup keeps that tyre, so its friction falls a little, as a real tyre's does. No DOM, no t().
 
 import { HP_PER_KW } from '../engine/torque-map.ts';
+import { Kilograms, Newtons, NewtonSecondsPerMetre, type MetresPerS, type Radians } from '../shared/units.ts';
 import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { roadLoadCoeffs, roadLoadN } from '../vehicle/road-load.ts';
 import { shodShare, shoeOf, type Shoe } from '../tyres/shoes.ts';
@@ -73,14 +74,14 @@ export function launchCarOf(car: CarBody, powerHp: number, setup: LaunchSetup): 
   const share = roadShareOf(car, setup);
   const load = roadLoadCoeffs(car);
   const rolling = setup.massKg / drivingMassKg(car);
-  const scaled = { ...load, a: load.a * rolling, b: load.b * rolling, massKg: setup.massKg };
+  const scaled = { ...load, a: Newtons(load.a * rolling), b: NewtonSecondsPerMetre(load.b * rolling), massKg: Kilograms(setup.massKg) };
   return {
     massKg: setup.massKg,
     frontShare: setup.frontShare,
     wheelbaseM: car.body.wheelbaseM,
     cgHeightM: setup.cgHeightM,
-    peakMu: (fz) => tyre.peakMu(fz) * share,
+    peakMu: (fz) => tyre.peakMu(fz as Newtons) * share,
     wheelPowerW: (powerHp / HP_PER_KW) * 1000 * DRIVE_EFFICIENCY,
-    resistanceN: (v) => roadLoadN(scaled, v, 0),
+    resistanceN: (v) => roadLoadN(scaled, v as MetresPerS, 0 as Radians),
   };
 }

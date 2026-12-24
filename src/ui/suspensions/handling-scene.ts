@@ -17,7 +17,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { DEG_PER_RAD, G } from '../../shared/units.ts';
+import { DEG_PER_RAD, Degrees, G, MetresPerS2, Milliseconds, Seconds } from '../../shared/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
@@ -420,11 +420,11 @@ export class HandlingScene {
     const carId = shown.car ? shown.car.link.car : null;
     let design = withBars(shown.design, edits.bars[0], edits.bars[1]);
     for (const [i, end] of [[0, 'F'], [1, 'R']] as const) {
-      const patch: { camberDeg?: number; toeDeg?: number } = {};
+      const patch: { camberDeg?: Degrees; toeDeg?: Degrees } = {};
       const camber = edits.camber[i];
       const toe = edits.toe[i];
-      if (camber !== null) patch.camberDeg = this.clamp(design, end, 'camberDeg', camber);
-      if (toe !== null) patch.toeDeg = this.clamp(design, end, 'toeDeg', toe);
+      if (camber !== null) patch.camberDeg = Degrees(this.clamp(design, end, 'camberDeg', camber));
+      if (toe !== null) patch.toeDeg = Degrees(this.clamp(design, end, 'toeDeg', toe));
       if (Object.keys(patch).length) design = withAxle(design, end, patch);
     }
     if (edits.tyre !== null) design = { ...design, tyre: edits.tyre };
@@ -555,7 +555,7 @@ export class HandlingScene {
       this.steering = options.steering;
       this.model = new HandlingModel({ roll: options.roll });
       this.model.setView(this.host.viewMode());
-      this.model.setRest(steadyRoll(built.chassis, 0) ?? newRollState());
+      this.model.setRest(steadyRoll(built.chassis, MetresPerS2(0)) ?? newRollState());
       if (this.active) {
         this.host.showModel(this.model, keep);
         if (!keep) this.setCamera(this.camera);
@@ -757,18 +757,18 @@ export class HandlingScene {
     const left = (): number => Math.max(0.5, until - performance.now());
     const run = this.runOf(b);
     if (!runDone(run)) {
-      run.advance(left());
+      run.advance(Milliseconds(left()));
       grew = true;
     }
     // The moose test compares A's whole search with B's, and its ghost is A's run at the speed B's run shows.
     const a = this.reference;
     if (this.manoeuvre === 'moose' && a && a !== b && runDone(run) && performance.now() < until) {
       const search = this.runOf(a);
-      if (!runDone(search)) search.advance(left());
+      if (!runDone(search)) search.advance(Milliseconds(left()));
     }
     const ref = performance.now() < until && runDone(run) ? this.referenceRun() : null;
     if (ref && !runDone(ref)) {
-      ref.advance(left());
+      ref.advance(Milliseconds(left()));
       grew = true;
     }
     if (this.manoeuvre === 'skidpad' && performance.now() < until && runDone(run) && (!ref || runDone(ref))) {
@@ -807,11 +807,11 @@ export class HandlingScene {
       this.tau = 0;
       if (this.host.calm()) this.setPaused(true);
     } else if (!done) this.tau = Math.min(this.tau, seconds);
-    const s = sampleSkidpad(traceOf(run), this.tau, this.sample);
+    const s = sampleSkidpad(traceOf(run), Seconds(this.tau), this.sample);
     this.frameOf(s, this.steering, this.drawn);
     let ghost: HandlingFrame | null = null;
     if (this.aRemembered && ref && this.model.hasGhost) {
-      const g = sampleSkidpad(traceOf(ref), Math.min(this.tau, secondsOf(ref)), this.ghostSample);
+      const g = sampleSkidpad(traceOf(ref), Seconds(Math.min(this.tau, secondsOf(ref))), this.ghostSample);
       ghost = this.frameOf(g, this.ghostSteering, this.ghostDrawn);
     }
     this.model.update(this.drawn, ghost);

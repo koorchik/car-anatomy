@@ -14,12 +14,12 @@
 // wide, 1880 high on steel springs without the roof rail (1920 with it, 1850 with the height-adjustable suspension),
 // overhangs 895 and 1145 mm. Its ground clearance is left blank there, so that and the side profile are estimates.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'toyota-land-cruiser-100',
   name: 'Toyota Land Cruiser 100',
   years: '1998-2007',
@@ -46,4 +46,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 160, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
   ...statedOf(STATED, 'toyota-land-cruiser-100'),
-};
+});

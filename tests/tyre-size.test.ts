@@ -7,7 +7,9 @@ import { carById, CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { brakeTorques } from '../src/drivetrain/car-load.ts';
-import { BarGauge } from '../src/shared/units.ts';
+import {
+  BarGauge, Degrees, Inches, Kilograms, Metres, MetresPerS, Millimetres, Newtons, NewtonsPerMm, Radians, Seconds, SlipRatio, WheelRadPerS,
+} from '../src/shared/units.ts';
 import { BrakeTurnRun, BRAKE_FLOORED } from '../src/suspension/brake-turn.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
@@ -31,7 +33,7 @@ import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const G = 9.80665;
 const KINDS: readonly TyreChoice[] = ['classic', 'street', 'semi', 'slick'];
-const size = (widthMm: number, aspect: number, rimIn: number): TyreDims => ({ widthMm, aspect, rimIn });
+const size = (widthMm: number, aspect: number, rimIn: number): TyreDims => ({ widthMm: Millimetres(widthMm), aspect, rimIn: Inches(rimIn) });
 const both = (s: TyreDims) => ({ tyreWidthMmF: s.widthMm, tyreAspectF: s.aspect, rimInF: s.rimIn, tyreWidthMmR: s.widthMm, tyreAspectR: s.aspect, rimInR: s.rimIn });
 const estimate = (d: ChassisDesign) => evaluateChassis(catalogueChassis(d));
 const PAGE_CARS = SUSPENSION_PAGES.flatMap((p) => p.cars);
@@ -69,12 +71,12 @@ describe('the size of a tyre', () => {
 
   it('works on the balance: wider rear tyres steady the car, wider front ones sharpen it', () => {
     const at = (patch: Parameters<typeof editChassis>[1]) => estimate(editChassis(DEFAULT_CHASSIS, patch)).understeerPerG;
-    expect(at({ tyreWidthMmR: 285 })).toBeGreaterThan(at({}));
-    expect(at({ tyreWidthMmF: 285 })).toBeLessThan(at({}));
+    expect(at({ tyreWidthMmR: Millimetres(285) })).toBeGreaterThan(at({}));
+    expect(at({ tyreWidthMmF: Millimetres(285) })).toBeLessThan(at({}));
   });
 
   it('a heavier car on the same tyres holds less', () => {
-    const at = (massKg: number) => estimate(editChassis(DEFAULT_CHASSIS, { massKg }));
+    const at = (massKg: number) => estimate(editChassis(DEFAULT_CHASSIS, { massKg: Kilograms(massKg) }));
     for (const [light, heavy] of [[900, 1400], [1400, 2000], [2000, 3000]] as const) {
       expect(at(heavy).skidpadAcc).toBeLessThan(at(light).skidpadAcc);
       expect(at(heavy).brakingM).toBeGreaterThan(at(light).brakingM);
@@ -85,7 +87,7 @@ describe('the size of a tyre', () => {
     for (const tyre of KINDS) {
       let last = Infinity;
       for (const massKg of [800, 1400, 2200, 3500]) {
-        const p = estimate(editChassis(DEFAULT_CHASSIS, { tyre, massKg, tyreWidthMmF: 135, tyreWidthMmR: 135 }));
+        const p = estimate(editChassis(DEFAULT_CHASSIS, { tyre, massKg: Kilograms(massKg), tyreWidthMmF: Millimetres(135), tyreWidthMmR: Millimetres(135) }));
         expect(p.skidpadAcc, `${tyre} ${massKg} kg`).toBeLessThan(last);
         expect(p.skidpadAcc, `${tyre} ${massKg} kg`).toBeGreaterThan(0.6 * TYRE_MU[tyre] * G);
         expect(Number.isFinite(p.understeerPerG), `${tyre} ${massKg} kg`).toBe(true);
@@ -96,13 +98,13 @@ describe('the size of a tyre', () => {
 
   it('keeps the drivetrain’s traction to the newton in the live drive', () => {
     for (const id of KINDS) {
-      const drive = tyreAt(id, 3700);
+      const drive = tyreAt(id, Newtons(3700));
       const [front, rear] = onChassis(drive, [size(195, 65, 15), size(305, 30, 20)]);
       // Up to twice the weight on the wheel; further on each tyre reaches the end of its own range (tyre.ts, loadChange).
       for (const fz of [1500, 3700, 6000, 7400]) {
-        const peak = longitudinalPeakN(drive.set, fz);
-        expect(longitudinalPeakN(front.set, fz), id).toBeCloseTo(peak, 6);
-        expect(longitudinalPeakN(rear.set, fz), id).toBeCloseTo(peak, 6);
+        const peak = longitudinalPeakN(drive.set, Newtons(fz));
+        expect(longitudinalPeakN(front.set, Newtons(fz)), id).toBeCloseTo(peak, 6);
+        expect(longitudinalPeakN(rear.set, Newtons(fz)), id).toBeCloseTo(peak, 6);
       }
     }
   });
@@ -110,25 +112,25 @@ describe('the size of a tyre', () => {
   it('brakes the live drive on the car’s own tyre, and drives it on the drivetrain’s, without a step between them', () => {
     const dims = size(225, 45, 16);
     for (const id of KINDS) {
-      const [t] = onChassis(tyreAt(id, 3700), [dims, dims]);
+      const [t] = onChassis(tyreAt(id, Newtons(3700)), [dims, dims]);
       const own = carTyre(id, nominalLoadN(id, dims));
-      for (const fz of [1500, 3700, 6000]) expect(longitudinalPeakN(brakingSet(t), fz), id).toBeCloseTo(longitudinalPeakN(own.set, fz), 6);
+      for (const fz of [1500, 3700, 6000]) expect(longitudinalPeakN(brakingSet(t), Newtons(fz)), id).toBeCloseTo(longitudinalPeakN(own.set, Newtons(fz)), 6);
       // A wheel held for long at a speed a little under or over the road's, forwards and backwards.
       const held = (v: number, slip: number): number => {
         const s = newTyreState();
         const f = newTyreForces();
-        for (let i = 0; i < 2000; i++) stepTyre(t, 'left', s, (v * (1 + slip)) / 0.3, 0.3, v, 0, 3700, 0, 1, 1e-3, f);
+        for (let i = 0; i < 2000; i++) stepTyre(t, 'left', s, WheelRadPerS((v * (1 + slip)) / 0.3), Metres(0.3), MetresPerS(v), MetresPerS(0), Newtons(3700), Radians(0), 1, Seconds(1e-3), f);
         return f.fx;
       };
       // The peak is somewhere within the first quarter of slip.
       const top = (v: number, sign: 1 | -1): number => Math.max(...Array.from({ length: 50 }, (_, i) => Math.abs(held(v, (sign * (i + 1)) / 200))));
       for (const v of [20, -20]) {
-        expect(top(v, 1) / longitudinalPeakN(t.set, 3700), `${id} drives at ${v}`).toBeCloseTo(1, 1);
-        expect(top(v, -1) / longitudinalPeakN(own.set, 3700), `${id} brakes at ${v}`).toBeCloseTo(1, 1);
+        expect(top(v, 1) / longitudinalPeakN(t.set, Newtons(3700)), `${id} drives at ${v}`).toBeCloseTo(1, 1);
+        expect(top(v, -1) / longitudinalPeakN(own.set, Newtons(3700)), `${id} brakes at ${v}`).toBeCloseTo(1, 1);
       }
       expect(top(20, -1), id).toBeGreaterThan(1.02 * top(20, 1));
       // The least slip either way gives the least force: the two sets meet at none.
-      expect(Math.abs(held(20, 1e-5) - held(20, -1e-5)), id).toBeLessThan(0.001 * longitudinalPeakN(t.set, 3700));
+      expect(Math.abs(held(20, 1e-5) - held(20, -1e-5)), id).toBeLessThan(0.001 * longitudinalPeakN(t.set, Newtons(3700)));
     }
   });
 });
@@ -137,10 +139,10 @@ describe('the kind of a tyre', () => {
   it('no tyre gives less force under more load, however small it is for the car', () => {
     // At 0.65 of the grip it has at its own load a pressed road tyre still holds the car: μ falls with load, not to nothing.
     for (const id of KINDS) {
-      const t = tyreAt(id, 3500);
+      const t = tyreAt(id, Newtons(3500));
       for (const peak of [lateralPeakN, longitudinalPeakN]) {
-        expect(peak(t.set, 28_000) / 28_000 / (peak(t.set, 3500) / 3500), id).toBeGreaterThan(0.65);
-        for (let fz = 500; fz < 28_000; fz += 250) expect(peak(t.set, fz + 250), `${id} at ${fz} N`).toBeGreaterThan(peak(t.set, fz));
+        expect(peak(t.set, Newtons(28_000)) / 28_000 / (peak(t.set, Newtons(3500)) / 3500), id).toBeGreaterThan(0.65);
+        for (let fz = 500; fz < 28_000; fz += 250) expect(peak(t.set, Newtons(fz + 250)), `${id} at ${fz} N`).toBeGreaterThan(peak(t.set, Newtons(fz)));
       }
     }
   });
@@ -163,7 +165,7 @@ describe('the kind of a tyre', () => {
   it('a straight rolling wheel pulls by the tens of newtons its file has, no harder for a stiffer compound', () => {
     const f = newMfForces();
     const rest = (id: TyreChoice): number => {
-      mfForces(tyreAt(id, 4000).set, 'left', 0, 0, 0, 4000, 1, f);
+      mfForces(tyreAt(id, Newtons(4000)).set, 'left', SlipRatio(0), Radians(0), Radians(0), Newtons(4000), 1, f);
       return Math.abs(f.fy);
     };
     for (const id of ['semi', 'slick'] as const) expect(rest(id), id).toBeLessThan(2 * rest('street'));
@@ -267,7 +269,7 @@ describe('the camber of ordinary cars', () => {
       if (c.design.tyre !== 'street') continue;
       expect(diagnoseChassis(c.design, estimate(c.design)).map((x) => x.id), c.link.car).not.toContain('shoulder');
     }
-    const soft = editChassis(DEFAULT_CHASSIS, { springNmmF: 12, springNmmR: 12, barMmF: 0, barMmR: 0, camberDegF: 0, camberDegR: 0 });
+    const soft = editChassis(DEFAULT_CHASSIS, { springNmmF: NewtonsPerMm(12), springNmmR: NewtonsPerMm(12), barMmF: Millimetres(0), barMmR: Millimetres(0), camberDegF: Degrees(0), camberDegR: Degrees(0) });
     expect(diagnoseChassis(soft, estimate(soft)).map((x) => x.id)).toContain('shoulder');
   });
 
@@ -279,7 +281,7 @@ describe('the camber of ordinary cars', () => {
 describe('another size or pressure next to the factory tyre', () => {
   const bar = BarGauge(2.3);
   const factory = size(225, 45, 17);
-  const wider = (share: number): TyreDims => ({ ...factory, widthMm: factory.widthMm * share });
+  const wider = (share: number): TyreDims => ({ ...factory, widthMm: Millimetres(factory.widthMm * share) });
   const IDS = Object.keys(TYRES) as TyreId[];
   const LOADS = [500, 1500, 3500, 6000, 9000, 14_000];
 
@@ -288,7 +290,7 @@ describe('another size or pressure next to the factory tyre', () => {
       for (const p of [bar, BarGauge(1.9), BarGauge(2.37)]) {
         const factors = sizeFactors(own, { ...own }, p, p);
         expect(Object.values(factors)).toEqual([1, 1, 1, 1, 1]);
-        const tyre = tyreAt('street', 3500);
+        const tyre = tyreAt('street', Newtons(3500));
         expect(fitTyre(tyre, factors)).toBe(tyre);
       }
     }
@@ -307,30 +309,30 @@ describe('another size or pressure next to the factory tyre', () => {
 
   it('gives a tyre 13 % wider 0.5–4 % more dry friction, of every type', () => {
     for (const id of IDS) {
-      const tyre = tyreAt(id, 3500);
+      const tyre = tyreAt(id, Newtons(3500));
       const wide = fitTyre(tyre, sizeFactors(wider(1.13), factory, bar, bar));
       for (const peak of [lateralPeakN, longitudinalPeakN]) {
-        const gain = peak(wide.set, 3500) / peak(tyre.set, 3500) - 1;
+        const gain = peak(wide.set, Newtons(3500)) / peak(tyre.set, Newtons(3500)) - 1;
         expect(gain, id).toBeGreaterThan(0.005);
         expect(gain, id).toBeLessThan(0.04);
       }
-      expect(wide.mu, id).toBeCloseTo(lateralPeakN(wide.set, 3500) / 3500, 12);
+      expect(wide.mu, id).toBeCloseTo(lateralPeakN(wide.set, Newtons(3500)) / 3500, 12);
     }
   });
 
   it('holds any load with the friction the factory width has at the load per millimetre', () => {
     for (const share of [0.8, 1.13, 1.3]) {
-      const tyre = tyreAt('street', 3500);
+      const tyre = tyreAt('street', Newtons(3500));
       const other = fitTyre(tyre, sizeFactors(wider(share), factory, bar, bar));
-      for (const peak of [lateralPeakN, longitudinalPeakN]) for (const fz of LOADS) expect(peak(other.set, fz) / fz, `${share} at ${fz} N`).toBeCloseTo(peak(tyre.set, fz / share) / (fz / share), 9);
+      for (const peak of [lateralPeakN, longitudinalPeakN]) for (const fz of LOADS) expect(peak(other.set, Newtons(fz)) / fz, `${share} at ${fz} N`).toBeCloseTo(peak(tyre.set, Newtons(fz / share)) / (fz / share), 9);
     }
   });
 
   it('corners stiffer by the width and by the root of the pressure, and holds no more for the pressure', () => {
-    const tyre = tyreAt('street', 3500);
+    const tyre = tyreAt('street', Newtons(3500));
     const f = newMfForces();
     const stiffness = (t: typeof tyre, fz: number): number => {
-      mfForces(t.set, 'left', 0, 0, 0, fz, 1, f);
+      mfForces(t.set, 'left', SlipRatio(0), Radians(0), Radians(0), Newtons(fz), 1, f);
       return f.ky;
     };
     const wide = fitTyre(tyre, sizeFactors(wider(1.2), factory, bar, bar));
@@ -339,12 +341,12 @@ describe('another size or pressure next to the factory tyre', () => {
       expect(stiffness(wide, fz) / stiffness(tyre, fz)).toBeCloseTo(1.2, 9);
       // Flat-Trac of a road tyre: 10 % more stiffness for 20 % more pressure, on a large load.
       expect(Math.abs(stiffness(pumped, fz) / stiffness(tyre, fz) - 1.1)).toBeLessThan(0.01);
-      expect(lateralPeakN(pumped.set, fz)).toBe(lateralPeakN(tyre.set, fz));
+      expect(lateralPeakN(pumped.set, Newtons(fz))).toBe(lateralPeakN(tyre.set, Newtons(fz)));
     }
   });
 
   it('keeps the straight rolling wheel and the shape of combined slip', () => {
-    const tyre = tyreAt('semi', 3500);
+    const tyre = tyreAt('semi', Newtons(3500));
     const other = fitTyre(tyre, sizeFactors(wider(1.3), factory, BarGauge(2), bar));
     expect(other.set.PKY1 * other.set.PHY1).toBeCloseTo(tyre.set.PKY1 * tyre.set.PHY1, 9);
     expect(other.set.RBX1 * saturationAlpha(other.set)).toBeCloseTo(tyre.set.RBX1 * saturationAlpha(tyre.set), 9);
@@ -374,7 +376,7 @@ describe('the lap on tyres of another size', () => {
   const car = CARS['porsche-718-cayman-gt4'];
   const front = parseTyreSize(car.tyre.size);
   const rear = parseTyreSize(car.tyre.sizeRear!);
-  const wide = (s: TyreDims, by: number): TyreDims => ({ ...s, widthMm: s.widthMm + by });
+  const wide = (s: TyreDims, by: number): TyreDims => ({ ...s, widthMm: Millimetres(s.widthMm + by) });
 
   it('is the lap as it was on the car’s own sizes, front and rear apart', () => {
     for (const tyre of [TYRES.street, TYRES.semi, TYRES.slick]) {
@@ -401,10 +403,10 @@ describe('the lap on tyres of another size', () => {
   it('agrees with the car designer’s build where the wheel keeps its height', () => {
     // The build moves the load a size is made for by width times diameter (tyre-rating.ts), the lap by width alone.
     const aspect = (front.aspect * front.widthMm) / 275;
-    const size275 = { ...front, widthMm: 275, aspect };
+    const size275 = { ...front, widthMm: Millimetres(275), aspect };
     const build = { ...car, tyre: { ...car.tyre, size: '275/31 R20' } } as CarBody;
     const [a] = gripChassisFor(build, TYRES.street, car).tyres;
     const [b] = gripChassisFor(car, TYRES.street, car, [size275, null]).tyres;
-    for (const fz of [2000, 3500, 6000]) expect(lateralPeakN(a.set, fz) / lateralPeakN(b.set, fz)).toBeCloseTo(1, 3);
+    for (const fz of [2000, 3500, 6000]) expect(lateralPeakN(a.set, Newtons(fz)) / lateralPeakN(b.set, Newtons(fz))).toBeCloseTo(1, 3);
   });
 });

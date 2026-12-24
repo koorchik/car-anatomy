@@ -8,7 +8,7 @@ import type { FreeCar } from '../../suspension/free-car.ts';
 import { longitudinalPeakN, sigmaKappa } from '../../vehicle/tyre.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
 import type { SensorReadings, UnitCar } from '../control.ts';
-import type { M, Ms2, Rad, RadS } from '../units.ts';
+import type { Ms2, Rad, RadS } from '../units.ts';
 
 export function unitCarOf(car: FreeCar): UnitCar {
   const { corners, wheelbaseM } = car.chassis;
@@ -19,7 +19,7 @@ export function unitCarOf(car: FreeCar): UnitCar {
     peakSlip: Float64Array.from(corners, (c, w) => peakSlip(car.tyres[w < RL ? 0 : 1], c.staticN)),
     dryGrip: (corners.reduce((sum, c, w) => sum + longitudinalPeakN(car.tyres[w < RL ? 0 : 1].set, c.staticN), 0) / car.chassis.massKg) as Ms2,
     relaxM: Float64Array.from(corners, (c, w) => sigmaKappa(car.tyres[w < RL ? 0 : 1].set, c.staticN)),
-    wheelbaseM: wheelbaseM as M,
+    wheelbaseM: wheelbaseM,
   };
 }
 

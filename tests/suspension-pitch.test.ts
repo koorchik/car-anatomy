@@ -6,7 +6,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { LIVE_AXLE_PAGE } from '../src/data/suspensions/live-axle.ts';
-import { DEG_PER_RAD, G } from '../src/shared/units.ts';
+import { DEG_PER_RAD, G, Metres, MetresPerS2, Milliseconds } from '../src/shared/units.ts';
 import { antiGeometry } from '../src/suspension/anti.ts';
 import {
   pitchLimits, rearSplitN, sideView, steadyPitch, textbookTransfer, withAntiDive, PitchSweep,
@@ -42,14 +42,14 @@ describe('the pitch scene', () => {
     const states = [0, 50, 100].map((pct) => {
       const c = withAntiDive(car, pct);
       expect(antiGeometry(c).braking[0]).toBeCloseTo(pct, 6);
-      const s = steadyPitch(c, ax);
+      const s = steadyPitch(c, MetresPerS2(ax));
       expect(s).not.toBeNull();
       expect(s!.impossible).toBe(false);
       return s!;
     });
     // The transfer stays within 2 % of the textbook m·a·h/L on every setting (the rest is the centre of mass moving
     // over the patches as the body pitches); the pitch falls by a clear step with each half of anti.
-    const textbook = textbookTransfer(car, ax);
+    const textbook = textbookTransfer(car, MetresPerS2(ax));
     for (const s of states) expect(Math.abs(s.transferN - textbook) / textbook).toBeLessThan(0.05);
     expect(Math.abs(states[2]!.transferN - states[0]!.transferN) / states[0]!.transferN).toBeLessThan(0.02);
     expect(states[1]!.pitch).toBeLessThan(states[0]!.pitch - 0.2 / DEG_PER_RAD);
@@ -59,8 +59,8 @@ describe('the pitch scene', () => {
   });
 
   it('on the live axle the right rear unloads under throttle; on the independent rear it does not (acceptance)', () => {
-    const live = steadyPitch(mustang, 0.4 * G)!;
-    const independent = steadyPitch(camaro, 0.4 * G)!;
+    const live = steadyPitch(mustang, MetresPerS2(0.4 * G))!;
+    const independent = steadyPitch(camaro, MetresPerS2(0.4 * G))!;
     expect(live.shaftOnAxle).toBe(true);
     expect(independent.shaftOnAxle).toBe(false);
     expect(live.shaftNm).toBeGreaterThan(300);
@@ -73,17 +73,17 @@ describe('the pitch scene', () => {
     expect(Math.abs(rearSplitN(independent))).toBeLessThan(1);
     expect(Math.abs(independent.roll)).toBeLessThan(1e-6);
     // In braking nothing turns the shaft.
-    expect(Math.abs(rearSplitN(steadyPitch(mustang, -0.5 * G)!))).toBeLessThan(1);
+    expect(Math.abs(rearSplitN(steadyPitch(mustang, MetresPerS2(-0.5 * G))!))).toBeLessThan(1);
   });
 
   it('the side-view instant centre is where the corner’s kinematics put it, and the shifted anti moves it', () => {
-    const v = sideView(camaro, 0, 0, 0);
+    const v = sideView(camaro, 0, Metres(0), Metres(0));
     const corner = camaro.axles[0].corner!;
     // The view goes by the slopes at two points of the knuckle; on a wheel that leans these are not one above the other,
     // so the centres agree to a couple of centimetres in some metres.
-    expect(Math.abs(v.icX - corner.value('icSideX', 0))).toBeLessThan(0.02);
-    expect(Math.abs(v.icZ - corner.value('icSideZ', 0))).toBeLessThan(0.02);
-    const at100 = sideView(withAntiDive(camaro, 100), 0, 0, 0);
+    expect(Math.abs(v.icX - corner.value('icSideX', Metres(0)))).toBeLessThan(0.02);
+    expect(Math.abs(v.icZ - corner.value('icSideZ', Metres(0)))).toBeLessThan(0.02);
+    const at100 = sideView(withAntiDive(camaro, 100), 0, Metres(0), Metres(0));
     expect(at100.slopeKP).toBeGreaterThan(v.slopeKP);
     expect(Math.hypot(at100.icX - v.icX, at100.icZ - v.icZ)).toBeGreaterThan(0.05);
   });
@@ -96,7 +96,7 @@ describe('the pitch scene', () => {
       expect(drive / G).toBeGreaterThan(0.4);
       expect(drive / G).toBeLessThan(0.75);
       expect(steadyPitch(car, brake)!.impossible).toBe(false);
-      expect(steadyPitch(car, brake - 0.03 * G)?.impossible ?? true).toBe(true);
+      expect(steadyPitch(car, MetresPerS2(brake - 0.03 * G))?.impossible ?? true).toBe(true);
     }
   });
 
@@ -122,7 +122,7 @@ describe('the pitch scene', () => {
     expect(hasPropshaft(rollBaseDesign(page('swing-axle')), null, 'swing-axle')).toBe(false);
     expect(hasPropshaft(car('macpherson', 'civic-type-r-fk8').design, car('macpherson', 'civic-type-r-fk8'), null)).toBe(false);
     const chassis = rollChassis(rollSpec(c8.design, c8.link.car));
-    const s = steadyPitch(chassis, 0.4 * G, undefined, undefined, false)!;
+    const s = steadyPitch(chassis, MetresPerS2(0.4 * G), undefined, undefined, false)!;
     expect(s.shaftNm).toBe(0);
     expect(Math.abs(rearSplitN(s))).toBeLessThan(1);
     expect(shaftCaption(s, true)).toContain('0');
@@ -161,17 +161,17 @@ describe('the pitch scene', () => {
 
   it('a sweep runs from the braking limit to the drive limit, the pitch falling as the car accelerates', () => {
     const sweep = new PitchSweep(camaro, pitchLimits(camaro));
-    while (!sweep.advance(50));
+    while (!sweep.advance(Milliseconds(50)));
     expect(sweep.ax.length).toBeGreaterThan(30);
     expect(sweep.pitch[0]!).toBeGreaterThan(0);
     expect(sweep.pitch.at(-1)!).toBeLessThan(0);
   });
 
   it('the captions carry the model’s numbers', () => {
-    const live = steadyPitch(mustang, 0.4 * G)!;
+    const live = steadyPitch(mustang, MetresPerS2(0.4 * G))!;
     expect(shaftCaption(live)).toContain(String(Math.round(rearSplitN(live))));
-    expect(shaftCaption(steadyPitch(camaro, 0.4 * G)!)).not.toBe('');
-    expect(shaftCaption(steadyPitch(camaro, -0.4 * G)!)).toBe('');
+    expect(shaftCaption(steadyPitch(camaro, MetresPerS2(0.4 * G))!)).not.toBe('');
+    expect(shaftCaption(steadyPitch(camaro, MetresPerS2(-0.4 * G))!)).toBe('');
     expect(antiCaption({ pct: 50, pitch: 0.02, pitchNone: 0.03, transferN: 3000, transferNoneN: 3010 })).toContain('50');
   });
 
@@ -183,7 +183,7 @@ describe('the pitch scene', () => {
         const design = rollDesignOf(page, car);
         const chassis = rollChassis(rollSpec(design, car?.link.car ?? null));
         const model = new PitchModel({ chassis, axles: sceneAxles(design) });
-        const state = steadyPitch(chassis, -0.5 * G);
+        const state = steadyPitch(chassis, MetresPerS2(-0.5 * G));
         expect(state, `${page.id} ${car?.link.car ?? 'typical'}`).not.toBeNull();
         model.update(state!);
         let bad = 0;
@@ -207,8 +207,8 @@ describe('the pitch scene', () => {
     };
     const live = new PitchModel({ chassis: mustang, axles: sceneAxles(mustangCar.design) });
     const ind = new PitchModel({ chassis: camaro, axles: sceneAxles(pitchCamaro()) });
-    live.update(steadyPitch(mustang, 0.4 * G)!);
-    ind.update(steadyPitch(camaro, 0.4 * G)!);
+    live.update(steadyPitch(mustang, MetresPerS2(0.4 * G))!);
+    ind.update(steadyPitch(camaro, MetresPerS2(0.4 * G))!);
     expect(arcsOf(live)).toBeGreaterThanOrEqual(2);
     expect(arcsOf(ind)).toBeGreaterThanOrEqual(2);
     // The side views at the state drawn: the live axle's lines are parallel (its typical links do not pitch it in

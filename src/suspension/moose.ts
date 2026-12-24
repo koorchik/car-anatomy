@@ -19,6 +19,7 @@
 //
 // In portions (advance), as the scene asks. No DOM.
 
+import type { Metres, MetresPerS2 } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { DEFAULT_DRIVER, PathFollower, SpeedController, type DriverParams, type Path, type PathPoint } from './driver.ts';
 import type { FreeCar, FreeCarOptions } from './free-car.ts';
@@ -296,7 +297,7 @@ export class MooseRun {
 
   private record(): void {
     this.sinceSample = 0;
-    recordFreeCar(this.trace, this.car, this.car.ay, this.follower.offset);
+    recordFreeCar(this.trace, this.car, this.car.ay as MetresPerS2, this.follower.offset as Metres);
   }
 }
 

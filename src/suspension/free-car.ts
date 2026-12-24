@@ -54,7 +54,9 @@
 // run in the worklet.
 
 import type { State } from '../shared/state.ts';
-import { G, RAD_PER_DEG } from '../shared/units.ts';
+import {
+  G, RAD_PER_DEG, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type Radians, type Seconds, type WheelRadPerS,
+} from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { ChassisSim } from './chassis-sim.ts';
 import { RoadBuffer, type WheelPaths } from './road.ts';
@@ -259,8 +261,8 @@ export class FreeCar implements ChassisPort {
     this.yawAcc = 0;
     const c = this.chassis.corners;
     for (let i = 0; i < WHEELS; i++) {
-      this.states[i]!.ux = 0;
-      this.states[i]!.uy = 0;
+      this.states[i]!.ux = 0 as Metres;
+      this.states[i]!.uy = 0 as Metres;
       this.bus.omega[i] = (u - r * c[i]!.y) / this.rEff[i]!;
       this.bus.angle[i] = 0;
       this.bus.fx[i] = this.bus.fy[i] = this.bus.mz[i] = 0;
@@ -363,7 +365,7 @@ export class FreeCar implements ChassisPort {
       }
       const side = c[i]!.side;
       const f = this.force;
-      stepTyre(this.heat ? this.heat.tyre(i) : this.tyres[i < 2 ? 0 : 1], side, this.states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.vy[i]!, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, dt, f, this.plough[i]);
+      stepTyre(this.heat ? this.heat.tyre(i) : this.tyres[i < 2 ? 0 : 1], side, this.states[i]!, bus.omega[i]! as WheelRadPerS, bus.rEff[i]! as Metres, bus.vx[i]! as MetresPerS, bus.vy[i]! as MetresPerS, bus.fz[i]! as Newtons, inclinationOf(side, bus.camber[i]! as Radians), bus.surfaceMu[i]!, dt as Seconds, f, this.plough[i]);
       bus.fx[i] = f.fx;
       bus.fy[i] = f.fy;
       bus.mz[i] = f.mz;
@@ -384,7 +386,7 @@ export class FreeCar implements ChassisPort {
     const dir = u > 0 ? 1 : u < 0 ? -1 : 0;
     // Rolling resistance in the patches, shared by load along each wheel's heading; the drag on the body (as
     // wheel-forces.ts shares the road load).
-    const rolling = dir === 0 ? 0 : -dir * (roadLoadN(rl, u, 0) - aeroDragN(rl, u));
+    const rolling = dir === 0 ? 0 : -dir * (roadLoadN(rl, u as MetresPerS, 0 as Radians) - aeroDragN(rl, u as MetresPerS));
     let load = 0;
     for (let i = 0; i < WHEELS; i++) load += bus.fz[i]!;
     let sumX = 0;
@@ -425,9 +427,9 @@ export class FreeCar implements ChassisPort {
       sumY += FY;
       moment += k.x * FY - k.y * FX + (this.linear || !this.terms.aligning ? 0 : bus.mz[i]!);
     }
-    const drag = -dir * aeroDragN(rl, u);
-    o.dragN = drag;
-    o.propNm = o.axlePropNm[0] + o.axlePropNm[1];
+    const drag = -dir * aeroDragN(rl, u as MetresPerS);
+    o.dragN = drag as Newtons;
+    o.propNm = (o.axlePropNm[0] + o.axlePropNm[1]) as NewtonMetres;
     this.ax = (sumX + drag) / m;
     this.ay = sumY / m;
     this.yawAcc = moment / ch.inertia.izz;
@@ -456,7 +458,7 @@ export class FreeCar implements ChassisPort {
     const bus = this.bus;
     this.preStep(bus);
     this.tyrePass(bus, dt);
-    stepWheels(bus, this.wheelInertia, dt);
+    stepWheels(bus, this.wheelInertia, dt as Seconds);
     this.postStep(bus, dt);
   }
 

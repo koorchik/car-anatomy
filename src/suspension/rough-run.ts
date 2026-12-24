@@ -8,7 +8,7 @@
 // computes it ahead in portions (advance), like the shaker's points; portions give the numbers of one go.
 // Pure: no DOM, no text.
 
-import { G } from '../shared/units.ts';
+import { G, MetresPerS, type Kilograms, type Newtons, type NewtonSecondsPerMetre } from '../shared/units.ts';
 import { comfortBands, RideMeter, type ComfortBand, type RideResult } from './comfort.ts';
 import { lineariseQuarter, roughRoadEstimate, type QuarterLinear, type RoughRoadEstimate } from './evaluate.ts';
 import { QUARTER_STEP_S, QuarterSim } from './quarter.ts';
@@ -55,14 +55,14 @@ export function clampRough(s: Partial<RoughScene>): RoughScene {
 
 /** The corner on the scene's wheel, resolved with the setup. */
 export function resolveRoughCorner(corner: CornerSpec, setup: CornerSetup, scene: RoughScene): ResolvedCorner {
-  return resolveCorner({ ...corner, unsprungKg: scene.unsprungKg }, setup);
+  return resolveCorner({ ...corner, unsprungKg: scene.unsprungKg as Kilograms }, setup);
 }
 
 /** The road of a scene: the left wheel track of the class and the seed. */
 export const roughProfile = (scene: RoughScene): Iso8608Road => new Iso8608Road({ roadClass: scene.roadClass, seed: ROUGH_SEED });
 
 /** The tyre that judges grip, fitted to the corner's static load. */
-export const roughTyre = (rc: ResolvedCorner): Tyre => tyreAt(rc.corner.tyre, (rc.sprungKg + rc.unsprungKg) * G);
+export const roughTyre = (rc: ResolvedCorner): Tyre => tyreAt(rc.corner.tyre, ((rc.sprungKg + rc.unsprungKg) * G) as Newtons);
 
 /** The ride triangle of one run, with the words ISO 2631-1 gives its comfort. */
 export interface RoughResult extends RideResult {
@@ -197,7 +197,7 @@ export interface RoughSweep {
  */
 export function withZeta(lin: QuarterLinear, rcZeta: number, zeta: number): QuarterLinear {
   const s = zeta / rcZeta;
-  return { ...lin, c: lin.c * s, damper: { ...lin.damper, compression: lin.damper.compression * s, rebound: lin.damper.rebound * s } };
+  return { ...lin, c: (lin.c * s) as NewtonSecondsPerMetre, damper: { ...lin.damper, compression: (lin.damper.compression * s) as NewtonSecondsPerMetre, rebound: (lin.damper.rebound * s) as NewtonSecondsPerMetre } };
 }
 
 /** Minimum of samples y over x by the parabola through the lowest grid point and its neighbours. */
@@ -214,7 +214,7 @@ function argMin(x: readonly number[], y: Float64Array): number {
 export function roughSweep(rc: ResolvedCorner, raw: RoughScene): RoughSweep {
   const scene = clampRough(raw);
   const lin = lineariseQuarter(rc);
-  const road = { roadClass: scene.roadClass, speedMs: scene.speedKmh / 3.6 };
+  const road = { roadClass: scene.roadClass, speedMs: MetresPerS(scene.speedKmh / 3.6) };
   const opts = { patchM: rc.tyre.patchM, tyre: roughTyre(rc) };
   const n = SWEEP_ZETAS.length;
   const comfortAw = new Float64Array(n);

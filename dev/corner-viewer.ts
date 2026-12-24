@@ -3,6 +3,7 @@
 // type has its own file in dev/models/ that hands its corner (and the controls that pick a variant of it) to
 // cornerModel().
 
+import { BarGauge, Degrees, Metres, NewtonsPerMm } from '../src/shared/units.ts';
 import type { CornerSpec } from '../src/suspension/spec.ts';
 import { QUARTER_STEP_S, QuarterSim } from '../src/suspension/quarter.ts';
 import { EventRoad, RoadBuffer, type RoadEvent } from '../src/suspension/road.ts';
@@ -29,12 +30,12 @@ const PRESET_NAMES: Record<DamperPreset, string> = { worn: 'Зношений', c
 function setupOf(values: Values): CornerSetup {
   const damper = values.damper as string;
   return {
-    springNmm: values.spring as number,
+    springNmm: NewtonsPerMm(values.spring as number),
     damper: damper === 'factory' ? 'factory' : (damper as DamperPreset),
-    rideHeightM: (values.ride as number) / 1000,
-    camberDeg: values.camberSet ? (values.camber as number) : 'factory',
-    toeDeg: values.toeSet ? (values.toe as number) : 'factory',
-    pressureBar: values.pressure as number,
+    rideHeightM: Metres((values.ride as number) / 1000),
+    camberDeg: values.camberSet ? Degrees(values.camber as number) : 'factory',
+    toeDeg: values.toeSet ? Degrees(values.toe as number) : 'factory',
+    pressureBar: BarGauge(values.pressure as number),
   };
 }
 

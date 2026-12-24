@@ -12,7 +12,7 @@
 import { DECOUPLED_MISMATCH, GEARED_MISMATCH, PART_TIME_MISMATCH } from '../drivetrain/awd.ts';
 import type { Driveline } from '../drivetrain/driveline-record.ts';
 import { ownLine } from '../gearbox-designer/line-car.ts';
-import { BarGauge } from '../shared/units.ts';
+import { BarGauge, Inches, Millimetres } from '../shared/units.ts';
 import { sameDims, usualPressure } from '../tyres/refit.ts';
 import { DIAMETER_TOLERANCE, sizeAt, WIDTH_CHANGE, widthRange } from '../tyres/widths.ts';
 import type { CarRecord } from '../vehicle/car.ts';
@@ -195,7 +195,7 @@ export function sizesAlike(made: string, fits: (size: string) => boolean): reado
   for (let width: number = widthMm + WIDTH_CHANGE.min; width <= widthMm + WIDTH_CHANGE.max; width += WIDTH_CHANGE.step) {
     for (const rim of [rimIn - 1, rimIn, rimIn + 1]) {
       for (let aspect = 25; aspect <= 80; aspect += 5) {
-        const size = sizeText({ widthMm: width, aspect, rimIn: rim });
+        const size = sizeText({ widthMm: Millimetres(width), aspect, rimIn: Inches(rim) });
         if (validSize(size) && fits(size)) out.push(size);
       }
     }

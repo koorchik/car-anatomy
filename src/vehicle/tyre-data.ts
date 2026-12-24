@@ -7,6 +7,7 @@
 //   Copyright (c) 2016, Project Chrono Development Team. All rights reserved. The licence text and both files sit in
 //   tests/fixtures/chrono-tyres/, where tests/suspension-tyre.test.ts reads them to check every number below.
 
+import { FrictionCoefficient } from '../shared/units.ts';
 import type { TyreId } from './vehicle.ts';
 
 /** The tyre choices of the site: every type there is. */
@@ -205,14 +206,17 @@ const sharing = <T>(of: (share: number) => T): Record<SharedType, T> =>
 export const BRUSH_SLIP_STIFFNESS: Record<TyreId, number> = { classic: 20, street: 22, semi: 26, slick: 30, ...sharing((share) => 22 * share) };
 
 /** Sport summer tyres: what makes the laps of a road tyre and a semi-slick stand apart as they do in a test of one car. @source tyres/type-spacing */
-const STREET_MU = 1.14;
+const STREET_MU = FrictionCoefficient(1.14);
 
 /**
  * What a whole car holds on each choice, the lap's one μ along and across (TYRES in vehicle.ts says where the numbers
  * come from); its tyres' peaks are that times PEAK_OVER_MU. Here as plain data so that the tyre step, which the audio
  * worklet runs, loads no names. @source tyres/type-spacing
  */
-export const TYRE_MU: Record<TyreId, number> = { classic: 0.8, street: STREET_MU, semi: 1.25, slick: 1.35, ...sharing((share) => STREET_MU * share) };
+export const TYRE_MU: Record<TyreId, FrictionCoefficient> = {
+  classic: FrictionCoefficient(0.8), street: STREET_MU, semi: FrictionCoefficient(1.25), slick: FrictionCoefficient(1.35),
+  ...sharing((share) => FrictionCoefficient(STREET_MU * share)),
+};
 
 /**
  * What a whole car holds braking over what it holds on a skidpad. A measured road tyre has more of a peak along the road

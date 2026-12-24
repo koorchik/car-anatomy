@@ -116,7 +116,7 @@ function carOn(id: BodyCarId, tyre: TyreId | undefined, surface: SurfaceId, lap:
     const grip = gripChassisFor(car, TYRES[tyre ?? car.tyre.id]);
     made = {
       grip: onSurface(lap ? grip : alongBrakes(grip), roadShare(tyre ?? car.tyre.id, surface)),
-      radius: [M(front), M(rear)],
+      radius: [front, rear],
       overrun,
       pull: overrun ? (v) => overrun.pull(v) : pullOfFigure(car),
     };
@@ -160,7 +160,7 @@ export function replanOf(id: string, tyre?: TyreId): Replan {
     const [powertrain, grip] = (parts ??= [lapPowertrain(...lap), gripModel(gripChassisFor(car, spec))]);
     return simulateLap(testTrack(), lap[2], spec, powertrain, { grip: withBrakeLimit(grip, limit) });
   };
-  return Object.assign(replan, { massKg: Kg(lap[2].massKg) });
+  return Object.assign(replan, { massKg: lap[2].massKg });
 }
 
 const TEN_KMH = 10 / 3.6;

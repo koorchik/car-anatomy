@@ -46,5 +46,5 @@ export function rubberOf(id: TyreId): Rubber {
 
 /** A new tyre of a type and a size, set to `pressure` cold. */
 export const heatedTyre = (id: TyreId, size: TyreDims, pressure: BarGauge): HeatedTyre => ({
-  rubber: rubberOf(id), width: Millimetres(size.widthMm), radius: Metres(outerDiameterM({ ...size, speed: '' }) / 2), pressure,
+  rubber: rubberOf(id), width: size.widthMm, radius: Metres(outerDiameterM({ ...size, speed: '' }) / 2), pressure,
 });

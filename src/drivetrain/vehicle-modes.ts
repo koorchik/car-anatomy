@@ -5,6 +5,7 @@
 // shunt softer than rigid wheels would: at town speeds v/σ is near the shunt's own frequency. The first-order
 // system's eigenvalues give each mode's damped frequency and damping ratio. Main thread only.
 
+import type { Newtons, Radians, SlipRatio } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { roadLoadCoeffs } from '../vehicle/road-load.ts';
 import { mfEval, newMfForces, sigmaKappa } from '../vehicle/tyre.ts';
@@ -74,8 +75,8 @@ export function vehicleModes(cd: CarDrive, g: CarGear, v: number): VehicleMode[]
   // The tyres about rolling with no slip at the static load of a driven wheel.
   const fz = (drivingMassKg(cd.car) * 9.81 * (cd.car.drive === 'fwd' ? cd.car.body.frontShare : 1 - cd.car.body.frontShare)) / 2;
   const mf = newMfForces();
-  mfEval(cd.tyre.set, 0, 0, 0, fz, 1, mf);
-  const sigma = sigmaKappa(cd.tyre.set, fz);
+  mfEval(cd.tyre.set, 0 as SlipRatio, 0 as Radians, 0 as Radians, fz as Newtons, 1, mf);
+  const sigma = sigmaKappa(cd.tyre.set, fz as Newtons);
   const kt = mf.kx / sigma;
   const relax = v / sigma;
   const wheels = [row(WHEEL_LEFT), row(WHEEL_RIGHT)];

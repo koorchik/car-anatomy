@@ -12,39 +12,40 @@ import type { Engine } from '../engine/kinematics.ts';
 import { dctFrame } from '../drivetrain/layouts/dct.ts';
 import { transaxleFrame, type GearboxPoint } from '../drivetrain/layouts/transaxle.ts';
 import type { GearboxSpec } from '../drivetrain/spec.ts';
-import { M_PER_MM } from '../shared/units.ts';
-import type { CarRecord, Vec3 } from './car.ts';
+import { M_PER_MM, Metres, Millimetres, type Along } from '../shared/units.ts';
+import { carPoint, type CarPoint, type CarRecord, type Vec3 } from './car.ts';
 import { carToEngine } from './mount.ts';
 import { CRANK_END_BORES, crankFrontZMm, engineToCar } from './packaging.ts';
 
 /** The block's back face on the crank axis, engine-frame Z in mm: where a bellhousing bolts on. */
-export const blockBackZMm = (engine: Engine): number => engine.zMin - CRANK_END_BORES * engine.spec.bore;
+export const blockBackZMm = (engine: Engine): Millimetres => Millimetres(engine.zMin - CRANK_END_BORES * engine.spec.bore);
 
 /** Engine-frame Z (mm) of a gearbox z (mm behind its front face) whose bellhousing face is at `bellhousing`. */
-const engineZ = (engine: Engine, bellhousing: number, z: number): number => blockBackZMm(engine) - (z - bellhousing);
+const engineZ = (engine: Engine, bellhousing: Millimetres, z: number): number => blockBackZMm(engine) - (z - bellhousing);
 
 /**
  * The bellhousing face and the default stubs of a box with its final drive inside: a transaxle's (transaxleFrame) or a
  * dual-clutch box's (dctFrame), whose 3D draws them at the same places.
  * @source gearboxes/gearbox-place
  */
-export function boxFrame(spec: GearboxSpec): { bellhousing: number; stubs: [GearboxPoint, GearboxPoint] } {
-  return spec.kind === 'dct' ? dctFrame(spec) : transaxleFrame(spec);
+export function boxFrame(spec: GearboxSpec): { bellhousing: Millimetres; stubs: [GearboxPoint, GearboxPoint] } {
+  const { bellhousing, stubs } = spec.kind === 'dct' ? dctFrame(spec) : transaxleFrame(spec);
+  return { bellhousing: Millimetres(bellhousing), stubs };
 }
 
 /** A gearbox-frame point in the car frame. @source gearboxes/gearbox-place */
-export function gearboxToCar(car: CarRecord, engine: Engine, bellhousing: number): (p: GearboxPoint) => Vec3 {
+export function gearboxToCar(car: CarRecord, engine: Engine, bellhousing: Millimetres): (p: GearboxPoint) => CarPoint {
   if (!car.packaging) throw new Error(`${car.id} has no packaging yet`);
   const at = car.packaging.crankFront;
   const front = crankFrontZMm(engine);
   return ([x, y, z]) => {
     const q = engineToCar(car.mount, [x * M_PER_MM, y * M_PER_MM, (engineZ(engine, bellhousing, z) - front) * M_PER_MM]);
-    return [q[0] + at[0], q[1] + at[1], q[2] + at[2]];
+    return [Metres(q[0] + at[0]), Metres(q[1] + at[1]), Metres(q[2] + at[2])];
   };
 }
 
 /** A car-frame point in the gearbox frame: the inverse of gearboxToCar. */
-export function carToGearbox(car: CarRecord, engine: Engine, bellhousing: number): (p: Vec3) => GearboxPoint {
+export function carToGearbox(car: CarRecord, engine: Engine, bellhousing: Millimetres): (p: CarPoint) => GearboxPoint {
   if (!car.packaging) throw new Error(`${car.id} has no packaging yet`);
   const at = car.packaging.crankFront;
   const front = crankFrontZMm(engine);
@@ -62,10 +63,10 @@ export function carToGearbox(car: CarRecord, engine: Engine, bellhousing: number
  * right stub reaches across to there (the Civic's intermediate shaft).
  * @source gearboxes/gearbox-place
  */
-export function transaxleDiffOutput(car: CarRecord, engine: Engine, spec: GearboxSpec): Vec3 {
+export function transaxleDiffOutput(car: CarRecord, engine: Engine, spec: GearboxSpec): CarPoint {
   const frame = boxFrame(spec);
   const toCar = gearboxToCar(car, engine, frame.bellhousing);
-  const [a, b] = frame.stubs.map(toCar) as [Vec3, Vec3];
+  const [a, b] = frame.stubs.map(toCar) as [CarPoint, CarPoint];
   return a[1] >= b[1] ? a : b;
 }
 
@@ -76,23 +77,24 @@ export function transaxleDiffOutput(car: CarRecord, engine: Engine, spec: Gearbo
  * left stub would lie inside its case; the right stub then sets the track of the joints, and the left halfshaft reaches
  * in to its stub as the Civic's intermediate shaft does on the right.
  */
-export function transaxleSwapJoint(car: CarRecord, engine: Engine, spec: GearboxSpec): Vec3 {
+export function transaxleSwapJoint(car: CarRecord, engine: Engine, spec: GearboxSpec): CarPoint {
   const frame = boxFrame(spec);
   const toCar = gearboxToCar(car, engine, frame.bellhousing);
-  const [a, b] = frame.stubs.map(toCar) as [Vec3, Vec3];
+  const [a, b] = frame.stubs.map(toCar) as [CarPoint, CarPoint];
   const [left, right] = a[1] >= b[1] ? [a, b] : [b, a];
-  return [left[0], Math.max(left[1], -right[1]), left[2]];
+  return [left[0], Metres(Math.max(left[1], -right[1])), left[2]];
 }
 
 /**
  * The stub ends a transaxle's 3D draws in a car: the left inner joint (DriveCar.diffOutputs) and its mirror in y, in
  * the gearbox frame and in the order of transaxleFrame().stubs, for TransaxleModel's `stubs`.
  */
-export function transaxleStubs(car: CarRecord, engine: Engine, spec: GearboxSpec, left: Vec3): [GearboxPoint, GearboxPoint] {
+export function transaxleStubs(car: CarRecord, engine: Engine, spec: GearboxSpec, left: Vec3 & Along<'front-axle'>): [GearboxPoint, GearboxPoint] {
   const frame = boxFrame(spec);
   const toCar = gearboxToCar(car, engine, frame.bellhousing);
   const toBox = carToGearbox(car, engine, frame.bellhousing);
-  const right: Vec3 = [left[0], -left[1], left[2]];
+  const at = carPoint(left[0], left[1], left[2]);
+  const mirrored = carPoint(left[0], -left[1], left[2]);
   const leftFirst = toCar(frame.stubs[0])[1] >= toCar(frame.stubs[1])[1];
-  return leftFirst ? [toBox(left), toBox(right)] : [toBox(right), toBox(left)];
+  return leftFirst ? [toBox(at), toBox(mirrored)] : [toBox(mirrored), toBox(at)];
 }

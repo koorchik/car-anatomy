@@ -8,6 +8,7 @@ import type { PedalStand } from '../../brakes/pedal-pulse.ts';
 import { STANDS_BELOW } from '../../brakes/runs/panic.ts';
 import { newStopMoment, sampleStop, STOP_STRIDE, stopCarAt, stopDuration, stopWheelAt, type StopMoment, type StopRecord } from '../../brakes/runs/stop-record.ts';
 import type { AbsFrame } from '../../scene/brakes/abs-corner.ts';
+import { Newtons, Radians, SlipRatio } from '../../shared/units.ts';
 import { TYRE_FILES, TYRE_VERTICAL } from '../../vehicle/tyre-data.ts';
 import { contactPatch } from '../../vehicle/tyre-patch.ts';
 import { longitudinalPeakN, mfForces, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
@@ -29,7 +30,7 @@ export function slipCurve(tyre: Tyre, loadN: number, surfaceMu: number, points: 
   return Array.from({ length: points + 1 }, (_, i) => {
     // Closer together before the peak, where the curve bends.
     const slip = (i / points) ** 2;
-    mfForces(tyre.set, 'right', -slip, 0, 0, loadN, surfaceMu, mf);
+    mfForces(tyre.set, 'right', SlipRatio(-slip), Radians(0), Radians(0), Newtons(loadN), surfaceMu, mf);
     return [slip, Math.max(0, -mf.fx / loadN + plough * slip)] as const;
   });
 }
@@ -145,10 +146,10 @@ export class AbsPlayback {
     out.valve = m.valve[wheel]!;
     out.pump = this.pump[i]! + (this.pump[next]! - this.pump[i]!) * (at - i);
     out.forceN = Math.max(0, -m.fx[wheel]!);
-    out.limitN = fz > 0 ? longitudinalPeakN(tyre.set, fz, 0, surfaceMu) : 0;
+    out.limitN = fz > 0 ? longitudinalPeakN(tyre.set, Newtons(fz), 0, surfaceMu) : 0;
     if (plough > 0 && fz > 0) {
       // On loose stones the locked wheel may hold more than the peak of the rubber's friction.
-      mfForces(tyre.set, 'right', -1, 0, 0, fz, surfaceMu, mf);
+      mfForces(tyre.set, 'right', SlipRatio(-1), Radians(0), Radians(0), Newtons(fz), surfaceMu, mf);
       out.limitN = Math.max(out.limitN, plough * fz - mf.fx);
     }
     // The brush of the site's tyre (tyre-patch.ts); a wheel that all but stands slides all over.

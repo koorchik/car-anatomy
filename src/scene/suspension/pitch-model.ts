@@ -12,6 +12,7 @@
 // rolls and pitches about it. Moments about the car's x axis are about the scene's Z.
 
 import * as THREE from 'three';
+import { Metres, MetresPerS2 } from '../../shared/units.ts';
 import type { SceneModel, ViewMode } from '../model-types.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { Arrows, arrowHeadGeometry, arrowShaftGeometry, inert, ON_TOP, outOfFrame, overlayMaterial } from '../arrows.ts';
@@ -227,7 +228,7 @@ export class PitchModel implements SceneModel<PitchState> {
 
   update(s: PitchState): void {
     const r = this.rollState;
-    r.ay = 0;
+    r.ay = MetresPerS2(0);
     r.z = s.z;
     r.roll = s.roll;
     r.pitch = s.pitch;
@@ -242,7 +243,7 @@ export class PitchModel implements SceneModel<PitchState> {
     const brake = s.ax <= 0;
     for (let j = 0; j < 2; j++) {
       const k = j as 0 | 1;
-      const v = sideView(c, k, s.travel[2 * k]!, s.travel[2 * k + 1]!, this.sides[k]);
+      const v = sideView(c, k, Metres(s.travel[2 * k]!), Metres(s.travel[2 * k + 1]!), this.sides[k]);
       this.drawAxle(k, v, reactsAtPatch(c, k, brake), brake);
     }
     this.rods.commit();
@@ -310,8 +311,8 @@ export class PitchModel implements SceneModel<PitchState> {
   /** Rod i from a point of the side view (x along the axle's frame, z up) to the instant centre, or along the normal
    *  to its path, (1, −tanθ), toward the middle of the car when the centre is far or at infinity. */
   private lineTo(i: number, x0: number, px: number, pz: number, slope: number, icOn: boolean, v: SideView, inward: number, color: THREE.Color): void {
-    let bx = v.icX;
-    let bz = v.icZ;
+    let bx: number = v.icX;
+    let bz: number = v.icZ;
     if (!icOn) {
       const n = Math.hypot(1, slope);
       bx = px + (inward * LINE_REACH_M) / n;

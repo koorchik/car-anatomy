@@ -13,12 +13,13 @@
 // A maker's circle is either the radius the outer front tyre's middle runs on (最小回転半径 of the Japanese sheets) or the
 // diameter between kerbs, to the outer edge of that tyre. The model gives the first. No text, no DOM.
 
+import { Metres, Radians } from '../shared/units.ts';
 import type { CornerSteering, SteerSample } from './steering.ts';
 
 /** A published turning circle, as ChassisCar.turning has it. */
 export interface PublishedTurning {
   kind: 'radius' | 'kerb-diameter';
-  m: number;
+  m: Metres;
 }
 
 /**
@@ -26,8 +27,8 @@ export interface PublishedTurning {
  * positive left, a left turn) at `halfTrackM` either side of it, `wheelbaseM` ahead of the rear axle.
  * @source suspension/turning-circle
  */
-export function turnCentreY(left: number, right: number, wheelbaseM: number, halfTrackM: number): number {
-  if (!(Math.max(left, right) > 1e-6 && Math.min(left, right) > -1e-6)) return Infinity;
+export function turnCentreY(left: Radians, right: Radians, wheelbaseM: Metres, halfTrackM: Metres): Metres {
+  if (!(Math.max(left, right) > 1e-6 && Math.min(left, right) > -1e-6)) return Metres(Infinity);
   const L = wheelbaseM;
   const h = halfTrackM;
   const leverL = L * Math.cos(left) + h * Math.sin(left);
@@ -44,29 +45,29 @@ export function turnCentreY(left: number, right: number, wheelbaseM: number, hal
     if (moment(mid) > 0) hi = mid;
     else lo = mid;
   }
-  return (lo + hi) / 2;
+  return Metres((lo + hi) / 2);
 }
 
 /** Diameter of the circle the middle of the outer front tyre runs on, m. @source suspension/turning-circle */
-export function turningCircleM(left: number, right: number, wheelbaseM: number, halfTrackM: number): number {
-  return 2 * Math.hypot(wheelbaseM, turnCentreY(left, right, wheelbaseM, halfTrackM) + halfTrackM);
+export function turningCircleM(left: Radians, right: Radians, wheelbaseM: Metres, halfTrackM: Metres): Metres {
+  return Metres(2 * Math.hypot(wheelbaseM, turnCentreY(left, right, wheelbaseM, halfTrackM) + halfTrackM));
 }
 
 /** The common turn centre of a car with its front wheels at `left` and `right` (rad, positive left) and the radii the two
  *  front contact patches run on round it, m: y to the left of the centre line. Null while the car runs straight or the
  *  wheels point opposite ways. */
-export function carTurn(left: number, right: number, wheelbaseM: number, halfTrackM: number): { y: number; leftR: number; rightR: number } | null {
+export function carTurn(left: Radians, right: Radians, wheelbaseM: Metres, halfTrackM: Metres): { y: Metres; leftR: Metres; rightR: Metres } | null {
   // A right turn is a left one in the mirror.
   const toLeft = left + right > 0;
-  const y = toLeft ? turnCentreY(left, right, wheelbaseM, halfTrackM) : -turnCentreY(-right, -left, wheelbaseM, halfTrackM);
+  const y = toLeft ? turnCentreY(left, right, wheelbaseM, halfTrackM) : -turnCentreY(Radians(-right), Radians(-left), wheelbaseM, halfTrackM);
   if (!Number.isFinite(y)) return null;
-  return { y, leftR: Math.hypot(wheelbaseM, y - halfTrackM), rightR: Math.hypot(wheelbaseM, y + halfTrackM) };
+  return { y: Metres(y), leftR: Metres(Math.hypot(wheelbaseM, y - halfTrackM)), rightR: Metres(Math.hypot(wheelbaseM, y + halfTrackM)) };
 }
 
 /** A published turning circle as the diameter the middle of the outer front tyre runs on, m: a kerb-to-kerb circle
  *  reaches half a tyre width further out on each side. @source suspension/turning-circle */
-export const middleDiameterM = (turning: PublishedTurning, tyreWidthM: number): number =>
-  turning.kind === 'radius' ? 2 * turning.m : turning.m - tyreWidthM;
+export const middleDiameterM = (turning: PublishedTurning, tyreWidthM: Metres): Metres =>
+  Metres(turning.kind === 'radius' ? 2 * turning.m : turning.m - tyreWidthM);
 
 /** Largest rack travel looked at, m. @source suspension/numerics */
 const MAX_TRAVEL_M = 0.12;
@@ -76,7 +77,7 @@ const MAX_TRAVEL_M = 0.12;
  * the lock a published circle asks of this linkage. Throws when the linkage cannot turn it so tight.
  * @source suspension/turning-circle
  */
-export function lockForCircle(steering: CornerSteering, diameterM: number, wheelbaseM: number, halfTrackM: number): SteerSample {
+export function lockForCircle(steering: CornerSteering, diameterM: Metres, wheelbaseM: Metres, halfTrackM: Metres): SteerSample {
   const circle = (s: SteerSample): number => turningCircleM(s.left, s.right, wheelbaseM, halfTrackM);
   let lo = 0;
   let hi = 0;

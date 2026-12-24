@@ -10,6 +10,7 @@
 
 import { t } from '../i18n/t.ts';
 import { CARS } from '../data/cars.ts';
+import { Inches, Kilograms, Millimetres, type Plain } from '../shared/units.ts';
 import { resolveChassis } from './constraints.ts';
 import { carParams, typicalAxle } from './defaults.ts';
 import {
@@ -39,7 +40,7 @@ const once = (make: () => ChassisDesign): (() => ChassisDesign) => {
 const ROLLED_TYRES = ['street', 'semi', 'slick', 'classic'] as const;
 
 /** A design from the car, two layouts and patches of each axle over that layout's typical values on the patch's tyre. */
-function build(car: Partial<CarParams>, front: DesignLayout, rear: DesignLayout, f: Partial<AxleParams> = {}, r: Partial<AxleParams> = {}): ChassisDesign {
+function build(car: Partial<Plain<CarParams>>, front: DesignLayout, rear: DesignLayout, f: Partial<Plain<AxleParams>> = {}, r: Partial<Plain<AxleParams>> = {}): ChassisDesign {
   return designOf(carParams(car), typicalAxleWith(front, 'F', f), typicalAxleWith(rear, 'R', r));
 }
 
@@ -235,7 +236,7 @@ export function randomChassis(random: () => number = Math.random): ChassisDesign
   const axle = (layout: DesignLayout, end: AxleEnd): AxleParams => {
     const a = typicalAxle(layout, end);
     const k = (lo: number, hi: number): number => between(lo, hi);
-    const drawn: AxleParams = {
+    const drawn: Plain<AxleParams> = {
       ...a,
       trackMm: k(1250, 1750),
       knuckle: pick(KNUCKLES),
@@ -293,16 +294,16 @@ export function randomChassis(random: () => number = Math.random): ChassisDesign
       ackermann: random() < 0.5 ? null : k(-0.3, 1.3),
       dragLinkDeg: random() < 0.5 ? 0 : k(-20, 20),
     };
-    const tyre: TyreFields = { tyreWidthMm: k(155, 335), tyreAspect: k(25, 75), rimIn: Math.round(k(14, 21)) };
-    return onTyre(drawn, tyre);
+    const tyre: TyreFields = { tyreWidthMm: Millimetres(k(155, 335)), tyreAspect: k(25, 75), rimIn: Inches(Math.round(k(14, 21))) };
+    return onTyre(drawn as AxleParams, tyre);
   };
   const design = designOf(
     {
       car: null,
-      massKg: between(700, 2800),
+      massKg: Kilograms(between(700, 2800)),
       frontShare: between(0.35, 0.65),
-      cgHeightMm: between(380, 850),
-      wheelbaseMm: between(2100, 3300),
+      cgHeightMm: Millimetres(between(380, 850)),
+      wheelbaseMm: Millimetres(between(2100, 3300)),
       drive,
       brakeFront: between(0.55, 0.8),
       driveFront: between(0.3, 0.7),

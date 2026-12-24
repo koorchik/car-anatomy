@@ -6,7 +6,7 @@
 // and the lap is the canonical one to the bit. No DOM, no t().
 
 import { setState, stateOf } from '../shared/state.ts';
-import { G } from '../shared/units.ts';
+import { G, type MetresPerS, type MetresPerS2 } from '../shared/units.ts';
 import type { GripLimit, GripModel } from '../vehicle/lap.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { PEDAL_MAX } from './pedal.ts';
@@ -26,7 +26,7 @@ export function withBrakeLimit<T extends GripModel>(grip: T, decelAt: BrakeLimit
   return {
     ...grip,
     limit(v: number, ax: number, ay: number, n: number, out: GripLimit): void {
-      grip.limit(v, ax, ay, n, out);
+      grip.limit(v as MetresPerS, ax as MetresPerS2, ay as MetresPerS2, n as MetresPerS2, out);
       const most = decelAt(v as Ms);
       if (most < out.brakeMax) out.brakeMax = most;
     },

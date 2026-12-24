@@ -2,6 +2,7 @@
 // traction control (esp-tape.ts) write the same rows, so whatever plays, draws or measures a stop reads them all.
 // Allocates nothing. No DOM.
 
+import type { Newtons, Radians } from '../../shared/units.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { inclinationOf, lateralPeakN, longitudinalPeakN } from '../../vehicle/tyre.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
@@ -54,7 +55,7 @@ export function writeStopRow(data: Float32Array, at: number, car: FreeCar, brake
     const i = at + w;
     const { set } = car.tyres[w < RL ? 0 : 1];
     const fz = bus.fz[w]!;
-    const gamma = inclinationOf(car.chassis.corners[w]!.side, bus.camber[w]!);
+    const gamma = inclinationOf(car.chassis.corners[w]!.side, bus.camber[w]! as Radians);
     const mu = bus.surfaceMu[w]!;
     const vx = bus.vx[w]!;
     data[i + WHEEL.pressure] = brakes.pressure[w]!;
@@ -63,7 +64,7 @@ export function writeStopRow(data: Float32Array, at: number, car: FreeCar, brake
     data[i + WHEEL.fz] = fz;
     data[i + WHEEL.fx] = bus.fx[w]!;
     data[i + WHEEL.fy] = bus.fy[w]!;
-    data[i + WHEEL.use] = fz > 0 ? Math.hypot(bus.fx[w]! / longitudinalPeakN(set, fz, gamma, mu), bus.fy[w]! / lateralPeakN(set, fz, gamma, mu)) : 0;
+    data[i + WHEEL.use] = fz > 0 ? Math.hypot(bus.fx[w]! / longitudinalPeakN(set, fz as Newtons, gamma, mu), bus.fy[w]! / lateralPeakN(set, fz as Newtons, gamma, mu)) : 0;
     data[i + WHEEL.slip] = (bus.omega[w]! * bus.rEff[w]! - vx) / Math.max(SLOWEST_MS, Math.abs(vx));
     data[i + WHEEL.alpha] = car.alpha[w]!;
     data[i + WHEEL.torqueNm] = heldTorque(car, w);

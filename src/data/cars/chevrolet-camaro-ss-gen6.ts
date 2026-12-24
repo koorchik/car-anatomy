@@ -7,11 +7,11 @@
 // The height of the centre of mass follows from NHTSA's rollover risk of the SS, 8.3 %, a static stability factor of
 // 1.56, on these tracks (cg-height.ts).
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'chevrolet-camaro-ss-gen6',
   name: 'Chevrolet Camaro SS',
   years: '2016-2024',
@@ -28,4 +28,4 @@ export const CAR: CarRecord = {
   aero: null,
   published: { vmaxKmh: 290, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
   ...statedOf(STATED, 'chevrolet-camaro-ss-gen6'),
-};
+});

@@ -21,7 +21,7 @@ import { nullSpace } from '../src/drivetrain/linalg.ts';
 import { dynamicRun, dynamicTopSpeed, inputForForce, quasiStaticRun, setRolling, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { designFromRecord } from '../src/gearbox-designer/presets.ts';
-import { G, KMH_PER_MPS } from '../src/shared/units.ts';
+import { G, KMH_PER_MPS, Metres, MetresPerS, Newtons, NewtonSecondsPerMetre, Radians, Seconds, WheelRadPerS } from '../src/shared/units.ts';
 import { vehicleSpec, type CarRecord } from '../src/vehicle/car.ts';
 import type { ChassisPort } from '../src/vehicle/chassis-port.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../src/vehicle/longitudinal.ts';
@@ -94,7 +94,7 @@ describe('4. road load', () => {
   it.each(ids)('%s: the chassis pushes against the site\'s one road load, the lap\'s at every speed', (id) => {
     const car = CARS[id];
     expect(longitudinalSpec(car).roadLoad).toEqual(roadLoadCoeffs(car));
-    for (const kmh of [50, 100, 200]) expect(roadLoadN(longitudinalSpec(car).roadLoad, kmh / KMH_PER_MPS, 0)).toBeCloseTo(roadLoadN(vehicleSpec(car).roadLoad, kmh / KMH_PER_MPS, 0), 9);
+    for (const kmh of [50, 100, 200]) expect(roadLoadN(longitudinalSpec(car).roadLoad, MetresPerS(kmh / KMH_PER_MPS), Radians(0))).toBeCloseTo(roadLoadN(vehicleSpec(car).roadLoad, MetresPerS(kmh / KMH_PER_MPS), Radians(0)), 9);
   });
 });
 
@@ -119,21 +119,21 @@ describe('5. the tyre at zero', () => {
     chassis.v = 0.5;
     const bus = newWheelBus();
     const tyre = longitudinalOf(cd.tyre);
-    const states = Array.from({ length: WHEELS }, () => ({ u: 0 }));
-    const out = { fx: 0, dFxdOmega: 0, dFxdV: 0 };
+    const states = Array.from({ length: WHEELS }, () => ({ u: Metres(0) }));
+    const out = { fx: Newtons(0), dFxdOmega: 0, dFxdV: NewtonSecondsPerMetre(0) };
     for (let i = 0; i < WHEELS; i++) bus.omega[i] = 0.5 / cd.radius[i]!;
     const rl = chassis.spec.roadLoad;
-    const push = rl.massKg * G * Math.sin(chassis.gradeRad) + roadLoadN(rl, 0.5, 0);
+    const push = rl.massKg * G * Math.sin(chassis.gradeRad) + roadLoadN(rl, MetresPerS(0.5), Radians(0));
     const forces: number[] = [];
     for (let k = 0; k < 2 / H; k++) {
       chassis.preStep(bus);
       for (let i = 0; i < WHEELS; i++) {
-        tyre.step(states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.fz[i]!, bus.surfaceMu[i]!, H, out);
+        tyre.step(states[i]!, WheelRadPerS(bus.omega[i]!), Metres(bus.rEff[i]!), MetresPerS(bus.vx[i]!), Newtons(bus.fz[i]!), bus.surfaceMu[i]!, Seconds(H), out);
         bus.fx[i] = out.fx;
         bus.dFxdOmega[i] = out.dFxdOmega;
       }
       for (const i of cd.driven) bus.driveNm[i] = (push / 2) * cd.radius[i]!;
-      stepWheels(bus, cd.wheelInertia, H);
+      stepWheels(bus, cd.wheelInertia, Seconds(H));
       chassis.postStep(bus, H);
       if (k * H >= 0.2) forces.push(bus.fx[cd.driven[0]]! + bus.fx[cd.driven[1]]!);
     }
@@ -309,7 +309,7 @@ describe('2–4. the Prius on its power-split box', () => {
     expect(rl).toEqual(roadLoadCoeffs(car));
     const mph = 100 / 1.609344;
     const epaN = (20.234 + 0.01993 * mph + 0.01874 * mph * mph) * 4.4482216152605;
-    expect(Math.abs(roadLoadN(rl, 100 / KMH_PER_MPS, 0) - epaN)).toBeLessThan(1);
+    expect(Math.abs(roadLoadN(rl, MetresPerS(100 / KMH_PER_MPS), Radians(0)) - epaN)).toBeLessThan(1);
   });
 });
 
@@ -325,7 +325,7 @@ describe('1–3. the Forester on its CVT', () => {
     // Vehicle EBF-RE15: 34.26 + 0.129·v + 0.02487·v² lbf, ±1 N at 100 km/h.
     const mph = 100 / 1.609344;
     const epaN = (34.26 + 0.129 * mph + 0.02487 * mph * mph) * 4.4482216152605;
-    expect(Math.abs(roadLoadN(roadLoadCoeffs(car), 100 / KMH_PER_MPS, 0) - epaN)).toBeLessThan(1);
+    expect(Math.abs(roadLoadN(roadLoadCoeffs(car), MetresPerS(100 / KMH_PER_MPS), Radians(0)) - epaN)).toBeLessThan(1);
   });
 
   it('2. is not limited: the limited-car rule does not apply, and a limited copy would not be solved from v_max either', () => {

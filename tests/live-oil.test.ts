@@ -36,7 +36,7 @@ describe('the oil live', () => {
     // The page's frames: the simulation's clock and the car's state at each, the second lap after the first.
     for (let k = 0; k * (1 / 60) <= 2 * trace.lapTime + 0.05; k++) {
       const time = k / 60;
-      sampleLap(trace, time % trace.lapTime, smp);
+      sampleLap(trace, Seconds(time % trace.lapTime), smp);
       feed.push({ time: Seconds(time), rpm: smp.rpm, throttle: smp.throttle, axF: smp.axF, ayF: smp.ayF, avF: smp.avF }, keep);
     }
     expect(kept.length).toBeGreaterThanOrEqual(lapSteps - 1);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Newtons } from '../src/shared/units.ts';
 import {
   comfortBands, gaussianGrip, LoadMeter, normalTail, RideMeter, weightingGain, WeightedRms, WeightingFilter, type Weighting,
 } from '../src/suspension/comfort.ts';
@@ -82,7 +83,7 @@ describe('comfort bands', () => {
 
 describe('load and grip', () => {
   const staticN = 4316;
-  const tyre = tyreAt('street', staticN);
+  const tyre = tyreAt('street', Newtons(staticN));
   const { PDY1, PDY2 } = tyre.set;
 
   it('reads a steady load as full grip with no variation', () => {
@@ -116,18 +117,18 @@ describe('load and grip', () => {
     for (let i = 0; i < n; i++) {
       const f = Math.max(0, staticN * (1 + a * Math.sin((2 * Math.PI * i) / n)));
       m.push(f);
-      grip += lateralPeakN(tyre.set, f);
+      grip += lateralPeakN(tyre.set, Newtons(f));
     }
     const r = m.result();
     // Off the road while sin < −1/a.
     expect(r.airShare).toBeCloseTo((Math.PI - 2 * Math.asin(1 / a)) / (2 * Math.PI), 3);
     expect(r.minN).toBe(0);
-    expect(r.availableGrip).toBeCloseTo(grip / n / lateralPeakN(tyre.set, staticN), 9);
+    expect(r.availableGrip).toBeCloseTo(grip / n / lateralPeakN(tyre.set, Newtons(staticN)), 9);
   });
 
   it('has a closed form for a Gaussian load that matches numerical integration', () => {
     // On the tyre of its load, and on one made for half of it, which spends part of the time past the end of its range.
-    for (const t of [tyre, tyreAt('street', staticN / 2)]) for (const dlc of [0.1, 0.3, 0.6]) {
+    for (const t of [tyre, tyreAt('street', Newtons(staticN / 2))]) for (const dlc of [0.1, 0.3, 0.6]) {
       const sigma = dlc * staticN;
       // Midpoint rule from −8σ to the lift-off point and from there to +8σ, so neither sum straddles it.
       const pdf = (z: number): number => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
@@ -139,11 +140,11 @@ describe('load and grip', () => {
         const za = -8 + ((z0 + 8) * (i + 0.5)) / steps;
         air += pdf(za) * ((z0 + 8) / steps);
         const zb = z0 + ((8 - z0) * (i + 0.5)) / steps;
-        grip += pdf(zb) * ((8 - z0) / steps) * lateralPeakN(t.set, staticN + sigma * zb);
+        grip += pdf(zb) * ((8 - z0) / steps) * lateralPeakN(t.set, Newtons(staticN + sigma * zb));
       }
       const g = gaussianGrip(staticN, sigma, t);
       expect(Math.abs(g.airShare - air)).toBeLessThan(1e-7);
-      expect(Math.abs(g.availableGrip - grip / lateralPeakN(t.set, staticN))).toBeLessThan(1e-6);
+      expect(Math.abs(g.availableGrip - grip / lateralPeakN(t.set, Newtons(staticN)))).toBeLessThan(1e-6);
     }
   });
 
@@ -155,7 +156,7 @@ describe('load and grip', () => {
 
 describe('ride meter', () => {
   it('reports travel about its mean, its extremes from rest and what is left to the bump stop', () => {
-    const tyre = tyreAt('street', 4316);
+    const tyre = tyreAt('street', Newtons(4316));
     const m = new RideMeter({ sampleHz: 1000, staticN: 4316, tyre, staticTravelM: 0.01, bumpStopTravelM: 0.08 });
     for (let i = 0; i < 10_000; i++) {
       const q = 0.01 + 0.002 + 0.02 * Math.sin((2 * Math.PI * i) / 1000);

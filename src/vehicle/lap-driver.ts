@@ -446,7 +446,7 @@ export class LapDriver {
       const w = sp.driven[n]!;
       // An axle that gets no fixed share (behind a coupling) sets no limit.
       if (sp.shares && !(sp.shares[n]! > 0)) continue;
-      const cap = tyre.peakMu(bus.fz[w]!) * bus.fz[w]! * bus.surfaceMu[w]!;
+      const cap = tyre.peakMu(bus.fz[w]! as Newtons) * bus.fz[w]! * bus.surfaceMu[w]!;
       const left = Math.sqrt(Math.max(0, cap * cap - bus.fy[w]! * bus.fy[w]!));
       least = Math.min(least, sp.shares ? left / (2 * sp.shares[n]!) : left);
     }
@@ -472,8 +472,8 @@ export class LapDriver {
       const mu = bus.surfaceMu[i]!;
       const tyreOf = this.road.car.tyres[i < 2 ? 0 : 1];
       const set = bus.fx[i]! < 0 ? brakingSet(tyreOf) : tyreOf.set;
-      const x = bus.fx[i]! / longitudinalPeakN(set, fz, 0, mu);
-      const y = bus.fy[i]! / lateralPeakN(set, fz, 0, mu);
+      const x = bus.fx[i]! / longitudinalPeakN(set, fz as Newtons, 0, mu);
+      const y = bus.fy[i]! / lateralPeakN(set, fz as Newtons, 0, mu);
       usage = Math.max(usage, Math.sqrt(x * x + y * y));
     }
     this.split.classify(this.time, amtShifting || declutched(control), usage);

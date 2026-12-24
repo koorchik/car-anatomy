@@ -24,7 +24,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```sh
 npm run dev                # Vite, http://localhost:5173 (стенд моделей: /dev/models.html?m=engine)
-npm run build              # tsc --noEmit + vite build у dist/
+npm run build              # tsc --noEmit, перевірка записів авто, vite build у dist/
 npm test                   # усі тести vitest
 npx tsc --noEmit           # перевірка типів
 npm run lint               # oxlint з типами проти записаних чисел (-- --record записує менші)

@@ -13,6 +13,7 @@
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { DrivetrainSolver } from '../drivetrain/solver.ts';
 import type { State } from '../shared/state.ts';
+import { Metres, Newtons, NewtonSecondsPerMetre, type MetresPerS, type NewtonMetres, type Seconds, type WheelRadPerS } from '../shared/units.ts';
 import { CarHeat, type CarHeatSpec } from '../tyres/car-heat.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import type { LongitudinalTyre, TyreLongForce, TyreLongState } from './tyre.ts';
@@ -46,7 +47,7 @@ export class VehicleStep {
   readonly propshaft: number;
   /** Springs that end on a wheel, with their slots. */
   private readonly hubs: Array<[number, number]>;
-  private readonly force: TyreLongForce = { fx: 0, dFxdOmega: 0, dFxdV: 0 };
+  private readonly force: TyreLongForce = { fx: Newtons(0), dFxdOmega: 0, dFxdV: NewtonSecondsPerMetre(0) };
   readonly heat: CarHeat | null;
   time = 0;
 
@@ -55,7 +56,7 @@ export class VehicleStep {
     this.solver = new DrivetrainSolver(spec.core);
     this.chassis = spec.chassis;
     this.tyres = spec.tyres;
-    this.tyreStates = Array.from({ length: WHEELS }, () => ({ u: 0 }));
+    this.tyreStates = Array.from({ length: WHEELS }, () => ({ u: Metres(0) }));
     this.wheelInertia = Float64Array.from(spec.wheelInertia);
     this.propshaft = spec.propshaft;
     this.bus = spec.bus ?? newWheelBus();
@@ -72,7 +73,7 @@ export class VehicleStep {
     this.heat?.onRoad(bus);
     if (this.chassis.tyrePass) this.chassis.tyrePass(bus, dt);
     else for (let i = 0; i < WHEELS; i++) {
-      this.tyres[i]!.step(this.tyreStates[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.fz[i]!, bus.surfaceMu[i]!, dt, this.force);
+      this.tyres[i]!.step(this.tyreStates[i]!, bus.omega[i]! as WheelRadPerS, bus.rEff[i]! as Metres, bus.vx[i]! as MetresPerS, bus.fz[i]! as Newtons, bus.surfaceMu[i]!, dt as Seconds, this.force);
       bus.fx[i] = this.force.fx;
       bus.dFxdOmega[i] = this.force.dFxdOmega;
     }
@@ -83,8 +84,8 @@ export class VehicleStep {
     solver.step(dt);
     bus.driveNm.fill(0);
     for (const [j, slot] of this.hubs) bus.driveNm[slot]! += solver.springApplied[j]!;
-    bus.propNm = this.propshaft >= 0 ? solver.springApplied[this.propshaft]! : 0;
-    stepWheels(bus, this.wheelInertia, dt);
+    bus.propNm = (this.propshaft >= 0 ? solver.springApplied[this.propshaft]! : 0) as NewtonMetres;
+    stepWheels(bus, this.wheelInertia, dt as Seconds);
     this.chassis.postStep(bus, dt);
     this.heat?.after(bus, dt);
     this.time += dt;

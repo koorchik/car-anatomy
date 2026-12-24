@@ -7,7 +7,7 @@
 // counts on an ideal split, and a car without an anti-lock has none.
 // No DOM, no t().
 
-import { G } from '../../shared/units.ts';
+import { G, type MetresPerS, type Radians } from '../../shared/units.ts';
 import type { LapTrace } from '../../vehicle/lap.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { Track } from '../../vehicle/track.ts';
@@ -64,7 +64,7 @@ export function cornersOf({ n, kappa, sector }: Pick<Track, 'n' | 'kappa' | 'sec
  */
 function forPlan(limit: BrakeLimit, pace: number, { massKg, roadLoad }: HeatCar['grip'], plannedKg: Kg): BrakeLimit {
   if (pace === 1 && plannedKg === massKg) return limit;
-  const drag = (v: number, mass: number): number => roadLoadN(roadLoad, v, 0) / mass;
+  const drag = (v: number, mass: number): number => roadLoadN(roadLoad, v as MetresPerS, 0 as Radians) / mass;
   return (v) => {
     const own = (v * Math.sqrt(pace)) as Ms;
     return ((limit(own) + drag(own, massKg)) / pace - drag(v, plannedKg)) as Ms2;
@@ -117,7 +117,7 @@ function* laps(run: HeatRun, replan: Replan, { laps: fast, pace: asked, engine, 
       const next = (trace.v[(i + 1) % n]! * then) as Ms;
       const decel = ((run.v - next) / dt) as Ms2;
       run.lapS = (i * track.ds) as M;
-      if (massKg * decel > roadLoadN(roadLoad, run.v, 0)) {
+      if (massKg * decel > roadLoadN(roadLoad, run.v, 0 as Radians)) {
         ask.v = run.v;
         ask.decel = decel;
         ask.ay = (trace.ay[i]! * pace) as Ms2;

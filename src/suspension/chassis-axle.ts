@@ -14,6 +14,7 @@
 // metre of travel. The link rises with its point on the knuckle (or the arm, or the axle): the drop link is taken as
 // upright and short against the bar's arm (SwayBarSpec).
 
+import type { Metres } from '../shared/units.ts';
 import type {
   AnyAxleLinkage, AxleSpec, CornerLinkage, PivotLinkage, SolidAxleLinkage, SwayBarSpec, TwistBeamLinkage, Vec3,
 } from './spec.ts';
@@ -97,7 +98,7 @@ export class ChassisAxle extends AxleTables {
    * design matches the full tables while the axle costs a handful of solves: the designer's quick estimates
    * (evaluate-chassis.ts). Past the window the tables extrapolate linearly, as past the end stops.
    */
-  constructor(spec: AxleSpec<AnyAxleLinkage>, bar: SwayBarSpec | null, options: { windowM?: number } = {}) {
+  constructor(spec: AxleSpec<AnyAxleLinkage>, bar: SwayBarSpec | null, options: { windowM?: Metres } = {}) {
     const link = spec.linkage;
     const w = options.windowM;
     const travel = w === undefined ? spec.travel : { droopM: Math.min(w, spec.travel.droopM), bumpM: Math.min(w, spec.travel.bumpM) };
@@ -134,7 +135,7 @@ function buildCorner(axle: Axle<CornerLinkage | PivotLinkage>, bar: SwayBarSpec 
     const point = cornerPoint(axle.spec, axle.solver, bar.link, bar.on);
     const p = new Float64Array(3);
     const design = new Float64Array(POSE_SIZE);
-    axle.solvePose(0, 0, null, design);
+    axle.solvePose(0 as Metres, 0 as Metres, null, design);
     point(design, p);
     const z0 = p[2]!;
     for (let i = 0; i < n; i++) {
@@ -168,8 +169,8 @@ function buildBeam(
   const solid = twist ? null : new SolidAxle(spec as AxleSpec<SolidAxleLinkage>);
   const rest = (): Float64Array => (beam ? TwistBeamSolver.rest() : solid!.rest());
   const solve = (state: Float64Array, zL: number, zR: number): void => {
-    if (beam) beam.solve(state, zL, zR);
-    else solid!.solve(state, zL, zR);
+    if (beam) beam.solve(state, zL as Metres, zR as Metres);
+    else solid!.solve(state, zL as Metres, zR as Metres);
   };
   const beamSample = newBeamSample();
   const solidSample = newSolidSample();

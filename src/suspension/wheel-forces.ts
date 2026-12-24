@@ -36,6 +36,7 @@
 //
 // No DOM and no allocation per call: ChassisSim calls it in every evaluation.
 
+import { NewtonMetres, Newtons, type MetresPerS, type MetresPerS2, type Radians } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { chassisTyres } from './chassis-tyres.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
@@ -74,14 +75,14 @@ export interface TyreShare {
   /** The wheel is at the most it can make (along the road, or across). */
   atLimit: Uint8Array;
   /** Drag on the body along x at the aero height, N: negative while the car moves forward. */
-  dragN: number;
+  dragN: Newtons;
   /** Propshaft torque each axle's differential takes on that axle (live axles only), N·m, and their sum, which rolls
    *  the body. */
   axlePropNm: Float64Array;
-  propNm: number;
+  propNm: NewtonMetres;
   /** What the tyres could not make, N: along the road (all of it in the sum m·a_x) and across (over both axles). */
-  shortfallXN: number;
-  shortfallYN: number;
+  shortfallXN: Newtons;
+  shortfallYN: Newtons;
   impossible: boolean;
 }
 
@@ -89,7 +90,7 @@ const f4 = (): Float64Array => new Float64Array(4);
 
 export const newTyreShare = (): TyreShare => ({
   fx: f4(), fy: f4(), brakeN: f4(), driveN: f4(), rollingN: f4(), limitXN: f4(), limitYN: f4(),
-  atLimit: new Uint8Array(4), dragN: 0, axlePropNm: new Float64Array(2), propNm: 0, shortfallXN: 0, shortfallYN: 0,
+  atLimit: new Uint8Array(4), dragN: Newtons(0), axlePropNm: new Float64Array(2), propNm: NewtonMetres(0), shortfallXN: Newtons(0), shortfallYN: Newtons(0),
   impossible: false,
 });
 
@@ -126,7 +127,7 @@ export class WheelForces {
    * backwards) on surfaces `mu` (share of dry friction per wheel). Without `limit` every wheel on the road makes what it
    * is asked. Allocates nothing.
    */
-  share(fz: Float64Array, ax: number, ay: number, v: number, mu: Float64Array, limit: boolean, o: TyreShare): void {
+  share(fz: Float64Array, ax: MetresPerS2, ay: MetresPerS2, v: MetresPerS, mu: Float64Array, limit: boolean, o: TyreShare): void {
     const c = this.chassis;
     const lon = c.spec.longitudinal;
     const rl = lon.roadLoad;
@@ -136,8 +137,8 @@ export class WheelForces {
     for (let i = 0; i < 4; i++) {
       load += fz[i]!;
       const tyre = this.tyres[i < 2 ? 0 : 1];
-      o.limitXN[i] = longitudinalPeakN(tyre, fz[i]!, 0, mu[i]);
-      o.limitYN[i] = lateralPeakN(tyre, fz[i]!, 0, mu[i]);
+      o.limitXN[i] = longitudinalPeakN(tyre, fz[i]! as Newtons, 0, mu[i]);
+      o.limitYN[i] = lateralPeakN(tyre, fz[i]! as Newtons, 0, mu[i]);
       o.atLimit[i] = 0;
     }
     // Across: the axle's share, by load.
@@ -158,13 +159,13 @@ export class WheelForces {
     // Along: drag on the body, rolling resistance in the patches by load, the brakes or the drive for the rest.
     const dir = v > 0 ? 1 : v < 0 ? -1 : 0;
     const drag = -dir * aeroDragN(rl, v);
-    const rolling = dir === 0 ? 0 : -dir * (roadLoadN(rl, v, 0) - aeroDragN(rl, v));
+    const rolling = dir === 0 ? 0 : -dir * (roadLoadN(rl, v, 0 as Radians) - aeroDragN(rl, v));
     let sumRolling = 0;
     for (let i = 0; i < 4; i++) {
       o.rollingN[i] = load > 0 ? (rolling * fz[i]!) / load : 0;
       sumRolling += o.rollingN[i]!;
     }
-    o.dragN = drag;
+    o.dragN = drag as Newtons;
     const need = m * ax - drag - sumRolling;
     // The brakes only against the motion; standing, a car brakes (from the forward motion the scene starts from).
     const braking = dir < 0 ? need > 0 : need < 0;
@@ -218,9 +219,9 @@ export class WheelForces {
       const k = i < 2 ? 0 : 1;
       if (!braking && this.diffOnAxle[k]) o.axlePropNm[k]! += (f * c.corners[i]!.tyre.freeRadiusM) / lon.finalDrive;
     }
-    o.propNm = o.axlePropNm[0] + o.axlePropNm[1];
-    o.shortfallXN = shortX;
-    o.shortfallYN = shortY;
+    o.propNm = (o.axlePropNm[0] + o.axlePropNm[1]) as NewtonMetres;
+    o.shortfallXN = shortX as Newtons;
+    o.shortfallYN = shortY as Newtons;
     o.impossible = shortX > 0 || shortY > 0;
   }
 

@@ -19,7 +19,7 @@
 // that is how a stiffer front bar adds understeer (the load sensitivity of PDY2 and PKY1–2), and the gradient is
 // d(α_f − α_r)/d(a_y/g), positive for understeer.
 
-import { G } from '../shared/units.ts';
+import { G, MetresPerS2, Newtons, type Metres, type MetresPerS, type NewtonMetresPerRad, type Radians, type SlipRatio } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { type ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
 import { PrescribedSim } from './prescribed-sim.ts';
@@ -32,32 +32,32 @@ import { inclinationOf, mfForces, newMfForces, type Tyre } from '../vehicle/tyre
 
 /** Where the chassis settles at one lateral acceleration. Per corner FL, FR, RL, RR; forces in N, angles in rad. */
 export interface SteadyState {
-  ay: number;
-  ax: number;
-  v: number;
-  z: number;
-  roll: number;
-  pitch: number;
-  travel: number[];
+  ay: MetresPerS2;
+  ax: MetresPerS2;
+  v: MetresPerS;
+  z: Metres;
+  roll: Radians;
+  pitch: Radians;
+  travel: Metres[];
   /** Wheel centres above the road, m. */
-  wheelZ: number[];
-  fz: number[];
-  fy: number[];
-  fx: number[];
-  camber: number[];
-  camberRoad: number[];
+  wheelZ: Metres[];
+  fz: Newtons[];
+  fy: Newtons[];
+  fx: Newtons[];
+  camber: Radians[];
+  camberRoad: Radians[];
   /** The links' share of each corner's support, split as in ChassisOut, and the elastic support's change from rest. */
-  geometricN: number[];
-  unsprungN: number[];
-  antiN: number[];
-  elasticN: number[];
+  geometricN: Newtons[];
+  unsprungN: Newtons[];
+  antiN: Newtons[];
+  elasticN: Newtons[];
   /** Roll of the body over each axle's wheel centres, (q_R − q_L)/t_W, rad, front and rear. */
-  suspensionRoll: [number, number];
+  suspensionRoll: [Radians, Radians];
   /** Lateral load transfer of each axle, (F_z,R − F_z,L)/2, N, and the front's share of the total. */
-  transfer: [number, number];
+  transfer: [Newtons, Newtons];
   frontTransferShare: number;
   /** Longitudinal load transfer: the front axle's load over its static load, N (positive in braking). */
-  longitudinalTransfer: number;
+  longitudinalTransfer: Newtons;
   /** The tyres could not make these forces (wheel-forces.ts): they stand at their limits. */
   impossible: boolean;
   /** Newton iterations it took over all steps, and the largest acceleration left, m/s² or rad/s². */
@@ -71,15 +71,15 @@ const SETTLE_STEPS = 6;
 const SETTLE_TOLERANCE = 1e-9;
 
 /** Solves the simulation for zero accelerations at `ay` from rest; throws if Newton does not get there. */
-export function settle(chassis: Chassis, ay: number, sim: ChassisSim = new PrescribedSim(chassis)): SteadyState {
+export function settle(chassis: Chassis, ay: MetresPerS2, sim: ChassisSim = new PrescribedSim(chassis)): SteadyState {
   return settleAt(chassis, { ay }, sim);
 }
 
 /** What the car does when it settles: lateral and longitudinal acceleration, m/s², and road speed, m/s. */
 export interface SettleAt {
-  ay?: number;
-  ax?: number;
-  v?: number;
+  ay?: MetresPerS2;
+  ax?: MetresPerS2;
+  v?: MetresPerS;
 }
 
 /**
@@ -88,8 +88,8 @@ export interface SettleAt {
  * @source suspension/chassis-dynamics
  */
 export function settleAt(chassis: Chassis, at: SettleAt, sim: ChassisSim = new PrescribedSim(chassis)): SteadyState {
-  const ay = at.ay ?? 0;
-  const ax = at.ax ?? 0;
+  const ay = at.ay ?? MetresPerS2(0);
+  const ax = at.ax ?? MetresPerS2(0);
   sim.reset();
   sim.v = at.v ?? 0;
   const n = CHASSIS_DOF;
@@ -144,17 +144,18 @@ export function settleAt(chassis: Chassis, at: SettleAt, sim: ChassisSim = new P
   sim.vel.fill(0);
   const o = sim.observe();
   const c = chassis;
-  const arr = (a: ArrayLike<number>): number[] => Array.from(a);
-  const transfer: [number, number] = [(o.fz[1]! - o.fz[0]!) / 2, (o.fz[3]! - o.fz[2]!) / 2];
+  // The typed arrays of the run are plain; each field of the state names what its own holds.
+  const arr = <U extends number>(a: ArrayLike<number>): U[] => Array.from(a) as U[];
+  const transfer: [Newtons, Newtons] = [Newtons((o.fz[1]! - o.fz[0]!) / 2), Newtons((o.fz[3]! - o.fz[2]!) / 2)];
   const restSupport = c.restSupportN;
   const rollOf = (k: 0 | 1): number => (o.travel[2 * k + 1]! - o.travel[2 * k]!) / (c.corners[2 * k]!.y - c.corners[2 * k + 1]!.y);
   return {
     ay,
     ax,
-    v: sim.v,
-    z: o.z,
-    roll: o.roll,
-    pitch: o.pitch,
+    v: sim.v as MetresPerS,
+    z: o.z as Metres,
+    roll: o.roll as Radians,
+    pitch: o.pitch as Radians,
     travel: arr(o.travel),
     wheelZ: arr(o.wheelZ),
     fz: arr(o.fz),
@@ -165,11 +166,11 @@ export function settleAt(chassis: Chassis, at: SettleAt, sim: ChassisSim = new P
     geometricN: arr(o.geometricN),
     unsprungN: arr(o.unsprungN),
     antiN: arr(o.antiN),
-    elasticN: arr(o.elasticN).map((s, i) => s - restSupport[i]!),
-    suspensionRoll: [rollOf(0), rollOf(1)],
+    elasticN: arr(o.elasticN).map((s, i) => Newtons(s - restSupport[i]!)),
+    suspensionRoll: [rollOf(0) as Radians, rollOf(1) as Radians],
     transfer,
     frontTransferShare: transfer[0] / (transfer[0] + transfer[1]),
-    longitudinalTransfer: o.fz[0]! + o.fz[1]! - c.corners[0].staticN - c.corners[1].staticN,
+    longitudinalTransfer: (o.fz[0]! + o.fz[1]! - c.corners[0].staticN - c.corners[1].staticN) as Newtons,
     impossible: o.impossible,
     iterations,
     residual,
@@ -177,7 +178,7 @@ export function settleAt(chassis: Chassis, at: SettleAt, sim: ChassisSim = new P
 }
 
 /** Roll stiffness of each axle at design, N·m/rad, by parts. */
-export interface AxleRollStiffness { springs: number; bar: number; beam: number; total: number }
+export interface AxleRollStiffness { springs: NewtonMetresPerRad; bar: NewtonMetresPerRad; beam: NewtonMetresPerRad; total: NewtonMetresPerRad }
 
 /**
  * Roll stiffness of axle `k` at rest: the roll moment the suspension puts on the body per radian of body roll, with
@@ -195,8 +196,8 @@ export function axleRollStiffness(chassis: Chassis, k: 0 | 1): AxleRollStiffness
   const kb = chassis.beamTorsion[k];
   const moment = (phi: number): AxleRollStiffness => {
     ax.sample(-cL.y * phi, -cR.y * phi, L, R);
-    const fL = springForce(cL.spring, L.springLen);
-    const fR = springForce(cR.spring, R.springLen);
+    const fL = springForce(cL.spring, L.springLen as Metres);
+    const fR = springForce(cR.spring, R.springLen as Metres);
     // The third spring belongs with the springs; in roll its two terms cancel.
     const third = chassis.thirdRates[k] * (-cL.y * phi - cR.y * phi);
     const springL = fL * L.mrSpring + fR * R.mrSpringCross + third;
@@ -210,29 +211,29 @@ export function axleRollStiffness(chassis: Chassis, k: 0 | 1): AxleRollStiffness
     const springs = m(springL, springR);
     const b = m(barL, barR);
     const beam = m(beamL, beamR);
-    return { springs, bar: b, beam, total: springs + b + beam };
+    return { springs: springs as NewtonMetresPerRad, bar: b as NewtonMetresPerRad, beam: beam as NewtonMetresPerRad, total: (springs + b + beam) as NewtonMetresPerRad };
   };
   const h = 1e-4;
   const up = moment(h);
   const down = moment(-h);
   const d = (f: keyof AxleRollStiffness): number => -(up[f] - down[f]) / (2 * h);
-  return { springs: d('springs'), bar: d('bar'), beam: d('beam'), total: d('total') };
+  return { springs: d('springs') as NewtonMetresPerRad, bar: d('bar') as NewtonMetresPerRad, beam: d('beam') as NewtonMetresPerRad, total: d('total') as NewtonMetresPerRad };
 }
 
 /** The linear roll model of a chassis at design (see the header). */
 export interface RollModel {
   /** Roll stiffness of the front and rear axle's suspension, N·m/rad, and of its two tyres, k_t·t²/2. */
   stiffness: [AxleRollStiffness, AxleRollStiffness];
-  tyreStiffness: [number, number];
+  tyreStiffness: [NewtonMetresPerRad, NewtonMetresPerRad];
   /** Roll centre heights of the two axles at design, m. */
-  rollCentre: [number, number];
+  rollCentre: [Metres, Metres];
   /** Where each axle's wheel-centre force line crosses the centre line, m: the height the links take an unsprung
    *  mass's own side force to the body at (its wheel centre's height when the centre moves straight up, the roll
    *  centre's on a swing axle or a solid axle). */
-  wheelCentreLine: [number, number];
+  wheelCentreLine: [Metres, Metres];
   /** Height of the roll axis under the sprung centre of mass, and h′ = h_s − that, m. */
-  rollAxisM: number;
-  hPrimeM: number;
+  rollAxisM: Metres;
+  hPrimeM: Metres;
   /** Textbook roll gradient with the pendulum term, m_s·h′/(ΣK_φ − m_s·g·h′), rad per m/s². */
   textbookGradient: number;
   /** The body's roll over the road and each axle's suspension roll (the body over its wheels) per m/s², rad, with the
@@ -309,11 +310,11 @@ export function rollModel(chassis: Chassis): RollModel {
   }) as [TransferTerms, TransferTerms];
   return {
     stiffness,
-    tyreStiffness: [(kt[0]! * tW[0]! ** 2) / 2, (kt[1]! * tW[1]! ** 2) / 2],
-    rollCentre: [rc[0]!, rc[1]!],
-    wheelCentreLine: [hwc[0]!, hwc[1]!],
-    rollAxisM,
-    hPrimeM,
+    tyreStiffness: [((kt[0]! * tW[0]! ** 2) / 2) as NewtonMetresPerRad, ((kt[1]! * tW[1]! ** 2) / 2) as NewtonMetresPerRad],
+    rollCentre: [rc[0]! as Metres, rc[1]! as Metres],
+    wheelCentreLine: [hwc[0]! as Metres, hwc[1]! as Metres],
+    rollAxisM: rollAxisM as Metres,
+    hPrimeM: hPrimeM as Metres,
     textbookGradient: (s.massKg * hPrimeM) / (total - s.massKg * G * hPrimeM),
     gradient,
     suspensionGradient,
@@ -324,7 +325,7 @@ export function rollModel(chassis: Chassis): RollModel {
 
 /** Lateral load transfer of both axles by Milliken's three terms at `ay` (linear at design, see rollModel).
  *  @source suspension/axle-roll-stiffness */
-export function millikenTransfer(chassis: Chassis, ay: number, model: RollModel = rollModel(chassis)): [TransferTerms, TransferTerms] {
+export function millikenTransfer(chassis: Chassis, ay: MetresPerS2, model: RollModel = rollModel(chassis)): [TransferTerms, TransferTerms] {
   return model.transferPerAy.map((t) => ({
     elastic: t.elastic * ay,
     geometric: t.geometric * ay,
@@ -334,13 +335,13 @@ export function millikenTransfer(chassis: Chassis, ay: number, model: RollModel 
 }
 
 export interface Understeer {
-  ay: number;
+  ay: MetresPerS2;
   /** Slip angle each axle needs, rad (negative in a left turn: the tyres point inside their path). NaN when the axle
    *  cannot make its force at any angle. */
-  alphaFront: number;
-  alphaRear: number;
+  alphaFront: Radians;
+  alphaRear: Radians;
   /** α_f − α_r for a left turn, rad, positive when the front needs more: understeer. */
-  angle: number;
+  angle: Radians;
 }
 
 /**
@@ -348,16 +349,16 @@ export interface Understeer {
  * pure side force of the Magic Formula below the peak. NaN past the axle's peak.
  * @source suspension/understeer
  */
-export function axleSlipAngle(tyre: Tyre, fzL: number, fzR: number, gammaL: number, gammaR: number, f: number): number {
+export function axleSlipAngle(tyre: Tyre, fzL: Newtons, fzR: Newtons, gammaL: Radians, gammaR: Radians, f: Newtons): Radians {
   const o = newMfForces();
   const force = (alpha: number): number => {
     let s = 0;
     if (fzL > 0) {
-      mfForces(tyre.set, 'left', 0, alpha, gammaL, fzL, 1, o);
+      mfForces(tyre.set, 'left', 0 as SlipRatio, alpha as Radians, gammaL, fzL, 1, o);
       s += o.fy;
     }
     if (fzR > 0) {
-      mfForces(tyre.set, 'right', 0, alpha, gammaR, fzR, 1, o);
+      mfForces(tyre.set, 'right', 0 as SlipRatio, alpha as Radians, gammaR, fzR, 1, o);
       s += o.fy;
     }
     return s;
@@ -377,7 +378,7 @@ export function axleSlipAngle(tyre: Tyre, fzL: number, fzR: number, gammaL: numb
     if (v >= target) break;
     x *= 1.2;
   }
-  if (best < target) return NaN;
+  if (best < target) return NaN as Radians;
   // The zero-slip shifts of the two tyres need not cancel at unequal loads, so the root may lie just below zero.
   let lo = -bestAt;
   let hi = bestAt;
@@ -386,7 +387,7 @@ export function axleSlipAngle(tyre: Tyre, fzL: number, fzR: number, gammaL: numb
     if (g(mid) < target) lo = mid;
     else hi = mid;
   }
-  return (-sgn * (lo + hi)) / 2;
+  return ((-sgn * (lo + hi)) / 2) as Radians;
 }
 
 /**
@@ -394,22 +395,22 @@ export function axleSlipAngle(tyre: Tyre, fzL: number, fzR: number, gammaL: numb
  * the tyres also see their camber to the road.
  * @source suspension/understeer
  */
-export function understeer(chassis: Chassis, ay: number, options: { camber?: boolean; tyre?: Tyre | AxleTyres; steady?: SteadyState } = {}): Understeer {
+export function understeer(chassis: Chassis, ay: MetresPerS2, options: { camber?: boolean; tyre?: Tyre | AxleTyres; steady?: SteadyState } = {}): Understeer {
   const tyres = onBothAxles(options.tyre ?? chassisTyres(chassis));
   const s = options.steady ?? settle(chassis, ay);
   const gamma = (i: number): number => (options.camber ? inclinationOf(i % 2 === 0 ? 'left' : 'right', s.camberRoad[i]!) : 0);
   const alpha = ([0, 1] as const).map((k) =>
-    axleSlipAngle(tyres[k], s.fz[2 * k]!, s.fz[2 * k + 1]!, gamma(2 * k), gamma(2 * k + 1), chassis.massKg * ay * chassis.lateralShare[k]),
+    axleSlipAngle(tyres[k], s.fz[2 * k]!, s.fz[2 * k + 1]!, gamma(2 * k) as Radians, gamma(2 * k + 1) as Radians, (chassis.massKg * ay * chassis.lateralShare[k]) as Newtons),
   );
-  return { ay, alphaFront: alpha[0]!, alphaRear: alpha[1]!, angle: Math.sign(ay) * (alpha[1]! - alpha[0]!) };
+  return { ay, alphaFront: alpha[0]!, alphaRear: alpha[1]!, angle: (Math.sign(ay) * (alpha[1]! - alpha[0]!)) as Radians };
 }
 
 /** Understeer gradient at `ay`, rad per g of lateral acceleration: d(α_f − α_r)/d(a_y/g) by a central difference.
  *  @source suspension/understeer */
-export function understeerGradient(chassis: Chassis, ay: number, options: { camber?: boolean; tyre?: Tyre | AxleTyres } = {}): number {
+export function understeerGradient(chassis: Chassis, ay: MetresPerS2, options: { camber?: boolean; tyre?: Tyre | AxleTyres } = {}): number {
   const d = 0.05 * G;
-  const up = understeer(chassis, ay + d, options);
-  const down = understeer(chassis, ay - d, options);
+  const up = understeer(chassis, (ay + d) as MetresPerS2, options);
+  const down = understeer(chassis, (ay - d) as MetresPerS2, options);
   return ((up.angle - down.angle) / (2 * d)) * G;
 }
 
@@ -419,12 +420,12 @@ export function understeerGradient(chassis: Chassis, ay: number, options: { camb
  * Bisection on settle().
  * @source suspension/chassis-dynamics
  */
-export function liftOff(chassis: Chassis, maxAy = 1.5 * G): { ay: number; corner: number } | null {
+export function liftOff(chassis: Chassis, maxAy = 1.5 * G): { ay: MetresPerS2; corner: number } | null {
   const sim = new PrescribedSim(chassis);
   // The inner wheels: the left ones in a left turn, the right ones in a right turn.
   const [front, rear] = maxAy >= 0 ? [0, 2] : [1, 3];
   const inner = (ay: number): { load: number; corner: number } => {
-    const s = settle(chassis, ay, sim);
+    const s = settle(chassis, ay as MetresPerS2, sim);
     const corner = s.fz[front]! < s.fz[rear]! ? front : rear;
     return { load: Math.min(s.fz[front]!, s.fz[rear]!), corner };
   };
@@ -449,5 +450,5 @@ export function liftOff(chassis: Chassis, maxAy = 1.5 * G): { ay: number; corner
     else hi = mid;
   }
   const at = (lo + hi) / 2;
-  return { ay: at, corner: inner(lo).corner };
+  return { ay: at as MetresPerS2, corner: inner(lo).corner };
 }

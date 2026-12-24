@@ -21,6 +21,7 @@
 // A warm lap first, from the car at rest, then the recorded one, so the start carries the end's state as the lap's own
 // three passes do. Deterministic: the same chassis, trace and tyre give the same numbers. No DOM, no allocation per step.
 
+import type { Seconds } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { CHASSIS_STEP_S } from './chassis-sim.ts';
 import { PrescribedSim } from './prescribed-sim.ts';
@@ -129,7 +130,7 @@ export class LapReplayRunner {
     for (; this.step < end; this.step++) {
       const lapStep = this.step - (this.step >= this.warmSteps ? this.warmSteps : 0);
       const t = lapStep * CHASSIS_STEP_S;
-      sampleLap(trace, t, sample);
+      sampleLap(trace, t as Seconds, sample);
       sim.v = sample.v;
       sim.ax = sample.axF;
       sim.ay = sample.ayF;

@@ -16,6 +16,7 @@
 
 import type { EngineSim } from '../engine/sim.ts';
 import { mapValue, type EngineTorqueMap } from '../engine/torque-map.ts';
+import type { MetresPerS, Radians } from '../shared/units.ts';
 import type { RoadChassis } from '../vehicle/road-chassis.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 import type { VehicleLoad } from '../vehicle/vehicle-load.ts';
@@ -166,7 +167,7 @@ export class RampDriver {
     const m = car.chassis.massKg;
     const behind = this.aim - car.u;
     this.pace += m * PACE_INTEGRAL * behind * dt;
-    const force = m * PACE_GAIN * behind + this.pace + roadLoadN(car.chassis.spec.longitudinal.roadLoad, car.u, 0);
+    const force = m * PACE_GAIN * behind + this.pace + roadLoadN(car.chassis.spec.longitudinal.roadLoad, car.u as MetresPerS, 0 as Radians);
     const full = (mapValue(this.map, this.map.wotNm, sim.rpm) * this.ratio * this.efficiency) / this.radius;
     sim.pedal = Math.min(1, Math.max(0, force / Math.max(1, full)));
   }

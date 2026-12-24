@@ -15,12 +15,12 @@
 // sits, the box itself hanging behind the axle. The two tailpipes leave in the middle of the tail and the radiators sit
 // behind the front corners of the nose, the 718's layout as its photographs show it.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'porsche-718-cayman-gt4',
   name: 'Porsche 718 Cayman GT4',
   years: '2020-2024',
@@ -56,4 +56,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 302, vmaxLimited: false, vmaxGear: null, zeroTo100S: 3.9 },
   ...statedOf(STATED, 'porsche-718-cayman-gt4'),
-};
+});

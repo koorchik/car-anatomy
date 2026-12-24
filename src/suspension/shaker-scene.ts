@@ -10,6 +10,7 @@
 // the stand shows the mechanism, the curve and the points of one and the same corner.
 // Pure: no DOM, no text.
 
+import type { Hertz, NewtonSecondsPerMetre } from '../shared/units.ts';
 import { invariantPoints, lineariseQuarter, newQuarterGains, quarterGains, quarterModes, type QuarterLinear, type QuarterMode } from './evaluate.ts';
 import { ShakerInput, logFrequencies, type SinePoint } from './shaker.ts';
 import type { ResolvedCorner } from './setup.ts';
@@ -33,10 +34,10 @@ export function standCorner(rc: ResolvedCorner, tyreDamping: boolean, zeta: numb
   const along = zeta === null ? mean : mean * (zeta / rc.zeta);
   return {
     ...rc,
-    damper: { ...rc.damper, compression: along, rebound: along, highRatio: 1 },
-    wheelDamping: { compression: along * mr * mr, rebound: along * mr * mr },
+    damper: { ...rc.damper, compression: along as NewtonSecondsPerMetre, rebound: along as NewtonSecondsPerMetre, highRatio: 1 },
+    wheelDamping: { compression: (along * mr * mr) as NewtonSecondsPerMetre, rebound: (along * mr * mr) as NewtonSecondsPerMetre },
     zeta: zeta ?? rc.zeta,
-    tyre: { ...rc.tyre, ct: tyreDamping ? rc.tyre.ct : 0 },
+    tyre: { ...rc.tyre, ct: tyreDamping ? rc.tyre.ct : 0 as NewtonSecondsPerMetre },
   };
 }
 
@@ -58,7 +59,7 @@ export function frfCurve(lin: QuarterLinear, count = 160): FrfCurve {
   const tyreForce = new Float64Array(count);
   const g = newQuarterGains();
   hz.forEach((f, i) => {
-    quarterGains(lin, f, g);
+    quarterGains(lin, f as Hertz, g);
     const a = postAmplitude(f);
     bodyAcc[i] = g.bodyAcc * a;
     tyreForce[i] = g.tyreForce * a;
@@ -121,7 +122,7 @@ export function pointsGap(lin: QuarterLinear, points: readonly SinePoint[]): { g
   let gap = 0;
   let hz = Number.NaN;
   for (const p of points) {
-    quarterGains(lin, p.hz, g);
+    quarterGains(lin, p.hz as Hertz, g);
     const d = Math.max(Math.abs(p.bodyAcc / g.bodyAcc - 1), Math.abs(p.tyreForce / g.tyreForce - 1));
     if (d > gap) {
       gap = d;

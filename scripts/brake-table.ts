@@ -18,7 +18,7 @@ import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf } from '../src/data/drive-layouts.ts';
-import { G, KMH_PER_MPH } from '../src/shared/units.ts';
+import { G, KMH_PER_MPH, MetresPerS2 } from '../src/shared/units.ts';
 import { M_PER_FT } from '../src/shared/units.ts';
 import { brakingDistance } from '../src/suspension/brake-turn.ts';
 import { settleAt } from '../src/suspension/statics.ts';
@@ -79,7 +79,7 @@ rows.push({ what: 'LuAZ 80–0, 1360 kg', source: 'owner’s manual, 1989', stat
 {
   const off = (car: BodyCarId, tyre: TyreId): number =>
     Math.max(...[0.3, 0.7, 1].map((z) => {
-      const { fz } = settleAt(brakeChassis(car, tyre), { ax: -z * G });
+      const { fz } = settleAt(brakeChassis(car, tyre), { ax: MetresPerS2(-z * G) });
       const settled = (fz[0]! + fz[1]!) / (fz[0]! + fz[1]! + fz[2]! + fz[3]!);
       return Math.abs(idealFrontShare(brakeCarOf(carBodyById(car)!), z) / settled - 1);
     }));

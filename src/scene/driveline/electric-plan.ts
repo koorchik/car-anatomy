@@ -13,7 +13,7 @@
 
 import type { AxleName, Driveline, DrivenAxle, MotorAxleDef } from '../../drivetrain/driveline-record.ts';
 import { RAD_PER_DEG } from '../../shared/units.ts';
-import type { CarBody, CarPackaging, Vec3 } from '../../vehicle/car.ts';
+import { carPoint, type CarBody, type CarPackaging, type Vec3 } from '../../vehicle/car.ts';
 import type { ShellCar } from '../car/body-shell.ts';
 import { deviceOf, OUTER_JOINT_IN_M, wheelsOf, type AxlePlan, type CarPlan, type DrivePlan, type FinalPlan } from './plan.ts';
 
@@ -154,8 +154,8 @@ export function shellOf(car: ElectricInputs['car'], front: MotorPlan | null): Sh
   if (!d) return { ...car, mount: { position: 'front' } };
   const { bonnetFront, cowl } = d.profile;
   const bay: CarPackaging['bay'] = {
-    min: [cowl[0] + 0.03, -0.45, d.groundClearanceM + 0.2],
-    max: [bonnetFront[0] - 0.05, 0.45, Math.min(bonnetFront[1], cowl[1]) - 0.06],
+    min: carPoint(cowl[0] + 0.03, -0.45, d.groundClearanceM + 0.2),
+    max: carPoint(bonnetFront[0] - 0.05, 0.45, Math.min(bonnetFront[1], cowl[1]) - 0.06),
   };
   const behindMotor = front ? front.centre[0] + (front.rotor[0] - LAMINATIONS.statorOuter - CASE_WALL_MM) / 1000 - BULKHEAD_BEHIND_M : bay.min[0];
   return { ...car, mount: { position: 'front' }, packaging: { bay }, bulkheadX: Math.min(bay.min[0], behindMotor) };

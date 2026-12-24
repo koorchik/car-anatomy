@@ -18,6 +18,7 @@ import type { DrivelineGeometry } from '../src/drivetrain/drive-car.ts';
 import type { AxleName, Driveline, InterAxleLink } from '../src/drivetrain/driveline-record.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { DrivelineInputs } from '../src/scene/driveline/plan.ts';
+import { Metres } from '../src/shared/units.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
 import { lineOf, oneShaftDesc } from '../tests/longitudinal-car.ts';
 import type { CarId, EngineId } from '../src/data/ids.ts';
@@ -111,9 +112,9 @@ function probe({ name, engine, body, tyre, dimensions, link, frontShaft, joints:
 /** A tube on the car's left, clear of the box: its height at the unit and at the pinion. */
 const besideBox = (z: number): DrivelineGeometry['frontShaft'] => ({ points: [[-0.51, 0.124, z], [-0.118, 0.12, z + 0.012]] });
 /** The side of a tall estate, the three cars' alike. */
-const SUV: NonNullable<CarRecord['dimensions']>['profile'] = { bonnetFront: [0.72, 0.98], cowl: [-0.6, 1.16], roofX: [-1.4, -2.95] };
-const Q5_2008 = { wheelbaseM: 2.807, trackFrontM: 1.617, trackRearM: 1.613 };
-const Q5_2020 = { wheelbaseM: 2.82, trackFrontM: 1.616, trackRearM: 1.609 };
+const SUV: NonNullable<CarRecord['dimensions']>['profile'] = { bonnetFront: [Metres(0.72), Metres(0.98)], cowl: [Metres(-0.6), Metres(1.16)], roofX: [Metres(-1.4), Metres(-2.95)] };
+const Q5_2008 = { wheelbaseM: Metres(2.807), trackFrontM: Metres(1.617), trackRearM: Metres(1.613) };
+const Q5_2020 = { wheelbaseM: Metres(2.82), trackFrontM: Metres(1.616), trackRearM: Metres(1.609) };
 
 export const SAMPLES: Readonly<Record<string, () => DrivelineInputs>> = {
   /** Front axle in the gearbox's case and always driven, the rear one behind a dog, reductions in every hub: the LuAZ-969M's layout. */
@@ -125,21 +126,21 @@ export const SAMPLES: Readonly<Record<string, () => DrivelineInputs>> = {
   /** Self-locking centre gears behind the gearbox, 40 : 60, and a shaft beside the box to the front axle. */
   'q5-self-locking': () => probe({
     name: 'q5-self-locking', engine: 'i4/audi-20-tfsi-155', body: Q5_2008, tyre: { size: '235/65 R17', id: 'street' }, joints: [0.13, 0.17, 0.335],
-    dimensions: { lengthM: 4.629, widthM: 1.88, heightM: 1.653, frontOverhangM: 0.89, rearOverhangM: 0.932, groundClearanceM: 0.2, shape: 'wagon', profile: SUV },
+    dimensions: { lengthM: Metres(4.629), widthM: Metres(1.88), heightM: Metres(1.653), frontOverhangM: Metres(0.89), rearOverhangM: Metres(0.932), groundClearanceM: Metres(0.2), shape: 'wagon', profile: SUV },
     link: { kind: 'centre', centre: { device: { kind: 'open' }, frontShare: 0.4, lock: false, lockToFront: 0.25, lockToRear: 0.25 } },
     frontShaft: besideBox(0.335),
   }),
   /** The front axle driven, the rear one behind a coupling at the gearbox and a dog in its right halfshaft: quattro ultra. */
   'q5-ultra': () => probe({
     name: 'q5-ultra', engine: 'i4/audi-20-tfsi-195', body: Q5_2020, tyre: { size: '235/65 R17', id: 'street' }, joints: [0.13, 0.19, 0.335],
-    dimensions: { lengthM: 4.682, widthM: 1.893, heightM: 1.662, frontOverhangM: 0.9, rearOverhangM: 0.962, groundClearanceM: 0.2, shape: 'wagon', profile: SUV },
+    dimensions: { lengthM: Metres(4.682), widthM: Metres(1.893), heightM: Metres(1.662), frontOverhangM: Metres(0.9), rearOverhangM: Metres(0.962), groundClearanceM: Metres(0.2), shape: 'wagon', profile: SUV },
     link: { kind: 'coupling', primary: 'front', coupling: { maxNm: 600, lagS: 0.05, control: 'predictive', decouple: DECOUPLE_ESTIMATE }, overspeed: 0, place: 'gearbox', decoupler: 'right' },
     frontShaft: 'inside',
   }),
   /** The rear axle driven, the front one behind a coupling at the gearbox over a shaft beside it. */
   'macan-like': () => probe({
-    name: 'macan-like', engine: 'i4/porsche-macan-20', body: { wheelbaseM: 2.807, trackFrontM: 1.655, trackRearM: 1.651 }, tyre: { size: '235/55 R19', sizeRear: '255/50 R19', id: 'street' }, joints: [0.13, 0.17, 0.335],
-    dimensions: { lengthM: 4.726, widthM: 1.922, heightM: 1.621, frontOverhangM: 0.92, rearOverhangM: 0.999, groundClearanceM: 0.2, shape: 'wagon', profile: SUV },
+    name: 'macan-like', engine: 'i4/porsche-macan-20', body: { wheelbaseM: Metres(2.807), trackFrontM: Metres(1.655), trackRearM: Metres(1.651) }, tyre: { size: '235/55 R19', sizeRear: '255/50 R19', id: 'street' }, joints: [0.13, 0.17, 0.335],
+    dimensions: { lengthM: Metres(4.726), widthM: Metres(1.922), heightM: Metres(1.621), frontOverhangM: Metres(0.92), rearOverhangM: Metres(0.999), groundClearanceM: Metres(0.2), shape: 'wagon', profile: SUV },
     link: { kind: 'coupling', primary: 'rear', coupling: { maxNm: 500, lagS: 0.05, control: 'predictive' }, overspeed: 0, place: 'gearbox' },
     frontShaft: besideBox(0.335),
   }),

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { setState, stateOf } from '../src/shared/state.ts';
-import { G, RAD_PER_DEG } from '../src/shared/units.ts';
+import { G, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre, RAD_PER_DEG, Seconds } from '../src/shared/units.ts';
 import { CHASSIS_CATALOGUE, catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { ROLL_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
@@ -21,7 +21,7 @@ import { stepWheels } from '../src/vehicle/wheel.ts';
 /** Without the road load: the rolling resistance would hold a part of the slope beside the tyres. */
 function frictionless(c: Chassis): Chassis {
   const lon = c.spec.longitudinal;
-  return { ...c, spec: { ...c.spec, longitudinal: { ...lon, roadLoad: { ...lon.roadLoad, a: 0, b: 0, c: 0, aeroC: 0 } } } };
+  return { ...c, spec: { ...c.spec, longitudinal: { ...lon, roadLoad: { ...lon.roadLoad, a: Newtons(0), b: NewtonSecondsPerMetre(0), c: NewtonS2PerM2(0), aeroC: NewtonS2PerM2(0) } } } };
 }
 const rwd = frictionless(rollChassis(rollSpec(TYPICAL_RWD, null)));
 const hotHatch = frictionless(rollChassis(rollSpec(ROLL_HOT_HATCH, null)));
@@ -257,7 +257,7 @@ describe('RoadChassis over a ramp', () => {
       road.preStep(bus);
       road.tyrePass(bus, 0.001);
       bus.driveNm[2] = bus.driveNm[3] = road.v < 1 ? 450 : 0;
-      stepWheels(bus, road.car.wheelInertia, 0.001);
+      stepWheels(bus, road.car.wheelInertia, Seconds(0.001));
       road.postStep(bus, 0.001);
     }
   };

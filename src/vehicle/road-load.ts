@@ -4,7 +4,9 @@
 // limiter holds it and the figure is checked; else the maker's Cd·A times k_EPA. The numbers outside the records come
 // from road-load-trim.ts, which `node scripts/calibrate-road-load.ts` writes (docs/vehicle-model.md).
 
-import { G } from '../shared/units.ts';
+import {
+  G, NewtonSecondsPerMetre, type Kilograms, type MetresPerS, type Newtons, type NewtonS2PerM2, type Radians, type SquareMetres,
+} from '../shared/units.ts';
 import type { CarBody } from './car.ts';
 import { AIR_DENSITY } from './constants.ts';
 import { drivingMassKg } from './mass.ts';
@@ -12,20 +14,20 @@ import { ROAD_LOAD_TRIM } from './road-load-trim.ts';
 
 /** EPA coast-down in SI: N, N/(m/s), N/(m/s)². */
 export interface RoadLoad {
-  a: number;
-  b: number;
-  c: number;
+  a: Newtons;
+  b: NewtonSecondsPerMetre;
+  c: NewtonS2PerM2;
   /** Where the row comes from: the EPA test car list file and its line. */
   source: string;
 }
 
 /** Road load as F = a + b·|v| + c·v² + m·g·sin(grade), SI. aeroC is the part of c that acts on the body (½ρ·C_dA). */
 export interface RoadLoadCoeffs {
-  a: number;
-  b: number;
-  c: number;
-  aeroC: number;
-  massKg: number;
+  a: Newtons;
+  b: NewtonSecondsPerMetre;
+  c: NewtonS2PerM2;
+  aeroC: NewtonS2PerM2;
+  massKg: Kilograms;
 }
 
 /** Which rule set a car's road load. */
@@ -45,9 +47,9 @@ export interface RoadLoadTrim {
 
 /** Rolling resistance plus drag, with no speed-linear term: the generic car of a visitor's engine and the tests.
  * @source vehicle/road-load */
-export function coeffsFromDrag(massKg: number, cdA: number, crr: number): RoadLoadCoeffs {
+export function coeffsFromDrag(massKg: Kilograms, cdA: SquareMetres, crr: number): RoadLoadCoeffs {
   const c = 0.5 * AIR_DENSITY * cdA;
-  return { a: crr * massKg * G, b: 0, c, aeroC: c, massKg };
+  return { a: (crr * massKg * G) as Newtons, b: NewtonSecondsPerMetre(0), c: c as NewtonS2PerM2, aeroC: c as NewtonS2PerM2, massKg };
 }
 
 /**
@@ -72,13 +74,13 @@ export function roadLoadCoeffs(car: CarBody, trim: RoadLoadTrim = ROAD_LOAD_TRIM
   const massKg = drivingMassKg(car);
   if (car.roadLoad) {
     const { a, b, c } = car.roadLoad;
-    return { a, b, c, aeroC: c / trim.kEpa, massKg };
+    return { a, b, c, aeroC: (c / trim.kEpa) as NewtonS2PerM2, massKg };
   }
   const own = trim.cars[car.id];
   const rule = nonEpaRule(car);
   if (!own || own.rule !== rule) throw new Error(`Road load of ${car.id} is not calibrated: run node scripts/calibrate-road-load.ts`);
   const c = 0.5 * AIR_DENSITY * own.cdA;
-  return { a: trim.rolling.aPerKg * massKg, b: trim.rolling.bPerKg * massKg, c, aeroC: c / trim.kEpa, massKg };
+  return { a: (trim.rolling.aPerKg * massKg) as Newtons, b: (trim.rolling.bPerKg * massKg) as NewtonSecondsPerMetre, c: c as NewtonS2PerM2, aeroC: (c / trim.kEpa) as NewtonS2PerM2, massKg };
 }
 
 /**
@@ -86,8 +88,8 @@ export function roadLoadCoeffs(car: CarBody, trim: RoadLoadTrim = ROAD_LOAD_TRIM
  * rolling backwards down a slope gets a negative grade; the a, b and c terms depend on |v| only.
  * @source vehicle/road-load
  */
-export const roadLoadN = (rl: RoadLoadCoeffs, v: number, gradeRad: number): number =>
-  rl.a + rl.b * Math.abs(v) + rl.c * v * v + rl.massKg * G * Math.sin(gradeRad);
+export const roadLoadN = (rl: RoadLoadCoeffs, v: MetresPerS, gradeRad: Radians): Newtons =>
+  (rl.a + rl.b * Math.abs(v) + rl.c * v * v + rl.massKg * G * Math.sin(gradeRad)) as Newtons;
 
 /** The part of the road load that acts on the body at the aero height, N. @source vehicle/road-load */
-export const aeroDragN = (rl: RoadLoadCoeffs, v: number): number => rl.aeroC * v * v;
+export const aeroDragN = (rl: RoadLoadCoeffs, v: MetresPerS): Newtons => (rl.aeroC * v * v) as Newtons;

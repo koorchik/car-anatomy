@@ -7,7 +7,7 @@
 // at design like the rod and has its body end on the same side, so in heave both swing on the same arc and the wheels do
 // not steer. `dragLinkDeg` tilts it in the front view about its knuckle end, positive with the pitman end higher.
 
-import { RAD_PER_DEG } from '../../shared/units.ts';
+import { RAD_PER_DEG, type Degrees, type Metres } from '../../shared/units.ts';
 import type { AxleSpec, SolidAxleLinkage, Vec3 } from '../spec.ts';
 import type { SteeredBeamSpec } from '../steering.ts';
 import { dist, mirrorY } from '../vec.ts';
@@ -32,10 +32,10 @@ export const STEERED_BEAM_TYPICAL = {
 
 export interface SteeredBeamIntent {
   /** Front-view angle of the drag link to the road at design, degrees, positive with the pitman end higher. */
-  dragLinkDeg: number;
+  dragLinkDeg: Degrees;
   /** Share of the Jeantaud angle the steering arms point at; null keeps the template's. */
   ackermann: number | null;
-  wheelbaseM: number;
+  wheelbaseM: Metres;
 }
 
 /** The steering of a solid front axle (a spec from solidAxle with `front`). @source suspension/steered-beam-typical */

@@ -18,6 +18,7 @@ import { DrivelineModel } from '../../../scene/driveline/model.ts';
 import { DrivelineOverlays, overlayRoom } from '../../../scene/driveline/overlays.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
 import type { Stage } from '../../../scene/stage.ts';
+import { Newtons } from '../../../shared/units.ts';
 import { drivingMassKg } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { longitudinalPeakN } from '../../../vehicle/tyre.ts';
@@ -104,7 +105,7 @@ export class DesignStage {
     const { driveline } = inputs;
     const radii = overlayCarOf(donor.car).radiiM;
     // A halfshaft is lit fully by what its tyre holds with half the car on the axle, a shaft by both of them.
-    const wheelNm = (longitudinalPeakN(donor.tyre.set, (drivingMassKg(donor.car) * G) / 3) * (radii[0] + radii[1])) / 2;
+    const wheelNm = (longitudinalPeakN(donor.tyre.set, Newtons((drivingMassKg(donor.car) * G) / 3)) * (radii[0] + radii[1])) / 2;
     const own = driveline.front ?? driveline.rear!;
     const ratio = (a: 0 | 1): number => {
       const { teeth } = plan[FRONT_REAR[a]].drive!.final;

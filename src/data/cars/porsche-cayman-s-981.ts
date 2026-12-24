@@ -5,12 +5,12 @@
 // 283 km/h, so its drag comes from that top speed (scripts/calibrate-road-load.ts). Porsche gives Cd 0.30 but no
 // frontal area.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'porsche-cayman-s-981',
   name: 'Porsche Cayman S (981)',
   years: '2013-2016',
@@ -27,4 +27,4 @@ export const CAR: CarRecord = {
   aero: null,
   published: { vmaxKmh: 283, vmaxLimited: false, vmaxGear: null, zeroTo100S: 5 },
   ...statedOf(STATED, 'porsche-cayman-s-981'),
-};
+});

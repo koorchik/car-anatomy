@@ -9,6 +9,7 @@ import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import { peakPower, type EngineTorqueMap } from '../engine/torque-map.ts';
+import type { Kilograms, SquareMetres } from '../shared/units.ts';
 import { coeffsFromDrag } from '../vehicle/road-load.ts';
 import { BikeLoad, type BikeLoadSpec, type BikeReadings, type DogKnock } from '../vehicle/bike-load.ts';
 import { BIKE_CRANK_SLOT, bikeCore, bikeStep, chainRatio, CUSH, drivingMassKg, inchTyreRadiusM, REAR_SLOT, type BikeRecord } from './bike.ts';
@@ -71,7 +72,7 @@ export function bikeLoadSpec(bd: BikeDrive): BikeLoadSpec {
     control: sequentialSpec(bd, core),
     radiusM: bd.radiusM,
     wheelsInertia: bike.wheelInertia.rear + bike.wheelInertia.front * (bd.radiusM / rFront) ** 2,
-    roadLoad: coeffsFromDrag(drivingMassKg(bike), bike.cdA, bike.crr),
+    roadLoad: coeffsFromDrag(drivingMassKg(bike) as Kilograms, bike.cdA as SquareMetres, bike.crr),
     brakeNm: bike.brakeNm,
     maxStepS: bikeStep(bd.box, bd.desc, bike, bd.map.inertia),
   };

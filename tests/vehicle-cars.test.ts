@@ -20,11 +20,12 @@ import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, testTrack } from '../src/lubrication/scenario.ts';
 import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
-import { G } from '../src/shared/units.ts';
+import { G, MetresPerS, Radians, type Along } from '../src/shared/units.ts';
 import { M_PER_IN } from '../src/shared/units.ts';
 import {
   bodyOf,
   carFrameToCg,
+  carPoint,
   cgPoint,
   cgToCarFrame,
   drivenShare,
@@ -33,6 +34,7 @@ import {
   DRIVER_KG,
   tyreRadiiM,
   vehicleSpec,
+  type CarPoint,
   type CarRecord,
   type Vec3,
 } from '../src/vehicle/car.ts';
@@ -206,7 +208,7 @@ describe('derived models', () => {
     expect(car.tyreRadiusM).toBe(0.33);
     for (const kmh of [50, 100, 200]) {
       const v = kmh / 3.6;
-      expect(roadLoadN(car.roadLoad, v, 0)).toBeCloseTo(0.5 * AIR_DENSITY * 0.7 * v * v + 0.015 * 1450 * G, 9);
+      expect(roadLoadN(car.roadLoad, MetresPerS(v), Radians(0))).toBeCloseTo(0.5 * AIR_DENSITY * 0.7 * v * v + 0.015 * 1450 * G, 9);
     }
   });
 
@@ -254,12 +256,12 @@ describe('derived models', () => {
     expect(rl.aeroC).toBeLessThanOrEqual(rl.c);
     for (const kmh of [50, 100, 200]) {
       const v = kmh / 3.6;
-      expect(roadLoadN(rl, v, 0)).toBeCloseTo(dragForce(spec, v), 9);
-      expect(roadLoadN(spec.roadLoad, v, 0)).toBe(roadLoadN(rl, v, 0));
-      expect(roadLoadN(rl, -v, 0)).toBeCloseTo(roadLoadN(rl, v, 0), 9);
+      expect(roadLoadN(rl, MetresPerS(v), Radians(0))).toBeCloseTo(dragForce(spec, MetresPerS(v)), 9);
+      expect(roadLoadN(spec.roadLoad, MetresPerS(v), Radians(0))).toBe(roadLoadN(rl, MetresPerS(v), Radians(0)));
+      expect(roadLoadN(rl, MetresPerS(-v), Radians(0))).toBeCloseTo(roadLoadN(rl, MetresPerS(v), Radians(0)), 9);
       const wheels = rl.a + rl.b * v + (rl.c - rl.aeroC) * v * v;
-      expect(aeroDragN(rl, v) + wheels).toBeCloseTo(roadLoadN(rl, v, 0), 9);
-      expect(roadLoadN(rl, v, 0.05) - roadLoadN(rl, v, 0)).toBeCloseTo(rl.massKg * G * Math.sin(0.05), 9);
+      expect(aeroDragN(rl, MetresPerS(v)) + wheels).toBeCloseTo(roadLoadN(rl, MetresPerS(v), Radians(0)), 9);
+      expect(roadLoadN(rl, MetresPerS(v), Radians(0.05)) - roadLoadN(rl, MetresPerS(v), Radians(0))).toBeCloseTo(rl.massKg * G * Math.sin(0.05), 9);
     }
   });
 });
@@ -295,7 +297,7 @@ describe('road load', () => {
   it.each(Object.entries(EPA))('%s: reproduces its EPA row within 1 N', (id, row) => {
     const rl = roadLoadCoeffs(CARS[id as CarId]);
     expect(roadLoadRule(CARS[id as CarId])).toBe('epa');
-    for (const kmh of [30, 100, 150]) expect(Math.abs(roadLoadN(rl, kmh / 3.6, 0) - epaForceN(row, kmh / 3.6)), `${kmh} km/h`).toBeLessThan(1);
+    for (const kmh of [30, 100, 150]) expect(Math.abs(roadLoadN(rl, MetresPerS(kmh / 3.6), Radians(0)) - epaForceN(row, kmh / 3.6)), `${kmh} km/h`).toBeLessThan(1);
   });
 
   it('keeps road-load-trim.ts what scripts/calibrate-road-load.ts writes', () => {
@@ -343,7 +345,7 @@ describe('road load', () => {
   it('calls no car unlimited whose measured road load leaves the engine much to spare at the published top speed', () => {
     // The final drive, the tyres' slip and a top gear past the peak take up to a fifth of the power; a limiter leaves
     // more. Only the coast-downs say anything here: a car without one has its drag from this very speed.
-    const used = (car: CarRecord): number => (roadLoadN(roadLoadCoeffs(car), car.published.vmaxKmh / 3.6, 0) * (car.published.vmaxKmh / 3.6)) / (engineFacts(car.engine)!.powerHp * 735.5);
+    const used = (car: CarRecord): number => (roadLoadN(roadLoadCoeffs(car), MetresPerS(car.published.vmaxKmh / 3.6), Radians(0)) * (car.published.vmaxKmh / 3.6)) / (engineFacts(car.engine)!.powerHp * 735.5);
     const measured = CAR_LIST.filter((c) => c.roadLoad && !c.published.vmaxLimited && !c.unverified.includes('published.vmaxLimited'));
     expect(measured.length).toBeGreaterThanOrEqual(6);
     for (const car of measured) {
@@ -380,7 +382,7 @@ describe('car frame', () => {
     // The CG lies between the axles, which in the front-axle frame are at x = 0 and x = −L.
     expect(cgPoint(car)[0]).toBeLessThan(0);
     expect(cgPoint(car)[0]).toBeGreaterThan(-car.body.wheelbaseM);
-    const points: Vec3[] = [[0, 0, 0], [-car.body.wheelbaseM, 0.7, 0.3], [0.9, -0.4, 0.6]];
+    const points: CarPoint[] = [[0, 0, 0], [-car.body.wheelbaseM, 0.7, 0.3], [0.9, -0.4, 0.6]].map(([x, y, z]) => carPoint(x!, y!, z!));
     for (const p of points) {
       const q = back(toCg(p));
       for (let k = 0; k < 3; k++) expect(q[k]).toBeCloseTo(p[k]!, 12);
@@ -393,7 +395,7 @@ describe('dimensions and packaging', () => {
   const cases = packed.map((c) => [c.id, c] as const);
   const engineOf = (car: CarRecord) => buildEngine(engineById(car.engine)!);
   /** Every point the packaging stores, both of a mirrored pair. */
-  const pointsOf = (car: CarRecord): Vec3[] => {
+  const pointsOf = (car: CarRecord): CarPoint[] => {
     const p = car.packaging!;
     return [
       p.crankFront,
@@ -519,7 +521,7 @@ describe('dimensions and packaging', () => {
     const out = { x: 0, y: 0, z: 0 };
     for (const front of fronts) {
       const mount: EngineMount = { axis: front === 'forward' || front === 'rearward' ? 'longitudinal' : 'transverse', front, position: 'front' };
-      for (const v of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.3, -0.7, 0.2]] as Vec3[]) {
+      for (const v of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.3, -0.7, 0.2]] as (Vec3 & Along<'engine'>)[]) {
         const c = engineToCar(mount, v);
         carToEngine(mount, c[0], c[1], c[2], out);
         expect([out.x, out.y, out.z].map((n) => n + 0), front).toEqual(v.map((n) => n + 0));

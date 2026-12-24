@@ -7,7 +7,7 @@
 // surface as the share of dry friction.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { DEG_PER_RAD, G, RAD_PER_DEG } from '../src/shared/units.ts';
+import { BarGauge, DEG_PER_RAD, Degrees, G, Metres, Newtons, NewtonsPerMm, RAD_PER_DEG, Radians, SlipRatio } from '../src/shared/units.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
 import { factorySetup, resolveCorner, type CornerSetup, type DamperPreset } from '../src/suspension/setup.ts';
 import { newCornerSample } from '../src/suspension/kinematics.ts';
@@ -22,12 +22,12 @@ const corner = jtektCorner();
 const factory = factorySetup(corner);
 const damperArg = args.damper;
 const setup: CornerSetup = {
-  springNmm: num('spring', factory.springNmm),
+  springNmm: NewtonsPerMm(num('spring', factory.springNmm)),
   damper: damperArg === undefined ? factory.damper : Number.isFinite(Number(damperArg)) ? Number(damperArg) : (damperArg as DamperPreset),
-  rideHeightM: num('ride', 0) / 1000,
-  camberDeg: args.camber === undefined || args.camber === 'factory' ? 'factory' : Number(args.camber),
-  toeDeg: args.toe === undefined || args.toe === 'factory' ? 'factory' : Number(args.toe),
-  pressureBar: num('pressure', factory.pressureBar),
+  rideHeightM: Metres(num('ride', 0) / 1000),
+  camberDeg: args.camber === undefined || args.camber === 'factory' ? 'factory' : Degrees(Number(args.camber)),
+  toeDeg: args.toe === undefined || args.toe === 'factory' ? 'factory' : Degrees(Number(args.toe)),
+  pressureBar: BarGauge(num('pressure', factory.pressureBar)),
 };
 const rc = resolveCorner(corner, setup);
 const dir = '.tmp/suspension-sweep';
@@ -38,7 +38,7 @@ const s = newCornerSample();
 const rows = ['travel_mm,camber_deg,toe_deg,contact_y_mm,wheel_x_mm,strut_mm,spring_mm,mr_spring,tan_beta,roll_centre_mm,kpi_deg,caster_deg,scrub_mm,trail_mm,plunge_mm,cv_inner_deg,cv_outer_deg'];
 const travel = corner.axle.travel;
 for (let z = -travel.droopM; z <= travel.bumpM + 1e-9; z += 0.002) {
-  rc.axle.sample('left', z, 0, s);
+  rc.axle.sample('left', Metres(z), Metres(0), s);
   rows.push([
     z * 1000, s.camber * DEG_PER_RAD, s.toe * DEG_PER_RAD, s.contactY * 1000, s.wheelX * 1000, s.damperLen * 1000, s.springLen * 1000, s.mrSpring,
     s.tanBeta, s.contactY * s.tanBeta * 1000, s.kpi * DEG_PER_RAD, s.caster * DEG_PER_RAD, s.scrub * 1000, s.trail * 1000, s.plunge * 1000,
@@ -81,7 +81,7 @@ const leave = (at + lengthM) / speed;
 const toStop = rc.bumpStop.travelM;
 console.log(`setup: spring ${setup.springNmm} N/mm, damper ${setup.damper} (ζ ${rc.zeta.toFixed(2)}), ride ${(setup.rideHeightM * 1000).toFixed(0)} mm, camber ${setup.camberDeg} (${(rc.atRest.camber * DEG_PER_RAD).toFixed(2)}° at rest), toe ${setup.toeDeg} (${(rc.atRest.toe * DEG_PER_RAD).toFixed(2)}°), ${setup.pressureBar} bar`);
 console.log(`corner: top shift ${(rc.topShiftM * 1000).toFixed(2)} mm, tie rod ${(rc.tieRodM * 1000).toFixed(2)} mm, perch ${(rc.spring.perchM * 1000).toFixed(1)} mm, wheel rate ${(rc.wheelRate / 1000).toFixed(1)} kN/m, body ${rc.bodyHz.toFixed(2)} Hz, hop ${rc.hopHz.toFixed(1)} Hz, tyre ${(rc.tyre.kt / 1000).toFixed(0)} kN/m, patch ${(rc.tyre.patchM * 1000).toFixed(0)} mm`);
-console.log(`at rest: roll centre ${(rc.atRest.contactY * rc.atRest.tanBeta * 1000).toFixed(0)} mm, camber gain ${((rc.axle.value('camber', rc.staticTravelM + 0.001) - rc.axle.value('camber', rc.staticTravelM - 0.001)) / 0.002 * DEG_PER_RAD).toFixed(1)}°/m, ${(toStop * 1000).toFixed(0)} mm to the bump stop`);
+console.log(`at rest: roll centre ${(rc.atRest.contactY * rc.atRest.tanBeta * 1000).toFixed(0)} mm, camber gain ${((rc.axle.value('camber', Metres(rc.staticTravelM + 0.001)) - rc.axle.value('camber', Metres(rc.staticTravelM - 0.001))) / 0.002 * DEG_PER_RAD).toFixed(1)}°/m, ${(toStop * 1000).toFixed(0)} mm to the bump stop`);
 console.log(`bump ${(bumpM * 1000).toFixed(0)} mm × ${lengthM} m at ${(speed * 3.6).toFixed(0)} km/h: body up to ${(peakAcc / G).toFixed(2)} g, tyre ${(minTyre / staticN).toFixed(2)}–${(maxTyre / staticN).toFixed(2)} of static, in the air ${(air * 1000).toFixed(0)} ms, travel up to ${((maxTravel - rc.staticTravelM) * 1000).toFixed(0)} mm of ${(toStop * 1000).toFixed(0)}, settled ${Math.max(0, settled - leave).toFixed(2)} s after the bump`);
 console.log(`wrote ${dir}/kinematics.csv and ${dir}/bump.csv`);
 
@@ -89,7 +89,7 @@ console.log(`wrote ${dir}/kinematics.csv and ${dir}/bump.csv`);
 const tyreId = (args.tyre ?? corner.tyre) as TyreId;
 if (!(tyreId in TYRES)) throw new Error(`tyre= takes ${Object.keys(TYRES).join(', ')}`);
 const surface = num('surface', 1);
-const tyre = tyreAt(tyreId, staticN);
+const tyre = tyreAt(tyreId, Newtons(staticN));
 const mfo = newMfForces();
 const loads = [0.5, 1, 1.5, 2].map((k) => k * staticN);
 
@@ -98,7 +98,7 @@ const lateral = [`alpha_deg,${loads.map((fz) => `fy_n_${fz.toFixed(0)},mz_nm_${f
 for (let deg = -20; deg <= 20 + 1e-9; deg += 0.25) {
   const cells = [deg.toFixed(2)];
   for (const fz of loads) {
-    mfEval(tyre.set, 0, deg * RAD_PER_DEG, 0, fz, surface, mfo);
+    mfEval(tyre.set, SlipRatio(0), Radians(deg * RAD_PER_DEG), Radians(0), Newtons(fz), surface, mfo);
     cells.push(mfo.fy.toFixed(1), mfo.mz.toFixed(2));
   }
   lateral.push(cells.join(','));
@@ -110,7 +110,7 @@ const ellipse = ['alpha_deg,kappa,fx_n,fy_n,ellipse'];
 let ellipseMax = 0;
 for (const deg of [0, 1, 2, 4, 6, 8, 10, 12]) {
   for (let k = -0.3; k <= 0.3 + 1e-9; k += 0.005) {
-    mfEval(tyre.set, k, deg * RAD_PER_DEG, 0, staticN, surface, mfo);
+    mfEval(tyre.set, SlipRatio(k), Radians(deg * RAD_PER_DEG), Radians(0), Newtons(staticN), surface, mfo);
     const r = Math.hypot(mfo.fx / mfo.dx, mfo.fy / mfo.dy);
     ellipseMax = Math.max(ellipseMax, r);
     ellipse.push([deg, k.toFixed(3), mfo.fx.toFixed(1), mfo.fy.toFixed(1), r.toFixed(4)].join(','));
@@ -118,7 +118,7 @@ for (const deg of [0, 1, 2, 4, 6, 8, 10, 12]) {
 }
 writeFileSync(`${dir}/tyre-ellipse.csv`, ellipse.join('\n') + '\n');
 
-console.log(`tyre ${tyreId} on ${(staticN / 1000).toFixed(2)} kN, surface ${surface}: σ_κ ${(sigmaKappa(tyre.set, staticN) * 1000).toFixed(0)} mm, σ_α ${(sigmaAlpha(tyre.set, staticN) * 1000).toFixed(0)} mm, combined up to ${ellipseMax.toFixed(3)} of the friction ellipse`);
+console.log(`tyre ${tyreId} on ${(staticN / 1000).toFixed(2)} kN, surface ${surface}: σ_κ ${(sigmaKappa(tyre.set, Newtons(staticN)) * 1000).toFixed(0)} mm, σ_α ${(sigmaAlpha(tyre.set, Newtons(staticN)) * 1000).toFixed(0)} mm, combined up to ${ellipseMax.toFixed(3)} of the friction ellipse`);
 for (const fz of loads) {
   const peak = [0, 0];
   let peakAt = 0;
@@ -127,7 +127,7 @@ for (const fz of loads) {
   for (let i = 1; i <= 6000; i++) {
     const a = i * 0.005 * RAD_PER_DEG;
     for (const sign of [1, -1]) {
-      mfEval(tyre.set, 0, sign * a, 0, fz, surface, mfo);
+      mfEval(tyre.set, SlipRatio(0), Radians(sign * a), Radians(0), Newtons(fz), surface, mfo);
       const j = sign > 0 ? 0 : 1;
       if (Math.abs(mfo.fy) > peak[j]!) {
         peak[j] = Math.abs(mfo.fy);
@@ -136,7 +136,7 @@ for (const fz of loads) {
       if (sign > 0 && mfo.mz > mzPeak) [mzPeak, mzAt] = [mfo.mz, a];
     }
   }
-  mfEval(tyre.set, 0, 0.001, 0, fz, surface, mfo);
+  mfEval(tyre.set, SlipRatio(0), Radians(0.001), Radians(0), Newtons(fz), surface, mfo);
   const stiff = -mfo.ky / fz;
   const mu = (peak[0]! + peak[1]!) / 2 / fz;
   console.log(`  ${(fz / 1000).toFixed(2)} kN: μ ${mu.toFixed(3)} (${(peak[0]! / fz).toFixed(3)} / ${(peak[1]! / fz).toFixed(3)} the two ways), peak at ${(peakAt / RAD_PER_DEG).toFixed(1)}°, C_α/F_z ${stiff.toFixed(1)} /rad, M_z up to ${mzPeak.toFixed(0)} N·m at ${(mzAt / RAD_PER_DEG).toFixed(1)}°`);

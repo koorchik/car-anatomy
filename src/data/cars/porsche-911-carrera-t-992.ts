@@ -14,12 +14,12 @@
 // engine's place along the car follows from the transaxle bolted to it: its crown wheel's axis sits on the rear
 // axle's line (stage K6a-3d moved crankFront 0.15 m back from A1c's first estimate for that).
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'porsche-911-carrera-t-992',
   name: 'Porsche 911 Carrera T (992)',
   years: '2022-2024',
@@ -56,4 +56,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 291, vmaxLimited: false, vmaxGear: null, zeroTo100S: 4.5 },
   ...statedOf(STATED, 'porsche-911-carrera-t-992'),
-};
+});

@@ -13,6 +13,7 @@
 // of 3·μ·F_z/a: the friction limit is ξ·(1 − ξ) (the parabola), the sticking bristles carry φ·ξ, and they meet at
 // ξ = 1 − φ.
 
+import type { Newtons, Radians, SlipRatio } from '../shared/units.ts';
 import { inclinationOf, mfForces, newMfForces } from './tyre.ts';
 import { patchLengthM } from './patch-length.ts';
 import type { MfSet } from './tyre-data.ts';
@@ -71,9 +72,9 @@ export function contactPatch(p: PatchInput): ContactPatch {
   const lengthM = patchLengthM(p.freeRadiusM, deflectionM);
   // The camber thrust at zero slip, MF sign (+y, the wheel's left): this camber's zero-slip side force less the upright
   // wheel's, so the files' ply steer and conicity stay out of the picture as they stay out of the toe numbers.
-  mfForces(p.set, 'left', 0, 0, 0, p.fz, 1, mf);
+  mfForces(p.set, 'left', 0 as SlipRatio, 0 as Radians, 0 as Radians, p.fz as Newtons, 1, mf);
   const upright = mf.fy;
-  mfForces(p.set, 'left', 0, 0, inclinationOf('left', p.camber), p.fz, 1, mf);
+  mfForces(p.set, 'left', 0 as SlipRatio, 0 as Radians, inclinationOf('left', p.camber as Radians), p.fz as Newtons, 1, mf);
   const thrust = p.camber === 0 ? 0 : mf.fy - upright;
   // Stiffnesses and peaks of this load and camber (the Magic Formula's own), positive.
   const kx = Math.abs(mf.kx);

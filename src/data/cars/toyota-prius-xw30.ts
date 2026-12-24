@@ -11,11 +11,11 @@
 // The car drives on its power-split box through src/data/hybrid-cars/ (stage K15a); `gearbox` links it to the page
 // power-split (stage K15b).
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'toyota-prius-xw30',
   name: 'Toyota Prius',
   years: '2009-2015',
@@ -32,4 +32,4 @@ export const CAR: CarRecord = {
   aero: null,
   published: { vmaxKmh: 180, vmaxLimited: true, vmaxGear: null, zeroTo100S: 10.4 },
   ...statedOf(STATED, 'toyota-prius-xw30'),
-};
+});

@@ -13,7 +13,7 @@
 // page can play it back at any speed. The step is a parameter: the same run at 1/3000 and 1/1000 s agrees within 1 %.
 // No DOM.
 
-import { G } from '../shared/units.ts';
+import { G, Metres, MetresPerS, Radians, RadPerS, type Gravities, type MetresPerS2, type Milliseconds, type Seconds } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { CirclePath, DEFAULT_DRIVER, PathFollower, SpeedController, type DriverParams } from './driver.ts';
 import type { FreeCar, FreeCarOptions } from './free-car.ts';
@@ -30,7 +30,7 @@ export const SKIDPAD_SETTLE_S = 1.5;
 /** @source suspension/skidpad */
 export const SKIDPAD_RAMP_G_PER_S = 0.05;
 /** The understeer gradient is the slope over this range of lateral acceleration, g. @source suspension/understeer */
-export const LINEAR_RANGE_G: readonly [number, number] = [0.1, 0.4];
+export const LINEAR_RANGE_G: readonly [Gravities, Gravities] = [0.1 as Gravities, 0.4 as Gravities];
 /** Time constant of the low-pass filter on the lateral acceleration the limit reads, s. @source suspension/skidpad */
 export const FILTER_S = 0.5;
 /** Within this of the circle, m, the car still holds it: the limit counts only what it held there.
@@ -51,16 +51,16 @@ export const SKIDPAD_MAX_G = 1.8;
 export type SkidpadEnd = 'running' | 'wide' | 'spin' | 'rollover' | 'end';
 
 export interface SkidpadOptions {
-  radiusM?: number;
-  dt?: number;
+  radiusM?: Metres;
+  dt?: Seconds;
   driver?: DriverParams;
   car?: FreeCarOptions;
   /** Stop asking for more lateral acceleration past this, g (the linear limit has no limit of its own). */
-  maxG?: number;
+  maxG?: Gravities;
   rampGPerS?: number;
   /** End the run ('end') once the filtered lateral acceleration passes this, g: the understeer breakdown needs only the
    *  linear range. */
-  untilG?: number;
+  untilG?: Gravities;
 }
 
 /** The recorded run, one sample every SAMPLE_EVERY_S. Per corner, sample-major: [k·4 + corner]. */
@@ -101,11 +101,11 @@ export interface SkidpadResult {
   /** Understeer gradient, rad per g, and the understeer angle at zero lateral acceleration it extrapolates to, rad;
    *  `linear` once the run has passed the whole linear range, so the fit no longer changes. */
   gradient: number;
-  intercept: number;
+  intercept: Radians;
   linear: boolean;
   /** The most lateral acceleration held, m/s², and when, s. */
-  limitAy: number;
-  limitT: number;
+  limitAy: MetresPerS2;
+  limitT: Seconds;
   end: SkidpadEnd;
 }
 
@@ -148,8 +148,8 @@ export class SkidpadRun {
   readonly chassis: Chassis;
   readonly car: FreeCar;
   readonly path: CirclePath;
-  readonly radiusM: number;
-  readonly dt: number;
+  readonly radiusM: Metres;
+  readonly dt: Seconds;
   readonly trace: SkidpadTrace;
   end: SkidpadEnd = 'running';
   private readonly follower: PathFollower;
@@ -164,8 +164,8 @@ export class SkidpadRun {
 
   constructor(chassis: Chassis, options: SkidpadOptions = {}) {
     this.chassis = chassis;
-    const R = (this.radiusM = options.radiusM ?? SKIDPAD_RADIUS_M);
-    this.dt = options.dt ?? 0.001;
+    const R = (this.radiusM = options.radiusM ?? SKIDPAD_RADIUS_M as Metres);
+    this.dt = options.dt ?? 0.001 as Seconds;
     this.maxAy = (options.maxG ?? SKIDPAD_MAX_G) * G;
     this.ramp = (options.rampGPerS ?? SKIDPAD_RAMP_G_PER_S) * G;
     this.untilAy = (options.untilG ?? Infinity) * G;
@@ -185,8 +185,8 @@ export class SkidpadRun {
   }
 
   /** Lateral acceleration the run asks for at time t, m/s². */
-  targetAy(t: number): number {
-    return Math.min(this.maxAy, SKIDPAD_START_G * G + this.ramp * Math.max(0, t - SKIDPAD_SETTLE_S));
+  targetAy(t: Seconds): MetresPerS2 {
+    return Math.min(this.maxAy, SKIDPAD_START_G * G + this.ramp * Math.max(0, t - SKIDPAD_SETTLE_S)) as MetresPerS2;
   }
 
   get done(): boolean {
@@ -194,7 +194,7 @@ export class SkidpadRun {
   }
 
   /** Runs on for up to `budgetMs` of wall time (one sample at least); returns whether the run has ended. */
-  advance(budgetMs: number): boolean {
+  advance(budgetMs: Milliseconds): boolean {
     const until = performance.now() + budgetMs;
     const steps = Math.max(1, Math.round(SAMPLE_EVERY_S / this.dt));
     while (!this.done) {
@@ -206,7 +206,7 @@ export class SkidpadRun {
 
   /** Runs to the end. */
   finish(): SkidpadResult {
-    while (!this.advance(1000));
+    while (!this.advance(1000 as Milliseconds));
     return this.result();
   }
 
@@ -215,7 +215,7 @@ export class SkidpadRun {
     const dt = this.dt;
     const R = this.radiusM;
     const t = car.t;
-    const target = this.targetAy(t);
+    const target = this.targetAy(t as Seconds);
     const ramping = t > SKIDPAD_SETTLE_S && target < this.maxAy;
     const vTarget = Math.sqrt(target * R);
     const vRate = ramping ? (this.ramp * R) / (2 * vTarget) : 0;
@@ -239,12 +239,12 @@ export class SkidpadRun {
   private record(): void {
     if (this.trace.n >= this.trace.x.length) return;
     this.sinceSample = 0;
-    recordFreeCar(this.trace, this.car, this.ayF, this.follower.offset);
+    recordFreeCar(this.trace, this.car, this.ayF as MetresPerS2, this.follower.offset as Metres);
   }
 
   /** Seconds the recorded run covers. */
-  get seconds(): number {
-    return Math.max(0, this.trace.n - 1) * SAMPLE_EVERY_S;
+  get seconds(): Seconds {
+    return (Math.max(0, this.trace.n - 1) * SAMPLE_EVERY_S) as Seconds;
   }
 
   /** The gradient over the linear range and the limit, from what has been run so far. */
@@ -267,13 +267,13 @@ export class SkidpadRun {
     }
     const fit = fitLine(xs, ys);
     const linear = this.done || this.ayF > hi * G;
-    return { gradient: fit.slope, intercept: fit.intercept, linear, limitAy: this.best, limitT: this.bestT, end: this.end };
+    return { gradient: fit.slope, intercept: fit.intercept as Radians, linear, limitAy: this.best as MetresPerS2, limitT: this.bestT as Seconds, end: this.end };
   }
 }
 
 /** Records the free car's present moment as the next sample of `tr` (with the filtered lateral acceleration and the
  *  offset from its path the run keeps), unless the trace is full. @source suspension/numerics */
-export function recordFreeCar(tr: SkidpadTrace, car: FreeCar, ayFiltered: number, offset: number): void {
+export function recordFreeCar(tr: SkidpadTrace, car: FreeCar, ayFiltered: MetresPerS2, offset: Metres): void {
   if (tr.n >= tr.x.length) return;
   const o = car.sim.out;
   const k = tr.n;
@@ -318,27 +318,27 @@ export const runSkidpad = (chassis: Chassis, options: SkidpadOptions = {}): { ru
  *  driver and the wheels. */
 export interface SkidpadSample {
   roll: RollState;
-  x: number;
-  y: number;
-  yaw: number;
-  u: number;
-  beta: number;
+  x: Metres;
+  y: Metres;
+  yaw: Radians;
+  u: MetresPerS;
+  beta: Radians;
   /** Yaw rate, rad/s. */
-  r: number;
-  steer: number;
-  understeer: number;
-  offset: number;
+  r: RadPerS;
+  steer: Radians;
+  understeer: Radians;
+  offset: Metres;
   alpha: Float64Array;
   spin: Float64Array;
 }
 
 export const newSkidpadSample = (): SkidpadSample => ({
-  roll: newRollState(), x: 0, y: 0, yaw: 0, u: 0, beta: 0, r: 0, steer: 0, understeer: 0, offset: 0,
+  roll: newRollState(), x: Metres(0), y: Metres(0), yaw: Radians(0), u: MetresPerS(0), beta: Radians(0), r: RadPerS(0), steer: Radians(0), understeer: Radians(0), offset: Metres(0),
   alpha: new Float64Array(4), spin: new Float64Array(4),
 });
 
 /** The run at `t` seconds (linear between samples, held past the end), into `out`. */
-export function sampleSkidpad(trace: SkidpadTrace, t: number, out: SkidpadSample): SkidpadSample {
+export function sampleSkidpad(trace: SkidpadTrace, t: Seconds, out: SkidpadSample): SkidpadSample {
   const n = trace.n;
   const u = Math.min(Math.max(t / SAMPLE_EVERY_S, 0), Math.max(0, n - 1));
   const i = Math.min(Math.floor(u), Math.max(0, n - 2));
@@ -346,10 +346,10 @@ export function sampleSkidpad(trace: SkidpadTrace, t: number, out: SkidpadSample
   const j = Math.min(i + 1, n - 1);
   const l = (a: Float32Array, k: number, m: number): number => a[k]! + (a[m]! - a[k]!) * w;
   const s = out.roll;
-  s.ay = l(trace.ay, i, j);
-  s.z = l(trace.z, i, j);
-  s.roll = l(trace.roll, i, j);
-  s.pitch = l(trace.pitch, i, j);
+  s.ay = l(trace.ay, i, j) as MetresPerS2;
+  s.z = l(trace.z, i, j) as Metres;
+  s.roll = l(trace.roll, i, j) as Radians;
+  s.pitch = l(trace.pitch, i, j) as Radians;
   s.impossible = false;
   for (let c = 0; c < 4; c++) {
     const a = 4 * i + c;
@@ -363,14 +363,14 @@ export function sampleSkidpad(trace: SkidpadTrace, t: number, out: SkidpadSample
     out.alpha[c] = l(trace.alpha, a, b);
     out.spin[c] = l(trace.spin, a, b);
   }
-  out.x = l(trace.x, i, j);
-  out.y = l(trace.y, i, j);
-  out.yaw = l(trace.yaw, i, j);
-  out.u = l(trace.u, i, j);
-  out.beta = l(trace.beta, i, j);
-  out.r = l(trace.r, i, j);
-  out.steer = l(trace.steer, i, j);
-  out.understeer = l(trace.understeer, i, j);
-  out.offset = l(trace.offset, i, j);
+  out.x = l(trace.x, i, j) as Metres;
+  out.y = l(trace.y, i, j) as Metres;
+  out.yaw = l(trace.yaw, i, j) as Radians;
+  out.u = l(trace.u, i, j) as MetresPerS;
+  out.beta = l(trace.beta, i, j) as Radians;
+  out.r = l(trace.r, i, j) as RadPerS;
+  out.steer = l(trace.steer, i, j) as Radians;
+  out.understeer = l(trace.understeer, i, j) as Radians;
+  out.offset = l(trace.offset, i, j) as Metres;
   return out;
 }

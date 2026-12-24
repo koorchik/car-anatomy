@@ -22,7 +22,7 @@ import { brakesOf } from '../data/brake-records.ts';
 import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import type { GearFigures } from '../gearbox-designer/evaluate.ts';
 import type { DesignVehicle } from '../gearbox-designer/vehicle.ts';
-import { G } from '../shared/units.ts';
+import { G, Kilograms } from '../shared/units.ts';
 import { axleOf as cornerOf, isDriven, withAxle, type ChassisDesign } from '../suspension-designer/design.ts';
 import { gripChassisFor, steadyLimits } from '../suspension/lap.ts';
 import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
@@ -53,7 +53,7 @@ export function carryingBrakes(d: ChassisDesign, b: Pick<CarBuild, 'donor' | 'br
   let out = d;
   for (const [end, kg] of [['F', frontKg], ['R', rearKg]] as const) {
     const { brakeInboard, unsprungKg } = cornerOf(d, end);
-    if (kg !== 0 && !(brakeInboard && isDriven(d.drive, end))) out = withAxle(out, end, { unsprungKg: unsprungKg + kg / 2 });
+    if (kg !== 0 && !(brakeInboard && isDriven(d.drive, end))) out = withAxle(out, end, { unsprungKg: Kilograms(unsprungKg + kg / 2) });
   }
   return out;
 }
@@ -93,8 +93,8 @@ export function brakeDonor(p: StoppedCar): BrakeDonor {
     shares: shares(p),
   });
   const grip = { ...alongBrakes(gripChassisFor(car, TYRES[tyre], donor)), roadLoad: vehicle.roadLoad, tyres: brakeTyresOf(car, tyre) };
-  const heat: HeatCar = { grip, radius: [M(front), M(rear)], overrun, pull: (v) => overrun.pull(v) };
-  return { heat, body: brakeCarOf(car), radii: { front: M(front), rear: M(rear) }, tyreG: steadyLimits(grip).braking / G, from: stopsFrom(donor.id, heat), roadMu: 1 };
+  const heat: HeatCar = { grip, radius: [front, rear], overrun, pull: (v) => overrun.pull(v) };
+  return { heat, body: brakeCarOf(car), radii: { front, rear }, tyreG: steadyLimits(grip).braking / G, from: stopsFrom(donor.id, heat), roadMu: 1 };
 }
 
 /** The figures of brakes on a car, in portions of a few milliseconds. */

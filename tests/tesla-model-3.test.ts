@@ -22,7 +22,7 @@ import { newK2Moment, sampleK2 } from '../src/drive-layout/k2-record.ts';
 import { SLIP_TARGET } from '../src/drivetrain/control/motors.ts';
 import type { MotorAxleDef } from '../src/drivetrain/driveline-record.ts';
 import { electricBodyOf, electricDriveOf, electricVehicle } from '../src/drivetrain/electric.ts';
-import { G } from '../src/shared/units.ts';
+import { G, MetresPerS, Radians } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { bodyOf, carFrameToCg, cgPoint, drivingMassKg, tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
@@ -134,7 +134,7 @@ describe('the car as a CarBody', () => {
     const [LBF, MPH] = [4.448, 0.447];
     for (const kmh of [30, 100, 150]) {
       const mph = kmh / 3.6 / MPH;
-      expect(roadLoadN(roadLoadCoeffs(car), kmh / 3.6, 0), `${kmh} km/h`).toBeCloseTo((41.72 + 0.0515 * mph + 0.01498 * mph * mph) * LBF, 0);
+      expect(roadLoadN(roadLoadCoeffs(car), MetresPerS(kmh / 3.6), Radians(0)), `${kmh} km/h`).toBeCloseTo((41.72 + 0.0515 * mph + 0.01498 * mph * mph) * LBF, 0);
     }
   });
 
@@ -188,7 +188,7 @@ describe('the K2 launch', () => {
     // The rest goes into the reductions' losses and into spinning up the rotors and the wheels.
     expect(fx / pull).toBeGreaterThan(0.85);
     expect(fx / pull).toBeLessThan(0.97);
-    expect((fx - roadLoadN(roadLoadCoeffs(car), m.v, 0)) / 1975 / m.ax).toBeCloseTo(1, 1);
+    expect((fx - roadLoadN(roadLoadCoeffs(car), MetresPerS(m.v), Radians(0))) / 1975 / m.ax).toBeCloseTo(1, 1);
   });
 
   it('keeps the slip on snow, and the car straight with its left wheels on ice', () => {

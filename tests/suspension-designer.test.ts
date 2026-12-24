@@ -3,7 +3,7 @@
 // (evaluateChassis), the diagnoses and the character of the ride, the sensitivity checks, and that no control is dead.
 
 import { describe, expect, it } from 'vitest';
-import { G, RAD_PER_DEG } from '../src/shared/units.ts';
+import { Degrees, G, Kilograms, Metres, MetresPerS, MetresPerS2, Millimetres, NewtonSecondsPerMetre, NewtonsPerMm, RAD_PER_DEG } from '../src/shared/units.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { carChassis } from '../src/suspension/car-chassis.ts';
@@ -56,7 +56,7 @@ describe('the default design', () => {
 
 describe('the spec', () => {
   it('gives an own damper its coefficients, knee and slope, and a preset the templates\' knee', () => {
-    const own = editChassis(DEFAULT_CHASSIS, { damperR: 'custom', damperCompressionR: 3000, damperReboundR: 7000, damperKneeMsR: 0.2, damperHighRatioR: 0.8 });
+    const own = editChassis(DEFAULT_CHASSIS, { damperR: 'custom', damperCompressionR: NewtonSecondsPerMetre(3000), damperReboundR: NewtonSecondsPerMetre(7000), damperKneeMsR: MetresPerS(0.2), damperHighRatioR: 0.8 });
     expect(chassisToSpec(own).rear.axle.damper).toMatchObject({ compression: 3000, rebound: 7000, kneeMs: 0.2, highRatio: 0.8 });
     expect(chassisToSpec(own).front.axle.damper.kneeMs).toBe(0.1);
   });
@@ -133,14 +133,14 @@ describe('resolveChassis', () => {
 
   it('gives an axle that cannot assemble its layout\'s typical geometry, and keeps one that can', () => {
     // Steep arms with the pivots far below the ball joints still assemble; the layout's limits keep it so.
-    const d = resolveChassis(withAxle(DEFAULT_CHASSIS, 'R', { ...typicalAxle('trailing-arm', 'R'), pivotArmMm: 200, pivotDzMm: 150 }));
+    const d = resolveChassis(withAxle(DEFAULT_CHASSIS, 'R', { ...typicalAxle('trailing-arm', 'R'), pivotArmMm: Millimetres(200), pivotDzMm: Millimetres(150) }));
     expect(d.layoutR).toBe('trailing-arm');
     expect(() => axleGeometry(d, 'R')).not.toThrow();
   });
 
   it('keeps a spring between 0.6 and 6 Hz of body ride over its corners', () => {
-    const soft = resolveChassis(withAxle(DEFAULT_CHASSIS, 'F', { springNmm: 0.001 }));
-    const stiff = resolveChassis(withAxle(DEFAULT_CHASSIS, 'F', { springNmm: 1e6 }));
+    const soft = resolveChassis(withAxle(DEFAULT_CHASSIS, 'F', { springNmm: NewtonsPerMm(0.001) }));
+    const stiff = resolveChassis(withAxle(DEFAULT_CHASSIS, 'F', { springNmm: NewtonsPerMm(1e6) }));
     expect(rideHz(soft, 'F')).toBeCloseTo(0.6, 2);
     // The body rides on its tyre by then; the default 225/45 R17 is a little softer than the measured 245/40 R18.
     expect(rideHz(stiff, 'F')).toBeGreaterThan(3.9);
@@ -181,7 +181,7 @@ describe('the link codec', () => {
     // The links made before the brake share followed the car left out a share of 0.7, so that stays what a link leaves out.
     expect(JSON.parse(atob(encodeChassis(DEFAULT_CHASSIS)))).toEqual({ brakeFront: DEFAULT_CHASSIS.brakeFront });
     expect(decodeChassis('e30')!).toEqual({ ...DEFAULT_CHASSIS, brakeFront: 0.7 });
-    expect(atob(encodeChassis({ ...DEFAULT_CHASSIS, brakeFront: 0.7, massKg: 1500 }))).toBe('{"massKg":1500}');
+    expect(atob(encodeChassis({ ...DEFAULT_CHASSIS, brakeFront: 0.7, massKg: Kilograms(1500) }))).toBe('{"massKg":1500}');
   });
 
   it('gives back the same design for every preset and 500 random designs', () => {
@@ -300,7 +300,7 @@ describe('presets', () => {
     expect(ODD_PRESETS.map((p) => p.id).sort()).toEqual(['bump-steer', 'corvair-swing-axle', 'high-roll-centre', 'too-soft']);
     const sample = (d: ChassisDesign) => {
       const s = newCornerSample();
-      new Axle(axleGeometry(d, 'F').spec as AxleSpec, { table: false }).measureAt(0, s);
+      new Axle(axleGeometry(d, 'F').spec as AxleSpec, { table: false }).measureAt(Metres(0), s);
       return s;
     };
     // Bump steer past the 10°/m of the plan's diagnosis; the factory-like default has none.
@@ -325,7 +325,7 @@ describe('presets', () => {
 
 describe('editChassis', () => {
   it('a new layout brings its typical geometry and a typical spring', () => {
-    const stiff = editChassis(DEFAULT_CHASSIS, { springNmmR: 80 });
+    const stiff = editChassis(DEFAULT_CHASSIS, { springNmmR: NewtonsPerMm(80) });
     const moved = editChassis(stiff, { layoutR: 'semi-trailing' });
     expect(moved.layoutR).toBe('semi-trailing');
     expect(moved.sweepDegR).toBe(typicalAxle('semi-trailing', 'R').sweepDeg);
@@ -344,14 +344,14 @@ describe('editChassis', () => {
     expect(revo.kingpinOffsetMmF).toBe(25);
     expect(revo.kpiDegF).toBe(8);
     const s = newCornerSample();
-    new Axle(axleGeometry(revo, 'F').spec as AxleSpec, { table: false }).measureAt(0, s);
+    new Axle(axleGeometry(revo, 'F').spec as AxleSpec, { table: false }).measureAt(Metres(0), s);
     expect(s.kingpinOffset).toBeCloseTo(0.025, 3);
   });
 
   it('static camber and toe are what the wheel has at design', () => {
-    const d = editChassis(DEFAULT_CHASSIS, { camberDegF: -2, toeDegF: 0.2 });
+    const d = editChassis(DEFAULT_CHASSIS, { camberDegF: Degrees(-2), toeDegF: Degrees(0.2) });
     const s = newCornerSample();
-    new Axle(axleGeometry(d, 'F').spec as AxleSpec, { table: false }).measureAt(0, s);
+    new Axle(axleGeometry(d, 'F').spec as AxleSpec, { table: false }).measureAt(Metres(0), s);
     expect(s.camber / RAD_PER_DEG).toBeCloseTo(-2, 6);
     expect(s.toe / RAD_PER_DEG).toBeCloseTo(0.2, 6);
   });
@@ -421,14 +421,14 @@ describe('evaluateChassis', () => {
     const base = evaluateChassis(chassisToSpec(DEFAULT_CHASSIS));
     // A stiffer front bar takes more of the transfer to the front, which adds understeer, and the body rolls less, which
     // takes some of the roll steer away: over the linear range the two nearly cancel, toward the limit the transfer wins.
-    const bar = at({ barMmF: 30 });
+    const bar = at({ barMmF: Millimetres(30) });
     expect(bar.frontTransferShare).toBeGreaterThan(base.frontTransferShare);
     expect(bar.understeerTerms.transfer).toBeGreaterThan(base.understeerTerms.transfer);
-    const steerAt = (p: ChassisPerformance, g: number): number => p.turnAt(g * G).slipDiff + p.turnAt(g * G).rollSteerDiff;
+    const steerAt = (p: ChassisPerformance, g: number): number => p.turnAt(MetresPerS2(g * G)).slipDiff + p.turnAt(MetresPerS2(g * G)).rollSteerDiff;
     expect(steerAt(bar, 0.75)).toBeGreaterThan(steerAt(base, 0.75));
     expect(bar.rollPerG).toBeLessThan(base.rollPerG);
     // More negative static camber leans the outer wheel less to the road: −2° keeps the front off its shoulder.
-    const cambered = at({ camberDegF: -2 }).axles[0].outerCamberRoad;
+    const cambered = at({ camberDegF: Degrees(-2) }).axles[0].outerCamberRoad;
     expect(cambered).toBeLessThan(base.axles[0].outerCamberRoad - 1.5 * RAD_PER_DEG);
     expect(base.axles[0].outerCamberRoad).toBeGreaterThan(0.5 * RAD_PER_DEG);
     expect(cambered).toBeLessThan(0.5 * RAD_PER_DEG);
@@ -437,13 +437,13 @@ describe('evaluateChassis', () => {
     expect(track.axles[0].body.zeta).toBeGreaterThan(base.axles[0].body.zeta);
     expect(track.axles[0].rideHz).toBeCloseTo(base.axles[0].rideHz, 6);
     // A higher centre of mass rolls more, pitches more, and tips sooner.
-    const tall = at({ cgHeightMm: 700 });
+    const tall = at({ cgHeightMm: Millimetres(700) });
     expect(tall.rollPerG).toBeGreaterThan(base.rollPerG);
     expect(tall.pitchPerG).toBeGreaterThan(base.pitchPerG);
     expect(tall.rolloverAcc).toBeLessThan(base.rolloverAcc);
     // Static toe costs drag only when there is some.
     expect(base.toeDragShare).toBe(0);
-    expect(at({ toeDegR: 0.3 }).toeDragShare).toBeGreaterThan(0);
+    expect(at({ toeDegR: Degrees(0.3) }).toeDragShare).toBeGreaterThan(0);
     // The tyres hold about their μ (street: 1.14) along the road, and a little less across, where the body leans them.
     expect(base.skidpadAcc / G).toBeGreaterThan(0.85);
     expect(base.skidpadAcc / G).toBeLessThan(1.14);
@@ -456,13 +456,13 @@ describe('evaluateChassis', () => {
 
   it('keeps its ride frequency but corners and stops worse when only the mass grows, as the help of the mass says', () => {
     const of = (d: ChassisDesign) => evaluateChassis(chassisToSpec(d));
-    const typical = [900, 2500].map((massKg) => of(editChassis(DEFAULT_CHASSIS, { massKg })));
+    const typical = [900, 2500].map((massKg) => of(editChassis(DEFAULT_CHASSIS, { massKg: Kilograms(massKg) })));
     expect(Math.abs(typical[1]!.axles[0].rideHz / typical[0]!.axles[0].rideHz - 1)).toBeLessThan(0.03);
     // The tyres stay the same, and their grip falls with load.
     expect(typical[1]!.brakingM / typical[0]!.brakingM).toBeGreaterThan(1.1);
     expect(typical[1]!.skidpadAcc / typical[0]!.skidpadAcc).toBeLessThan(0.9);
     // On springs the visitor set, the heavier body moves more slowly.
-    const own = [900, 2500].map((massKg) => of(editChassis(DEFAULT_CHASSIS, { massKg, springNmmF: 25, springNmmR: 30 })));
+    const own = [900, 2500].map((massKg) => of(editChassis(DEFAULT_CHASSIS, { massKg: Kilograms(massKg), springNmmF: NewtonsPerMm(25), springNmmR: NewtonsPerMm(30) })));
     expect(own[1]!.axles[0].rideHz).toBeLessThan(0.8 * own[0]!.axles[0].rideHz);
   });
 
@@ -527,7 +527,7 @@ describe('diagnoses', () => {
     // Roll stiffness at the rear made the early Corvair worse (docs/suspension-research/suspension_types.md).
     const of = (d: ChassisDesign) => evaluateChassis(chassisToSpec(d));
     const own = chassisPreset('corvair-swing-axle')!.design();
-    const withBar = editChassis(own, { barMmR: 20 });
+    const withBar = editChassis(own, { barMmR: Millimetres(20) });
     expect(of(withBar).understeerPerG).toBeLessThan(of(own).understeerPerG);
     const barred = editChassis(withBar, { frontShare: 0.3 });
     const perf = of(barred);
@@ -665,7 +665,7 @@ describe('the steering group (P13-core)', () => {
       return diagnoseChassis(d, evaluateChassis(spec), evaluateSteering(spec)).map((x) => x.id);
     };
     expect(diagnosed(live)).not.toContain('axle-steer');
-    expect(diagnosed(editChassis(live, { dragLinkDegF: 12 }))).toContain('axle-steer');
+    expect(diagnosed(editChassis(live, { dragLinkDegF: Degrees(12) }))).toContain('axle-steer');
     // An independent axle has no drag link to blame.
     expect(diagnosed(DEFAULT_CHASSIS)).not.toContain('axle-steer');
   });
@@ -684,13 +684,13 @@ describe('no control is dead', () => {
   const base = DEFAULT_CHASSIS;
   const designs: Array<[string, ChassisDesign]> = [
     ...CHASSIS_PRESETS.map((p): [string, ChassisDesign] => [p.id, p.design()]),
-    ['own dampers and tube bars', editChassis(base, { damperF: 'custom', damperR: 'custom', barWallMmF: 4, barWallMmR: 3 })],
+    ['own dampers and tube bars', editChassis(base, { damperF: 'custom', damperR: 'custom', barWallMmF: Millimetres(4), barWallMmR: Millimetres(3) })],
     ['dual-axis strut', editChassis(base, { knuckleF: 'dual-axis' })],
     ['RevoKnuckle, all-wheel drive', editChassis(base, { knuckleF: 'revoknuckle', drive: 'awd' })],
     ['semi-trailing arms', editChassis(editChassis(base, { drive: 'rwd' }), { layoutR: 'semi-trailing' })],
     ['trailing arms', editChassis(base, { layoutR: 'trailing-arm' })],
     // Level lower links let the tube pitch, so inboard brakes react differently from outboard ones.
-    ['de Dion, inboard brakes', editChassis(editChassis(base, { drive: 'rwd', layoutR: 'de-dion' }), { brakeInboardR: true, linkAngleDegR: 0 })],
+    ['de Dion, inboard brakes', editChassis(editChassis(base, { drive: 'rwd', layoutR: 'de-dion' }), { brakeInboardR: true, linkAngleDegR: Degrees(0) })],
     ['live axle on a Watt linkage', editChassis(editChassis(base, { drive: 'rwd', layoutR: 'live-axle' }), { solidLateralR: 'watt' })],
     ['triangulated live axle, all-wheel drive', editChassis(editChassis(base, { drive: 'awd', layoutR: 'live-axle' }), { solidLateralR: 'triangulated' })],
     ['multilink front, rear drive', editChassis(base, { layoutF: 'multilink', drive: 'rwd' })],
@@ -698,7 +698,7 @@ describe('no control is dead', () => {
     [
       'pushrods with third springs, air springs, active dampers',
       editChassis(editChassis(base, { drive: 'rwd', layoutF: 'pushrod', layoutR: 'pushrod' }), {
-        thirdSpringNmmF: 40, thirdSpringNmmR: 50, springKindF: 'air', springKindR: 'air', dampers: 'active',
+        thirdSpringNmmF: NewtonsPerMm(40), thirdSpringNmmR: NewtonsPerMm(50), springKindF: 'air', springKindR: 'air', dampers: 'active',
       }),
     ],
     ['hydropneumatic struts, MagneRide', editChassis(base, { springKindF: 'hydro', springKindR: 'hydro', dampers: 'magneride' })],
@@ -706,7 +706,7 @@ describe('no control is dead', () => {
     // a steered live axle with its drag link, on a Panhard rod and on leaves with four-wheel drive.
     ['box on a strut, variable ratio', editChassis(base, { steeringGearF: 'recirculating-ball', variableRatioF: 1.3, assistF: 'hydraulic' })],
     ['steered live axle', editChassis(editChassis(base, { drive: 'rwd' }), { layoutF: 'live-axle' })],
-    ['steered live axle on leaves, all-wheel drive', editChassis(editChassis(base, { drive: 'awd' }), { layoutF: 'live-axle', solidLateralF: 'leaf', dragLinkDegF: 8 })],
+    ['steered live axle on leaves, all-wheel drive', editChassis(editChassis(base, { drive: 'awd' }), { layoutF: 'live-axle', solidLateralF: 'leaf', dragLinkDegF: Degrees(8) })],
   ];
   const figures = (d: ChassisDesign): string => JSON.stringify(chassisSnapshot(d).map((m) => [m.id, Math.round(m.value * 1e4)]));
 

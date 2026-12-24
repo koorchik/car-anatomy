@@ -4,6 +4,7 @@
 
 import type { AxleName, Driveline } from '../drivetrain/driveline-record.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm, vectoringOverspeed } from '../drivetrain/vectoring-axle.ts';
+import type { Newtons } from '../shared/units.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
@@ -169,8 +170,8 @@ export class LaunchPose {
       out.fz[k] = fz;
       out.fx[k] = m.fx[k]!;
       out.fy[k] = m.fy[k]!;
-      out.dx[k] = longitudinalPeakN(tyre, fz, 0, surfaceMu);
-      out.dy[k] = lateralPeakN(tyre, fz, 0, surfaceMu);
+      out.dx[k] = longitudinalPeakN(tyre, fz as Newtons, 0, surfaceMu);
+      out.dy[k] = lateralPeakN(tyre, fz as Newtons, 0, surfaceMu);
       out.kappa[k] = m.kappa[k]!;
       out.kappaPeak[k] = this.peaks[k < 2 ? 0 : 1].at(fz, surfaceMu);
       out.locked[k] = out.steer[k] = out.groundM[k] = 0;

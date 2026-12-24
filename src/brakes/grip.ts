@@ -8,6 +8,7 @@
 // On gravel the force goes on growing with the slip up to the locked wheel, so there is no peak to fall from: a wheel
 // locks when its brake outdoes what the locked one holds, and mu and slideMu are one number.
 
+import type { Radians, SlipRatio } from '../shared/units.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 import { longitudinalPeakN, mfForces, newMfForces, tyreFor, type Tyre } from '../vehicle/tyre.ts';
@@ -30,7 +31,7 @@ export function tyreGrip(car: CarBody, tyreId: TyreId, surface: SurfaceId): Tyre
   const mu = skidpad * BRAKING_OVER_CORNERING[tyreId];
   const share = roadShare(tyreId, surface);
   const locked = newMfForces();
-  mfForces(set, 'left', -1, 0, 0, wheelLoadN, share, locked, 0);
+  mfForces(set, 'left', -1 as SlipRatio, 0 as Radians, 0 as Radians, wheelLoadN, share, locked, 0);
   const slideMu = (mu * share * Math.abs(locked.fx)) / longitudinalPeakN(set, wheelLoadN, 0, share) + SURFACE_PLOUGH[surface];
   return { mu: Math.max(mu * share, slideMu), slideMu };
 }

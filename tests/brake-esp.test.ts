@@ -11,13 +11,13 @@ import { DWELL_LIMITS, dwellAmplitudes, dwellSteer, goesAside, settles, SINE_HZ,
 import { RULE_SPEED, SlowSteerRun } from '../src/brakes/runs/slow-steer.ts';
 import { StopRun, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { fitUnit } from '../src/brakes/runs/unit-on-car.ts';
-import { M, Ms, Nm, Pa, RadS, S, type Rad } from '../src/brakes/units.ts';
+import { Ms, Nm, Pa, RadS, S, type Rad } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { espFit, espMooseOf, sineDwellOf, sineDwellSeriesOf, steadyCornering, steeringRatio, type StabilityRequest } from '../src/data/brake-stability.ts';
 import { brakeChassis } from '../src/data/brake-stops.ts';
 import { setState, stateOf } from '../src/shared/state.ts';
-import { G, RAD_PER_DEG } from '../src/shared/units.ts';
+import { G, Gravities, Metres, RAD_PER_DEG } from '../src/shared/units.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { MooseSearch } from '../src/suspension/moose.ts';
 import { newSkidpadTrace, SKIDPAD_RADIUS_M, SkidpadRun } from '../src/suspension/skidpad.ts';
@@ -67,7 +67,7 @@ describe('the test of FMVSS 126', () => {
       expect(characteristicMs).toBeCloseTo(Math.sqrt(chassis.wheelbaseM / gradient), 9);
       expect(characteristicMs * 3.6, car).toBeGreaterThan(60);
       expect(characteristicMs * 3.6, car).toBeLessThan(120);
-      const onSkidpad = new SkidpadRun(chassis, { untilG: 0.45 }).finish().gradient;
+      const onSkidpad = new SkidpadRun(chassis, { untilG: Gravities(0.45) }).finish().gradient;
       expect(Math.abs((gradient * G) / onSkidpad - 1), car).toBeLessThan(0.25);
       // What steers it to 0.3 g is the bend's own angle and the understeer.
       expect(Math.abs(steerAt03g / ((0.3 * G * chassis.wheelbaseM) / RULE_SPEED ** 2 + gradient * 0.3 * G) - 1), car).toBeLessThan(0.1);
@@ -274,8 +274,8 @@ describe('where there is nothing to correct', { timeout: 60_000 }, () => {
   it.each([12, 20, SKIDPAD_RADIUS_M, 80])('a steady circle at 0.5 g is the one without a unit, bit for bit: %d m of radius', (radiusM) => {
     for (const { car, tyre } of CARS) {
       const chassis = brakeChassis(car, tyre);
-      const plain = new SkidpadRun(chassis, { untilG: 0.5, radiusM });
-      const fitted = new SkidpadRun(chassis, { untilG: 0.5, radiusM });
+      const plain = new SkidpadRun(chassis, { untilG: Gravities(0.5), radiusM: Metres(radiusM) });
+      const fitted = new SkidpadRun(chassis, { untilG: Gravities(0.5), radiusM: Metres(radiusM) });
       const { log } = fitUnit(fitted.car, espFit(car, chassis), fitted.trace);
       plain.finish();
       fitted.finish();
@@ -289,7 +289,7 @@ describe('where there is nothing to correct', { timeout: 60_000 }, () => {
   // what holds it in the bend as slowing down, and a unit that believed that would brake it for a spin it is not in.
   it('knows how fast the Tesla goes round a tight bend with every wheel driven', () => {
     const chassis = brakeChassis(TESLA, 'street');
-    const run = new SkidpadRun(chassis, { untilG: 0.8, radiusM: 15 });
+    const run = new SkidpadRun(chassis, { untilG: Gravities(0.8), radiusM: Metres(15) });
     const { unit } = fitUnit(run.car, espFit(TESLA, chassis), run.trace);
     const step = run.car.step.bind(run.car);
     let off = 0;
@@ -455,7 +455,7 @@ describe('the frame', { timeout: 60_000 }, () => {
     const { characteristicMs } = steadyCornering(chassis);
     const esp = new StabilityControl(unitCarOf(freeCarOf(chassis)), characteristicMs);
     const steer = 0.25 as Rad;
-    const bend = (speed: number): number => (speed * steer) / (M(chassis.wheelbaseM) * (1 + (speed / characteristicMs) ** 2));
+    const bend = (speed: number): number => (speed * steer) / (chassis.wheelbaseM * (1 + (speed / characteristicMs) ** 2));
     const demand = newBrakeDemand();
     const at = (speed: number, yawRate: number) => ({ ...newSensorReadings(), driver: new Float64Array(4), speed: Ms(speed), steer, yawRate: RadS(yawRate), ay: speed * yawRate });
     // Slower than it works at, it lets even a spin be.

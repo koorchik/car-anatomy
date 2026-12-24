@@ -14,6 +14,7 @@
 // 4 m/s². The step itself is recorded for playback (as the skidpad's trace) and, every step, the yaw rate and the
 // lateral acceleration, which the times are read from. In portions (advance), as the scene asks. No DOM.
 
+import type { Metres, MetresPerS2 } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { SpeedController } from './driver.ts';
 import type { FreeCar, FreeCarOptions } from './free-car.ts';
@@ -215,7 +216,7 @@ export class StepSteerRun {
 
   private record(): void {
     this.sinceSample = 0;
-    recordFreeCar(this.trace, this.car, this.car.ay, 0);
+    recordFreeCar(this.trace, this.car, this.car.ay as MetresPerS2, 0 as Metres);
   }
 
   /** The step's numbers, once it is done; null before. */

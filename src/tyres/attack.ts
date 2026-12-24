@@ -10,7 +10,9 @@
 // out: the way out of the pits, wind, temperature across the tread, the driver, who here always finds the limit.
 
 import { setState, stateOf } from '../shared/state.ts';
-import { G, type Celsius, type Joules, type MetresPerS, type Millimetres, type Newtons, type Seconds, type SquareMetres, type Watts } from '../shared/units.ts';
+import {
+  G, type Celsius, type Joules, type MetresPerS, type MetresPerS2, type Millimetres, type Newtons, type SquareMetres, type Watts,
+} from '../shared/units.ts';
 import { lapSlipPower } from '../suspension/lap-slip.ts';
 import { newWheelGrip } from '../suspension/lap-wheels.ts';
 import { gripModel, wheelLoads, type GripChassis } from '../suspension/lap.ts';
@@ -164,7 +166,7 @@ export class AttackRun {
     const shares = evenShares(n, 1);
     for (let i = 0; i < n; i++) {
       const v = trace.v[i]! as MetresPerS;
-      wheelLoads(own, v, trace.ax[i]!, trace.ay[i]!, G + trace.av[i]!, loads);
+      wheelLoads(own, v, trace.ax[i]! as MetresPerS2, trace.ay[i]! as MetresPerS2, (G + trace.av[i]!) as MetresPerS2, loads);
       for (let w = 0; w < WHEELS; w++) {
         held[w] = this.shareOf(w);
         if (!record) continue;
@@ -183,7 +185,7 @@ export class AttackRun {
         Object.assign(chassis.tyres[axle].set, { LMUX: LMUX * share, LMUY: LMUY * share });
       }
       lapSlipPower(chassis, trace, i, power, wheels);
-      const dt = sampleDt(trace, i) as Seconds;
+      const dt = sampleDt(trace, i);
       for (let w = 0; w < WHEELS; w++) {
         if (record) record.slide[WHEELS * i + w] = slidingShare(wheels.usage[w]!);
         heat.step(dt, w, power[w]! as Watts, loads[w]! as Newtons, v, v, 'dry');
@@ -203,7 +205,7 @@ export class AttackRun {
   private ofAxle(axle: 0 | 1): number {
     const { set } = this.spec.car.chassis.tyres[axle];
     const [left, right] = [2 * axle, 2 * axle + 1] as const;
-    const [a, b] = [lateralPeakN(set, this.loads[left]!), lateralPeakN(set, this.loads[right]!)];
+    const [a, b] = [lateralPeakN(set, this.loads[left]! as Newtons), lateralPeakN(set, this.loads[right]! as Newtons)];
     // Written from the left wheel, so that two equal wheels give their own share to the bit.
     return this.held[left]! + (a + b > 0 ? ((this.held[right]! - this.held[left]!) * b) / (a + b) : 0);
   }

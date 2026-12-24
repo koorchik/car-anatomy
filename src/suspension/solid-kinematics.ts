@@ -20,6 +20,7 @@
 // lands farther from the prediction than JUMP_M or JUMP_RAD has found another assembly of the linkage, and the walk
 // throws. (The least-squares KKT matrix cannot tell: its determinant keeps its sign on every assembly.)
 
+import type { Metres, Radians, RadiansPerMetre } from '../shared/units.ts';
 import type { AxleSpec, SolidAxleLinkage, Vec3 } from './spec.ts';
 import type { Side } from './kinematics.ts';
 import { AXLE_STATE_SIZE, SolidAxleSolver, type AxleSolveResult } from './solve-axle.ts';
@@ -48,19 +49,19 @@ const travelText = (zL: number, zR: number): string => `${(zL * 1000).toFixed(0)
 /** One wheel of a solid axle at one pair of travels. Angles in radians, lengths in metres. */
 export interface SolidSample {
   /** Travel of this wheel and of the other one. */
-  travel: number;
-  otherTravel: number;
-  camber: number;
-  toe: number;
+  travel: Metres;
+  otherTravel: Metres;
+  camber: Radians;
+  toe: Radians;
   /** Contact point (the lowest point of the tilted wheel circle of the design loaded radius), body frame. */
-  contactX: number;
-  contactY: number;
-  contactZ: number;
-  wheelX: number;
-  wheelY: number;
-  wheelZ: number;
-  springLen: number;
-  damperLen: number;
+  contactX: Metres;
+  contactY: Metres;
+  contactZ: Metres;
+  wheelX: Metres;
+  wheelY: Metres;
+  wheelZ: Metres;
+  springLen: Metres;
+  damperLen: Metres;
   /** Per metre of this wheel's travel, the other wheel held. tanThetaCP follows the axle's own point at the contact
    *  patch (see the top of the file), tanThetaWC the wheel centre. */
   mrSpring: number;
@@ -68,31 +69,31 @@ export interface SolidSample {
   tanBeta: number;
   tanThetaCP: number;
   tanThetaWC: number;
-  camberGain: number;
-  bumpSteer: number;
+  camberGain: RadiansPerMetre;
+  bumpSteer: RadiansPerMetre;
   /** The same per metre of the other wheel's travel, this wheel held. */
   mrSpringCross: number;
   mrDamperCross: number;
   tanBetaCross: number;
   tanThetaCPCross: number;
   tanThetaWCCross: number;
-  camberGainCross: number;
-  bumpSteerCross: number;
+  camberGainCross: RadiansPerMetre;
+  bumpSteerCross: RadiansPerMetre;
   /** Roll centre of opposite travels at this state, above the road under the wheel: y_C·(tanβ − tanβ_cross). */
-  rcHeight: number;
+  rcHeight: Metres;
   /** The axle relative to the body: roll (left wheel up positive), steer (turned anticlockwise seen from above, the
    *  wheels pointing left, positive), pitch (its front, the pinion, dipping positive), and the sideways shift of its
    *  centre (to the left positive). */
-  axleRoll: number;
-  axleSteer: number;
-  axlePitch: number;
-  axleShiftY: number;
+  axleRoll: Radians;
+  axleSteer: Radians;
+  axlePitch: Radians;
+  axleShiftY: Metres;
   /** Largest stretch of a rod: the binding the bushes take. */
   bind: number;
   /** De Dion half-shaft: plunge into the inner joint (positive pushed in) and the joint angles; 0 without one. */
-  plunge: number;
-  cvInner: number;
-  cvOuter: number;
+  plunge: Metres;
+  cvInner: Radians;
+  cvOuter: Radians;
 }
 
 const FIELDS = [
@@ -108,7 +109,8 @@ const MIRRORED = ['contactY', 'wheelY', 'tanBeta', 'tanBetaCross'] as const;
 
 export const newSolidSample = (): SolidSample => {
   const s = {} as SolidSample;
-  for (const f of FIELDS) s[f] = 0;
+  // Nothing is nothing in every unit.
+  for (const f of FIELDS) s[f] = 0 as never;
   return s;
 };
 
@@ -128,7 +130,7 @@ export class SolidAxle {
   readonly spec: AxleSpec<SolidAxleLinkage>;
   readonly solver: SolidAxleSolver;
   /** Loaded radius at design: the contact point is this far below the wheel centre in the wheel plane. */
-  readonly radius: number;
+  readonly radius: Metres;
   /** Spring, damper and spin axis of each side: [left, right], the right one the mirror. */
   private readonly springBody: readonly [Vec3, Vec3];
   private readonly springWheel: readonly [Vec3, Vec3];
@@ -153,7 +155,7 @@ export class SolidAxle {
   constructor(spec: AxleSpec<SolidAxleLinkage>) {
     this.spec = spec;
     this.solver = new SolidAxleSolver(spec);
-    this.radius = spec.wheelCentre[2];
+    this.radius = spec.wheelCentre[2] as Metres;
     const { spring, damper } = spec;
     if (spring.wheel === 'strut' || damper.wheel === 'strut') throw new Error('A solid axle has no strut');
     const sides = (p: Vec3): readonly [Vec3, Vec3] => [p, mirrorY(p)];
@@ -182,7 +184,7 @@ export class SolidAxle {
    * prediction than JUMP_M or JUMP_RAD), is taken again in halves; below MIN_STEP_M the walk throws. Returns the last
    * step's result: its iterations and binding.
    */
-  solve(state: Float64Array, zL: number, zR: number): AxleSolveResult {
+  solve(state: Float64Array, zL: Metres, zR: Metres): AxleSolveResult {
     if (!Number.isFinite(zL) || !Number.isFinite(zR)) throw new Error(`The solid axle's travels must be numbers, not ${zL} / ${zR}`);
     const solver = this.solver;
     const from = this.dz;
@@ -202,7 +204,7 @@ export class SolidAxle {
       const toL = zL0 + (zL - zL0) * next;
       const toR = zR0 + (zR - zR0) * next;
       this.before.set(state);
-      this.predict(state, atL, atR, toL - atL, toR - atR);
+      this.predict(state, atL as Metres, atR as Metres, toL - atL, toR - atR);
       this.predicted.set(state);
       res = solver.solve(state, toL, toR, STEP_ITERATIONS);
       const jumped = res.ok && this.jumped(this.predicted, state);
@@ -234,7 +236,7 @@ export class SolidAxle {
   }
 
   /** state ← state + dq/dz_L·ΔzL + dq/dz_R·ΔzR. */
-  private predict(state: Float64Array, zL: number, zR: number, dzL: number, dzR: number): void {
+  private predict(state: Float64Array, zL: Metres, zR: Metres, dzL: number, dzR: number): void {
     const { dL, dR } = this;
     this.solver.derivatives(state, zL, zR, dL, dR);
     const v = (i: number): number => dL[i]! * dzL + dR[i]! * dzR;
@@ -246,7 +248,7 @@ export class SolidAxle {
   }
 
   /** Solves from rest and measures `side`; returns the state. */
-  measureAt(zL: number, zR: number, side: Side, out: SolidSample): Float64Array {
+  measureAt(zL: Metres, zR: Metres, side: Side, out: SolidSample): Float64Array {
     const state = this.rest();
     this.solve(state, zL, zR);
     this.measure(state, side, out);
@@ -273,11 +275,11 @@ export class SolidAxle {
     // Axle-wide numbers, from both wheel centres in the car's frame.
     solver.point(state, solver.wheelL, p);
     solver.point(state, solver.wheelR, q);
-    out.axleRoll = Math.atan2(p[2]! - q[2]!, p[1]! - q[1]!);
-    out.axleSteer = Math.atan2(q[0]! - p[0]!, p[1]! - q[1]!);
-    out.axleShiftY = (p[1]! + q[1]!) / 2;
+    out.axleRoll = Math.atan2(p[2]! - q[2]!, p[1]! - q[1]!) as Radians;
+    out.axleSteer = Math.atan2(q[0]! - p[0]!, p[1]! - q[1]!) as Radians;
+    out.axleShiftY = ((p[1]! + q[1]!) / 2) as Metres;
     solver.direction(state, X_AXIS, s);
-    out.axlePitch = -Math.atan2(s[2]!, s[0]!);
+    out.axlePitch = -Math.atan2(s[2]!, s[0]!) as Radians;
     out.bind = solver.bind(state);
 
     // This wheel, seen as a left one.
@@ -289,18 +291,18 @@ export class SolidAxle {
     const armX = Wx - Cx;
     const armY = W[1]! - Cy;
     const armZ = Wz - Cz;
-    out.travel = left ? tr[0]! : tr[1]!;
-    out.otherTravel = left ? tr[1]! : tr[0]!;
-    out.wheelX = Wx;
-    out.wheelY = Wy;
-    out.wheelZ = Wz;
+    out.travel = (left ? tr[0]! : tr[1]!) as Metres;
+    out.otherTravel = (left ? tr[1]! : tr[0]!) as Metres;
+    out.wheelX = Wx as Metres;
+    out.wheelY = Wy as Metres;
+    out.wheelZ = Wz as Metres;
     const at = left ? 0 : 1;
     solver.direction(state, this.spin[at], s);
     const sx = s[0]!;
     const sy = my * s[1]!;
     const sz = s[2]!;
-    out.camber = -Math.atan2(sz, Math.hypot(sx, sy));
-    out.toe = Math.atan2(sx, sy);
+    out.camber = -Math.atan2(sz, Math.hypot(sx, sy)) as Radians;
+    out.toe = Math.atan2(sx, sy) as Radians;
     let ux = -sx * sz;
     let uy = -sy * sz;
     let uz = 1 - sz * sz;
@@ -309,32 +311,32 @@ export class SolidAxle {
     uy /= un;
     uz /= un;
     const r = this.radius;
-    out.contactX = Wx - r * ux;
-    out.contactY = Wy - r * uy;
-    out.contactZ = Wz - r * uz;
+    out.contactX = (Wx - r * ux) as Metres;
+    out.contactY = (Wy - r * uy) as Metres;
+    out.contactZ = (Wz - r * uz) as Metres;
 
     // Spring and damper of this side: lengths are mirror-blind, so they are measured in the car's frame.
-    out.springLen = this.length(state, this.springBody[at], this.springWheel[at]);
-    out.damperLen = this.length(state, this.damperBody[at], this.damperWheel[at]);
+    out.springLen = this.length(state, this.springBody[at], this.springWheel[at]) as Metres;
+    out.damperLen = this.length(state, this.damperBody[at], this.damperWheel[at]) as Metres;
 
     const k = this.slopes;
     this.along(state, own, armX, armY, armZ, my, sx, sy, sz, un, left, k);
     out.tanBeta = k.tanBeta;
     out.tanThetaCP = k.tanThetaCP;
     out.tanThetaWC = k.tanThetaWC;
-    out.camberGain = k.camberGain;
-    out.bumpSteer = k.bumpSteer;
+    out.camberGain = k.camberGain as RadiansPerMetre;
+    out.bumpSteer = k.bumpSteer as RadiansPerMetre;
     out.mrSpring = k.mrSpring;
     out.mrDamper = k.mrDamper;
     this.along(state, cross, armX, armY, armZ, my, sx, sy, sz, un, left, k);
     out.tanBetaCross = k.tanBeta;
     out.tanThetaCPCross = k.tanThetaCP;
     out.tanThetaWCCross = k.tanThetaWC;
-    out.camberGainCross = k.camberGain;
-    out.bumpSteerCross = k.bumpSteer;
+    out.camberGainCross = k.camberGain as RadiansPerMetre;
+    out.bumpSteerCross = k.bumpSteer as RadiansPerMetre;
     out.mrSpringCross = k.mrSpring;
     out.mrDamperCross = k.mrDamper;
-    out.rcHeight = out.contactY * (out.tanBeta - out.tanBetaCross);
+    out.rcHeight = (out.contactY * (out.tanBeta - out.tanBetaCross)) as Metres;
 
     // De Dion half-shaft: straight between the two joint centres, seen as the left one.
     const shaft = this.spec.halfshaft;
@@ -344,16 +346,16 @@ export class SolidAxle {
       const dy = my * p[1]! - shaft.diffOutput[1];
       const dz = p[2]! - shaft.diffOutput[2];
       const len = Math.hypot(dx, dy, dz);
-      out.plunge = this.shaftLength - len;
-      out.cvInner = Math.acos(Math.min(1, dy / len));
-      out.cvOuter = Math.acos(Math.min(1, (dx * sx + dy * sy + dz * sz) / len));
+      out.plunge = (this.shaftLength - len) as Metres;
+      out.cvInner = Math.acos(Math.min(1, dy / len)) as Radians;
+      out.cvOuter = Math.acos(Math.min(1, (dx * sx + dy * sy + dz * sz) / len)) as Radians;
     } else {
-      out.plunge = 0;
-      out.cvInner = 0;
-      out.cvOuter = 0;
+      out.plunge = 0 as Metres;
+      out.cvInner = 0 as Radians;
+      out.cvOuter = 0 as Radians;
     }
 
-    if (!left) for (const f of MIRRORED) out[f] = -out[f];
+    if (!left) for (const f of MIRRORED) out[f] = -out[f] as never;
   }
 
   /** Length of an element from a body point to an axle point (given at design). */
@@ -432,9 +434,9 @@ export class SolidAxle {
   }
 
   /** Roll centre at design ride height, m above the road. */
-  rollCentre(): number {
+  rollCentre(): Metres {
     const s = newSolidSample();
-    this.measureAt(0, 0, 'left', s);
+    this.measureAt(0 as Metres, 0 as Metres, 'left', s);
     return s.rcHeight;
   }
 

@@ -12,7 +12,7 @@ import { FINAL_DRIVE_EFFICIENCY } from '../src/drivetrain/final-drive.ts';
 import { stableStep } from '../src/drivetrain/modes.ts';
 import { carById } from '../src/data/cars.ts';
 import { setState, stateOf } from '../src/shared/state.ts';
-import { G } from '../src/shared/units.ts';
+import { G, Kilograms, MetresPerS, Newtons, Radians, SquareMetres } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { coeffsFromDrag, roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -30,8 +30,8 @@ const REAR_DEF: MotorAxleDef = { maxNm: 330, maxKw: 190, maxRpm: 16000 };
 
 const BODY: ElectricBody = {
   id: 'demo',
-  chassis: { roadLoad: coeffsFromDrag(MASS, 0.56, 0.01), frontShare: 0.48, cgHeightM: 0.48, wheelbaseM: 2.8, radiusFront: RADIUS, radiusRear: RADIUS },
-  tyre: tyreAt('street', (MASS * G) / 4),
+  chassis: { roadLoad: coeffsFromDrag(Kilograms(MASS), SquareMetres(0.56), 0.01), frontShare: 0.48, cgHeightM: 0.48, wheelbaseM: 2.8, radiusFront: RADIUS, radiusRear: RADIUS },
+  tyre: tyreAt('street', Newtons((MASS * G) / 4)),
 };
 const AXLE: DrivenAxle = {
   finalDrive: { ratio: RATIO, teeth: null, kind: 'helical' },
@@ -172,7 +172,7 @@ describe('the core of a car with two motors', () => {
     expect(control.front!.nm).toBeCloseTo(FRONT_DEF.maxNm, 6);
     expect(control.rear!.nm).toBeCloseTo(REAR_DEF.maxNm, 6);
     const eta = FINAL_DRIVE_EFFICIENCY.helical ** 2;
-    const push = (eta * RATIO * (FRONT_DEF.maxNm + REAR_DEF.maxNm)) / RADIUS - roadLoadN(ed.body.chassis.roadLoad, chassis.v, 0);
+    const push = (eta * RATIO * (FRONT_DEF.maxNm + REAR_DEF.maxNm)) / RADIUS - roadLoadN(ed.body.chassis.roadLoad, MetresPerS(chassis.v), Radians(0));
     // The wheels slip a steady share, so each axle's inertia turns 1 + κ times as fast as the road; 1 % covers it.
     const mass = MASS + (ed.control.front!.inertia + ed.control.rear!.inertia) / RADIUS ** 2;
     expect(Math.abs(chassis.ax / (push / mass) - 1)).toBeLessThan(0.01);
@@ -376,7 +376,7 @@ describe('the slip limit', () => {
     let worst = 0;
     run(r, 6, (t) => {
       if (t <= 3) return;
-      used += (fx.reduce((s, f) => s + f, 0) / fz.reduce((s, f) => s + SURFACE_MU.snow * tyre.peakMu(f) * f, 0)) * (H / 3);
+      used += (fx.reduce((s, f) => s + f, 0) / fz.reduce((s, f) => s + SURFACE_MU.snow * tyre.peakMu(Newtons(f)) * f, 0)) * (H / 3);
       worst = Math.max(worst, overLimit(r, 'front'), overLimit(r, 'rear'));
     });
     // Past its peak an open differential's two wheels take turns at the limit, so the loop hunts a little round it.
@@ -390,7 +390,7 @@ describe('the slip limit', () => {
     run(r, 1);
     // Both peak torques on the whole turning mass for the second, less the lag and the wheels' first turn on standing tyres.
     const { front, rear } = r.ed.control;
-    const push = (FINAL_DRIVE_EFFICIENCY.helical ** 2 * RATIO * (FRONT_DEF.maxNm + REAR_DEF.maxNm)) / RADIUS - roadLoadN(BODY.chassis.roadLoad, 0, 0);
+    const push = (FINAL_DRIVE_EFFICIENCY.helical ** 2 * RATIO * (FRONT_DEF.maxNm + REAR_DEF.maxNm)) / RADIUS - roadLoadN(BODY.chassis.roadLoad, MetresPerS(0), Radians(0));
     const ideal = push / (MASS + (front!.inertia + rear!.inertia) / RADIUS ** 2);
     expect(r.chassis.v).toBeGreaterThan(0.95 * ideal);
     expect(r.chassis.v).toBeLessThan(ideal);

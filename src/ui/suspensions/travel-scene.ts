@@ -8,6 +8,7 @@ import { t } from '../../i18n/t.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import { SUSPENSION_PAGE_IDS, type SuspensionPageId } from '../../data/suspension-links.ts';
 import { oneOf } from '../../shared/parse.ts';
+import { Degrees, Metres } from '../../shared/units.ts';
 import { Axle, newCornerSample } from '../../suspension/kinematics.ts';
 import type { ResolvedCorner } from '../../suspension/setup.ts';
 import { POSE_SIZE } from '../../suspension/solve.ts';
@@ -176,7 +177,7 @@ export class TravelScene {
     if (document.activeElement !== slider) slider.value = String(Math.round(sweepDeg));
     $('susp-sweep-value').textContent = `${fmt(sweepDeg, 0)}°`;
     $('susp-sweep-caption').textContent = t('{layout}. Центр крену в спокої {rc} мм, вісь хитання на висоті {pivot} мм. 0° — вісь поперек авто, 90° — уздовж.', {
-      layout: pageName(pivotLayout(sweepDeg)),
+      layout: pageName(pivotLayout(Degrees(sweepDeg))),
       rc: fmt(Math.round(rcMm) || 0, 0),
       pivot: fmt(pivotMm, 0),
     });
@@ -276,10 +277,10 @@ export class TravelScene {
     this.drawnRack = rack;
     this.chart.draw(travel);
     const axle = this.own.axle;
-    axle.tablePose(travel, this.pose);
+    axle.tablePose(Metres(travel), this.pose);
     const res = axle.solver.solve(this.pose, travel, rack, 30);
     if (!res.ok) return;
-    axle.measure(this.pose, travel, rack, this.sample);
+    axle.measure(this.pose, Metres(travel), Metres(rack), this.sample);
     this.trail.push(this.sample.rcHeight);
     if (this.trail.length > TRAIL) this.trail.shift();
     const host = this.$('susp-fv');

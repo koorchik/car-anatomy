@@ -23,7 +23,7 @@ import type { Engine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
-import { CrankRpm, Joules, Metres, MetresPerS, MetresPerS2, RAD_S_PER_RPM, RadPerS, Radians, Seconds } from '../shared/units.ts';
+import { CrankRpm, Joules, Metres, MetresPerS, MetresPerS2, RAD_S_PER_RPM, Radians, RadPerS, Seconds } from '../shared/units.ts';
 import type { PathEvents } from '../suspension/road.ts';
 import { newBodyPose, type RoadChassis } from './road-chassis.ts';
 import { roadLoadN } from './road-load.ts';
@@ -300,7 +300,7 @@ export class RoadRecorder {
       stride: this.stride,
       data: this.data.slice(0, this.samples * this.stride),
       gears: this.load.control.spec.gears.map((g) => g.name),
-      axleX: [Metres(chassis.axleX[0]), Metres(chassis.axleX[1])],
+      axleX: [chassis.axleX[0], chassis.axleX[1]],
       radius: [...this.chassis.spec.radius],
       stop: this.stop,
       overturned: this.overturned,
@@ -339,7 +339,7 @@ export class RoadRecorder {
   private energy(h: number, from: number): void {
     const { car, bus } = this.chassis;
     const inertia = this.load.vehicle.wheelInertia;
-    this.roadLoadJ += roadLoadN(car.chassis.spec.longitudinal.roadLoad, from, 0) * Math.abs(from) * h;
+    this.roadLoadJ += roadLoadN(car.chassis.spec.longitudinal.roadLoad, MetresPerS(from), Radians(0)) * Math.abs(from) * h;
     for (let i = 0; i < WHEELS; i++) {
       const r = bus.rEff[i]!;
       const was = this.before[i]!;

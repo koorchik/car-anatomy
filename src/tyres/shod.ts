@@ -78,7 +78,7 @@ export function shoe(car: ShodCar): GripChassis {
 const standing = ({ surface, water }: TyreRoad): Millimetres => (surface === 'wet' ? water : Millimetres(0));
 
 const wetTyre = ({ set }: ShodCar, axle: Axle): WetTyre => ({
-  width: Millimetres(set.sizes[axle].widthMm), pressure: pressureOf(set, axle), tread: set.tread, grooves: TYRE_TYPES[set.type].grooves.value,
+  width: set.sizes[axle].widthMm, pressure: pressureOf(set, axle), tread: set.tread, grooves: TYRE_TYPES[set.type].grooves.value,
 });
 
 /** The speed each axle floats up at on this much water; infinite where none stands. */

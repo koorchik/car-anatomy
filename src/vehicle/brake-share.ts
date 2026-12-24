@@ -6,12 +6,14 @@
 // One figure for every car (0.7 until this stage) braked a nose-heavy hatchback's rear axle too hard and a
 // rear-engined car's front one. Plain numbers, no DOM, no text.
 
-/** Deceleration at which the brakes are shared as the axle loads are, g. @source brakes/site-front-share */
-export const BRAKE_BALANCE_G = 0.8;
+import { Gravities, type Metres } from '../shared/units.ts';
+
+/** Deceleration at which the brakes are shared as the axle loads are. @source brakes/site-front-share */
+export const BRAKE_BALANCE_G = Gravities(0.8);
 
 /** The most a car's front brakes take [estimate: the rear ones are never idle]. @source brakes/site-front-share */
 const FRONT_MOST = 0.9;
 
 /** @source brakes/site-front-share */
-export const brakeFrontShare = (frontShare: number, cgHeightM: number, wheelbaseM: number): number =>
+export const brakeFrontShare = (frontShare: number, cgHeightM: Metres, wheelbaseM: Metres): number =>
   Math.min(FRONT_MOST, frontShare + (BRAKE_BALANCE_G * cgHeightM) / wheelbaseM);

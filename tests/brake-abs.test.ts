@@ -15,8 +15,8 @@ import { Hydraulics, newHydraulicState } from '../src/brakes/hydraulics.ts';
 import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
 import { brakeShare, newStopMoment, sampleStop, stopCarAt, stopDuration, STOP_STRIDE, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
-import { Kg, Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
-import { G, RAD_PER_DEG } from '../src/shared/units.ts';
+import { Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
+import { G, Newtons, RAD_PER_DEG, Radians, SlipRatio } from '../src/shared/units.ts';
 import { TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
 import type { StopWorkerAnswer, StopWorkerRequest } from '../src/data/brake-stops-worker.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
@@ -65,14 +65,14 @@ function e30Locks(front: number): { front: number; rear: number } {
   const chassis = brakeChassis(E30, 'street');
   const { corners } = chassis;
   const weight = chassis.massKg * G;
-  const car: BrakeCar = { massKg: Kg(chassis.massKg), frontShare: (2 * corners[FL]!.staticN) / weight, cgHeightM: M(chassis.cgHeightM), wheelbaseM: M(chassis.wheelbaseM) };
+  const car: BrakeCar = { massKg: chassis.massKg, frontShare: (2 * corners[FL]!.staticN) / weight, cgHeightM: chassis.cgHeightM, wheelbaseM: chassis.wheelbaseM };
   const limitOf = (axle: 'front' | 'rear'): number => {
     const { set } = chassisTyres(chassis)[axle === 'front' ? 0 : 1];
     let z = 1;
     // The friction follows the load and the load the deceleration; a few rounds settle it.
     for (let k = 0; k < 20; k++) {
       const load = axleLoads(car, z)[axle] / 2;
-      z = (axle === 'front' ? frontLimitG : rearLimitG)(car, front, longitudinalPeakN(set, load) / load);
+      z = (axle === 'front' ? frontLimitG : rearLimitG)(car, front, longitudinalPeakN(set, Newtons(load)) / load);
     }
     return z;
   };
@@ -131,7 +131,7 @@ describe('the anti-lock', () => {
     const fz = corners[FL]!.staticN;
     const o = newMfForces();
     const at = (surface: SurfaceId, slip: number): number => {
-      mfEval(tyre.set, -slip, 0, 0, fz, roadShare('street', surface), o);
+      mfEval(tyre.set, SlipRatio(-slip), Radians(0), Radians(0), fz, roadShare('street', surface), o);
       return -o.fx;
     };
     const dry = peakSlip(tyre, fz);

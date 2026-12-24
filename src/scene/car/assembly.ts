@@ -48,6 +48,7 @@ import { gearboxSpec } from '../../drivetrain/catalogue.ts';
 import { buildGearbox, type Gearbox } from '../../drivetrain/topology.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
+import { Metres, Millimetres } from '../../shared/units.ts';
 import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
 import { sumpLayout } from '../systems/sump-layout.ts';
 import { cgPoint, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
@@ -220,7 +221,7 @@ export const drivelineOf = (car: CarRecord): DrivelineGeometry | undefined => DR
 export function awdCentrePoint(car: CarRecord, engine: Engine, spec: Gearbox['spec']): Vec3 {
   const frame = transaxleFrame(spec);
   const out = spec.axes.find((a) => a.id === spec.members.find((m) => m.id === spec.finalDrive!.shaft)!.axis)!;
-  const toCar = gearboxToCar(car, engine, frame.bellhousing);
+  const toCar = gearboxToCar(car, engine, Millimetres(frame.bellhousing));
   return toCar([out.x, out.y, frame.back + CENTRE_AHEAD_MM]);
 }
 
@@ -397,7 +398,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.gearboxModel = inputs.models?.gearbox ?? gearboxModelOf(inputs);
     this.outputIndex = gearbox.members.indexOf(gearbox.spec.output);
     const toMetres = new THREE.Matrix4().makeScale(0.1, 0.1, 0.1);
-    const mount = new THREE.Matrix4().fromArray(mountMatrix(car.mount, packaging, crankFrontZMm(engine) / 1000));
+    const mount = new THREE.Matrix4().fromArray(mountMatrix(car.mount, packaging, Metres(crankFrontZMm(engine) / 1000)));
     this.powertrain.matrixAutoUpdate = false;
     this.powertrain.matrix.copy(CAR_TO_SCENE).multiply(mount).multiply(toMetres);
     // The engine's group shakes on its own, so it sits in a frame that undoes its centring; the gearbox beside it.

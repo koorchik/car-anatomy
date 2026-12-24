@@ -10,7 +10,7 @@ import { noFaults } from '../../brakes/hydraulics.ts';
 import { FMVSS_135, newPedalState, PedalChain, TEST_PEDAL, type HardestStop, type PedalCar } from '../../brakes/press.ts';
 import type { BrakeRecord } from '../../brakes/record.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
-import { M, N, S } from '../../brakes/units.ts';
+import { N, S } from '../../brakes/units.ts';
 import { brakeCarOf } from '../../data/brake-cars.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
@@ -209,7 +209,7 @@ export class PressScene implements SceneBody {
     this.record = brakesOf(host.car.id)!;
     const radii = tyreRadiiM(host.car);
     this.factory = factoryPress(host.car.id);
-    this.car = { ...brakeCarOf(host.car), radii: { front: M(radii.front), rear: M(radii.rear) }, mu: 1 };
+    this.car = { ...brakeCarOf(host.car), radii: { front: radii.front, rear: radii.rear }, mu: 1 };
     this.rebuild.forget();
     this.model = null;
     this.place = 'all';

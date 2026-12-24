@@ -24,7 +24,7 @@ import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/c
 import { LiveBrakes, type LiveBrakesSpec } from '../brakes/live.ts';
 import type { TractionControl } from '../brakes/traction.ts';
 import type { State } from '../shared/state.ts';
-import type { MetresPerS, NewtonMetres, Seconds } from '../shared/units.ts';
+import type { MetresPerS, NewtonMetres, Newtons, Seconds } from '../shared/units.ts';
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
@@ -145,7 +145,7 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
     this.launch = spec.launch ? new LaunchDriver(spec.launch) : null;
     this.clock = spec.launch ? new StraightClock() : null;
     this.drivenTyre = tyres[spec.launch?.driven[0] ?? 0]!;
-    this.brakingMu = road ? (i, fz) => road.brakingMu(i, fz) : (i, fz) => tyres[i]!.peakMu(fz);
+    this.brakingMu = road ? (i, fz) => road.brakingMu(i, fz) : (i, fz) => tyres[i]!.peakMu(fz as Newtons);
     this.control = new ManualControl(spec.control);
     this.whine = spec.whine ? new GearWhine(spec.whine) : null;
     this.amt = spec.control.amt ? new AmtControl(spec.control.amt) : null;

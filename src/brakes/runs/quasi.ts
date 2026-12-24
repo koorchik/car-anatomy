@@ -21,7 +21,7 @@
 //
 // No DOM, no t().
 
-import { G } from '../../shared/units.ts';
+import { G, type Kilograms, type MetresPerS2, type Radians, type SlipRatio } from '../../shared/units.ts';
 import { axleUsage, newAxleUsage, type GripChassis } from '../../suspension/lap.ts';
 import { peakSlip } from '../../suspension/braking-peak.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
@@ -53,7 +53,7 @@ export interface HeatCar {
 export function withLoad(car: HeatCar, load: Kg): HeatCar {
   const { grip } = car;
   const more = (grip.massKg + load) / grip.massKg;
-  return { ...car, grip: { ...grip, massKg: grip.massKg + load, frontShare: grip.frontShare / more, transferPerAy: [grip.transferPerAy[0] * more, grip.transferPerAy[1] * more] } };
+  return { ...car, grip: { ...grip, massKg: (grip.massKg + load) as Kilograms, frontShare: grip.frontShare / more, transferPerAy: [grip.transferPerAy[0] * more, grip.transferPerAy[1] * more] } };
 }
 
 /** What a step asks: the state the car is in and what the driver wants of it. */
@@ -128,7 +128,7 @@ export class QuasiBraking {
     const { grip, radius, overrun } = this.car;
     const { system, cap, peak, perPa, most } = this;
     const m = grip.massKg;
-    const drag = (this.dragN = roadLoadN(grip.roadLoad, ask.v, 0) as N);
+    const drag = (this.dragN = roadLoadN(grip.roadLoad, ask.v, 0 as Radians));
     for (let w = 0; w < WHEELS; w++) this.omega[w] = ask.v / radius[w < RL ? 0 : 1];
 
     this.gear = -1;
@@ -278,7 +278,7 @@ export class QuasiBraking {
   private limits(ask: Readonly<BrakingAsk>, ax: number, hold: number): void {
     const { grip, overrun } = this.car;
     const { usage, peak, cap, engine } = this;
-    axleUsage(grip, ask.v, ax, ask.ay, ask.normal, usage);
+    axleUsage(grip, ask.v, ax as MetresPerS2, ask.ay, ask.normal, usage);
     for (let k = 0; k < 2; k++) {
       const { set } = grip.tyres[k as 0 | 1];
       const near = usage.fz[2 * k]!;
@@ -357,7 +357,7 @@ function slipTable(tyre: Tyre, peak: number): Float64Array {
   const o = newMfForces();
   const out = new Float64Array(TABLE_POINTS + 1);
   for (let i = 1; i <= TABLE_POINTS; i++) {
-    mfEval(tyre.set, (-peak * i) / TABLE_POINTS, 0, 0, tyre.wheelLoadN, 1, o);
+    mfEval(tyre.set, ((-peak * i) / TABLE_POINTS) as SlipRatio, 0 as Radians, 0 as Radians, tyre.wheelLoadN, 1, o);
     out[i] = -o.fx;
   }
   const most = out[TABLE_POINTS]!;

@@ -2,7 +2,7 @@
 // pressure are there. Read from the laps of the core sample by sample; nothing is worked out in a frame. Pure, and
 // momentAt allocates nothing.
 
-import { Metres, PerMetre, type BarGauge, type Celsius, type Seconds } from '../../shared/units.ts';
+import { Metres, PerMetre, Seconds, type BarGauge, type Celsius } from '../../shared/units.ts';
 import type { AttackLap } from '../../tyres/attack.ts';
 import { newLapSample, sampleLap, type LapSample } from '../../vehicle/lap.ts';
 import type { Track } from '../../vehicle/track.ts';
@@ -45,7 +45,7 @@ function turningIn(track: Track): Float32Array {
 /** The moment `time` into the lap. The end of a lap is its end and not the start of the next. */
 export function momentAt(lap: AttackLap, time: Seconds, out: AttackMoment): AttackMoment {
   const { trace } = lap;
-  sampleLap(trace, Math.min(time, trace.lapTime - 1e-6), out.car);
+  sampleLap(trace, Seconds(Math.min(time, trace.lapTime - 1e-6)), out.car);
   const { index } = out.car;
   out.curvature = turningIn(trace.track)[index]! as PerMetre;
   for (let w = 0; w < WHEELS; w++) {

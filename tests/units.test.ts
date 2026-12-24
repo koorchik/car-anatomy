@@ -1,15 +1,29 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { finiteNumber, oneOf, quantityIn, quantityInText } from '../src/shared/parse.ts';
+import type { Engine } from '../src/engine/kinematics.ts';
+import { morphPivot } from '../src/suspension-designer/pivot-morph.ts';
+import type { AxleParams } from '../src/suspension-designer/design.ts';
+import { wheelCentreZM } from '../src/suspension-designer/geometry.ts';
+import { carPointToAxle } from '../src/suspension/car-chassis.ts';
+import { coilForce, dampingFromZeta } from '../src/suspension/forces.ts';
+import type { Axle, CornerSample } from '../src/suspension/kinematics.ts';
+import type { AxlePoint, BumpStopSpec, Rod } from '../src/suspension/spec.ts';
+import { carFrameToCg, cgToCarFrame, type CarPoint, type CarRecord, type CgPoint } from '../src/vehicle/car.ts';
+import { containsBox, containsPoint, engineBoxInCar, engineCoreBox, engineToCar, wheelCentre } from '../src/vehicle/packaging.ts';
+import { sideForceMoment } from '../src/suspension/steering-forces.ts';
+import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
+import { outerDiameterM } from '../src/vehicle/tyre-size.ts';
+import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, newTyreForces, stepTyre, type LongitudinalTyre, type Tyre, type TyreLongState, type TyreState } from '../src/vehicle/tyre.ts';
 import {
   absoluteToGauge, BarAbsolute, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius, celsiusToKelvin, CrankDegrees, CrankRadPerS, CrankRpm,
   crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, HP_PER_KW, hpToKw, KelvinAbsolute,
-  KG_PER_LB, KGF_N, KMH_PER_MPH, KMH_PER_MPS, KW_PER_HP, M_PER_FT, M_PER_IN, M_PER_SCENE, MPS_PER_MPH, N_PER_LBF, PA_PER_ATM, SCENE_PER_M, SCENE_PER_MM,
-  KelvinDifference, kelvinToCelsius, Kilograms, Kilopascals, Kilowatts, KmPerH, kmhToMps, kpaToBar, kwToHp, kwToW, Litres, LitresPerMin, MetresPerS, MetresPerS2,
-  MetricHp, Metres, Milliseconds, Millimetres, mm2ToM2, mmToM, mmToScene, mps2ToGravities, mpsToKmh, msToS, mToMm, Newtons, NewtonMetres, NewtonsPerMetre,
-  NewtonsPerMm, nPerMmToNPerM, nPerMToNPerMm, Pascals, paToBar, perMinToPerS, perSToPerMin, RAD_PER_DEG, RAD_S_PER_RPM, Radians, radToDeg, radSToRpm, RadPerS,
-  Rpm, RPM_PER_RAD_S, rpmToRadS, SceneUnits, sceneToM, sceneToMm, Seconds, SlipRatio, SquareMillimetres, sToMs, Watts, WheelRadPerS, wToKw,
-  type Along, type Bar, type Joules, type Of, type Plain, type Quantity,
+  KelvinDifference, kelvinToCelsius, KG_PER_LB, KGF_N, Kilograms, Kilopascals, Kilowatts, KMH_PER_MPH, KMH_PER_MPS, kmhToMps, KmPerH, kpaToBar, KW_PER_HP,
+  kwToHp, kwToW, Litres, LitresPerMin, M_PER_FT, M_PER_IN, M_PER_SCENE, Metres, MetresPerS, MetresPerS2, MetricHp, Millimetres, Milliseconds, mm2ToM2, mmToM,
+  mmToScene, MPS_PER_MPH, mps2ToGravities, mpsToKmh, msToS, mToMm, N_PER_LBF, NewtonMetres, Newtons, NewtonsPerMetre, NewtonsPerMm, nPerMmToNPerM,
+  nPerMToNPerMm, PA_PER_ATM, Pascals, paToBar, perMinToPerS, perSToPerMin, RAD_PER_DEG, RAD_S_PER_RPM, Radians, RadPerS, radSToRpm, radToDeg, Rpm,
+  RPM_PER_RAD_S, rpmToRadS, SCENE_PER_M, SCENE_PER_MM, sceneToM, sceneToMm, SceneUnits, Seconds, SlipRatio, SquareMillimetres, sToMs, Watts, WheelRadPerS,
+  wToKw, type Along, type Bar, type Hertz, type Inches, type Joules, type Of, type Plain, type Quantity,
 } from '../src/shared/units.ts';
 
 /**
@@ -135,6 +149,108 @@ export function refusedKinds(
   takes<Quantity<'m/s2'>>(0 as never);
   // @ts-expect-error nor is a misspelt kind a new kind
   takes<Of<Rpm, 'crnak'>>(0 as never);
+}
+
+/** The two frames of a car's points, the engine's own axes, and the records of the cars: refused as above. Never called. */
+export function refusedFrames(car: CarRecord, inCar: CarPoint, inCg: CgPoint, engine: Engine, rim: Inches, mm: Millimetres): void {
+  const toCg = carFrameToCg(car);
+  const toCar = cgToCarFrame(car);
+  // Goes: there, and back.
+  toCar(toCg(inCar));
+  containsPoint(engineBoxInCar(car, engine), wheelCentre(car, 'front', 'left'));
+  // @ts-expect-error a point measured from the centre of mass, moved to it once more
+  toCg(inCg);
+  // @ts-expect-error the same the other way: the point was never moved
+  toCar(inCar);
+  // @ts-expect-error a point from the centre of mass in a box from the front axle
+  containsPoint(car.packaging!.bay, inCg);
+  // @ts-expect-error the engine's box in its own axes for the one in the car
+  containsBox(car.packaging!.bay, engineCoreBox(engine));
+  // @ts-expect-error a vector along the engine's axes is what engineToCar takes, not a point of the car
+  engineToCar(car.mount, inCar);
+  // @ts-expect-error along the car's axes, but still from the engine's front: no point of the car yet
+  toCg(engineToCar(car.mount, engineCoreBox(engine).min));
+  // @ts-expect-error a rim's inches for millimetres
+  mmToM(rim);
+  // @ts-expect-error and a tyre of a rim in millimetres
+  outerDiameterM({ widthMm: mm, aspect: 40, rimIn: mm, speed: '' });
+  // @ts-expect-error a car's file gives its record only through defineCar, which checks it
+  const typed: CarRecord = {} as Plain<CarRecord>;
+  void typed;
+}
+
+/** What a tyre and a wheel take, refused as above. Never called. */
+export function refusedTyre(
+  tyre: Tyre, along: LongitudinalTyre, state: TyreState, long: TyreLongState, engine: CrankRadPerS, wheel: WheelRadPerS, slip: SlipRatio, mu: FrictionCoefficient,
+  turned: Degrees, angle: Radians, m: Metres, v: MetresPerS, kmh: KmPerH, force: Newtons, moment: NewtonMetres, dt: Seconds,
+): void {
+  const out = newTyreForces();
+  // Goes: everything in its place.
+  stepTyre(tyre, 'left', state, wheel, m, v, v, force, angle, 1, dt, out);
+  // @ts-expect-error the crank's speed at a wheel
+  stepTyre(tyre, 'left', state, engine, m, v, v, force, angle, 1, dt, out);
+  // @ts-expect-error the same along the road alone, as the drivetrain sees a tyre
+  along.step(long, engine, m, v, force, 1, dt, out);
+  // @ts-expect-error camber in degrees
+  stepTyre(tyre, 'left', state, wheel, m, v, v, force, turned, 1, dt, out);
+  // Goes: an inclination in radians, and the 0 of an upright wheel.
+  lateralPeakN(tyre.set, force, angle);
+  longitudinalPeakN(tyre.set, force, 0);
+  // @ts-expect-error the tyre's peak across on a wheel leaning by degrees
+  lateralPeakN(tyre.set, force, turned);
+  // @ts-expect-error and along, by a number that says no unit
+  longitudinalPeakN(tyre.set, force, 1.5);
+  // @ts-expect-error the peak friction for the slip it stands at
+  mfForces(tyre.set, 'left', mu, angle, angle, force, 1, newMfForces());
+  // @ts-expect-error the aligning moment for the load
+  mfForces(tyre.set, 'left', slip, angle, angle, moment, 1, newMfForces());
+  // @ts-expect-error a car's speed in km/h against the air
+  roadLoadN(roadLoadCoeffs({} as CarRecord), kmh, angle);
+  // @ts-expect-error newtons per radian of slip angle for newtons per metre of a spring
+  nPerMToNPerMm(newMfForces().ky);
+}
+
+/** What a suspension takes, refused as above. Never called. */
+export function refusedSuspension(
+  axle: Axle, out: CornerSample, design: AxleParams, stop: BumpStopSpec, inAxle: AxlePoint, inCar: CarPoint, inCg: CgPoint,
+  m: Metres, mm: Millimetres, angle: Radians, sweep: Degrees, soft: NewtonsPerMm, hz: Hertz, w: WheelRadPerS, kg: Kilograms, force: Newtons, moment: NewtonMetres,
+): void {
+  const rod = (_: Pick<Rod, 'body'>): void => {};
+  // Goes: a hardpoint, a point of the car taken to its axle, travel in metres, a rate converted.
+  rod({ body: inAxle });
+  rod({ body: carPointToAxle(inCar, m) });
+  axle.sample('left', m, m, out);
+  coilForce(nPerMmToNPerM(design.thirdSpringNmm), m, m);
+  // @ts-expect-error a point of the car measured from its front axle, not from this one
+  rod({ body: inCar });
+  // @ts-expect-error nor is one from the centre of mass
+  rod({ body: inCg });
+  // @ts-expect-error a hardpoint of an axle is no point of the car
+  carPointToAxle(inAxle, m);
+  // @ts-expect-error travel in millimetres
+  axle.sample('left', mm, m, out);
+  // @ts-expect-error a rate in N/mm where the force law takes N/m
+  coilForce(soft, m, m);
+  // @ts-expect-error the gain of camber per metre of travel for the camber
+  angle = out.camberGain;
+  // @ts-expect-error a design's millimetres for the axle's metres
+  stop = { ...stop, gapM: design.trackMm };
+  // @ts-expect-error a design's camber is in degrees, a sample's in radians
+  out.camber = design.camberDeg;
+  // @ts-expect-error and its arms do not take metres
+  design = { ...design, lowerArmMm: m };
+  // @ts-expect-error a tyre is not drawn from a rim in millimetres
+  wheelCentreZM({ ...design, rimIn: mm });
+  // @ts-expect-error a sweep in radians
+  morphPivot(angle);
+  morphPivot(sweep);
+  // @ts-expect-error the caster and the kingpin's inclination in degrees
+  sideForceMoment(force, moment, m, sweep, sweep);
+  // @ts-expect-error the aligning moment and the side force the wrong way round
+  sideForceMoment(moment, force, m, angle, angle);
+  // @ts-expect-error a wheel's turning for the body's frequency
+  dampingFromZeta(0.3, w, kg, 1);
+  dampingFromZeta(0.3, hz, kg, 1);
 }
 
 /**

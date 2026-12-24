@@ -14,11 +14,11 @@
 // adds behind), the ground clearance, how the 1743 mm beyond the wheelbase split into the overhangs, the side profile
 // from the silhouette, and the timing end on the car's right, usual for Ford's transverse four-cylinder engines.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'ford-focus-rs-mk3',
   name: 'Ford Focus RS (Mk3)',
   years: '2016-2018',
@@ -47,4 +47,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 266, vmaxLimited: false, vmaxGear: null, zeroTo100S: 4.7 },
   ...statedOf(STATED, 'ford-focus-rs-mk3'),
-};
+});

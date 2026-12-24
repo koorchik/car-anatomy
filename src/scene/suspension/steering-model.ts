@@ -15,6 +15,7 @@
 // axle's own frame, origin on the road under the middle of the axle, like a corner's.
 
 import * as THREE from 'three';
+import { Radians } from '../../shared/units.ts';
 import { disposeTree, tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import { merge as mergeAll } from '../geometry.ts';
 import { glassMaterial } from '../materials.ts';
@@ -507,14 +508,14 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
     this.pointRod(this.tieRod!, armL, armR);
     // The drag link from the pitman ball on the body to the right knuckle's arm, placed by the axle's state.
     const phi = b.sign * rig.input(theta);
-    const ball = S(b.pitmanBall(phi));
+    const ball = S(b.pitmanBall(Radians(phi)));
     const knuckleEnd = this.axlePoint(at.state, rotateAbout(b.beam.dragKnuckle, axes[1].point, axes[1].dir, at.turn[1]), new THREE.Vector3());
     this.pointRod(this.dragLink!, ball, knuckleEnd);
     // The drag link's arc through its knuckle end at rest (the axle in heave keeps it on the arc).
     const rest = f.heaveM === 0 ? at : rig.beamAt(theta, 0);
     if (rest) {
       this.axlePoint(rest.state, rotateAbout(b.beam.dragKnuckle, axes[1].point, axes[1].dir, rest.turn[1]), this.v1);
-      writeArc(this.dragArc!, b.pitmanBall(phi), [this.v1.z / 10, this.v1.x / 10, this.v1.y / 10]);
+      writeArc(this.dragArc!, b.pitmanBall(Radians(phi)), [this.v1.z / 10, this.v1.x / 10, this.v1.y / 10]);
     }
     this.pointRod(this.pitman!, S(b.beam.pitmanShaft), ball);
   }

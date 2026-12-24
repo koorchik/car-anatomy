@@ -10,7 +10,7 @@ import { lapFor } from '../src/lubrication/scenario.ts';
 import { momentKind, newWheelGrip, OVERFULL, wheelGrip, wheelGripAt } from '../src/suspension/lap-wheels.ts';
 import { timeAtDistance } from '../src/vehicle/lap.ts';
 import { TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
-import { G, Metres } from '../src/shared/units.ts';
+import { G, Metres, MetresPerS, MetresPerS2 } from '../src/shared/units.ts';
 import { lapSceneData, type LapSceneData } from '../src/ui/suspensions/lap-job.ts';
 import type { CarId } from '../src/data/ids.ts';
 
@@ -100,7 +100,7 @@ describe('the lap scene', () => {
       for (const tyre of TRACK_TYRE_IDS) {
         const gc = data(c.car!, tyre).gc;
         expect(gc.tyres[0].mu, `${c.car} ${tyre}`).toBeGreaterThanOrEqual(TYRES[tyre].mu);
-        const w = wheelGrip(gc, 0, 0, 0, G, 'grip', newWheelGrip());
+        const w = wheelGrip(gc, MetresPerS(0), MetresPerS2(0), MetresPerS2(0), G, 'grip', newWheelGrip());
         for (let k = 0; k < 4; k++) {
           expect(Math.abs(w.dy[k]! / w.fz[k]! / gc.tyres[0].mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
           // Standing, the driven wheels only hold the rolling resistance.
@@ -142,7 +142,7 @@ describe('the lap scene', () => {
       const d = data(c.car!, 'street');
       const tr = d.transfer.trace;
       const sector = (id: string): { s0: number; s1: number } => tr.track.sectors.find((x) => x.id === id)!;
-      const rest = wheelGrip(d.gc, 0, 0, 0, G, 'grip', newWheelGrip());
+      const rest = wheelGrip(d.gc, MetresPerS(0), MetresPerS2(0), MetresPerS2(0), G, 'grip', newWheelGrip());
       const w = newWheelGrip();
       // The hardest braking on the straight before the hairpin.
       const hairpin = sector('hairpin');

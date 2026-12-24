@@ -8,7 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
 import { CHASSIS_CARS, chassisCarById } from '../src/data/chassis.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
-import { bodyOf, cgBehindFrontAxleM, cgToCarFrame, drivingMassKg, tyreRadiiM, type CarRecord } from '../src/vehicle/car.ts';
+import { Metres } from '../src/shared/units.ts';
+import { bodyOf, carPoint, cgBehindFrontAxleM, cgToCarFrame, drivingMassKg, tyreRadiiM, type CarRecord } from '../src/vehicle/car.ts';
 import { wheelCentre } from '../src/vehicle/packaging.ts';
 import { middleDiameterM, turningCircleM } from '../src/suspension/turning-circle.ts';
 import { carChassis, sweepPoints, type CarChassis } from '../src/suspension/car-chassis.ts';
@@ -31,7 +32,7 @@ const built = new Map(IDS.map((id) => [id, chassisOf(id)]));
 const models = new Map(IDS.map((id) => [id, new ChassisModel(built.get(id)!)]));
 
 /** A scene point of the chassis (CG frame) in the record's front-axle frame. */
-const toCar = (car: CarRecord, v: THREE.Vector3): Vec3 => cgToCarFrame(car)([v.z / 10, v.x / 10, v.y / 10]);
+const toCar = (car: CarRecord, v: THREE.Vector3): Vec3 => cgToCarFrame(car)([Metres(v.z / 10), Metres(v.x / 10), Metres(v.y / 10)]);
 
 /** Every vertex of the meshes under `root` that are on show and pass `keep`, in the front-axle frame, as drawn. */
 function drawnPoints(car: CarRecord, root: THREE.Object3D, keep: (mesh: THREE.Mesh) => boolean, visit: (p: Vec3, part: string) => void): void {
@@ -162,7 +163,7 @@ describe.each(IDS)('%s', (id) => {
     // Each shaft reaches its wheel within the joints' limits at design.
     const axle = new Axle(chassis[driven].corner.axle);
     const s = newCornerSample();
-    axle.measureAt(0, s);
+    axle.measureAt(Metres(0), s);
     expect(s.cvInner).toBeLessThan((chassis[driven].corner.axle.halfshaft!.innerMaxDeg * Math.PI) / 180);
   });
 
@@ -171,7 +172,7 @@ describe.each(IDS)('%s', (id) => {
     const outer = lock.outerRad;
     // Both wheels together turn the car in the maker's circle.
     const published = middleDiameterM(CHASSIS_CARS[id]!.turning, chassis.front.wheel.tyreWidthM);
-    expect(turningCircleM(lock.innerRad, outer, car.body.wheelbaseM, car.body.trackFrontM / 2)).toBeCloseTo(published, 2);
+    expect(turningCircleM(lock.innerRad, outer, car.body.wheelbaseM, Metres(car.body.trackFrontM / 2))).toBeCloseTo(published, 2);
     // Within the 25–35° of road cars, and the left wheel in by that much at the lock's rack.
     expect((outer * 180) / Math.PI).toBeGreaterThan(25);
     expect((outer * 180) / Math.PI).toBeLessThan(35);
@@ -179,7 +180,7 @@ describe.each(IDS)('%s', (id) => {
     const pose = CornerSolver.identity();
     expect(a.solver.solve(pose, 0, -lock.rackM, 40).ok).toBe(true);
     const s = newCornerSample();
-    a.measure(pose, 0, -lock.rackM, s);
+    a.measure(pose, Metres(0), Metres(-lock.rackM), s);
     expect(s.toe).toBeCloseTo(outer, 6);
     expect(lock.rackM).toBeGreaterThan(0.02);
     expect(lock.rackM).toBeLessThan(0.1);
@@ -304,7 +305,7 @@ describe.each(IDS)('%s', (id) => {
   });
 
   it('places the shell where carFrameToCg puts the front axle', () => {
-    const origin = chassis.toCg([0, 0, 0]);
+    const origin = chassis.toCg(carPoint(0, 0, 0));
     const p = model.shell!.group.position;
     expect([p.z / 10, p.x / 10, p.y / 10]).toEqual([origin[0], origin[1], origin[2]]);
   });

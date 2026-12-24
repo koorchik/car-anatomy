@@ -7,6 +7,7 @@
 
 import { worstMoments } from '../../lubrication/events.ts';
 import type { LubeRun } from '../../lubrication/run.ts';
+import { Seconds } from '../../shared/units.ts';
 import type { LapReplay } from '../../suspension/lap-replay.ts';
 import { newLapSample, sampleLap, type LapTrace } from '../../vehicle/lap.ts';
 
@@ -41,7 +42,7 @@ export const GRIP_LIMIT_SHARE = 0.95;
 const at = newLapSample();
 
 function moment(trace: LapTrace, kind: CarMomentKind, t: number, rest: Pick<CarMoment, 'duration' | 'corner' | 'value' | 'ref'>): CarMoment {
-  sampleLap(trace, t, at);
+  sampleLap(trace, Seconds(t), at);
   const sector = at.sector >= 0 ? trace.track.sectors[at.sector]!.id : '';
   return { kind, t, s: at.s, sector, ...rest };
 }

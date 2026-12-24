@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
-import { RAD_PER_DEG } from '../src/shared/units.ts';
+import { Degrees, Gravities, Millimetres, RAD_PER_DEG } from '../src/shared/units.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import type { ChassisDesign } from '../src/suspension-designer/design.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';
@@ -82,7 +82,7 @@ describe('one truth about understeer', () => {
         const chassis = free({ ...d, tyre });
         const whole = runSkidpad(chassis).result.gradient;
         // The same car stopped just past the linear range has no loss of the circle to read.
-        const stopped = runSkidpad(chassis, { untilG: 0.45 }).result.gradient;
+        const stopped = runSkidpad(chassis, { untilG: Gravities(0.45) }).result.gradient;
         expect(whole / stopped, `${d.car} ${tyre}`).toBeCloseTo(1, 2);
       }
     }
@@ -110,7 +110,7 @@ describe('one meaning of the tyre’s μ', () => {
 
   it('the bars still move the limit: no refit hides a car that puts all its transfer on one axle', () => {
     const d = CARS_SHOWN.get('catalogue civic-type-r-fk8')!;
-    const nose = { ...d, barMmF: 40, barMmR: 0 };
+    const nose = { ...d, barMmF: Millimetres(40), barMmR: Millimetres(0) };
     expect(estimate(nose).frontTransferShare).toBeGreaterThan(estimate(d).frontTransferShare + 0.05);
     expect(estimate(nose).skidpadAcc).toBeLessThan(0.98 * estimate(d).skidpadAcc);
   });
@@ -119,7 +119,7 @@ describe('one meaning of the tyre’s μ', () => {
 describe('the lean of the tyres at the limit', () => {
   // A tyre that leans into the turn pushes that way (camber thrust), one that leans out of it pushes the other way, so
   // more negative static camber raises the limit of a car on an ordinary road tyre and positive camber lowers it.
-  const at = (camber: number) => editChassis(DEFAULT_CHASSIS, { camberDegF: camber, camberDegR: camber });
+  const at = (camber: number) => editChassis(DEFAULT_CHASSIS, { camberDegF: Degrees(camber), camberDegR: Degrees(camber) });
 
   it('every degree of negative camber adds to the limit, by as much in the estimate as in the free car', () => {
     const cambers = [-3, -2, -1, 0, 1];

@@ -28,6 +28,7 @@
 //   The hardpoints are typical, as on every page but the JTEKT strut's.
 
 import { t } from '../../i18n/t.ts';
+import { Metres } from '../../shared/units.ts';
 import { designCorner, figuresDesign, TYPICAL_FWD_TWIST, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { heaveTwin } from '../../suspension-designer/beam-page.ts';
 import { CG_CLASS_M, ssfHeightM } from '../../vehicle/cg-height.ts';
@@ -42,7 +43,7 @@ const GOLF_7 = pageCar({
     car: 'vw-golf-7-12-tsi',
     massKg: 1260 + DRIVER_KG,
     frontShare: 0.615,
-    cgHeightMm: ssfHeightM(1.549, 1.52, 1.4) * 1000,
+    cgHeightMm: ssfHeightM(Metres(1.549), Metres(1.52), 1.4) * 1000,
     wheelbaseMm: 2637,
     trackMm: [1549, 1520],
     drive: 'fwd',

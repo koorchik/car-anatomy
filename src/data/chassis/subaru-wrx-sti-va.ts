@@ -8,6 +8,7 @@
 // not published: both corners are typical geometry (src/suspension/car-chassis.ts), the rear the double-wishbone
 // template's typical corner on the car's track.
 
+import { Metres, Millimetres } from '../../shared/units.ts';
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/chassis.ts';
@@ -19,10 +20,10 @@ export const SUBARU_WRX_STI_VA: ChassisCar = {
   car: 'subaru-wrx-sti-va',
   front: { layout: 'macpherson', knuckle: 'plain' },
   rear: { layout: 'double-wishbone' },
-  turning: { kind: 'kerb-diameter', m: TURNING_CIRCLE_M },
+  turning: { kind: 'kerb-diameter', m: Metres(TURNING_CIRCLE_M) },
   steering: { ratioCentre: 13 },
   assist: 'hydraulic',
   antiRollBars: { front: true, rear: true },
-  barSizes: { front: { mm: 24 }, rear: { mm: 20 } },
+  barSizes: { front: { mm: Millimetres(24) }, rear: { mm: Millimetres(20) } },
   ...statedOf(STATED, 'subaru-wrx-sti-va'),
 };

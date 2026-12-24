@@ -38,7 +38,7 @@ import { newReplayState, replayAt, type ReplayState } from '../../suspension/lap
 import { OVERFULL } from '../../suspension/lap-wheels.ts';
 import { reliefBarOf } from '../../systems/oil.ts';
 import { cgPoint, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
-import { BarGauge, Metres } from '../../shared/units.ts';
+import { BarGauge, Metres, Seconds } from '../../shared/units.ts';
 import { newLapSample, sampleLap, timeAtDistance, type LapSample } from '../../vehicle/lap.ts';
 import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { LapTraceLoad, lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
@@ -553,7 +553,7 @@ export class CarLapMode {
     const step = this.playing && !frozen ? dt * this.speed : 0;
     if (step > 0) this.time = (this.time + step) % d.trace.lapTime;
     const smp = this.sample;
-    sampleLap(d.trace, this.time, smp);
+    sampleLap(d.trace, Seconds(this.time), smp);
     const rs = replayAt(d.replay, this.time, this.state);
     this.pose(model, d, smp, rs, step);
     this.placeRoad(d, smp);

@@ -12,6 +12,7 @@ import { drawCalls } from '../src/scene/car/detail.ts';
 import { PHONE_DRAWS } from '../src/scene/car/road-look.ts';
 import { DrivelineOverlays, FORCE_SCALE, heatColor, OVERLAY_CALLS, OVERLAY_LAYERS, overlayRoom, slipColor, YAW_SCALE } from '../src/scene/driveline/overlays.ts';
 import { gainScale, OVERLAY_LEGEND } from '../src/scene/driveline/overlay-legend.ts';
+import { Metres, MetresPerS, Newtons, Radians, Seconds, SlipRatio, WheelRadPerS } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import type { Vec3 } from '../src/vehicle/car.ts';
 import { inclinationOf, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, newTyreForces, newTyreState, stepTyre, tyreAt, tyreFor } from '../src/vehicle/tyre.ts';
@@ -34,8 +35,8 @@ function busy(): OverlayFrame {
   const rest = [CAR.restN[0] / 2, CAR.restN[0] / 2, CAR.restN[1] / 2, CAR.restN[1] / 2];
   for (let i = 0; i < 4; i++) {
     f.fz[i] = rest[i]! + (i < 2 ? -400 : 400);
-    f.dx[i] = longitudinalPeakN(TYRE.set, f.fz[i]!);
-    f.dy[i] = lateralPeakN(TYRE.set, f.fz[i]!);
+    f.dx[i] = longitudinalPeakN(TYRE.set, Newtons(f.fz[i]!));
+    f.dy[i] = lateralPeakN(TYRE.set, Newtons(f.fz[i]!));
     f.fx[i] = 1000 + 100 * i;
     f.fy[i] = 1500 - 100 * i;
     f.kappa[i] = 0.02;
@@ -325,13 +326,13 @@ describe('slip', () => {
         let at = 0;
         for (let k = 1; k <= 4000; k++) {
           const kappa = (k * 0.4 * mu) / 4000;
-          mfForces(TYRE.set, 'left', kappa, 0, 0, fz, mu, out, 0);
+          mfForces(TYRE.set, 'left', SlipRatio(kappa), Radians(0), Radians(0), Newtons(fz), mu, out, 0);
           if (out.fx > best) [best, at] = [out.fx, kappa];
         }
         expect(peak.at(fz, mu) / at, `${share} of the load, μ ${mu}`).toBeCloseTo(1, 1);
         // The force at the slip it gives is the peak itself, and near it the curve is flat: within 3 % between the bounds.
         for (const [s, tolerance] of [[1, 1e-3], [SLIP_NEAR, 0.03], [SLIP_PAST, 0.03]] as const) {
-          mfForces(TYRE.set, 'left', s * peak.at(fz, mu), 0, 0, fz, mu, out, 0);
+          mfForces(TYRE.set, 'left', SlipRatio(s * peak.at(fz, mu)), Radians(0), Radians(0), Newtons(fz), mu, out, 0);
           expect(1 - out.fx / best).toBeLessThan(tolerance);
         }
       }
@@ -342,7 +343,7 @@ describe('slip', () => {
   it('has a sane peak for every tyre, whatever the wheel carries', () => {
     // At any load the 'classic' set's own peak stays near 0.1–0.14 while it has one; extrapolated coefficients lose it.
     for (const id of Object.keys(TYRE_SETS) as TyreId[]) {
-      const peak = new PeakSlip(tyreAt(id, 4000).set);
+      const peak = new PeakSlip(tyreAt(id, Newtons(4000)).set);
       for (let share = 0.05; share < 8; share *= 1.2) {
         const at = peak.at(share * 4000);
         expect(at, `${id} at ${share.toFixed(2)} of the load`).toBeGreaterThan(0.08);
@@ -382,7 +383,7 @@ describe('slip', () => {
     const out = newTyreForces();
     for (let i = 0; i < 4; i++) {
       const side = i % 2 === 0 ? 'left' : 'right';
-      stepTyre(TYRE, side, newTyreState(), bus.omega[i]!, 0.32, 20, 0, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, 1e-3, out);
+      stepTyre(TYRE, side, newTyreState(), WheelRadPerS(bus.omega[i]!), Metres(0.32), MetresPerS(20), MetresPerS(0), Newtons(bus.fz[i]!), inclinationOf(side, Radians(bus.camber[i]!)), bus.surfaceMu[i]!, Seconds(1e-3), out);
       expect(f.dx[i]).toBeCloseTo(out.dx, 6);
       expect(f.dy[i]).toBeCloseTo(out.dy, 6);
     }

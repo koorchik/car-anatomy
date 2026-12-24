@@ -7,7 +7,7 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import { BarGauge, DEG_PER_RAD } from '../../shared/units.ts';
+import { BarGauge, DEG_PER_RAD, Degrees, Metres, NewtonsPerMm } from '../../shared/units.ts';
 import { wheelLink, type Wheel } from '../tyres/wheel-link.ts';
 import { DAMPER_PRESETS, SETUP_RANGES, springRangeNmm, type CornerSetup, type DamperPreset, type ResolvedCorner } from '../../suspension/setup.ts';
 
@@ -67,12 +67,12 @@ export class SetupPanel {
     const input = (id: string, apply: (v: number) => Partial<CornerSetup>): void => {
       this.$<HTMLInputElement>(id).addEventListener('input', (event) => this.change(apply(Number((event.target as HTMLInputElement).value))));
     };
-    input('susp-spring', (v) => ({ springNmm: v }));
+    input('susp-spring', (v) => ({ springNmm: NewtonsPerMm(v) }));
     input('susp-zeta', (v) => ({ damper: v }));
-    input('susp-ride', (v) => ({ rideHeightM: v / 1000 }));
-    input('susp-camber', (v) => ({ camberDeg: v }));
-    input('susp-toe', (v) => ({ toeDeg: v }));
-    input('susp-pressure', (v) => ({ pressureBar: v }));
+    input('susp-ride', (v) => ({ rideHeightM: Metres(v / 1000) }));
+    input('susp-camber', (v) => ({ camberDeg: Degrees(v) }));
+    input('susp-toe', (v) => ({ toeDeg: Degrees(v) }));
+    input('susp-pressure', (v) => ({ pressureBar: BarGauge(v) }));
     onSegment(this.$('susp-damper'), (v) => this.change({ damper: v as DamperPreset }));
     this.$('susp-setup-reset').addEventListener('click', () => {
       this.setup = { ...this.factory };
@@ -142,7 +142,7 @@ export class SetupPanel {
     put('susp-camber', camber, `${signed(camber, 2)}°${factoryNote(s.camberDeg === 'factory')}`);
     put('susp-toe', toe, `${signed(toe, 2)}°${factoryNote(s.toeDeg === 'factory')}`);
     put('susp-pressure', s.pressureBar, t('{value} бар', { value: fmt(s.pressureBar, 1) }));
-    this.showWheel(BarGauge(s.pressureBar));
+    this.showWheel(s.pressureBar);
     const zeta = this.$<HTMLInputElement>('susp-zeta');
     if (document.activeElement !== zeta) zeta.value = String(r.zeta);
     this.$('susp-zeta-value').textContent = `ζ = ${fmt(r.zeta, 2)}`;

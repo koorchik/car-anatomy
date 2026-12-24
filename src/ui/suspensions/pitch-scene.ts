@@ -11,7 +11,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { G } from '../../shared/units.ts';
+import { G, MetresPerS2, Milliseconds } from '../../shared/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
@@ -419,7 +419,7 @@ export class PitchScene {
     if (!m) return (this.startText = '');
     const split = (design: ChassisDesign, carId: SuspensionCarId | null): number => {
       const b = this.build(design, carId, 'car', true);
-      const s = steadyPitch(b.chassis, START_G * G, b.sim);
+      const s = steadyPitch(b.chassis, MetresPerS2(START_G * G), b.sim);
       return s ? rearSplitN(s) : Number.NaN;
     };
     const liveN = split(m.design, m.link.car);
@@ -452,7 +452,7 @@ export class PitchScene {
     const until = performance.now() + SWEEP_BUDGET_MS;
     for (const s of b.sweeps) {
       if (s.sweep.done) continue;
-      s.sweep.advance(Math.max(0.5, until - performance.now()));
+      s.sweep.advance(Milliseconds(Math.max(0.5, until - performance.now())));
       if (performance.now() >= until) break;
     }
     this.chart.set(this.series());
@@ -467,8 +467,8 @@ export class PitchScene {
     if (this.targetDirty) {
       this.targetDirty = false;
       const ax = this.axOf(b);
-      if (!steadyPitch(b.chassis, ax, b.sim, this.target, b.propshaft)) copyPitchState(this.shown, this.target);
-      if (!steadyPitch(b.none, ax, b.noneSim, this.none, b.propshaft)) copyPitchState(this.target, this.none);
+      if (!steadyPitch(b.chassis, MetresPerS2(ax), b.sim, this.target, b.propshaft)) copyPitchState(this.shown, this.target);
+      if (!steadyPitch(b.none, MetresPerS2(ax), b.noneSim, this.none, b.propshaft)) copyPitchState(this.target, this.none);
       this.writeAge = Infinity;
       this.settled = false;
     }

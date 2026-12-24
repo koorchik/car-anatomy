@@ -16,6 +16,7 @@
 //
 // Plain data, so the audio worklet may load it.
 
+import type { FrictionCoefficient, Newtons } from '../shared/units.ts';
 import { PEAK_OVER_MU, TYRE_MU } from './tyre-data.ts';
 import { nominalLoadN, type TyreDims } from './tyre-rating.ts';
 import { tyreAt, type Tyre } from './tyre.ts';
@@ -31,14 +32,14 @@ export type AxleSizes = readonly [TyreDims | null, TyreDims | null];
 export const onBothAxles = (t: Tyre | AxleTyres): AxleTyres => ('set' in t ? [t, t] : t);
 
 /** A car's tyre whose Magic Formula set is centred on `nominalN`, its peaks those of the header. */
-export function carTyre(id: TyreId, nominalN: number): Tyre {
+export function carTyre(id: TyreId, nominalN: Newtons): Tyre {
   const k = PEAK_OVER_MU[id];
-  return tyreAt(id, nominalN, TYRE_MU[id] * k.across, TYRE_MU[id] * k.along);
+  return tyreAt(id, nominalN, (TYRE_MU[id] * k.across) as FrictionCoefficient, (TYRE_MU[id] * k.along) as FrictionCoefficient);
 }
 
 /** The tyres of a car: each centred on the load its size is made for, or, where no size is named, on the car's mean
  *  static wheel load `meanLoadN`. */
-export const carTyres = (id: TyreId, sizes: AxleSizes, meanLoadN: number): AxleTyres => {
+export const carTyres = (id: TyreId, sizes: AxleSizes, meanLoadN: Newtons): AxleTyres => {
   const at = (size: TyreDims | null): Tyre => carTyre(id, size ? nominalLoadN(id, size) : meanLoadN);
   return [at(sizes[0]), at(sizes[1])];
 };
@@ -54,9 +55,9 @@ export function onChassis(drive: Tyre, sizes: AxleSizes): AxleTyres {
   const at = (size: TyreDims | null): Tyre => {
     const nominal = size ? nominalLoadN(drive.id, size) : drive.wheelLoadN;
     const r = nominal / drive.wheelLoadN;
-    const t = tyreAt(drive.id, nominal, TYRE_MU[drive.id] * PEAK_OVER_MU[drive.id].across, drive.set.PDX1 * drive.set.LMUX);
+    const t = tyreAt(drive.id, nominal, (TYRE_MU[drive.id] * PEAK_OVER_MU[drive.id].across) as FrictionCoefficient, (drive.set.PDX1 * drive.set.LMUX) as FrictionCoefficient);
     const { PDX1, PDX2, LMUX } = drive.set;
-    const { set: braking } = tyreAt(drive.id, nominal, TYRE_MU[drive.id] * PEAK_OVER_MU[drive.id].across, drive.mu * PEAK_OVER_MU[drive.id].along);
+    const { set: braking } = tyreAt(drive.id, nominal, (TYRE_MU[drive.id] * PEAK_OVER_MU[drive.id].across) as FrictionCoefficient, (drive.mu * PEAK_OVER_MU[drive.id].along) as FrictionCoefficient);
     return { ...t, set: { ...t.set, LMUX, PDX1: PDX1 + (r - 1) * PDX2, PDX2: r * PDX2 }, braking };
   };
   return [at(sizes[0]), at(sizes[1])];

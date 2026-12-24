@@ -3,7 +3,7 @@
 
 import { TyreModel, type Carcass } from '../../src/scene/suspension/tyre-model.ts';
 import { TYRE_PARTS } from '../../src/scene/suspension/tyre-parts.ts';
-import { RAD_PER_DEG } from '../../src/shared/units.ts';
+import { Newtons, RAD_PER_DEG } from '../../src/shared/units.ts';
 import { tyreAt } from '../../src/vehicle/tyre.ts';
 import { tyreVertical, verticalStiffness } from '../../src/vehicle/tyre-data.ts';
 import { contactPatch } from '../../src/vehicle/tyre-patch.ts';
@@ -26,7 +26,7 @@ export default defineModel({
   create(values) {
     const code = decodeSidewall(values.code as string)!;
     const model = new TyreModel({ size: code.size, carcass: values.carcass as Carcass });
-    const tyre = tyreAt('street', 4000);
+    const tyre = tyreAt('street', Newtons(4000));
     const vertical = tyreVertical('street');
     const draw = (v: Values): void => {
       const patch = contactPatch({

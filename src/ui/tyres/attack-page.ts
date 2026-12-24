@@ -277,7 +277,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
     // The body leans by what the chassis feels, a little after the tyres give it.
     frameState.ax = moment.car.axF;
     frameState.ay = moment.car.ayF;
-    frameState.steer = bendSteer(Metres(carOf(settings).body.wheelbaseM), moment.curvature);
+    frameState.steer = bendSteer(carOf(settings).body.wheelbaseM, moment.curvature);
     for (let w = 0; w < 4; w++) {
       frameState.temperature[w] = moment.tread[w]!;
       frameState.slide[w] = moment.slide[w]!;
@@ -512,7 +512,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
       const { laps, done } = this.shown!.result;
       if (this.state.lap + 1 >= laps.length) {
         // The last lap ends the drive; a lap still being worked out is waited for on the line.
-        this.clock = Seconds(lapTime);
+        this.clock = lapTime;
         if (done) this.play(false);
         return;
       }

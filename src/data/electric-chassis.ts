@@ -1,6 +1,7 @@
 // The chassis an electric car stands on in a K2 run and on the brakes' pages. It is apart from k2-electric.ts because a
 // drivetrain design on such a car (design-run.ts) needs the chassis too, and k2-electric.ts asks design-run.ts for its run.
 
+import { Newtons, NewtonSecondsPerMetre } from '../shared/units.ts';
 import { shodChassis } from '../suspension-designer/catalogue.ts';
 import { figuresDesign, recordFigures, type CarFigures } from '../suspension-designer/page-cars.ts';
 import { buildChassis, type Chassis } from '../suspension/chassis.ts';
@@ -29,5 +30,5 @@ export function electricChassis(id: string, figures?: K2Figures, tyre?: TyreId):
   const own = roadLoadCoeffs(record);
   const massKg = drivingMassKg(car);
   const k = massKg / drivingMassKg(record);
-  return buildChassis({ ...spec, longitudinal: { ...spec.longitudinal, roadLoad: { ...own, a: own.a * k, b: own.b * k, massKg } } });
+  return buildChassis({ ...spec, longitudinal: { ...spec.longitudinal, roadLoad: { ...own, a: Newtons(own.a * k), b: NewtonSecondsPerMetre(own.b * k), massKg } } });
 }

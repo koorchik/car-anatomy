@@ -4,6 +4,7 @@
 // ±2 mm away give the rising rate of the motion ratio and how the camber gain grows; two at the travel of a 3° body
 // roll give where the roll centre goes in roll. Conventions are at the top of kinematics.ts.
 
+import type { Metres } from '../shared/units.ts';
 import type { AxleSpec } from './spec.ts';
 import { Axle, newCornerSample, type CornerSample } from './kinematics.ts';
 import { CornerSolver, POSE_SIZE } from './solve.ts';
@@ -36,14 +37,14 @@ export interface AxleLite {
   solves: number;
   /** One more exact solve of the left corner at `travel` (rack 0), from design with the first-order predictor; throws
    *  where the corner does not solve. */
-  at: (travel: number) => CornerSample;
+  at: (travel: Metres) => CornerSample;
 }
 
 export interface RolledRollCentre {
   /** Height above the road under the rolled body, m. */
-  heightM: number;
+  heightM: Metres;
   /** Shift along the road from the middle between the two contact points toward the outer wheel, m. */
-  lateralM: number;
+  lateralM: Metres;
 }
 
 /** Slope of a left corner's force line, rising inboard: from the contact point through the front-view instant centre,
@@ -79,7 +80,7 @@ export function rolledRollCentre(outer: CornerSample, inner: CornerSample): Roll
   const len = Math.hypot(ry, rz);
   const my = y - (yo + yi) / 2;
   const mz = z - (zo + zi) / 2;
-  return { heightM: (ry * mz - rz * my) / len, lateralM: (ry * my + rz * mz) / len };
+  return { heightM: ((ry * mz - rz * my) / len) as Metres, lateralM: ((ry * my + rz * mz) / len) as Metres };
 }
 
 /** Static kinematics of an axle from five exact solves (see the header). @source suspension/corner-kinematics */
@@ -92,7 +93,7 @@ export function buildAxleLite(spec: AxleSpec): AxleLite {
   const first = solver.solve(pose, 0, 0, 40);
   solves++;
   if (!first.ok) throw new Error(`The corner does not assemble at design: ${first.worst}`);
-  axle.measure(pose, 0, 0, design);
+  axle.measure(pose, 0 as Metres, 0 as Metres, design);
 
   // Exact solve at `travel`, warm-started from design with the first-order predictor.
   const v = new Float64Array(solver.n);
@@ -109,7 +110,7 @@ export function buildAxleLite(spec: AxleSpec): AxleLite {
     solves++;
     if (!res.ok) throw new Error(`The corner does not solve at ${(travel * 1000).toFixed(1)} mm: ${res.worst}`);
     const s = newCornerSample();
-    axle.measure(p, travel, 0, s);
+    axle.measure(p, travel as Metres, 0 as Metres, s);
     return s;
   };
   const h = LITE_STEP_M;

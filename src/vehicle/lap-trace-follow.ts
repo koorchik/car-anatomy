@@ -2,6 +2,7 @@
 // the trace, and how fast the speed changes there. Shared by the oil page, the tests and scripts/render-audio.ts, so
 // all of them drive the engine the same way. Allocates nothing.
 
+import type { Seconds } from '../shared/units.ts';
 import { newLapSample, sampleLap, type LapTrace } from './lap.ts';
 
 export interface LapFollow {
@@ -21,8 +22,8 @@ export const newLapFollow = (): LapFollow => ({ rpm: 0, rate: 0, throttle: 0 });
 
 /** The trace at `time` (wrapped into the lap) as the load's command. */
 export function lapFollowAt(trace: LapTrace, time: number, out: LapFollow): LapFollow {
-  sampleLap(trace, time, now);
-  sampleLap(trace, time + AHEAD_S, ahead);
+  sampleLap(trace, time as Seconds, now);
+  sampleLap(trace, (time + AHEAD_S) as Seconds, ahead);
   out.rpm = now.rpm;
   out.throttle = now.throttle;
   out.rate = ahead.gear === now.gear ? (ahead.rpm - now.rpm) / AHEAD_S : 0;

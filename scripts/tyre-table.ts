@@ -20,7 +20,7 @@ import { surfaceGrip, treadTemperature } from '../src/tyres/grip.ts';
 import { fitTyre, sizeFactors } from '../src/tyres/size.ts';
 import { TYRE_TYPES } from '../src/tyres/types.ts';
 import { spinUpSpeed } from '../src/tyres/water.ts';
-import { BarGauge, Celsius, G, Millimetres, mpsToKmh } from '../src/shared/units.ts';
+import { BarGauge, Celsius, G, Millimetres, mpsToKmh, Newtons } from '../src/shared/units.ts';
 import { antiLockLonger } from '../src/suspension/brake-turn.ts';
 import { gripChassisFor, steadyLimits } from '../src/suspension/lap.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
@@ -112,16 +112,16 @@ function frontTyres(carId: CarId, type: TyreId): void {
   const limits = steadyLimits(stock);
   const length = 1000 * patchLengthM(outerDiameterM(factory) / 2, load / verticalStiffness(vertical, bar));
   const { tread, grooves } = TYRE_TYPES[type];
-  const peak = (gc: typeof stock): number => lateralPeakN(gc.tyres[0].set, load) / load;
+  const peak = (gc: typeof stock): number => lateralPeakN(gc.tyres[0].set, Newtons(load)) / load;
   console.log(`\n${car.name}, front ${car.tyre.size}, ${type}, ${load.toFixed(0)} N on the wheel, ${bar} bar [estimate]; pressure moves no peak, and the skidpad moves only while the front axle is the one at its limit`);
   console.log(`${'width'.padStart(6)} ${'bar'.padStart(5)} ${'patch, mm'.padStart(10)} ${'peak μ'.padStart(7)} ${'%'.padStart(6)} ${'skidpad %'.padStart(10)} ${'K_y %'.padStart(7)} ${'K_z %'.padStart(7)} ${'V_a, 8 mm'.padStart(10)}`);
   for (const [widerBy, more] of [[0, 0], [-20, 0], [20, 0], [0, -0.3], [0, 0.3]] as const) {
-    const size = { ...factory, widthMm: factory.widthMm + widerBy };
+    const size = { ...factory, widthMm: Millimetres(factory.widthMm + widerBy) };
     const pressure = BarGauge(bar + more);
     const f = sizeFactors(size, factory, pressure, bar);
     const gc = gripChassisFor(car, TYRES[type], car, [size, null]);
     const stiffer = (f.verticalStiffness * verticalStiffness(vertical, pressure)) / verticalStiffness(vertical, bar);
-    const floats = mpsToKmh(spinUpSpeed({ width: Millimetres(size.widthMm), pressure, tread: tread.value, grooves: grooves.value }, DEEP_WATER));
+    const floats = mpsToKmh(spinUpSpeed({ width: size.widthMm, pressure, tread: tread.value, grooves: grooves.value }, DEEP_WATER));
     console.log([
       String(size.widthMm).padStart(6), pressure.toFixed(1).padStart(5), (length * f.patchLength).toFixed(0).padStart(10), peak(gc).toFixed(3).padStart(7), signed(100 * (peak(gc) / peak(stock) - 1)).padStart(6),
       signed(100 * (steadyLimits(gc).skidpad / limits.skidpad - 1)).padStart(10), signed(100 * (fitTyre(stock.tyres[0], f).set.PKY1 / stock.tyres[0].set.PKY1 - 1)).padStart(7), signed(100 * (stiffer - 1)).padStart(7), `${floats.toFixed(0)} km/h`.padStart(10),

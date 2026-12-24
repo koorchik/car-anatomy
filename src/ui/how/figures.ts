@@ -68,7 +68,7 @@ export function howTurns(): (gear: string) => number {
 export function howFigures(): HowFigures {
   const car = carById(HOW_CAR)!;
   const engine = engineById(car.engine)!;
-  const mass = Kilograms(drivingMassKg(car));
+  const mass = drivingMassKg(car);
   const pistonM2 = (Math.PI / 4) * (engine.bore / 1000) ** 2;
   const cylinderL = pistonM2 * engine.stroke;
   const fuelG = (cylinderL * FILLING * AIR_G_PER_L) / AIR_PER_FUEL;

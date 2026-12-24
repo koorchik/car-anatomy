@@ -7,6 +7,7 @@
 //
 // Wheels go FL, FR, RL, RR; pairs of numbers go front, rear. No DOM, no three.js, no text.
 
+import type { Newtons } from '../shared/units.ts';
 import { longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { ANSWER_S, GAS_S, understeerChange } from './corner.ts';
@@ -122,7 +123,7 @@ export function gripUse(record: K2Record, tyre: MfSet, mu: number, fromS: number
     const { fx, fz } = sampleK2(record, t, m);
     for (let k = 0; k < 4; k++) {
       given[k >> 1]! += fx[k]!;
-      most[k >> 1]! += mu * longitudinalPeakN(tyre, Math.max(0, fz[k]!));
+      most[k >> 1]! += mu * longitudinalPeakN(tyre, Math.max(0, fz[k]!) as Newtons);
     }
   }
   return [0, 1].map((a) => (most[a]! > 0 ? Math.min(1, Math.max(0, given[a]! / most[a]!)) : 0)) as [number, number];

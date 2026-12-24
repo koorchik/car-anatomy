@@ -13,6 +13,7 @@ import { withModes } from '../drivetrain/control/drive-mode.ts';
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { oneAxleDrive, twoAxleDrive, type AxleDevice, type AxleName, type BrakeControlDef, type Driveline } from '../drivetrain/driveline.ts';
 import { buildEngine } from '../engine/kinematics.ts';
+import { Kilograms, Millimetres } from '../shared/units.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
 import { axleOf, withAxle, type ChassisDesign } from '../suspension-designer/design.ts';
 import { onTyre } from '../suspension-designer/tyre-fit.ts';
@@ -170,9 +171,9 @@ export function k2Build(r: Pick<K2Request, 'car' | 'lane' | 'figures' | 'splitFr
   const drive = { ...built, tyre: tyreFor(record) };
   const design = {
     ...chassisDesign,
-    massKg: figures.massKg ?? chassisDesign.massKg,
+    massKg: Kilograms(figures.massKg ?? chassisDesign.massKg),
     frontShare: figures.frontShare ?? chassisDesign.frontShare,
-    cgHeightMm: figures.cgHeightM === undefined ? chassisDesign.cgHeightMm : figures.cgHeightM * 1000,
+    cgHeightMm: figures.cgHeightM === undefined ? chassisDesign.cgHeightMm : Millimetres(figures.cgHeightM * 1000),
   };
   const chassis = buildChassis(catalogueChassis(design));
   const tyre = r.sized ? onChassis(drive.tyre, chassisSizes(chassis.spec)) : drive.tyre;
@@ -183,7 +184,7 @@ export function k2Build(r: Pick<K2Request, 'car' | 'lane' | 'figures' | 'splitFr
 export function k2RampIndex(carId: BodyCarId, cgHeightM: number): RampIndex {
   const design = k2ChassisDesign(carId);
   if (!design) throw new Error(`${carId} has no chassis`);
-  return rampIndex(buildChassis(catalogueChassis({ ...design, cgHeightMm: cgHeightM * 1000 })));
+  return rampIndex(buildChassis(catalogueChassis({ ...design, cgHeightMm: Millimetres(cgHeightM * 1000) })));
 }
 
 /** A request's run, to be advanced. */

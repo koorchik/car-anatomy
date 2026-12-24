@@ -18,7 +18,7 @@ import { carById } from '../src/data/cars.ts';
 import { engineFacts } from '../src/data/engines.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, lapFor, lapPowertrain, lapTopSpeed, testTrack } from '../src/lubrication/scenario.ts';
-import { DEG_PER_RAD } from '../src/shared/units.ts';
+import { CrankRpm, DEG_PER_RAD, FrictionCoefficient, MetresPerS, Newtons, Radians } from '../src/shared/units.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import { CANONICAL_LAP_LEVEL, type LapTrace } from '../src/vehicle/lap.ts';
 import { gripChassisFor, transferLap } from '../src/suspension/lap.ts';
@@ -178,8 +178,8 @@ function printDrive(drive: DriveCar): void {
   const kmh = (v: number) => (v * 3.6).toFixed(1);
   console.log(
     `\non the road (${car.id}, ${rl.massKg.toFixed(0)} kg with the driver, tyre ${car.tyre.size} ${car.tyre.id} μ ${cd.tyre.mu}, r ${cd.radius[cd.driven[0]]!.toFixed(4)} m): ` +
-      `road load ${roadLoadRule(car)}, C_dA ${((2 * rl.c) / AIR_DENSITY).toFixed(3)} m², ${roadLoadN(rl, 100 / 3.6, 0).toFixed(0)} N at 100 km/h, ` +
-      `${roadLoadN(rl, 200 / 3.6, 0).toFixed(0)} N at 200 km/h`,
+      `road load ${roadLoadRule(car)}, C_dA ${((2 * rl.c) / AIR_DENSITY).toFixed(3)} m², ${roadLoadN(rl, MetresPerS(100 / 3.6), Radians(0)).toFixed(0)} N at 100 km/h, ` +
+      `${roadLoadN(rl, MetresPerS(200 / 3.6), Radians(0)).toFixed(0)} N at 200 km/h`,
   );
   const steady = steadyTopSpeed(cd, rl);
   const top = dynamicTopSpeed(cd, cd.gears.find((g) => g.name === steady.gear)!, 0.98 * steady.v, 60);
@@ -191,7 +191,7 @@ function printDrive(drive: DriveCar): void {
   console.log(`0–400 m: quasi-static ${q.zeroTo400mS?.toFixed(2)} s at ${q.at400mKmh?.toFixed(0)} km/h, whole model ${d.zeroTo400mS?.toFixed(2)} s at ${d.at400mKmh?.toFixed(0)} km/h`);
   // What the tyre's μ, an estimate for the classic tyre, does to the standing start.
   for (const mu of [0.9, 1.0]) {
-    const other: CarDrive = { ...cd, tyre: tyreAt(cd.tyre.id, staticWheelLoadN(car), mu, mu * PEAK_OVER_MU[cd.tyre.id].along) };
+    const other: CarDrive = { ...cd, tyre: tyreAt(cd.tyre.id, staticWheelLoadN(car), FrictionCoefficient(mu), FrictionCoefficient(mu * PEAK_OVER_MU[cd.tyre.id].along)) };
     console.log(`  with μ ${mu}: 0–100 km/h ${quasiStaticRun(other).zeroTo100S?.toFixed(2)} s (quasi-static)`);
   }
   if (isDualClutch(cd.box)) {
@@ -255,12 +255,12 @@ on the canonical lap (${CANONICAL_LAP_LEVEL}, ${tyre} tyres): real gearbox ${wit
   const b = sectorTimes(withIdeal);
   console.log('  sector                         real s  stand-in s  difference');
   for (const [id, t] of a) console.log(`  ${id.padEnd(28)} ${t.toFixed(2).padStart(8)} ${b.get(id)!.toFixed(2).padStart(11)} ${(t - b.get(id)!).toFixed(2).padStart(11)}`);
-  const out: DriveSample = { forceN: 0, rpm: 0, gear: 0 };
+  const out: DriveSample = { forceN: Newtons(0), rpm: CrankRpm(0), gear: 0 };
   console.log('  km/h  drive at full load, N (gear): real gearbox  stand-in box');
   for (const kmh of [30, 60, 100, 150, 200, 250]) {
-    realPt.maxDrive(kmh / 3.6, out);
+    realPt.maxDrive(MetresPerS(kmh / 3.6), out);
     const r = `${out.forceN.toFixed(0)} (${out.gear})`;
-    idealPt.maxDrive(kmh / 3.6, out);
+    idealPt.maxDrive(MetresPerS(kmh / 3.6), out);
     console.log(`  ${String(kmh).padStart(4)}  ${r.padStart(43)}  ${`${out.forceN.toFixed(0)} (${out.gear})`.padStart(12)}`);
   }
   const top = lapTopSpeed(real, realPt);

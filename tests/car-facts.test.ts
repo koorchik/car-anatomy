@@ -3,7 +3,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { KG_PER_LB } from '../src/shared/units.ts';
+import { KG_PER_LB, Metres } from '../src/shared/units.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../src/vehicle/car-systems.ts';
 import { CARS, carById } from '../src/data/cars.ts';
 import { driveCarById } from '../src/data/drive-cars.ts';
@@ -85,7 +85,7 @@ describe('one height of the centre of mass per car', () => {
       expect(factor(low), low).toBeGreaterThan(1.6);
     // The class of low cars against the one NHTSA rated: the Subaru BRZ of 2014-2020, a risk of 0.071 on 1.52 and 1.54 m.
     expect(rolloverRisk(1.66)).toBeCloseTo(0.071, 3);
-    expect(Math.abs(ssfHeightM(1.52, 1.54, 1.66) - CG_CLASS_M.sports)).toBeLessThanOrEqual(0.011);
+    expect(Math.abs(ssfHeightM(Metres(1.52), Metres(1.54), 1.66) - CG_CLASS_M.sports)).toBeLessThanOrEqual(0.011);
   });
 });
 

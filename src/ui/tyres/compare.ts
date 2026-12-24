@@ -4,7 +4,9 @@
 // dynamics: nobody lifts off, brakes or slides, so a car on the grass is only stopped. The limit is the lap's own on the
 // car's tyres and this road (src/tyres/shod.ts). Pure, the page draws it and the tests read it.
 
-import { Celsius, G, KmPerH, Metres, mpsToKmh, Radians, Seconds, kmhToMps, type FrictionCoefficient, type MetresPerS, type MetresPerS2, type Newtons } from '../../shared/units.ts';
+import {
+  Celsius, G, kmhToMps, KmPerH, Metres, MetresPerS, MetresPerS2, mpsToKmh, Radians, Seconds, type FrictionCoefficient, type Newtons,
+} from '../../shared/units.ts';
 import { axleGripLimit, newAxleGrip, type GripChassis } from '../../suspension/lap.ts';
 import { PUDDLE } from '../../tyres/chain.ts';
 import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';
@@ -173,14 +175,14 @@ function laneOf(car: ShodCar, road: TyreRoad, limitSpeed: MetresPerS, speed: Met
 
 /** Each wheel's circle at the load the turn it makes puts on it, and its part of the side force the bend asks for. */
 function wheelsOf(gc: GripChassis, asked: MetresPerS2, held: MetresPerS2): Lane['wheels'] {
-  const grip = axleGripLimit(gc, 0, 0, held, G, newAxleGrip());
+  const grip = axleGripLimit(gc, MetresPerS(0), MetresPerS2(0), held, G, newAxleGrip());
   // The car turns right: its left wheels are the outer ones.
   const [outF, inF, outR, inR] = outerFirst(grip.fz);
   const wheel = (fz: Newtons, axle: 0 | 1): WheelAsk => {
     const holds = lateralPeakN(gc.tyres[axle].set, fz);
     const share = axle === 0 ? gc.frontShare : 1 - gc.frontShare;
     // The axle's side force divides as the peaks do: both wheels are at the same share of their circles.
-    return { holds: holds as Newtons, asked: ((gc.massKg * asked * share * holds) / grip.lateralN[axle]) as Newtons };
+    return { holds: holds, asked: ((gc.massKg * asked * share * holds) / grip.lateralN[axle]) as Newtons };
   };
   return [wheel(outF, 0), wheel(inF, 0), wheel(outR, 1), wheel(inR, 1)];
 }

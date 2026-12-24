@@ -25,6 +25,7 @@
 //   that says there is none) stands in the car's design and is taken as it is ('document').
 
 import { STEERING_EXAMPLES } from '../data/steering-examples.ts';
+import type { Metres, NewtonMetres } from '../shared/units.ts';
 import { evaluateSteering, kinematicsOf } from '../suspension/evaluate-steering.ts';
 import type { ChassisSpec } from '../suspension/spec.ts';
 import { axleOf, KNUCKLES, type ChassisDesign } from './design.ts';
@@ -133,9 +134,9 @@ export function steeringCar(page: SuspensionPage, car: PageCar | null): Steering
 export interface KnuckleRow {
   kind: KnuckleKind | 'double-wishbone';
   /** Kingpin offset at the hub, m. */
-  kingpinOffsetM: number;
+  kingpinOffsetM: Metres;
   /** Moment about one steering axis from the drive force at STEER_LEVEL_G, N·m (evaluate-steering.ts). */
-  spindleNm: number;
+  spindleNm: NewtonMetres;
 }
 
 /**

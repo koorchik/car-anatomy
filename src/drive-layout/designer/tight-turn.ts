@@ -14,6 +14,7 @@
 // What joins the axles sets how their wheels turn against each other, `frontPerRear`: a dog leaves them what their gears
 // make of it, and a clutch that slips lets the front ones go some of the way to rolling freely, which is `a`. No DOM, no text.
 
+import { MetresPerS, Newtons, Radians, SlipRatio } from '../../shared/units.ts';
 import { G } from '../../vehicle/constants.ts';
 import { lateralPeakN, longitudinalPeakN, LOW_SPEED_MS, lowSpeedShare, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 import { axleSpeedRatio } from '../windup.ts';
@@ -65,7 +66,7 @@ const mf = newMfForces();
 /** Steady force of a wheel whose tyre runs at the surface speed `u`, m/s. */
 function push(w: Wheel, tyre: Tyre, mu: number, u: number): number {
   const kappa = u / w.v - 1;
-  mfEval(tyre.set, kappa, w.alpha, 0, w.fz, mu, mf, lowSpeedShare(w.v));
+  mfEval(tyre.set, SlipRatio(kappa), Radians(w.alpha), Radians(0), Newtons(w.fz), mu, mf, lowSpeedShare(MetresPerS(w.v)));
   let sx = w.kx * kappa;
   let sy = w.ky * Math.tan(w.alpha);
   const ellipse = Math.hypot(sx / w.dx, sy / w.dy);
@@ -116,10 +117,10 @@ export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedM
     const x = radiusM + (side * axle.trackM) / 2;
     const v = (speedMs * Math.hypot(x, ahead)) / radiusM;
     const fz = (weight * share) / 2 + (side * car.massKg * ay * car.cgHeightM * share) / axle.trackM;
-    mfEval(tyre.set, 0, 0, 0, fz, 1, mf);
+    mfEval(tyre.set, SlipRatio(0), Radians(0), Radians(0), Newtons(fz), 1, mf);
     return {
       v, fz, heading: Math.atan2(ahead, x), alpha: 0, fx: 0, fy: 0,
-      dx: longitudinalPeakN(tyre.set, fz, 0, mu), dy: lateralPeakN(tyre.set, fz, 0, mu),
+      dx: longitudinalPeakN(tyre.set, Newtons(fz), 0, mu), dy: lateralPeakN(tyre.set, Newtons(fz), 0, mu),
       kx: mf.kx, ky: Math.abs(mf.ky),
       crawl: v < LOW_SPEED_MS ? 0.5 * (1 + Math.cos((Math.PI * v) / LOW_SPEED_MS)) : 0,
     };

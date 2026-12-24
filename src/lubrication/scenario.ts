@@ -14,7 +14,7 @@ import type { CarDrive } from '../drivetrain/car-model.ts';
 import { evaluate, type Performance } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { SumpKind, SystemsSpec } from '../engine/systems-spec.ts';
-import { Litres } from '../shared/units.ts';
+import { CrankRpm, Litres, Newtons, type MetresPerS } from '../shared/units.ts';
 import type { WellPlace } from '../systems/sump.ts';
 import { gripChassisFor, transferLap } from '../suspension/lap.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
@@ -51,8 +51,8 @@ export function lapPowertrain(design: Design, published: PublishedFigures | null
   if (four) return awdPowertrain(four, own);
   return idealGearbox({
     torqueAt: torque.at,
-    idleRpm,
-    redlineRpm: design.rpmLimit,
+    idleRpm: idleRpm as CrankRpm,
+    redlineRpm: design.rpmLimit as CrankRpm,
     gears: DRIVELINE.gears,
     spread: DRIVELINE.spread,
     topSpeedMs: topSpeed(car, torque.peakPowerW, DRIVELINE.efficiency),
@@ -110,10 +110,10 @@ export interface LapGearbox {
 
 /** Top speed of this powertrain in this car on the level: where its best drive meets the road load, m/s. @source lubrication/top-speed */
 export function lapTopSpeed(car: VehicleSpec, pt: Powertrain): { v: number; gear: number } {
-  const out: DriveSample = { forceN: 0, rpm: 0, gear: 1 };
+  const out: DriveSample = { forceN: Newtons(0), rpm: CrankRpm(0), gear: 1 };
   const surplus = (v: number): number => {
-    pt.maxDrive(v, out);
-    return out.forceN - dragForce(car, v);
+    pt.maxDrive(v as MetresPerS, out);
+    return out.forceN - dragForce(car, v as MetresPerS);
   };
   let lo = 5;
   let hi = 150;
@@ -122,7 +122,7 @@ export function lapTopSpeed(car: VehicleSpec, pt: Powertrain): { v: number; gear
     if (surplus(mid) > 0) lo = mid;
     else hi = mid;
   }
-  pt.maxDrive(lo, out);
+  pt.maxDrive(lo as MetresPerS, out);
   return { v: lo, gear: out.gear };
 }
 

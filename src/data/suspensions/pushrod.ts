@@ -25,6 +25,7 @@
 // and 455/29 R18); the rear track is that of a 455 mm tyre.
 
 import { t } from '../../i18n/t.ts';
+import { Hertz } from '../../shared/units.ts';
 import { cornerSprungKg, resolveChassis, springForRideHz } from '../../suspension-designer/constraints.ts';
 import { carParams } from '../../suspension-designer/defaults.ts';
 import { designOf, type AxleEnd, type ChassisDesign } from '../../suspension-designer/design.ts';
@@ -45,7 +46,7 @@ export const TYPICAL_PUSHROD: ChassisDesign = Object.freeze(
 );
 
 /** Body frequency the Formula 1 car's corner springs give over each axle, Hz (an estimate, see above). */
-const F1_RIDE_HZ = 3;
+const F1_RIDE_HZ = Hertz(3);
 
 /** The Formula 1 car: its figures, on slicks with the track damper and typical third springs, and corner springs for
  *  F1_RIDE_HZ, N/mm along the spring. */

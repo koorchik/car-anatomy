@@ -15,6 +15,7 @@
 // a bump under one wheel tilts both by the axle's slope. The same roll on an independent corner (kinematics.ts' table)
 // is the page's comparison.
 
+import type { Metres } from '../shared/units.ts';
 import type { Axle } from './kinematics.ts';
 import { newSolidSample, SolidAxle, type SolidSample } from './solid-kinematics.ts';
 import type { AxleSpec, SolidAxleLinkage } from './spec.ts';
@@ -82,7 +83,7 @@ export class SolidRig {
     for (let k = 0; k < STEPS; k++) {
       const qL = (this.zW + heaveM + bumpM - yL * s) / c - this.zW;
       const qR = (this.zW + heaveM - yR * s) / c - this.zW;
-      this.axle.solve(this.state, qL, qR);
+      this.axle.solve(this.state, qL as Metres, qR as Metres);
       out.travel[0] = qL;
       out.travel[1] = qR;
       solver.point(this.state, solver.wheelL, this.p);
@@ -130,5 +131,5 @@ export function cornerCamberRoad(axle: Axle, rollRad: number, heaveM: number, bu
   const qL = (zW + heaveM + bumpM - yW * s) / c - zW;
   const qR = (zW + heaveM + yW * s) / c - zW;
   // The right corner is the left one mirrored: its camber at its own travel reads off the same table.
-  return [axle.value('camber', qL) - rollRad, axle.value('camber', qR) + rollRad];
+  return [axle.value('camber', qL as Metres) - rollRad, axle.value('camber', qR as Metres) + rollRad];
 }

@@ -8,6 +8,7 @@ import { SequentialControl, type SeqPhase, type SequentialSpec } from '../drivet
 import { DrivetrainSolver } from '../drivetrain/solver.ts';
 import type { CrankInput, EngineRequest, LoadCommand } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
+import type { MetresPerS, Radians } from '../shared/units.ts';
 import { GearedLoad, type GearedReadings, type GearedSnapshot, type GearedSpec } from './geared-load.ts';
 import { roadLoadN, type RoadLoadCoeffs } from './road-load.ts';
 
@@ -93,7 +94,7 @@ export class BikeLoad extends GearedLoad<BikeLoadSpec, BikeReadings> {
     const J = sp.wheelsInertia + m * sp.radiusM * sp.radiusM;
     const drive = s.springApplied[sp.cush]!;
     const v = this.speed;
-    const resist = sp.radiusM * roadLoadN(sp.roadLoad, v, 0) + this.control.brake * sp.brakeNm;
+    const resist = sp.radiusM * roadLoadN(sp.roadLoad, v as MetresPerS, 0 as Radians) + this.control.brake * sp.brakeNm;
     const grade = sp.radiusM * m * 9.81 * Math.sin(this.gradeRad);
     const trial = this.wheelSpeed + (dt * (drive - grade)) / J;
     const hold = (dt * resist) / J;

@@ -4,7 +4,7 @@
 import { TREAD_PATTERNS } from '../../src/scene/tyres/tread-pattern.ts';
 import { PatchModel, type PatchFrame, type PatchLook } from '../../src/scene/tyres/patch-model.ts';
 import { PATCH_PARTS } from '../../src/scene/tyres/patch-parts.ts';
-import { BarGauge, Celsius, degToRad, Degrees, Metres, Millimetres, Newtons } from '../../src/shared/units.ts';
+import { BarGauge, Celsius, Degrees, degToRad, Inches, Metres, Millimetres, Newtons } from '../../src/shared/units.ts';
 import { treadTemperature } from '../../src/tyres/grip.ts';
 import { printEdges, printOf, springOf } from '../../src/tyres/patch.ts';
 import { newTread, nominalPressure } from '../../src/tyres/shod.ts';
@@ -17,7 +17,7 @@ import { TYRE_IDS, type TyreId } from '../../src/vehicle/vehicle.ts';
 import { defineModel, type Values } from '../model-api.ts';
 import { partIn } from '../../src/scene/parts-registry.ts';
 
-const FACTORY = { widthMm: 245, aspect: 35, rimIn: 20 };
+const FACTORY = { widthMm: Millimetres(245), aspect: 35, rimIn: Inches(20) };
 
 export default defineModel({
   title: 'Пляма: шина з рисунком на склі',
@@ -38,7 +38,7 @@ export default defineModel({
       const [slip, camber] = [degToRad(Degrees(n('slip'))), degToRad(Degrees(n('camber')))];
       const print = printOf({ type, size, factory: FACTORY, pressure: BarGauge(usual + n('pressure')), load });
       const radius = Metres(outerDiameterM({ ...size, speed: '' }) / 2);
-      const { set } = tyreAt(type, 4000);
+      const { set } = tyreAt(type, Newtons(4000));
       const { fx, fy } = tyrePoint(set, load, slip, 0, camber);
       return {
         look: { type, size, depth: newTread(type), carcass: 'radial' },

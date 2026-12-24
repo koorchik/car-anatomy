@@ -32,11 +32,11 @@ declare const frame: unique symbol;
  * meets; tests/units.test.ts holds each to one type.
  */
 type Unit =
-  | 'm' | 'mm' | 'scene' | 'm²' | 'mm²' | 'm³' | 'L' | '1/m'
+  | 'm' | 'mm' | 'in' | 'scene' | 'm²' | 'mm²' | 'm³' | 'L' | '1/m'
   | 's' | 'ms' | 'Hz'
-  | 'rad' | 'deg' | 'rad/s' | 'rpm'
+  | 'rad' | 'deg' | 'rad/m' | 'rad/s' | 'rpm'
   | 'm/s' | 'km/h' | 'm/s²' | 'g₀'
-  | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N/m' | 'N/mm' | 'N·s/m'
+  | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N·m/rad' | 'N/rad' | 'N/m' | 'N/mm' | 'N·s/m' | 'N·s²/m²'
   | 'J' | 'W' | 'kW' | 'hp'
   | 'Pa' | 'kPa' | 'bar' | 'L/s' | 'L/min' | 'kg/s'
   | '°C' | 'K' | 'J/kg' | 'J/(kg·K)' | 'J/K' | 'W/(m²·K)' | 'W/(m·K)' | 'kg/m³'
@@ -65,7 +65,9 @@ export type Plain<T> = T extends Quantity<Unit>
   : T extends (...args: never[]) => unknown
     ? T
     : T extends object
-      ? { [K in keyof T]: Plain<T[K]> }
+      ? T extends readonly [infer X, infer Y, infer Z] & Along<Axes>
+        ? readonly [Plain<X>, Plain<Y>, Plain<Z>]
+        : { [K in keyof T]: Plain<T[K]> }
       : T;
 
 /** Names the unit of a bare number. */
@@ -79,6 +81,9 @@ export type Metres = Quantity<'m'>;
 export const Metres = same as Maker<Metres>;
 export type Millimetres = Quantity<'mm'>;
 export const Millimetres = same as Maker<Millimetres>;
+/** A rim's diameter; every other length of the site is metric. */
+export type Inches = Quantity<'in'>;
+export const Inches = same as Maker<Inches>;
 /** The 3D scene's length: 1 unit is 100 mm, so a cubic unit is a litre. */
 export type SceneUnits = Quantity<'scene'>;
 export const SceneUnits = same as Maker<SceneUnits>;
@@ -106,6 +111,9 @@ export const Hertz = same as Maker<Hertz>;
 // Angle and speed of turning.
 export type Radians = Quantity<'rad'>;
 export const Radians = same as Maker<Radians>;
+/** A wheel's turning per metre of its travel: camber gain, bump steer. */
+export type RadiansPerMetre = Quantity<'rad/m'>;
+export const RadiansPerMetre = same as Maker<RadiansPerMetre>;
 export type Degrees = Quantity<'deg'>;
 export const Degrees = same as Maker<Degrees>;
 /** An angle the crankshaft turns through: valve timing is written in these. */
@@ -154,6 +162,15 @@ export const NewtonsPerMm = same as Maker<NewtonsPerMm>;
 /** What a damper gives per speed. */
 export type NewtonSecondsPerMetre = Quantity<'N·s/m'>;
 export const NewtonSecondsPerMetre = same as Maker<NewtonSecondsPerMetre>;
+/** What drag gives per square of the speed: ½ρ·C_dA. */
+export type NewtonS2PerM2 = Quantity<'N·s²/m²'>;
+export const NewtonS2PerM2 = same as Maker<NewtonS2PerM2>;
+/** A tyre's force across per radian of its slip angle or its camber. */
+export type NewtonsPerRad = Quantity<'N/rad'>;
+export const NewtonsPerRad = same as Maker<NewtonsPerRad>;
+/** Stiffness against turning: a bar's twist, a body's roll. */
+export type NewtonMetresPerRad = Quantity<'N·m/rad'>;
+export const NewtonMetresPerRad = same as Maker<NewtonMetresPerRad>;
 /** Energy and heat. A torque is not one, though the units multiply out alike. */
 export type Joules = Quantity<'J'>;
 export const Joules = same as Maker<Joules>;
@@ -312,12 +329,15 @@ export const celsiusToKelvin = (t: Celsius): KelvinAbsolute => (t + KELVIN_AT_0C
 export const kelvinToCelsius = (t: KelvinAbsolute): Celsius => (t - KELVIN_AT_0C) as Celsius;
 
 /**
- * The axes a vector's components lie along.
+ * The axes a vector's components lie along and, for a point, where they start.
  * - car: ISO 8855 axes on the road, x forward, y left, z up;
+ * - front-axle: the car's axes from the road under the middle of the front axle, where a car's record keeps its points;
+ * - cg: the car's axes from the road under the centre of mass, where a chassis works (carFrameToCg, vehicle/car.ts);
+ * - axle: the car's axes from the road under the middle of one axle, where the hardpoints of that axle are given;
  * - body: the same axes turned with the body as it leans on its springs;
  * - engine: Z along the crank to the engine's front, Y up, X right as seen from the front (kinematics.ts).
  */
-export type Axes = 'car' | 'body' | 'engine';
+export type Axes = 'car' | 'front-axle' | 'cg' | 'axle' | 'body' | 'engine';
 
 /**
  * Marks a record of components with its axes. The mark is an optional property that no value ever has, so a literal

@@ -15,6 +15,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim, type SimParams } from '../src/engine/sim.ts';
 import type { EngineTorqueMap } from '../src/engine/torque-map.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { newLapSample, sampleLap, type LapTrace } from '../src/vehicle/lap.ts';
 import { LapTraceLoad, lapTraceSpec, type LapTraceReadings } from '../src/vehicle/lap-trace-load.ts';
 import { lapFollowAt, newLapFollow } from '../src/vehicle/lap-trace-follow.ts';
@@ -80,7 +81,7 @@ function runLap(): LapRun {
     sim.step(DT);
     t += DT;
     if (t >= (k + 1) * READ_EVERY_S) {
-      sampleLap(trace, t, smp);
+      sampleLap(trace, Seconds(t), smp);
       out.rpm[k] = sim.rpm;
       out.traceRpm[k] = smp.rpm;
       out.throttle[k] = smp.throttle;

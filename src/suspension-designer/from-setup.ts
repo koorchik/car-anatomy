@@ -5,6 +5,7 @@
 // they stay behind and the page says so. An unchanged setup opens the car's design as it is.
 
 import { t } from '../i18n/t.ts';
+import { MetresPerS } from '../shared/units.ts';
 import { dampingFromZeta } from '../suspension/forces.ts';
 import type { CornerSetup } from '../suspension/setup.ts';
 import { cornerSprungKg } from './constraints.ts';
@@ -24,7 +25,7 @@ export interface CarriedSetup {
 }
 
 /** Knee of a preset's damper, m/s (to-spec.ts PRESET_KNEE_MS). @source suspension/damper-presets */
-const PRESET_KNEE_MS = 0.1;
+const PRESET_KNEE_MS = MetresPerS(0.1);
 
 export function designWithSetup(base: ChassisDesign, end: AxleEnd, setup: CornerSetup, factory: CornerSetup): CarriedSetup {
   const patch: Record<string, unknown> = {};

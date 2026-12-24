@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
+import { Metres } from '../src/shared/units.ts';
 import { CG_CLASS_M } from '../src/vehicle/cg-height.ts';
 import { engineById } from '../src/data/engines.ts';
 import { SUSPENSION_CAR_LINKS } from '../src/data/suspension-links.ts';
@@ -72,7 +73,7 @@ describe('the suspension pages', () => {
       // It runs on its own spring: a racing car's, stiffer than the usual slider reaches, is not clamped to a softer one.
       expect(resolveCorner(corner, factory).setup.springNmm).toBe(factory.springNmm);
       expect(resolveCorner(corner, factory).staticTravelM).toBeCloseTo(0, 12);
-      expect(resolveCorner(corner, { ...factory, rideHeightM: -0.04 }).staticTravelM).toBeCloseTo(0.04, 9);
+      expect(resolveCorner(corner, { ...factory, rideHeightM: Metres(-0.04) }).staticTravelM).toBeCloseTo(0.04, 9);
     },
   );
 });

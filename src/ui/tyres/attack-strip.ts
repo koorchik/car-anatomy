@@ -46,7 +46,7 @@ export function stripOf(laps: readonly AttackLap[], canonical: Seconds | null, b
     return index < first ? 'warm-up' : 'fade';
   };
   const marked = laps.map((lap, index): StripLap => ({
-    index, number: lap.number, time: Seconds(lap.trace.lapTime), mark: markOf(lap, index), at: lap.warming ? 1 : at(lap.trace.lapTime),
+    index, number: lap.number, time: lap.trace.lapTime, mark: markOf(lap, index), at: lap.warming ? 1 : at(lap.trace.lapTime),
   }));
   // Lap one stands under lap one, whichever of the runs warmed its tyres first.
   const warming = laps.filter((lap) => lap.warming).length;

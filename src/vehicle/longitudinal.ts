@@ -6,7 +6,7 @@
 // spin is not here: wheel.ts integrates it for every chassis. No DOM: the worklet runs it.
 
 import type { State } from '../shared/state.ts';
-import { G } from '../shared/units.ts';
+import { G, type MetresPerS, type Radians } from '../shared/units.ts';
 import { cgHeightM, tyreRadiiM, type CarBody } from './car.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import { roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from './road-load.ts';
@@ -93,7 +93,7 @@ export class LongitudinalChassis implements ChassisPort {
     const m = rl.massKg;
     const push = bus.fx[FL]! + bus.fx[FR]! + bus.fx[RL]! + bus.fx[RR]! - m * G * Math.sin(this.gradeRad);
     const trial = this.v + (dt * push) / m;
-    const resist = (dt * roadLoadN(rl, this.v, 0)) / m;
+    const resist = (dt * roadLoadN(rl, this.v as MetresPerS, 0 as Radians)) / m;
     const v = trial > resist ? trial - resist : trial < -resist ? trial + resist : 0;
     this.ax = (v - this.v) / dt;
     this.x += dt * v;

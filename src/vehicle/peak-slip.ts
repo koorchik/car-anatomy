@@ -1,6 +1,7 @@
 // The slip at which a tyre holds the most along the road, by load and surface, for code that asks every frame or every step:
 // the overlays of the drivetrains and the brakes, and the driver who looks for the first lock (src/brakes/runs/panic.ts).
 
+import type { Newtons } from '../shared/units.ts';
 import type { MfSet } from './tyre-data.ts';
 import { loadChange, longitudinalPeakN, MU_MIN } from './tyre.ts';
 
@@ -43,10 +44,10 @@ export class PeakSlip {
     this.stepN = (PEAK_SPAN * fz0) / PEAK_NODES;
     for (let i = 0; i < PEAK_NODES; i++) {
       const fz = this.stepN * (i + 1);
-      const dfz = loadChange(p, fz);
+      const dfz = loadChange(p, fz as Newtons);
       const e = Math.min(1, (p.PEX1 + p.PEX2 * dfz + p.PEX3 * dfz * dfz) * (1 - p.PEX4));
       const k = fz * (p.PKX1 + p.PKX2 * dfz) * Math.exp(p.PKX3 * dfz);
-      this.table[i] = (peakArgument(p.PCX1, e) * p.PCX1 * longitudinalPeakN(p, fz)) / k;
+      this.table[i] = (peakArgument(p.PCX1, e) * p.PCX1 * longitudinalPeakN(p, fz as Newtons)) / k;
     }
   }
 

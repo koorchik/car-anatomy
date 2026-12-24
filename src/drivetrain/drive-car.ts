@@ -9,12 +9,14 @@ import type { DifferentialDef } from './spec.ts';
 import type { SuperpositionDef } from './vectoring-axle.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
+import type { Along } from '../shared/units.ts';
 
 /**
  * A point in the car's FRONT-AXLE frame (ISO 8855: x forward, y left, z up, metres; origin on the road under the
- * middle of the front axle), the frame every point of a car record uses.
+ * middle of the front axle), the frame every point of a car record uses. Plain numbers until stage A6 types DriveCar;
+ * the record's own CarPoint is in car.ts.
  */
-export type CarPoint = readonly [number, number, number];
+export type CarPoint = readonly [number, number, number] & Along<'front-axle'>;
 
 /**
  * A transaxle holds its final drive in its own case, and its spec has it (GearboxSpec.finalDrive): the gearbox's output

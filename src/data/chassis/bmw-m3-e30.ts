@@ -10,6 +10,7 @@
 // year, 1987: no car had an electric one before 1988 (steering-cars.ts). The hardpoints are not published: both corners are
 // typical geometry (src/suspension/car-chassis.ts), the rear the semi-trailing page's typical arm.
 
+import { Metres, Millimetres } from '../../shared/units.ts';
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/chassis.ts';
@@ -18,10 +19,10 @@ export const BMW_M3_E30: ChassisCar = {
   car: 'bmw-m3-e30',
   front: { layout: 'macpherson', knuckle: 'plain' },
   rear: { layout: 'semi-trailing' },
-  turning: { kind: 'kerb-diameter', m: 11.0 },
+  turning: { kind: 'kerb-diameter', m: Metres(11.0) },
   steering: { ratioCentre: 19.6 },
   assist: 'hydraulic',
   antiRollBars: { front: true, rear: true },
-  barSizes: { front: { mm: 19 }, rear: { mm: 14.5 } },
+  barSizes: { front: { mm: Millimetres(19) }, rear: { mm: Millimetres(14.5) } },
   ...statedOf(STATED, 'bmw-m3-e30'),
 };

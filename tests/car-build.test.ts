@@ -34,7 +34,7 @@ import type { GearboxType } from '../src/gearbox-designer/design.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
 import { designFromRecord, withGearboxType } from '../src/gearbox-designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
-import { M_PER_SCENE } from '../src/shared/units.ts';
+import { M_PER_SCENE, MetresPerS, Radians } from '../src/shared/units.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { designFromPath } from '../src/ui/drivetrains/designer/route.ts';
 import { cgHeightM, drivingMassKg, vehicleSpec } from '../src/vehicle/car.ts';
@@ -282,7 +282,7 @@ describe('fuel at a steady speed', () => {
     const PETROL_J_PER_L = 32.2e6;
     for (const { id } of DONORS) {
       const p = evaluateBuild(factoryBuild(id));
-      const share = (kmh: number, litres: number): number => (roadLoadN(p.vehicle.roadLoad, kmh / 3.6, 0) * 100_000) / (litres * PETROL_J_PER_L);
+      const share = (kmh: number, litres: number): number => (roadLoadN(p.vehicle.roadLoad, MetresPerS(kmh / 3.6), Radians(0)) * 100_000) / (litres * PETROL_J_PER_L);
       const [slow, fast] = [share(90, p.fuel90!), share(120, p.fuel120!)];
       // Far from full load the throttle costs a good part of the 35–40 % such an engine reaches at its best.
       expect(slow, id).toBeGreaterThan(0.15);

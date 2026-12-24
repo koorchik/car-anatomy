@@ -15,6 +15,7 @@
 
 import type { EngineSim } from '../engine/sim.ts';
 import { brakeTorque, mapValue } from '../engine/torque-map.ts';
+import type { Newtons } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
@@ -162,7 +163,7 @@ export class DriveStory {
     const { load, cd, sim } = this;
     const bus = load.vehicle.bus;
     let force = 0;
-    for (const i of cd.driven) force += GRIP_SHARE * this.tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
+    for (const i of cd.driven) force += GRIP_SHARE * this.tyre.peakMu(bus.fz[i]! as Newtons) * bus.fz[i]! * bus.surfaceMu[i]!;
     const gear = cd.gears[this.gear]!;
     const wheel = cd.driven.reduce((s, i) => s + bus.omega[i]!, 0) / cd.driven.length;
     const torque = inputForForce(cd, gear, force, wheel * cd.axle.ratio * gear.ratio);

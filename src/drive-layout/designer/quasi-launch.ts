@@ -16,6 +16,7 @@ import type { CarGear } from '../../drivetrain/car-model.ts';
 import { RUN } from '../../drivetrain/runs.ts';
 import type { SpinLossDef } from '../../drivetrain/spec.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
+import { MetresPerS, Newtons, Radians, SlipRatio } from '../../shared/units.ts';
 import { G } from '../../vehicle/constants.ts';
 import { roadLoadN, type RoadLoadCoeffs } from '../../vehicle/road-load.ts';
 import { longitudinalPeakN, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
@@ -50,10 +51,10 @@ export function tyreTable(tyre: Tyre, meanLoadN: number): TyreTable {
   const known = tables.get(tyre);
   if (known) return known;
   const top = 6 * meanLoadN;
-  const peaks = Float64Array.from({ length: LOADS + 1 }, (_, i) => (i === 0 ? 0 : longitudinalPeakN(tyre.set, (top * i) / LOADS)));
+  const peaks = Float64Array.from({ length: LOADS + 1 }, (_, i) => (i === 0 ? 0 : longitudinalPeakN(tyre.set, Newtons((top * i) / LOADS))));
   const mf = newMfForces();
   const force = (k: number): number => {
-    mfEval(tyre.set, k, 0, 0, meanLoadN, 1, mf);
+    mfEval(tyre.set, SlipRatio(k), Radians(0), Radians(0), Newtons(meanLoadN), 1, mf);
     return mf.fx;
   };
   let peakSlip = 0;
@@ -178,7 +179,7 @@ export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, law
     const loadF = weight - loadR;
     const peakF = 2 * mu * tyre.peakN(loadF / 2);
     const peakR = 2 * mu * tyre.peakN(loadR / 2);
-    const resist = v > 0 ? roadLoadN(roadLoad, v, 0) : 0;
+    const resist = v > 0 ? roadLoadN(roadLoad, MetresPerS(v), Radians(0)) : 0;
     const law = lawAt(t, v);
     let onGrip = false;
     if (power.kind === 'motors') {

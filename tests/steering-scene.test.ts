@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SUSPENSION_PAGES, suspensionPage, pageCar } from '../src/data/suspensions.ts';
 import { SteeringModel } from '../src/scene/suspension/steering-model.ts';
 import { solidWheel } from '../src/scene/suspension/solid-rig-model.ts';
-import { RAD_PER_DEG } from '../src/shared/units.ts';
+import { Degrees, Metres, Millimetres, RAD_PER_DEG, Radians } from '../src/shared/units.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { carTurn } from '../src/suspension/turning-circle.ts';
 import type { SolidAxleLinkage } from '../src/suspension/spec.ts';
@@ -55,12 +55,12 @@ describe('the turning circles follow the wheels', () => {
       const rig = rigOf(d);
       const s = rig.at(rig.thetaLock);
       const c = turnCentres(s.left, s.right, rig.spec.body.wheelbaseM, rig.halfTrackM);
-      const turn = carTurn(s.left, s.right, rig.spec.body.wheelbaseM, rig.halfTrackM)!;
+      const turn = carTurn(s.left, s.right, rig.spec.body.wheelbaseM, Metres(rig.halfTrackM))!;
       expect(2 * turn.rightR).toBeCloseTo(rig.perf.turningCircleM, 5);
       expect(turn.y).toBeGreaterThan(Math.min(c.left.y, c.right.y));
       expect(turn.y).toBeLessThan(Math.max(c.left.y, c.right.y));
       // The right turn is the same one in the mirror.
-      const right = carTurn(-s.right, -s.left, rig.spec.body.wheelbaseM, rig.halfTrackM)!;
+      const right = carTurn(Radians(-s.right), Radians(-s.left), rig.spec.body.wheelbaseM, Metres(rig.halfTrackM))!;
       expect(right.y).toBeCloseTo(-turn.y, 9);
       expect(right.leftR).toBeCloseTo(turn.rightR, 9);
       // The inner wheel turns more and its circle is smaller; with less than full Ackermann its centre is nearer.
@@ -82,7 +82,7 @@ describe('the turning circles follow the wheels', () => {
 describe('a split-μ stop pulls the steering by the sign of the scrub radius', () => {
   const wishbones = editChassis(DEFAULT_CHASSIS, { layoutF: 'double-wishbone' });
   it('pulls right (with the yaw) on positive scrub, left (against it) on negative, not at all on none', () => {
-    const pull = (mm: number): number => splitMuPull(rigOf(editChassis(wishbones, { scrubMmF: mm })).perf.splitMuKingpinNm);
+    const pull = (mm: number): number => splitMuPull(rigOf(editChassis(wishbones, { scrubMmF: Millimetres(mm) })).perf.splitMuKingpinNm);
     expect(pull(30)).toBe(1);
     expect(pull(-20)).toBe(-1);
     expect(pull(0)).toBe(0);
@@ -93,7 +93,7 @@ describe('a split-μ stop pulls the steering by the sign of the scrub radius', (
       const rig = rigOf(d);
       const lever = rig.kin.scrub;
       expect(splitMuPull(splitMuWith(rig.spec, lever).kingpinNm)).toBe(splitMuPull(rig.perf.splitMuKingpinNm));
-      expect(splitMuPull(splitMuWith(rig.spec, -lever).kingpinNm)).toBe(-splitMuPull(rig.perf.splitMuKingpinNm));
+      expect(splitMuPull(splitMuWith(rig.spec, Metres(-lever)).kingpinNm)).toBe(-splitMuPull(rig.perf.splitMuKingpinNm));
     }
   });
 });
@@ -136,7 +136,7 @@ describe('the Wrangler YJ\'s steered axle', () => {
   });
 
   it('steers the wheels in heave by the arcs\' difference, not when the drag link is parallel to the track bar', () => {
-    const steerAt = (deg: number): number[] => rigOf(editChassis(yj.design, { dragLinkDegF: deg })).heaveCurve()!.steer;
+    const steerAt = (deg: number): number[] => rigOf(editChassis(yj.design, { dragLinkDegF: Degrees(deg) })).heaveCurve()!.steer;
     const parallel = steerAt(0);
     const tilted = steerAt(12);
     const most = (xs: number[]): number => Math.max(...xs.map(Math.abs));
@@ -160,7 +160,7 @@ describe('the Wrangler YJ\'s steered axle', () => {
   });
 
   it('draws in the mechanism view the arcs each rod\'s end runs on, and the ends stay on them in heave', () => {
-    const design = editChassis(yj.design, { dragLinkDegF: 12 });
+    const design = editChassis(yj.design, { dragLinkDegF: Degrees(12) });
     const rig = rigOf(design);
     const model = new SteeringModel({ rig, corner: null, wheel: solidWheel(axleOf(design, 'F')), assist: 'none', gear: 'recirculating-ball' });
     const internal = model as unknown as { dragArc: THREE.Mesh; trackArc: THREE.Mesh; dragLink: THREE.Mesh };

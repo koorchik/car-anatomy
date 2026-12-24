@@ -3,7 +3,7 @@
 // is not parallel to the lower one in the side view, and a three-link axle never does.
 
 import { describe, expect, it } from 'vitest';
-import { RAD_PER_DEG } from '../src/shared/units.ts';
+import { Degrees, RAD_PER_DEG } from '../src/shared/units.ts';
 import { cornerCamberRoad, SolidRig } from '../src/suspension/solid-rig.ts';
 import { solidAxle, SOLID_TYPICAL } from '../src/suspension/templates/solid-axle.ts';
 import { Axle } from '../src/suspension/kinematics.ts';
@@ -52,7 +52,7 @@ describe('solid axle rig', () => {
   it('binds four parallel links and a Panhard rod once the upper links are not parallel to the lower ones', () => {
     const roll = { rollRad: 3 * RAD_PER_DEG, heaveM: 0, bumpM: 0 };
     const parallel = new SolidRig(solidAxle(SOLID_TYPICAL.panhard));
-    const crossed = new SolidRig(solidAxle({ ...SOLID_TYPICAL.panhard, upperAngleDeg: 0 }));
+    const crossed = new SolidRig(solidAxle({ ...SOLID_TYPICAL.panhard, upperAngleDeg: Degrees(0) }));
     // At design, links parallel in the side view leave both motions: each side keeps the axle's pitch to first order.
     expect(parallel.freeMotions()).toBe(2);
     // Converging links ask each side for its own pitch in roll: the housing cannot give both, the rods stretch.
