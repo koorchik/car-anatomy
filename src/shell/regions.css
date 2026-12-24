@@ -194,6 +194,13 @@
   .title-shared .title-sub[data-fit='3'] {
     font-size: 13px;
   }
+
+  .title-shared:has(.item-prev, .item-next) .title-sub[data-fit='wrap'] {
+    font-size: 13px;
+    line-height: 17px;
+    white-space: normal;
+    text-wrap: balance;
+  }
 }
 
 .title-summary {

@@ -342,6 +342,8 @@ body.brakes-stop .hint {
 
   .brs-now-table th {
     max-width: 180px;
+    line-height: 1.15;
+    white-space: normal;
   }
 }
 
@@ -397,8 +399,14 @@ body.brakes-stop .hint {
     font-size: 13px;
   }
 
+  /* A name breaks between its words, in two rows at most. */
   .brs-now-table th {
-    max-width: 100px;
+    width: 106px;
+    max-width: 106px;
+    padding-block: 3px;
+    line-height: 1.15;
+    white-space: normal;
+    text-wrap: balance;
   }
 
   .brs-now-table td {
