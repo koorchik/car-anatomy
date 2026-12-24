@@ -8,7 +8,7 @@ import { t } from '../i18n/t.ts';
 import type { PageKind } from './catalogue.ts';
 import { chipFoldHtml, foldRow, toggleFold } from './chip-fold.ts';
 import type { MenuTab } from './menu-model.ts';
-import { tabsHtml } from './menu.ts';
+import { showCurrent, tabsHtml } from './menu.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -81,6 +81,15 @@ export interface TitleFigure {
   tone?: 'ok' | 'warn' | 'bad';
 }
 
+/** The neighbours of a page's own list (TitleState.walk). */
+export interface PageWalk {
+  prev?: WalkLink;
+  next?: WalkLink;
+  words?: WalkWords;
+  /** The page's own card has Back and Next: a phone, which shows both at once, leaves the walk to the card. */
+  onCard?: boolean;
+}
+
 /** What a section says about the page it shows (SectionContext.title). */
 export interface TitleState {
   title: string;
@@ -97,7 +106,7 @@ export interface TitleState {
    * track goes through its engines in their cars, the comparison of drives through the cars it races. A list with ends
    * (a route's steps) leaves out the side that leads nowhere, and `words` name neighbours that are not the section's items.
    */
-  walk?: { prev?: WalkLink; next?: WalkLink; words?: WalkWords };
+  walk?: PageWalk;
   /**
    * The visitor takes the way back over the name ('← To the car builder', in the phone's sheet as well): true, and the
    * page asks something first instead of being left. Left out, the link is followed.
@@ -124,7 +133,10 @@ export interface ItemNavModel {
   stepNames?: readonly string[];
   prev?: StepModel;
   next?: StepModel;
-  all: { text: string };
+  /** `quiet`: an ordinary button, on a tool page whose walk is its own and not the catalogue's. */
+  all: { text: string; quiet?: boolean };
+  /** The page's card has the walk too: a phone does without this row (PageWalk.onCard). */
+  onCard?: boolean;
   designer?: { href: string };
   /** A designer's main button on a phone, 'Change parameters': the shell opens the panel with them. */
   change?: PageAction;
@@ -173,11 +185,11 @@ export function itemNavHtml(nav: ItemNavModel): string {
     nav.types ? `<span class="item-types">${esc(nav.types)}</span>` : '',
     nav.change ? `<button class="btn primary item-change" type="button" data-action="${esc(nav.change.key)}">${esc(nav.change.label)}</button>` : '',
     nav.prev ? step('prev', nav.prev) : '',
-    `<button class="btn${nav.kind === 'designer' ? '' : ' btn-catalogue'} item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,
+    `<button class="btn${nav.kind === 'designer' || nav.all.quiet ? '' : ' btn-catalogue'} item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,
     nav.next ? step('next', nav.next) : '',
     nav.designer ? `<a class="btn link item-designer" href="${esc(nav.designer.href)}">${esc(t('✎ Змінити в конструкторі'))}</a>` : '',
   ];
-  return `<nav class="item-nav" data-region="item-nav" aria-label="${esc(nav.label)}">${parts.join('')}</nav>`;
+  return `<nav class="item-nav${nav.onCard ? ' on-card' : ''}" data-region="item-nav" aria-label="${esc(nav.label)}">${parts.join('')}</nav>`;
 }
 
 export function variantsHtml(variants: NonNullable<TitleBlockModel['variants']>): string {
@@ -251,17 +263,6 @@ export function regionsHtml(model: TitleBlockModel): Record<Region, string> {
 export function titleBlockHtml(model: TitleBlockModel): string {
   const rows = regionsHtml(model);
   return `<div class="title-block" data-region="title-block">${REGIONS.map((r) => rows[r]).join('')}</div>`;
-}
-
-/** A phone's row of chips or modes, which scrolls sideways, brings the one shown to its start, unless it is in sight. */
-function showCurrent(row: Element): void {
-  const current = row.querySelector('[aria-current]');
-  if (!current) return;
-  if (row.scrollWidth <= row.clientWidth) return;
-  const at = current.getBoundingClientRect();
-  const box = row.getBoundingClientRect();
-  if (at.left >= box.left && at.right <= box.right) return;
-  row.scrollLeft = Math.max(0, row.scrollLeft + at.left - box.left - 8);
 }
 
 /** Sizes a line may step down by to stay on one line (regions.css, [data-fit]). */

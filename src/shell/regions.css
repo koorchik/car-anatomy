@@ -522,6 +522,11 @@ a.cat-card-link:hover {
     align-self: stretch;
   }
 
+  /* The sheet of a route's step has Back and Next of its own; the table stays in the sheet «Розділи» (menu.ts). */
+  .item-nav.on-card {
+    display: none;
+  }
+
   .item-nav .btn {
     flex: 1 1 auto;
     min-height: 40px;

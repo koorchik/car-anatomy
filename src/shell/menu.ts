@@ -3,7 +3,7 @@
 // menu-model.ts; this module only draws it (Tab stays in the open sheet: modal.ts).
 
 import { t } from '../i18n/t.ts';
-import { backLabel, backToCar, menuItems, onCar, type MenuItem } from './menu-model.ts';
+import { backForms, backLabel, backToCar, menuItems, onCar, type MenuItem } from './menu-model.ts';
 import { keepFocusInModals } from './modal.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
@@ -16,11 +16,22 @@ const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => `&${{ '&': 
 export function itemHtml(item: MenuItem): string {
   if (item.href === null) return `<span class="soon">${esc(item.label)} <small>${t('готуємо')}</small></span>`;
   const current = item.current ? ' class="current" aria-current="page"' : '';
-  return `<a href="${esc(item.href)}"${current}>${esc(item.label)}</a>`;
+  return `<a href="${esc(item.href)}"${current} data-menu>${esc(item.label)}</a>`;
 }
 
 export function tabsHtml(item: Pick<MenuItem, 'tabs'>): string {
-  return item.tabs.map((tab) => `<a href="${esc(tab.href)}"${tab.current ? ' class="current" aria-current="page"' : ''}>${esc(tab.label)}</a>`).join('');
+  return item.tabs.map((tab) => `<a href="${esc(tab.href)}"${tab.current ? ' class="current" aria-current="page"' : ''} data-menu>${esc(tab.label)}</a>`).join('');
+}
+
+/** A row that scrolls sideways (the section's tabs, a phone's chips or modes) brings the one shown to its start, unless it is in sight. */
+export function showCurrent(row: Element): void {
+  const current = row.querySelector('[aria-current]');
+  if (!current) return;
+  if (row.scrollWidth <= row.clientWidth) return;
+  const at = current.getBoundingClientRect();
+  const box = row.getBoundingClientRect();
+  if (at.left >= box.left && at.right <= box.right) return;
+  row.scrollLeft = Math.max(0, row.scrollLeft + at.left - box.left - 8);
 }
 
 export class ShellMenu {
@@ -29,6 +40,8 @@ export class ShellMenu {
   private readonly router: Router;
   /** What the menu was last drawn from, so that a route that changes nothing in it draws nothing. */
   private drawn = '';
+  /** What the way back may say, from its whole label to the shortest. */
+  private back: readonly string[] = [];
   items: MenuItem[] = [];
 
   constructor(el: MenuElements, sections: readonly SectionEntry[], router: Router) {
@@ -52,7 +65,7 @@ export class ShellMenu {
 
   /** Draws the menu for the route shown: which item and tab are current, the visitor's context on every link. */
   update(route: Route): void {
-    const items = menuItems(this.sections, route, (hash) => this.router.link(hash));
+    const items = menuItems(this.sections, route, (hash) => this.router.link(hash, 'menu'));
     const back = backToCar(route);
     const on = back === null ? onCar(route) : null;
     const key = JSON.stringify([items, back, on]);
@@ -66,7 +79,7 @@ export class ShellMenu {
     el.tabs.hidden = el.tabs.innerHTML === '';
     // The same place says 'Back to the car' to a visitor who came from one, and 'On the car' on a page of a car's part.
     el.back.hidden = back === null && on === null;
-    el.back.textContent = on ? t('На авто: {car} · ціле авто', { car: on.name }) : backLabel(route);
+    this.back = on ? [t('На авто: {car} · ціле авто', { car: on.name }), t('На авто: {car}', { car: on.name })] : backForms(route);
     if (back !== null) el.back.href = back;
     else if (on) el.back.href = on.href;
     el.sheetBody.innerHTML = [
@@ -79,6 +92,34 @@ export class ShellMenu {
           : '',
       ...items.map((item) => `<div class="sheet-section${item.current ? ' current' : ''}">${itemHtml(item)}${item.tabs.length > 1 ? `<div class="sheet-tabs">${tabsHtml(item)}</div>` : ''}</div>`),
     ].join('');
+    this.fit();
+  }
+
+  /**
+   * Keeps the tabs of the section whole: where the row has no room for them and the way back, the way back takes fewer
+   * words, with all of them in its tooltip. Between two panels too narrow for the tabs alone it is at its shortest and
+   * the tabs scroll, with the current one in sight. Again when the row's width changes.
+   */
+  fit(): void {
+    const { back, tabs } = this.el;
+    const fits = (el: HTMLElement): boolean => el.scrollWidth <= el.clientWidth + 1;
+    if (!back.hidden) {
+      const whole = this.back[0]!;
+      back.removeAttribute('data-shortest');
+      for (const words of this.back) {
+        back.textContent = words;
+        if (fits(tabs) && fits(back)) break;
+        back.toggleAttribute('data-shortest', words === this.back.at(-1));
+      }
+      if (back.textContent === whole) {
+        back.removeAttribute('title');
+        back.removeAttribute('aria-label');
+      } else {
+        back.title = whole;
+        back.setAttribute('aria-label', whole);
+      }
+    }
+    showCurrent(tabs);
   }
 
   /** Opens or closes the sheet of sections. Focus goes into it, and back to its button when it closes. */

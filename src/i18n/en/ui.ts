@@ -108,6 +108,7 @@ export const UI_EN: Record<string, string> = {
   'Сторінки розділу': 'Section pages',
   '← До авто': '← Back to the car',
   '← До конструктора авто': '← Back to the car builder',
+  '← Авто': '← Car',
   // The steps of the route and the way back to one (src/shell/how-steps.ts)
   'Крапля пального': 'A drop of fuel',
   'Колінвал': 'Crankshaft',
@@ -118,7 +119,9 @@ export const UI_EN: Record<string, string> = {
   'Пружина й амортизатор': 'Spring and damper',
   'Одне авто з багатьох': 'One car of many',
   '← Крок {n}: {title}': '← Step {n}: {title}',
+  '← Крок {n}': '← Step {n}',
   'На авто: {car} · ціле авто': 'In the car: {car} · whole car',
+  'На авто: {car}': 'In the car: {car}',
   'Клавіші': 'Keys',
   'На кожній сторінці': 'On every page',
   'Пробіл': 'Space',
