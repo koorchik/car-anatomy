@@ -11,7 +11,11 @@ import type { BrakeSpec } from '../brakes/spec.ts';
 import { tractionSpecOf } from '../brakes/traction-spec.ts';
 import { M } from '../brakes/units.ts';
 import { K2Run, type CircleRun, type K2Car, type PedalRun } from '../drive-layout/k2-runs.ts';
+import { LoadedCrank } from '../engine/loaded-crank.ts';
+import { createLoad } from '../engine/loads.ts';
+import { EngineSim } from '../engine/sim.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import type { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { brakesOf } from './brake-records.ts';
 import { carById } from './cars.ts';
 import { k2Build, ownDriveline } from './k2-car.ts';
@@ -57,3 +61,38 @@ export function underWheels(surface: TractionRequest['surface']): [number, numbe
 /** One run, to be advanced. */
 export const tractionRunOf = ({ car, surface, traction }: TractionRequest, run: PedalRun | CircleRun = TRACTION_START): K2Run =>
   new K2Run(tractionCarOf(car, traction), { ...run, surfaceMu: underWheels(surface) });
+
+export interface Dropped {
+  /** Way, m, and speed, m/s, at the end. */
+  x: number;
+  v: number;
+  /** The slowest the engine turned once in gear, rpm. */
+  rpm: number;
+}
+
+/**
+ * A driver who has the gas down before first gear is in, so that the clutch bites an engine at its limit and most of the
+ * wheels' spin is the flywheel's: TRACTION_START has it only with the clutch closed. The road may change on the way.
+ * @source brakes/traction-runs
+ */
+export function droppedStart(car: K2Car, road: (t: number) => SurfaceId, pedal = 1, s = 6): Dropped {
+  const sim = new EngineSim(car.engine);
+  const load = createLoad(structuredClone(car.load)) as VehicleLoad;
+  sim.attach(new LoadedCrank(car.map, load));
+  const lay = (id: SurfaceId): void => load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: underWheels(id) });
+  let under = road(0);
+  lay(under);
+  sim.startImmediately();
+  load.command({ kind: 'vehicle', action: 'dctAuto', on: false });
+  const step = Math.min(1e-3, load.maxStepS());
+  for (let t = 0; t < 0.5; t += step) sim.step(step);
+  load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
+  sim.pedal = pedal;
+  let rpm = Infinity;
+  for (let t = 0; t < s; t += step) {
+    if (road(t) !== under) lay((under = road(t)));
+    sim.step(step);
+    if (t > 0.5) rpm = Math.min(rpm, sim.rpm);
+  }
+  return { x: load.chassis.x, v: load.chassis.v, rpm };
+}
