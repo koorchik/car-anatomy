@@ -1,9 +1,10 @@
 // The car's steady cornering, measured as FMVSS 126 does before the sine with dwell (S7.6): 80 km/h held, the steering
-// wheel turned 13.5° a second until the car shows 0.5 g. Two things come out of the one run, both off straight lines
+// wheel turned 13.5° a second until the car shows 0.5 g. Three things come out of the one run, all off straight lines
 // through LINEAR_RANGE_G on the lateral acceleration, which is where the tyres still answer in proportion:
 //   A        the front wheels' steer at 0.3 g, the unit in which the rule counts its amplitudes (S7.6.1);
-//   v_ch     the characteristic speed, √(L/K), with K the slope of the understeer angle δ − L·r/v: the figure of the car
-//            that its stability control is told (esp.ts).
+//   v_ch     the characteristic speed, √(L/K), with K the slope of the understeer angle δ − L·r/v;
+//   Handling each axle's slip angle for every m/s² of lateral acceleration, whose difference is K: what the car's
+//            stability control is told of it (esp.ts).
 // The rule reads A off six runs, three each way; the model's car is the same to both sides and every time, so one is
 // enough. Always on a dry road, as the rule has it and as a unit is tuned. In portions. No DOM.
 

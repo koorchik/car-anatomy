@@ -13,7 +13,7 @@ import {
 } from '../src/brakes/control.ts';
 import { Hydraulics, newHydraulicState } from '../src/brakes/hydraulics.ts';
 import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
-import { brakeShare, newStopMoment, sampleStop, stopCarAt, stopDuration, STOP_STRIDE, type StopRecord } from '../src/brakes/runs/stop-record.ts';
+import { brakeShare, newStopMoment, sampleStop, stopCarAt, stopDuration, STOP_STRIDE, stopWheelAt, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { Kg, Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
 import { TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
@@ -82,6 +82,22 @@ function* moments(r: StopRecord) {
 }
 
 describe('the anti-lock', () => {
+  // FMVSS 135, S7.1.3(e): no wheel locked for longer than 0.1 s above 15 km/h. The foot comes down with 500 N in 0.2 s.
+  it.each([[E30, 'street'], [GT4, 'semi'], [GT4, 'street'], [TESLA, 'street']] as const)('%s, %s: a stamp of 500 N locks no wheel for longer than the 0.1 s the rule allows', (car, tyre) => {
+    for (const surface of ['dry', 'wet', 'snow', 'ice'] as const) {
+      const r = stop({ car, tyre: onRoad(tyre, surface), surface, fromKmh: 100, electronics: true });
+      const at = (k: number, i: number): number => r.data[k * STOP_STRIDE + i]!;
+      for (let w = 0; w < WHEELS; w++) {
+        let [longest, now] = [0, 0];
+        for (let k = 0; k < r.samples; k++) {
+          now = Math.hypot(at(k, stopCarAt('u')), at(k, stopCarAt('v'))) > 15 / 3.6 && at(k, stopWheelAt('slip', w)) < -0.95 ? now + r.sampleS : 0;
+          longest = Math.max(longest, now);
+        }
+        expect(longest, `${surface}, wheel ${w}`).toBeLessThanOrEqual(0.1);
+      }
+    }
+  });
+
   for (const [name, of] of CARS) {
     for (const surface of ROADS) {
       it(`${name}, ${surface}: 2–15 cycles a second at a mean slip of 5–25 %`, () => {

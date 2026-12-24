@@ -18,10 +18,12 @@
 //   TURN_MARGIN · a_y / v,
 // the turn of a car going round at that acceleration without sliding out.
 //
-// The difference counts for more while it grows: QUICK_S of its rate is added, through a filter, and only to a difference of
-// the same sign. A slide that has begun is caught early so, while a band wide enough for a sound car in a hard bend stays.
-// The bands are the published ones of US 6,035,251; a sportier drive mode widens both by one factor (`bands`), as the makers
-// say theirs do. Every other constant is our estimate, the same for every car: the makers' settings are not published, so
+// The difference counts for more while it grows: QUICK_S of its rate is added, through a filter, to a difference of the same
+// sign that has passed QUICK_FROM of its band. A slide that has begun is caught early so, while a band wide enough for a
+// sound car in a hard bend stays. A car at the limit of a dry road is some hundredths of a radian a second off the bicycle,
+// which knows no limit; were the rate heard there too, each wheel let go would call for the next one, bend after bend.
+// The bands are the published examples of US 6,035,251; a sportier drive mode widens both by one factor (`bands`), as the
+// makers say theirs do. Every other constant is our estimate, the same for every car: the makers' settings are not published, so
 // this is a plain stability control and no car's own.
 //
 // The anti-lock stands after it and caps what it asks, so the wheel it brakes does not lock.
@@ -35,15 +37,17 @@ import type { BrakeSpec } from './spec.ts';
 import { PA_PER_BAR, type M, type Ms, type Ms2, type Nm, type Pa, type RadS, type S } from './units.ts';
 
 /** The car's yaw rate may differ from the one asked by this much, rad/s, before a wheel is braked: against oversteer, against understeer. @source brakes/esp-bands */
-export const OVERSTEER_BAND = 0.122 as RadS;
+export const OVERSTEER_BAND = 0.1 as RadS;
 /** @source brakes/esp-bands */
 export const UNDERSTEER_BAND = 0.157 as RadS;
 /** The wheel is let go when the difference is this small again, rad/s. @source brakes/esp-gains */
 export const LET_GO_BAND = 0.01 as RadS;
 /** How much of the rate of a growing difference counts with it, s, and the time constant of the filter it goes through, s. @source brakes/esp-gains */
-export const QUICK_S = 0.25 as S;
+export const QUICK_S = 0.3 as S;
 /** @source brakes/esp-gains */
 export const RATE_FILTER_S = 0.05 as S;
+/** That rate counts once the difference is past this share of its band. @source brakes/esp-gains */
+export const QUICK_FROM = 0.6;
 /** Pressure for each rad/s past LET_GO_BAND, Pa, and the most. @source brakes/esp-gains */
 export const PRESSURE_PER_RAD_S = 3000 * PA_PER_BAR;
 /** @source brakes/esp-gains */
@@ -53,7 +57,7 @@ export const LEARNS_S = 0.05 as S;
 /** @source brakes/esp-gains */
 export const FORGETS_S = 1 as S;
 /** The turn may be this much sharper than what the car shows holds. @source brakes/esp-gains */
-export const TURN_MARGIN = 1.1;
+export const TURN_MARGIN = 1.2;
 /** The road does not hold when the bicycle gives more than this many times what the car shows and this much more, m/s². @source brakes/esp-short */
 export const SHORT_SHARE = 1.2;
 /** @source brakes/esp-short */
@@ -137,18 +141,23 @@ export class StabilityControl implements BrakeController {
     const rate = (apart - this.slow) / RATE_FILTER_S;
     this.slow += (1 - Math.exp(-dt / RATE_FILTER_S)) * (apart - this.slow);
     const over = yawRate - this.wanted;
-    const counts = over + QUICK_S * (rate * over > 0 ? rate : 0);
+    const counts = over + (rate * over > 0 && Math.abs(over) > QUICK_FROM * this.band(over * yawRate > 0) ? QUICK_S * rate : 0);
     const off = Math.abs(counts);
     // The yaw moment that turns the car back: left is positive, and a brake on the right turns it to the right.
     const oversteer = counts * yawRate > 0;
     const wheel = counts > 0 ? (oversteer ? FR : RR) : oversteer ? FL : RL;
-    const past = off > this.bands * (oversteer ? OVERSTEER_BAND : UNDERSTEER_BAND);
+    const past = off > this.band(oversteer);
     this.offFor = past ? this.offFor + dt : 0;
     if (wheel !== this.wheel) this.wheel = past && this.offFor > this.waits ? wheel : NO_WHEEL;
     else if (off < LET_GO_BAND) this.wheel = NO_WHEEL;
     if (this.wheel === NO_WHEEL) return;
     askAtLeast(demand, wheel, (sense.driver[wheel]! + Math.min(MOST_PRESSURE, PRESSURE_PER_RAD_S * (off - LET_GO_BAND))) as Pa);
     demand.engineNm = Math.min(demand.engineNm, 0) as Nm;
+  }
+
+  /** How far off its turn the car may be, rad/s. */
+  private band(oversteer: boolean): number {
+    return this.bands * (oversteer ? OVERSTEER_BAND : UNDERSTEER_BAND);
   }
 
   /** The turn the steering asks for, and no more of it than the road holds. */

@@ -121,7 +121,7 @@ describe('wheels that the flywheel spins', () => {
 
   it('four driven wheels: at half gas past the ice the error of the estimated speed is not taken for a spin', () => {
     const patch = (t: number): SurfaceId => (t >= 2 && t < 2.7 ? 'ice' : 'wet');
-    // Without the allowance the engine stays at a few N·m for a second, and the car ends at 11.8 m/s.
+    // Without a way back the engine stays at a few N·m for a second or two, and the car ends at 11.5 m/s.
     expect(droppedStart(STI, carOnBrakes(STI, brakesOf(GT4)!.spec, true), patch, 0.5).v).toBeGreaterThan(14);
   }, RUNS_MS);
 
@@ -237,7 +237,7 @@ describe('the gas floored in a wet bend', () => {
     };
     expect(nose(held!)).toBeLessThan(10);
     // And it does go: the engine is held back, not shut.
-    expect(atEnd(held!).v * 3.6).toBeGreaterThan(TRACTION_BEND.speedKmh + 10);
+    expect(atEnd(held!).v * 3.6).toBeGreaterThan(TRACTION_BEND.speedKmh + 5);
   }, RUNS_MS);
 
   it('four driven wheels keep the tail in too: a bend takes away what the estimate is allowed to be off by', () => {

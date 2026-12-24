@@ -290,6 +290,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.dct?.setMode(mode);
     if (this.driveline?.coupling) this.driveline.coupling.mode = mode && mode.coupling;
     this.control.idleRaiseRpm = mode?.idleRaiseRpm ?? 0;
+    if (this.brakes?.stability) this.brakes.stability.bands = mode?.espBands ?? 1;
     if (!this.launch) return;
     this.launch.how = mode?.launch ?? null;
     this.launch.swapTime = mode?.shift.time ?? 1;
