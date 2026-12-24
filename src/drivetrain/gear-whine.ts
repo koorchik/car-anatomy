@@ -26,35 +26,38 @@ import { LOCKED, type DrivetrainSolver } from './solver.ts';
 import { memberIndex, type DrivetrainCore } from './core.ts';
 import type { Gearbox } from './topology.ts';
 
-/** NASA's baseline spur pair, ε_α (research §18.1). */
+/** NASA's baseline spur pair, ε_α (research §18.1). @source sound/whine-factor */
 export const BASE_EPS_ALPHA = 1.43;
-/** Exponent of the transverse overlap: a spur pair at ε_α 2.1 is 2 dB quieter than at 1.43 (NASA, research §18.1). */
+/** Exponent of the transverse overlap: a spur pair at ε_α 2.1 is 2 dB quieter than at 1.43 (NASA, research §18.1). @source sound/whine-factor */
 export const EPS_ALPHA_EXPONENT = -0.6;
-/** Weight of the axial overlap, fitted on NASA's three helical sets: 2.25, 2.73 and 2.46 (research §18.1). */
+/** Weight of the axial overlap, fitted on NASA's three helical sets: 2.25, 2.73 and 2.46 (research §18.1). @source sound/whine-factor */
 export const EPS_BETA_WEIGHT = 2.5;
 /**
  * Mesh stiffness per mm of face width, N/(mm·µm) [estimate after ISO 6336-1's approximate value c_γ ≈ 20 for solid
  * steel spur and helical gears; to check against the standard].
+ * @source sound/mesh-error
  */
 export const MESH_STIFFNESS = 20;
 /**
  * Share of the static tooth deflection that comes and goes once per tooth on a spur pair at ε_α 1.43 [estimate: the
  * mesh is stiffer by roughly a third while two pairs share the load, and the first harmonic of that is about a tenth].
+ * @source sound/mesh-error
  */
 export const STIFFNESS_RIPPLE = 0.1;
-/** The teeth's own transmission error at the tooth frequency, µm [estimate: a ground automotive gear]. */
+/** The teeth's own transmission error at the tooth frequency, µm [estimate: a ground automotive gear]. @source sound/mesh-error */
 export const ERROR_UM = 0.1;
 /**
  * By the exhaust, on a full-throttle pull in second, the gears sit this far under the engine, dB: the car's trim
  * (scripts/calibrate-gears.ts) sets it [estimate]. SMT measured a mature electric car's gear orders at the driver's
  * ear more than 20 dBA under the total noise, with only the road to mask them (research §18.1); an engine masks them
  * further, and 25 is the middle of the gearbox plan's 20–30.
+ * @source sound/gear-margin
  */
 export const GEAR_MARGIN_DB = 25;
-/** Sound level per m/s of tooth-frequency velocity ω_tooth·TE, before the car's trim (gear-trim.ts) [scale only]. */
+/** Sound level per m/s of tooth-frequency velocity ω_tooth·TE, before the car's trim (gear-trim.ts) [scale only]. @source sound/whine-law */
 export const WHINE_GAIN = 1;
 
-/** c(ε_α, ε_β): the loaded whine against NASA's baseline spur pair. */
+/** c(ε_α, ε_β): the loaded whine against NASA's baseline spur pair. @source sound/whine-factor */
 export function whineFactor(epsAlpha: number, epsBeta: number): number {
   return (Math.max(0.5, epsAlpha) / BASE_EPS_ALPHA) ** EPS_ALPHA_EXPONENT / Math.sqrt(1 + (EPS_BETA_WEIGHT * epsBeta) ** 2);
 }
@@ -88,6 +91,7 @@ export interface WhineSpec {
 /**
  * The whine data of a derived gearbox on its core: `gears` are the gear states in the order the manual control lists
  * them (car-load.ts manualSpec), each with its shift element.
+ * @source sound/whine-law, sound/mesh-error
  */
 export function whineSpec(box: Gearbox, core: DrivetrainCore, gears: readonly string[], clutch: number, trim: number, gearClutch?: number[]): WhineSpec {
   const teeth = new Map(box.spec.gears.map((g) => [g.id, g]));
@@ -139,7 +143,7 @@ export interface MeshWhine {
 
 const TAU = 2 * Math.PI;
 
-/** Below this input torque the box counts as neither driving nor coasting: the coast flag keeps its last value, N·m. */
+/** Below this input torque the box counts as neither driving nor coasting: the coast flag keeps its last value, N·m. @source sound/numerics */
 const COAST_DEADBAND = 2;
 
 export class GearWhine {
@@ -156,6 +160,7 @@ export class GearWhine {
 
   /**
    * The whine on this step: `gear` is the index of the gear that holds (−1 none), `s` the solver after the step.
+   * @source sound/whine-law
    */
   update(s: DrivetrainSolver, gear: number): MeshWhine {
     const sp = this.spec;
@@ -191,6 +196,7 @@ export function holdingGear(s: DrivetrainSolver, sleeve: number, elements: Reado
  * The whine of a gear at an input torque, dB against the same gear with its teeth cut straight (negative: the helical
  * box is quieter): the meshes' powers summed at one input speed, each at its own tooth frequency, from the shift
  * matrix alone. Demonstration 5's figure; the ratio does not depend on the speed.
+ * @source sound/whine-law, sound/whine-factor
  */
 export function helixGainDb(box: Gearbox, gear: string, inputNm: number): number {
   const state = box.states.find((s) => s.name === gear);
