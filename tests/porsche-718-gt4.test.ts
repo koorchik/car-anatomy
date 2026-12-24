@@ -1,6 +1,6 @@
 // The Porsche 718 Cayman GT4 with the PDK (stage C8c, a ready car the owner asked for): one record for the suspension
 // page, the oil page, the overview, the drive, the lap and the car builder, its seven-speed PDK the dual-clutch page's.
-// Its own facts are Porsche's US technical specifications; the PDK's ratios Porsche's data of the 718 Spyder with PDK.
+// Its own facts are Porsche AG's sheet of the GT4 with the PDK; the PDK's ratios Porsche's data of the 718 Spyder with PDK.
 
 import { describe, expect, it } from 'vitest';
 import { carById } from '../src/data/cars.ts';
@@ -17,7 +17,9 @@ import { oilRun, lapFor } from '../src/lubrication/scenario.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { pageCorner } from '../src/suspension-designer/page-cars.ts';
 import { carChassis } from '../src/suspension/car-chassis.ts';
-import { roadLoadRule } from '../src/vehicle/road-load.ts';
+import { roadLoadCoeffs, roadLoadRule } from '../src/vehicle/road-load.ts';
+import { ROAD_LOAD_TRIM } from '../src/vehicle/road-load-trim.ts';
+import { AIR_DENSITY } from '../src/vehicle/vehicle.ts';
 import { DCT_CARS } from '../src/data/gearboxes/dct.ts';
 import { driveCarById } from '../src/data/drive-cars.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
@@ -48,24 +50,31 @@ describe('the 718 Cayman GT4 record', () => {
     expect(systemsOf(engineById(ENGINE)!).sump).toBe('integrated-dry');
   });
 
-  it('has Porsche\'s figures: wheelbase, tracks, length, height, staggered 20-inch tyres, Cd and Cd·A', () => {
+  it("has the figures of Porsche AG's sheet of the car with the PDK", () => {
+    expect(car.massKg).toBe(1450);
+    expect(car.massBasis).toBe('kerb');
+    expect(car.body).toMatchObject({ wheelbaseM: 2.484, trackFrontM: 1.538, trackRearM: 1.534 });
+    expect(car.dimensions).toMatchObject({ lengthM: 4.456, widthM: 1.801, heightM: 1.269 });
+    // The American sheet of the manual car prints the same body in tenths of an inch.
     expect(car.body.wheelbaseM).toBeCloseTo(97.8 * IN, 3);
-    expect(car.body.trackFrontM).toBeCloseTo(60.6 * IN, 3);
-    expect(car.body.trackRearM).toBeCloseTo(60.4 * IN, 3);
-    expect(car.dimensions!.lengthM).toBeCloseTo(175.5 * IN, 3);
-    expect(car.dimensions!.heightM).toBeCloseTo(50.0 * IN, 3);
+    // The US sheet gives inches to a tenth, the European one the millimetres the record holds: they agree to 0.1 in.
+    const { trackFrontM, trackRearM } = car.body;
+    const { lengthM, heightM } = car.dimensions!;
+    for (const [m, inches] of [[trackFrontM, 60.6], [trackRearM, 60.4], [lengthM, 175.5], [heightM, 50]] as const) expect(Math.abs(m / IN - inches), `${inches} in`).toBeLessThan(0.1);
     expect(car.tyre).toMatchObject({ size: '245/35 ZR20', sizeRear: '295/30 ZR20' });
     expect(tyreRadiiM(car).rear).toBeGreaterThan(tyreRadiiM(car).front);
-    expect(car.aero!.cd).toBe(0.34);
-    expect(car.aero!.cd * car.aero!.areaM2).toBeCloseTo(0.69, 2);
+    expect(car.aero).toEqual({ cd: 0.34, areaM2: 2 });
+    // Porsche prints the product as 0.686 m²: Cd and the area are each rounded.
+    expect(Math.abs((car.aero!.cd * car.aero!.areaM2) / 0.686 - 1)).toBeLessThan(0.01);
+    for (const path of ['massKg', 'body.trackFrontM', 'dimensions.widthM', 'published.vmaxKmh', 'published.zeroTo100S']) expect(car.unverified, path).not.toContain(path);
   });
 
-  it('marks the PDK car\'s mass and top speed unverified, so its drag is Porsche\'s Cd·A', () => {
-    expect(car.unverified).toEqual(expect.arrayContaining(['massKg', 'published.vmaxKmh']));
-    // Porsche's September 2020 release gives the PDK car's own 0-100 km/h: half a second quicker than the manual.
-    expect(car.published.zeroTo100S).toBe(3.9);
-    expect(car.unverified).not.toContain('published.zeroTo100S');
-    expect(roadLoadRule(car)).toBe('brochure');
+  it("solves its drag from the PDK car's own top speed, within 5 % of Porsche's Cd·A", () => {
+    // 302 km/h with the PDK, 304 with the manual; nothing limits either.
+    expect(car.published).toMatchObject({ vmaxKmh: 302, vmaxLimited: false, zeroTo100S: 3.9 });
+    expect(roadLoadRule(car)).toBe('vmax');
+    const solved = roadLoadCoeffs(car).c / (0.5 * AIR_DENSITY);
+    expect(Math.abs(solved / (car.aero!.cd * car.aero!.areaM2 * ROAD_LOAD_TRIM.kEpa) - 1)).toBeLessThan(0.05);
   });
 
   it('drives the dual-clutch page\'s PDK, linked both ways, through its DriveCar', () => {

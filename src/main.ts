@@ -16,6 +16,7 @@ import type { HomePage } from './home/home.ts';
 import { withDictionaries } from './i18n/dictionaries.ts';
 import type { FreezeOptions } from './shell/freeze.ts';
 import { SECTIONS, sectionEntry } from './shell/registry.ts';
+import { router } from './shell/router.ts';
 import { parseRoute, type Route } from './shell/routes.ts';
 import type { DesignerPage } from './ui/designer/designer-page.ts';
 import type { DynoPanel } from './ui/dyno/dyno-panel.ts';
@@ -25,6 +26,7 @@ import type { CvtSection } from './ui/gearboxes/cvt/section.ts';
 import type { DctSection } from './ui/gearboxes/dct/section.ts';
 import type { GearboxPages } from './ui/gearboxes/pages.ts';
 import type { GearboxSection } from './ui/gearboxes/section.ts';
+import type { CylinderPage } from './ui/cylinder/cylinder-page.ts';
 import type { SumpPage } from './ui/sump/sump-page.ts';
 import type { SystemsView } from './ui/systems-view.ts';
 
@@ -64,6 +66,8 @@ if (beganHome) {
       const next = parseRoute(location.hash);
       if (next.section === 'home') return;
       window.removeEventListener('hashchange', follow);
+      // «All engines: 132»: the shell is not here to open the table, so the history entry says it has one.
+      if (page.opensTable(location.hash)) router.cover('page');
       page.leaving();
       resolve(next);
     };
@@ -89,6 +93,7 @@ declare global {
       systems: SystemsView;
       readonly dyno: DynoPanel | null;
       readonly sump: SumpPage | null;
+      readonly cylinder: CylinderPage | null;
       /** The gearbox page while it is shown: the manual pages' section, the automatic's, the CVT's or the dual-clutch box's (pages.ts). */
       readonly gearbox: GearboxSection | AutomaticSection | CvtSection | DctSection | null;
       freeze: (options: FreezeOptions | null) => void;
@@ -116,6 +121,9 @@ if (first.id === 'engines' || first.id === 'gearboxes') window.__engine = {
   },
   get sump() {
     return engines.sump?.page ?? null;
+  },
+  get cylinder() {
+    return engines.cylinder?.page ?? null;
   },
   get gearbox() {
     const shown = shell.section;

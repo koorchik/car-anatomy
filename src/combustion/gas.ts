@@ -16,9 +16,15 @@ export const REFERENCE_K = 298 as KelvinAbsolute;
 /** What a diesel compresses. Its γ follows the enthalpy of dry air within 1.3 % from 500 to 1200 K. */
 export const AIR: Gas = { a: 1.42, b: 8e-5, r: 287 };
 
-/** Air and fuel vapour before the flame; fuelPerAir by mass. The vapour is heavier, so more of it leaves less room for air. */
-export function freshMixture(fuelPerAir: number): Gas {
-  return { a: 1.383, b: 9.5e-5, r: 287 - (125 * fuelPerAir) / (1 + fuelPerAir) };
+/** Gas constant of petrol vapour, about 108 g/mol. */
+export const PETROL_VAPOUR_R = 77;
+
+/**
+ * Air and fuel vapour before the flame; fuelPerAir by mass, vapourR the vapour's own gas constant (8314 over its molar mass).
+ * Petrol's is four times heavier than air, so it leaves almost all the room to the air; methanol's is as light as air.
+ */
+export function freshMixture(fuelPerAir: number, vapourR: number): Gas {
+  return { a: 1.383, b: 9.5e-5, r: 287 - ((287 - vapourR) * fuelPerAir) / (1 + fuelPerAir) };
 }
 
 /**

@@ -3,10 +3,6 @@
  * section's chunk loads it after the shell's styles, and the engines' styles may not be loaded, so the article's own
  * classes are styled here. */
 
-body.section-car {
-  --dash-h: 0px;
-}
-
 body.section-car .dash,
 body.section-car #hint {
   display: none;
@@ -113,13 +109,6 @@ body.section-car #hint {
   opacity: 0.6;
 }
 
-/* A touch screen has no Esc key to point at. */
-@media (hover: none) and (pointer: coarse) {
-  .car-focus kbd {
-    display: none;
-  }
-}
-
 /* The article "About this car". */
 .car-panel {
   padding: 14px 16px 24px;
@@ -133,6 +122,43 @@ body.section-car #hint {
   font-size: 15px;
   line-height: 1.45;
   margin: 0 0 14px;
+}
+
+.car-build {
+  margin-bottom: var(--s-4);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.car-build-table {
+  width: 100%;
+  margin-bottom: var(--s-3);
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.car-build-table th,
+.car-build-table td {
+  padding: var(--s-1);
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  vertical-align: baseline;
+}
+
+.car-build-table tbody th {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.car-build-table td:nth-child(2) {
+  font-weight: 600;
+}
+
+.car-build-table td:nth-child(3) {
+  color: var(--bone-dim);
 }
 
 .car-panel .figures {
@@ -220,6 +246,12 @@ body.section-car #hint {
 }
 
 @media (max-width: 860px) {
+  /* The shell hides the line under a page's name on a phone; which engine a build drives with stays. */
+  .engine-name .title-sub:has(> .car-build-sub) {
+    display: block;
+    font-size: 12.5px;
+  }
+
   /* On a phone the card is a sheet at the bottom of the stage; the model is framed above it (layout()). */
   .car-focus {
     position: absolute;
@@ -260,19 +292,6 @@ body.section-car #hint {
     bottom: calc(min(42vh, 320px) + 6px);
   }
 
-  /*
-   * The scale bar stands at the bottom right, over the view switch's row, not at the shell's fixed height under the
-   * title: the car's title block grows when its name wraps (360 px) and the chips row ran under the bar.
-   */
-  body.section-car .scale-bar {
-    top: auto;
-    bottom: 44px;
-  }
-
-  body.section-car.car-focused .scale-bar {
-    bottom: calc(min(42vh, 320px) + 44px);
-  }
-
   .car-figures > div {
     grid-template-columns: 120px 1fr;
   }
@@ -287,10 +306,6 @@ body.section-car #hint {
 /* «On the lift» and «The drive» (stages C2, C6a; U9b): the dash of the shared widgets (car-dash.ts) under the stage,
  * in the order action → tachometer → speed → pedals → gear selector → the mode's own column, and the scenario's words
  * in a status card over the stage. */
-
-body.section-car.car-lift {
-  --dash-h: 168px;
-}
 
 body.section-car.car-lift .dash,
 body.section-car.car-lap .dash {
@@ -347,6 +362,11 @@ body.section-car .dash > .speedo-col:not(:has(.speedo-note)) .speedo-gear b {
   font-size: 12px;
   line-height: 1.15;
   color: var(--bone-dim);
+}
+
+/* «Запустити двигун» under the run, no wider than the run's own button. */
+.dash > .action-col #ignition:not(.primary) {
+  padding-inline: var(--s-2);
 }
 
 /* Three pedals wide enough for «Зчеплення» in one line (English «Clutch» is shorter). */
@@ -494,11 +514,6 @@ body.section-car .dash > .car-dash-extra {
 }
 
 @media (max-width: 860px) {
-  /* The phone's one dash height; the columns scroll sideways, the action column first (widgets.css). */
-  body.section-car.car-lift {
-    --dash-h: 176px;
-  }
-
   body.section-car .dash > .car-dash-tacho {
     flex: 0 0 150px;
   }
@@ -507,9 +522,28 @@ body.section-car .dash > .car-dash-extra {
     flex-basis: 124px;
   }
 
+  .dash > .action-col #ignition:not(.primary) {
+    padding-inline: 2px;
+    font-size: min(12px, 3.05vw);
+    white-space: nowrap;
+  }
+
+  /* The gas, which the hand holds longest, is the widest; its hold button takes the whole foot of the column. */
   body.section-car .dash > .car-dash-pedals {
-    flex: 0 0 176px;
-    padding: 6px var(--s-2);
+    flex: 0 0 min(29vw, 176px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: var(--s-1) 3px;
+    /* Over .pedal-col's own padding (engines.css): three pedals need every pixel a finger can hit. */
+    padding: 6px 3px !important;
+  }
+
+  .car-dash-pedals .latch,
+  .car-dash-pedals:has(> .car-clutch[hidden]) .latch {
+    grid-column: 1 / -1;
+  }
+
+  body.section-car .dash > .gear-col .gear-gate {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   body.section-car .dash > .car-dash-extra {
@@ -554,12 +588,8 @@ body.section-car .dash > .car-dash-extra {
   }
 }
 
-/* «The drive» (stage C6a): the run's button pressed while it runs, and the drive's status card (U9b): the roads, «My
+/* «The drive» (stage C6a): the drive's status card (U9b): the roads, «My
  * build», the pace, the driver's words, the lap's split and the build's note. */
-
-.drive-launch kbd {
-  margin-left: 4px;
-}
 
 .drive-card {
   margin-top: var(--s-1);
@@ -578,6 +608,18 @@ body.section-car .dash > .car-dash-extra {
 }
 
 .drive-card .drive-note[hidden] {
+  display: none;
+}
+
+/* The published figure under the name of the stopwatch's own. */
+.drive-published {
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.drive-published[hidden],
+.drive-factory[hidden] {
   display: none;
 }
 

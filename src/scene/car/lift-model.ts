@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import type { CarRecord } from '../../vehicle/car.ts';
+import { outOfFrame } from '../arrows.ts';
 import { merge } from '../geometry.ts';
 import { toScene } from './car-frame.ts';
 
@@ -97,6 +98,24 @@ export class LiftRig {
   dispose(): void {
     for (const g of this.geometries) g.dispose();
     for (const m of this.materials) m.dispose();
+  }
+
+  /**
+   * A faint outline of the lift instead of the lift itself, and out of the framing: the route «How a car works» looks
+   * into the car from beside a column, and the car has to fill the picture.
+   */
+  ghost(alpha: number): void {
+    for (const m of this.materials) {
+      m.transparent = true;
+      m.opacity = alpha;
+      m.depthWrite = false;
+    }
+    this.group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.frustumCulled = false;
+      outOfFrame(mesh.geometry);
+    });
   }
 
   /** Meshes it draws: one per material and group. */

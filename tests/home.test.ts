@@ -90,7 +90,7 @@ describe('home', () => {
       expect(parseRoute(hash, ENGINES), hash).toEqual(parseRoute(hash, HOME_PAGE));
     }
     // And each still opens the section its first word names, whichever page the root shows.
-    const sectionOf: Record<string, string> = { engines: 'engines', designer: 'engines', sump: 'engines', gearboxes: 'gearboxes', suspensions: 'suspensions', car: 'car' };
+    const sectionOf: Record<string, string> = { engines: 'engines', designer: 'engines', sump: 'engines', cylinder: 'engines', gearboxes: 'gearboxes', suspensions: 'suspensions', car: 'car' };
     for (const hash of OLD_LINKS) {
       const first = hash.slice(2).split(/[/?]/)[0]!;
       expect(parseRoute(hash).section, hash).toBe(sectionOf[first] ?? 'not-found');
@@ -128,10 +128,14 @@ describe('home', () => {
       const summary = SUMMARIES[entry.id]!;
       expect(summary.all).toBe(allLabel(catalogue.words, catalogue.count()));
       expect(summary.all).toMatch(/^Усі .+: \d+$/);
-      expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title());
+      // A comparison is not one of the items it compares: its link says so instead of naming one.
+      const compares = entry.pages![0]!.key === 'compare';
+      if (compares) expect(summary.first, entry.id).toBeNull();
+      else expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title());
       const markup = sectionCardHtml(card, summary);
-      expect(markup).toContain(`>${summary.all}<`);
-      expect(markup).toContain(`Відкрити: ${summary.first!.replace(/&/g, '&amp;')}`);
+      // The count is the way to that table: the shell opens it over the section's first page.
+      expect(markup).toContain(`<a href="${card.href}" data-table>${summary.all}<`);
+      expect(markup).toContain(compares ? `>${tabLabel(`${entry.id}/compare`)}<` : `Відкрити: ${summary.first!.replace(/&/g, '&amp;')}`);
       expect(html).toContain(markup.trim().split('\n')[0]!);
       // Its designer and its other pages, under their tabs' names.
       for (const page of entry.pages!.slice(1)) expect(markup, `${entry.id}/${page.key}`).toContain(`href="${page.href}">${tabLabel(`${entry.id}/${page.key}`)}<`);
@@ -253,9 +257,11 @@ describe('home', () => {
     expect(cards[0]).toMatchObject({ section: 'car', page: 'designer' });
     expect(cards.slice(1).map((card) => card.section)).toEqual(SECTIONS.filter((entry) => entry.id !== 'car' && entry.pages?.some((p) => p.key === 'designer')).map((entry) => entry.id));
     // Every part whose designer the site has is in the way, and only the car has one.
-    expect(cards[0]!.way).toBe('двигун + коробка + привід + підвіска → авто → поїхати');
+    expect(cards[0]!.way!.split(' → ')[0]!.split(' + '), 'a word for each designer (PART_WORDS)').toHaveLength(cards.length - 1);
     expect(cards.slice(1).filter((card) => card.way)).toEqual([]);
-    expect(designerCards(SECTIONS.filter((entry) => entry.id !== 'drivetrains'))[0]!.way).toBe('двигун + коробка + підвіска → авто → поїхати');
+    const way = (...without: string[]): string | undefined => designerCards(SECTIONS.filter((entry) => !without.includes(entry.id)))[0]!.way;
+    expect(way('brakes')).toBe('двигун + коробка + привід + підвіска → авто → поїхати');
+    expect(way('brakes', 'drivetrains')).toBe('двигун + коробка + підвіска → авто → поїхати');
     const grid = /<div class="home-grid designers-grid">([\s\S]*?)<\/section>/.exec(homeHtml())![1]!;
     expect([...grid.matchAll(/<a class="([^"]*)" href="([^"]*)"/g)].map((m) => [m[1], m[2]])).toEqual(cards.map((card, i) => [i ? 'home-card' : 'home-card wide', menuHref(card.section, card.page)]));
   });

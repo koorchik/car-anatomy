@@ -17,6 +17,8 @@
 
 .dl-ctl-head output {
   font-weight: 600;
+  /* A long name takes a second line; the figure stays beside its unit. */
+  white-space: nowrap;
 }
 
 .dl-ctl select {

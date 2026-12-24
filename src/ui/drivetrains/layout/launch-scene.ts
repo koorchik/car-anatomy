@@ -11,9 +11,9 @@
 import { LAYOUT_CARS, outlineOf } from '../../../data/drive-layouts.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
-import { FOUR_CLUTCHES, fourShaftScales } from '../../../drive-layout/awd-flow.ts';
+import { fourShaftScales } from '../../../drive-layout/awd-flow.ts';
 import { electricShaftScales } from '../../../drive-layout/electric-flow.ts';
-import { FLOW_CLUTCHES, shaftScales } from '../../../drive-layout/flow-rig.ts';
+import { shaftScales } from '../../../drive-layout/flow-rig.ts';
 import { newLaunchMoment, type LaunchLane, type LaunchMoment } from '../../../drive-layout/launch-bound.ts';
 import { LaunchPose } from '../../../drive-layout/launch-pose.ts';
 import type { RaceRuns } from '../../../drive-layout/launch-replay.ts';
@@ -35,8 +35,9 @@ import { boundRuns, k2RaceRequests, k2RaceRuns } from '../k2-race.ts';
 import { k2Runs } from '../k2-runner.ts';
 import { shortOf100, type Race } from '../race.ts';
 import { laneColours } from '../race-view.ts';
-import { SiteTimes } from '../site-time.ts';
-import { deltaText, num, pct, signed, signedGap, surfaceName } from '../words.ts';
+import { siteTimes } from '../site-time.ts';
+import { makerTimeText } from '../maker-time.ts';
+import { brokenOff, closedFormNote, deltaText, num, pct, signed, signedGap, surfaceName } from '../words.ts';
 import { GhostLabels } from './ghost-labels.ts';
 import { crossoverSpeeds, launchRaceOf, launchSteps, motorLimits, motorRace, variantName, variantsToM, wayDeltaS, type LaunchStep, type LaunchSurface } from './launch-race.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
@@ -69,7 +70,6 @@ export class LaunchScene implements LayoutScene {
   private host!: SceneHost;
   private action!: ActionColumn;
   private chart!: AccelChart;
-  private readonly times = new SiteTimes();
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly pose = newDrivelineFrame();
   private surface: LaunchSurface = 'dry';
@@ -118,7 +118,7 @@ export class LaunchScene implements LayoutScene {
     return `<h3>${t('Розгін 0–100 км/год')}</h3>
     <table class="dl-table dlp-launch-table">
       <thead><tr><th scope="col">${t('Привід')}</th><th scope="col">${t('0–100')}</th><th scope="col">${t('100 м')}</th></tr></thead>
-      <tbody>${SLOTS.map((k) => `<tr id="dlp-row-${k}"><th scope="row"><i class="dl-chip" id="dlp-row-${k}-chip" aria-hidden="true"></i><span id="dlp-row-${k}-name"></span></th><td id="dlp-row-${k}-time"></td><td id="dlp-row-${k}-way"></td></tr>`).join('')}</tbody>
+      <tbody>${SLOTS.map((k) => `<tr id="dlp-row-${k}"><th scope="row"><i class="dl-chip" id="dlp-row-${k}-chip" aria-hidden="true"></i><span id="dlp-row-${k}-name"></span></th><td><span id="dlp-row-${k}-time"></span>${k === 0 ? '<small id="dlp-row-0-when"></small>' : ''}</td><td id="dlp-row-${k}-way"></td></tr>`).join('')}</tbody>
     </table>
     <p class="dl-note" id="dlp-launch-note"></p>
     <h3>${t('Навантаження на осі')}</h3>
@@ -126,6 +126,7 @@ export class LaunchScene implements LayoutScene {
     <p class="dl-note" id="dlp-launch-body"></p>
     <div id="dlp-launch-lead">
     <h3>${t('Доки веде повний')}</h3>
+    <p class="dl-note">${closedFormNote()}</p>
     <dl class="dl-speeds">
       <div><dt>${t('повний виходить на межу потужності')}</dt><dd id="dlp-launch-v-awd"></dd></div>
       <div><dt>${t('свій привід виходить на неї, і перевага зникає')}</dt><dd id="dlp-launch-v-own"></dd></div>
@@ -182,14 +183,30 @@ export class LaunchScene implements LayoutScene {
       this.writeTable();
     };
     // The gearboxes' section has no time of a car without a gearbox: the own lane's run is its only one.
-    if (!host.electric) void this.times.get(id).then(time, () => time(null));
+    if (!host.electric) void siteTimes.get(id).then(time, () => time(null));
     this.ask(0);
-    this.room.frame(ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860));
+    this.look();
     ctx.demos.offer([this.demonstration()]);
   }
 
   closeUp(): CloseUp {
     return { home: LAUNCH_HOME };
+  }
+
+  /** The steps' card takes a part of the stage: the cars are framed beside it. */
+  get demo(): boolean {
+    return this.step !== null;
+  }
+
+  /** The steps' card opened or closed: another part of the stage is free. */
+  private reframe(): void {
+    this.look();
+    this.host.ctx.panels.relayout();
+  }
+
+  /** Frames every lane. */
+  private look(): void {
+    this.room.frame(this.host.ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860 ? (this.step ? 'sheet' : 'phone') : this.step ? 'beside' : 'wide'));
   }
 
   leave(): void {
@@ -270,7 +287,7 @@ export class LaunchScene implements LayoutScene {
     const scales = electric ? electricShaftScales(electricDriveOf(electricBodyOf(electric.car), driveline)) : both ? fourShaftScales(twoAxleDrive(host.records)) : shaftScales(oneAxleDrive(host.records));
     const mu = SURFACE_MU[this.surface];
     const base = {
-      car, tyre: tyreFor(car).set, surfaceMu: mu, ground: this.surface, shafts: host.stage.overlays.labels.map((l) => l.id), clutches: electric ? [] : both ? FOUR_CLUTCHES : FLOW_CLUTCHES, stiffness: scales.stiffness, fullW: race.car.wheelPowerW,
+      car, tyre: tyreFor(car).set, surfaceMu: mu, ground: this.surface, shafts: host.stage.overlays.labels.map((l) => l.id), clutches: host.stage.clutches, stiffness: scales.stiffness, fullW: race.car.wheelPowerW,
     } as const;
     this.runs = k2RaceRuns(race, records);
     this.moments = race.lanes.map(() => newLaunchMoment());
@@ -474,7 +491,10 @@ export class LaunchScene implements LayoutScene {
       const way = k === 0 || !runs ? null : wayDeltaS(runs, k);
       host.put(`dlp-row-${k}-way`, way === null ? '' : t('{d} с', { d: signedGap(way) }));
     });
-    const stock = this.surface === 'dry' && host.setup.cgHeightM === host.stock.cgHeightM && host.setup.frontShare === host.stock.frontShare;
+    const asMade = host.setup.cgHeightM === host.stock.cgHeightM && host.setup.frontShare === host.stock.frontShare;
+    const stock = this.surface === 'dry' && asMade;
+    // Against the differences on snow the site's time would read as a time on snow, and a longer one than itself.
+    host.put('dlp-row-0-when', stock || motors || shortOf100(race) ? '' : this.surface === 'dry' ? t('модель, як із заводу') : t('на сухому'));
     host.put(
       'dlp-launch-note',
       [
@@ -487,13 +507,15 @@ export class LaunchScene implements LayoutScene {
           : [
               ...(shortOf100(race) ? [t('До 100 км/год це авто не доходить: його найвища швидкість {v} км/год. Порівнюйте час на 100 м.', { v: num(car.published.vmaxKmh) })] : []),
               ...(host.setup.four?.car.partTime ? [t('Свій привід тут 2WD, а повний — це те саме авто з увімкненим заднім мостом.')] : []),
-              ...(shortOf100(race) ? [] : [boxed ? t('Час свого приводу той самий, що в розділі коробок.') : t('Час свого приводу дає повний заїзд моделі з коробкою.')]),
-              ...(stock || shortOf100(race) ? [] : [t('Це час заводського авто на сухому, а різниці пораховано для вибраних умов.')]),
+              ...(shortOf100(race) ? [] : [boxed ? t('Час свого приводу той самий, що в розділі коробок.') : t('Час свого приводу дає повний заїзд моделі з коробкою.'), makerTimeText(car, this.siteS)]),
+              ...(stock || shortOf100(race) ? [] : [t('Це час моделі з заводськими налаштуваннями на сухому, а різниці пораховано для вибраних умов.')]),
               t('Інші приводи — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. Повний тут із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням.'),
             ]),
         ...(LAYOUT_CARS[car.id]!.standInChassis ? [t('Своєї підвіски цього авто на сайті ще немає, тут типова.')] : []),
-        ...(runs?.runs.some((r) => r.overturned) ? [t('З таким центром мас одне з авто перекидається назад: далі його заїзду немає.')] : []),
-      ].join(' '),
+        ...(runs ? brokenOff(runs) : []),
+      ]
+        .filter(Boolean)
+        .join(' '),
     );
   }
 
@@ -549,12 +571,19 @@ export class LaunchScene implements LayoutScene {
         },
       })),
       run: (i) => {
+        const opening = this.step === null;
         const step = (this.step = steps[i]!);
         // The runs of a road already seen come from the runner's store in a moment.
         this.surface = step.surface;
         this.ask(0);
+        // On a phone the card is a sheet as tall as its step's words.
+        if (opening) this.reframe();
+        else if (window.innerWidth <= 860) this.host.ctx.panels.relayout();
       },
-      close: () => (this.step = null),
+      close: () => {
+        this.step = null;
+        if (this.present) this.reframe();
+      },
     };
   }
 
@@ -564,7 +593,10 @@ export class LaunchScene implements LayoutScene {
   }
 
   private follow(): void {
-    const { demos } = this.host.ctx;
-    if (this.step && demos.current?.id === 'launch') demos.follow(demos.current.step);
+    const { demos, panels } = this.host.ctx;
+    if (!this.step || demos.current?.id !== 'launch') return;
+    demos.follow(demos.current.step);
+    // The step's words came with the runs, and the sheet of a phone grew with them.
+    if (window.innerWidth <= 860) panels.relayout();
   }
 }

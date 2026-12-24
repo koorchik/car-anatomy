@@ -17,7 +17,7 @@ import { SystemsView } from '../systems-view.ts';
 import type { ValveReadout } from '../valve-readout.ts';
 import { DYNO, FORCES, VALVES } from './chunks.ts';
 import { $ } from './dom.ts';
-import { enginesPage, featureQuery, LAYER_IDS, routeForces, routeLayers } from './routes.ts';
+import { featureQuery, isToolPage, LAYER_IDS, routeForces, routeLayers } from './routes.ts';
 import type { EnginesSection } from './section.ts';
 import { OVERVIEW_MODE } from './title.ts';
 
@@ -63,8 +63,8 @@ export class EngineFeatures {
       },
       markers: (markers) => section.dash.firing.setMarkers(markers),
       switched: () => this.toRoute(),
-      // The readout is a status card (section.ts); the oil page has its own summary instead.
-      showReadout: (on) => section.cards.systems.show(on && !section.sump?.on),
+      // The readout is a status card (section.ts); the tool pages have their own words instead.
+      showReadout: (on) => section.cards.systems.show(on && !section.sump?.on && !section.cylinder?.on),
       // Out of the card, which the oil page hides while the oil's warnings still have to be heard.
       placeLive: (live) => slots.status.add(live),
     });
@@ -85,7 +85,7 @@ export class EngineFeatures {
    * from one engine to the next as they always did; then the address is rewritten in place to say what is on.
    */
   fromRoute(route: Route): void {
-    if (enginesPage(route) === 'sump') return;
+    if (isToolPage(route)) return;
     const layers = routeLayers(route);
     // 'Overview' among the modes asks for the dyno off; the address is rewritten without it below.
     if (route.query.m === OVERVIEW_MODE) {
@@ -105,8 +105,8 @@ export class EngineFeatures {
       void this.loadDyno().then((dyno) => {
         const asked = this.dynoAsked === route;
         this.dynoAsked = null;
-        // A later address, another section or the oil page came first: theirs is the say.
-        if (asked && !this.section.away && enginesPage(this.section.ctx.router.current) !== 'sump') dyno.setActive(true);
+        // A later address, another section or a tool page came first: theirs is the say.
+        if (asked && !this.section.away && !isToolPage(this.section.ctx.router.current)) dyno.setActive(true);
         this.toRoute();
       });
     }
@@ -127,7 +127,7 @@ export class EngineFeatures {
     const s = this.section;
     const { router } = s.ctx;
     const route = router.current;
-    if (this.applying || s.away || route.section !== 'engines' || enginesPage(route) === 'sump') return;
+    if (this.applying || s.away || route.section !== 'engines' || isToolPage(route)) return;
     router.replace({ query: { ...route.query, ...featureQuery(this.dynoShown, this.systems.shown, this.forcesOn) } });
     // The modes' addresses carry the layers and say which mode is on.
     s.publishTitle();
@@ -148,7 +148,12 @@ export class EngineFeatures {
     else if (this.dynoAsked) {
       this.dynoAsked = null;
       this.toRoute();
-    } else void this.loadDyno().then((dyno) => dyno.setActive(true));
+    } else {
+      void this.loadDyno().then((dyno) => {
+        // Another section, the oil page or the cylinder came while the dyno was loading: the crank and the dash are theirs.
+        if (!this.section.away && !this.section.sump.on && !this.section.cylinder.on) dyno.setActive(true);
+      });
+    }
   }
 
   /** Whether the force arrows' switch is on. */

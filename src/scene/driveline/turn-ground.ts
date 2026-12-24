@@ -25,6 +25,10 @@ export interface TurnGroundOptions {
   radiusM: number;
   /** The mark across the circle, by its angle about the centre, rad (−π/2 is where the circle heads along x), and its colour. */
   mark?: { angle: number; color: string };
+  /** The painted circle alone, for a second car on the pad of the first one's ground. */
+  bare?: boolean;
+  /** The colour of the circle where a car has one of its own; absent: the road's white. */
+  paint?: string;
 }
 
 /** What a wheel, or an axle's middle, left on the ground: `x, y` a sample on the plane, and how wide, m. */
@@ -105,7 +109,7 @@ export class TurnGround {
   readonly look = new RoadLook();
   private readonly geometry: THREE.BufferGeometry;
 
-  constructor({ radiusM, mark }: TurnGroundOptions) {
+  constructor({ radiusM, mark, bare = false, paint = ROAD_COLOURS.paint }: TurnGroundOptions) {
     const b = new RibbonBuilder();
     /** A ring round the circle's centre between two radii, or the part of it from one angle to another. */
     const ring = (r0: number, r1: number, from = 0, to = 2 * Math.PI, chordM = 3): void => {
@@ -122,11 +126,13 @@ export class TurnGround {
     };
     const pad = radiusM + PAD.pastM;
     const grass = Math.ceil((pad + PAD.grassM) / GRASS_CELL_M) * GRASS_CELL_M;
-    b.set('grass', ROAD_COLOURS.grass);
-    ring(0, grass, 0, 2 * Math.PI, 30);
-    b.set('asphalt', ROAD_COLOURS.asphalt);
-    ring(0, pad);
-    b.set('paint', ROAD_COLOURS.paint);
+    if (!bare) {
+      b.set('grass', ROAD_COLOURS.grass);
+      ring(0, grass, 0, 2 * Math.PI, 30);
+      b.set('asphalt', ROAD_COLOURS.asphalt);
+      ring(0, pad);
+    }
+    b.set('paint', paint);
     ring(radiusM - PAD.lineM / 2, radiusM + PAD.lineM / 2, 0, 2 * Math.PI, CHORD_M);
     // Strokes across the line, so its passing shows the speed.
     const strokes = Math.max(6, Math.round((2 * Math.PI * radiusM) / PAD.strokeEveryM));

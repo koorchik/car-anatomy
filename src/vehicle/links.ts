@@ -4,7 +4,7 @@
 
 import type { CarRecord } from './car.ts';
 
-export type LinkSection = 'engines' | 'sump' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'car';
+export type LinkSection = 'engines' | 'sump' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'brakes' | 'car';
 
 export interface CarLink {
   section: LinkSection;

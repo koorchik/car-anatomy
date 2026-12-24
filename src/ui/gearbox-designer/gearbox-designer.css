@@ -230,16 +230,8 @@ body.gbd-on .dash > #gbd-gears .gear-gate {
     min-width: 150px;
   }
 
-  /* Three positions a row, so the start, the pedal and the lever fit a phone's width; four past seven speeds. */
+  /* Three positions a row, so the start, the pedal and the lever fit a phone's width. */
   body.gbd-on .dash > #gbd-gears .gear-gate {
-    grid-template-columns: repeat(3, 40px);
-  }
-
-  body.gbd-on .dash > #gbd-gears .gear-gate:has(> .gear-pos:nth-child(10)) {
-    grid-template-columns: repeat(4, 40px);
-  }
-
-  body.gbd-on .dash > #gbd-gears {
-    min-width: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

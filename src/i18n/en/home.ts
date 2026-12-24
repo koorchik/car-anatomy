@@ -7,8 +7,8 @@ export const HOME_EN: Record<string, string> = {
   // The lead (src/home/home.ts)
   'Інтерактивна база знань': 'An interactive knowledge base',
   'Як влаштований автомобіль': 'How a car works',
-  'Каталог двигунів, коробок передач, приводів, підвісок, гальм і цілих авто в 3D: покрути, запусти, послухай, поміряй. Переходь від типу до типу й порівнюй, а в конструкторах збери власне авто.':
-    'A catalog of engines, transmissions, drivetrains, suspensions, brakes and whole cars in 3D: turn them, run them, listen and measure. Go from type to type and compare, then build your own car in the designers.',
+  'Каталог двигунів, коробок передач, приводів, підвісок, шин, гальм і цілих авто в 3D: покрути, запусти, послухай, поміряй. Переходь від типу до типу й порівнюй, а в конструкторах збери власне авто.':
+    'A catalog of engines, transmissions, drivetrains, suspensions, tires, brakes and whole cars in 3D: turn them, run them, listen and measure. Go from type to type and compare, then build your own car in the designers.',
   'Як працює авто: 10 кроків': 'How a car works: 10 steps',
   'Відкрити ціле авто': 'Open the whole car',
   'Зібрати своє авто': 'Build your own car',
@@ -39,15 +39,11 @@ export const HOME_EN: Record<string, string> = {
   'Десять схем, від макферсона до штовхача. Прокоти колесо через перешкоду, поміряй крен і кермо.':
     'Ten layouts, from the MacPherson strut to the pushrod. Roll a wheel over a bump, measure body roll and the steering.',
   'Як мокрий і сухий картер тримають оливу біля забірника, поки авто їде коло.': 'How a wet and a dry sump keep the oil at the pickup while the car drives a lap.',
-  'Конструктор двигуна': 'Engine designer',
   'Компоновка, колінвал, клапани, наддув, вихлоп: потужність, момент і надійність перераховуються одразу, а двигун можна завести й послухати.':
     'Layout, crankshaft, valves, boost, exhaust: power, torque and reliability update at once, and the engine can be started and heard.',
-  'Конструктор коробки': 'Transmission designer',
   'Підбери передачі й зубці, а модель порахує передаточні числа, міцність, синхронізатори й масу.': 'Choose the gears and their teeth, and the model works out the ratios, strength, synchronizers and mass.',
-  'Конструктор приводу': 'Drivetrain designer',
   'Дай справжньому авто інші ведучі осі, муфти й самоблоки, а модель порахує розгін на сухому й на снігу, лід під одним колесом і ціну в поворотах.':
     'Give a real car other driven axles, clutches and limited slips, and the model works out the launch on a dry road and on snow, one wheel on ice and the price in the turns.',
-  'Конструктор підвіски': 'Suspension designer',
   'Збери передню й задню осі з будь-яких схем і налаштувань і подивись, що з цього вийде на дорозі.': 'Put together the front and rear axles from any layouts and settings and see what comes of it on the road.',
   'Постав у кузов справжнього авто двигун, коробку й підвіску з каталогів або своїх конструкторів і порахуй розгін, максимальну швидкість і час кола.':
     'Put an engine, a transmission and a suspension from the catalogs or your own designers into the body of a real car and work out acceleration, top speed and lap time.',
@@ -70,6 +66,11 @@ export const HOME_EN: Record<string, string> = {
   'Коло на Porsche 911': 'A lap in the Porsche 911',
   'Дискові, барабанні й рекуперативні. Загальмуй і подивись, яка вісь зірветься першою.':
     'Disc, drum and regenerative. Brake and see which axle lets go first.',
+  'Літні, всесезонні, зимові, сліки: п’ять однакових авто в одному повороті. Намочи дорогу або засип її снігом і подивись, хто втримається.':
+    'Summer, all-season, winter, slicks: five identical cars in one bend. Wet the road or cover it with snow and see which one holds.',
+  'Один циліндр у розрізі, такт за тактом. Посунь іскру й подивись, скільки роботи втрачено.': 'One cylinder cut open, stroke by stroke. Shift the spark and see how much work is lost.',
+  'Чотири авто бачать перешкоду одночасно. Вибери швидкість, шини й дорогу та подивись, хто де зупиниться.':
+    'Four cars see an obstacle at the same moment. Choose the speed, the tires and the road and see who stops where.',
 
   // The questions (src/home/home-questions.ts)
   'Питання': 'Questions',
@@ -101,7 +102,7 @@ export const HOME_EN: Record<string, string> = {
   'Чому мотоцикл перемикає передачі без зчеплення?': 'Why can a motorcycle shift without the clutch?',
   'Чому кардан крутить вал нерівно?': 'Why does a universal joint turn its shaft unevenly?',
   'Який привід рушить першим на снігу?': 'Which drivetrain gets away first on snow?',
-  'Чому авто стоїть, коли буксує лише одне колесо?': 'Why does the car stand still when only one wheel spins?',
+  'Як авто рушає, коли одне ведуче колесо на льоду?': 'How does a car pull away with one drive wheel on ice?',
   'Куди поїде авто, якщо додати газу в повороті?': 'Where does the car go if you add gas in a turn?',
   'Якою дорогою тяга йде від двигуна до коліс?': 'What path does the drive take from the engine to the wheels?',
   'До якої швидкості повний привід розганяється краще?': 'Up to what speed does all-wheel drive accelerate better?',
@@ -127,6 +128,7 @@ export const HOME_EN: Record<string, string> = {
   'Чому на нерозрізному мосту одне колесо нахиляє друге?': 'Why does one wheel tilt the other on a solid axle?',
   'Скільки зчеплення лишається в кожної шини на колі?': 'How much grip does each tire have left on a lap?',
   'Чому передні гальма сильніші за задні?': 'Why are the front brakes stronger than the rear ones?',
+  'Чому зимові шини влітку тримають гірше?': 'Why do winter tires hold worse in summer?',
   'Чому гальма слабшають, коли перегріються?': 'Why do brakes fade when they overheat?',
   'Як нога зупиняє авто вагою понад тонну?': 'How does a foot stop a car that weighs over a ton?',
   'Що робить ABS, коли педаль тремтить?': 'What does ABS do when the pedal shakes?',

@@ -11,6 +11,13 @@ const LEAD_FILTER = 0.02;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
+/** What the controller carries from step to step, for a load's snapshot. */
+export interface RegulatorState {
+  integral: number;
+  rawPrev: number | null;
+  rawRate: number;
+}
+
 export class HoldRegulator {
   /** Closed-loop bandwidth, rad/s, and damping. */
   readonly bandwidth: number;
@@ -31,6 +38,16 @@ export class HoldRegulator {
     this.rawRate = 0;
   }
 
+  snapshot(): RegulatorState {
+    return { integral: this.integral, rawPrev: this.rawPrev, rawRate: this.rawRate };
+  }
+
+  restore(s: RegulatorState): void {
+    this.integral = s.integral;
+    this.rawPrev = s.rawPrev;
+    this.rawRate = s.rawRate;
+  }
+
   /**
    * The torque to ask of the actuator on this step, N·m, within [lo, hi]. `omega` and `setpoint` in rad/s, `rate` the
    * setpoint's change, rad/s², `engineNm` the engine torque the load sees, `inertia` all that turns with the crank,
@@ -42,7 +59,8 @@ export class HoldRegulator {
     const ki = this.bandwidth * this.bandwidth * inertia;
     const error = omega - setpoint;
     const raw = engineNm - inertia * rate + kp * error + this.integral;
-    if (this.rawPrev !== null) this.rawRate += ((raw - this.rawPrev) / dt - this.rawRate) * Math.min(1, dt / LEAD_FILTER);
+    // A step of no time has no rate of change.
+    if (this.rawPrev !== null && dt > 0) this.rawRate += ((raw - this.rawPrev) / dt - this.rawRate) * Math.min(1, dt / LEAD_FILTER);
     this.rawPrev = raw;
     const lead = this.rawRate >= 0 ? leadUp : leadDown;
     const command = clamp(raw + lead * this.rawRate, lo, hi);

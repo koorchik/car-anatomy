@@ -1,6 +1,7 @@
-// The drivetrains section as the shell sees it: three pages under one section id, the comparison of drives (#/drivetrains,
-// section.ts), the layouts' own pages (#/drivetrains/<layout>, layout/page.ts, stage V5b1) and the designer
-// (#/drivetrains/designer, designer/page.ts, stage V9b). As in the car's section
+// The drivetrains section as the shell sees it: its pages under one section id, the comparison of drives (#/drivetrains,
+// section.ts), two cars side by side (#/drivetrains/pair, pair/page.ts, stage W6; on the move, pair/motion.ts, stage W8), the layouts' own pages
+// (#/drivetrains/<layout>, layout/page.ts, stage V5b1) and the designer (#/drivetrains/designer, designer/page.ts, stage
+// V9b). As in the car's section
 // (src/ui/car/host.ts), each page is written as if it were a section of its own and comes as a chunk of its own: the
 // host fetches it the first time its address is opened, leaves one page before entering the other, clears the shell's
 // TitleBlock and panels' frame between them, and hides what the page not shown put into the shared places. A page is a
@@ -10,6 +11,8 @@ import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { PAGE_AWAY as SHELL_PAGE_AWAY } from '../../shell/section-dom.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
+import { motionSceneOf } from './compare-modes.ts';
 import './host.css';
 
 type Page = Pick<Section, 'mount' | 'enter' | 'leave' | 'frame' | 'layout' | 'laidOut' | 'time'>;
@@ -24,9 +27,14 @@ const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
     withDictionaries(['drivetrains', 'drivetrains-pages', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./layout/page.ts')).then((m) => new m.LayoutPages()),
   designer: () =>
     withDictionaries(['drivetrains', 'drivetrains-designer', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./designer/page.ts')).then((m) => new m.DrivetrainDesignerPage()),
+  pair: () =>
+    withDictionaries(['drivetrains', 'drivetrains-pair', 'drive-modes', 'driveline-parts', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./pair/page.ts')).then((m) => new m.PairPage()),
+  // The same pair on the move (stage W8): an address of the pair with a scene.
+  'pair-motion': () =>
+    withDictionaries(['drivetrains', 'drivetrains-pair', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./pair/motion.ts')).then((m) => new m.PairMotionPage()),
 };
 const FIRST = 'compare';
-const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);
+const pageId = (route: Route): string => (motionSceneOf(route) ? 'pair-motion' : route.page in PAGES ? route.page : FIRST);
 
 export class DrivetrainsHost implements Section {
   readonly id = 'drivetrains' as const;
@@ -146,7 +154,7 @@ export class DrivetrainsHost implements Section {
     const page = this.page;
     // The shell lays the page out before its first enter: a page not entered yet has nothing to size, and enter lays it
     // out again.
-    return page ? page.layout(viewport) : { right: 380, left: 0, dash: 0, rightLabel: '' };
+    return page ? page.layout(viewport) : { right: 380, left: 0, dash: dashHeight(212, viewport.small), rightLabel: '' };
   }
 
   laidOut(): void {

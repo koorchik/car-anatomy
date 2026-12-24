@@ -20,8 +20,7 @@ import { typicalPeaks } from '../src/suspension/lap.ts';
 import { runSkidpad } from '../src/suspension/skidpad.ts';
 import { runStepSteer } from '../src/suspension/step-steer.ts';
 import { UndersteerBreakdown } from '../src/suspension/understeer-breakdown.ts';
-import { PEAK_OVER_MU } from '../src/vehicle/car-tyre.ts';
-import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
+import { PEAK_OVER_MU, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const G = 9.80665;

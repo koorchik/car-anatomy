@@ -17,10 +17,11 @@ import type { DctCarSpec } from './control/dct-car.ts';
 import { DCT_SLEEVE_N } from './control/dct.ts';
 import type { ManualSpec } from './control/manual.ts';
 import {
-  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, couplingIds, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive,
+  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, couplingIds, FRONT, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR, REAR_SHAFT, type AwdDrive,
 } from './awd.ts';
 import { brakeControlSpec } from './control/brakes.ts';
-import { NOTHING_BETWEEN, type DrivelineControlSpec } from './control/driveline.ts';
+import { NOTHING_BETWEEN, type DrivelineControlSpec, type VectoringAxleSpec } from './control/driveline.ts';
+import { vectoringBodyOf } from './control/vectoring.ts';
 import type { Driveline } from './driveline-record.ts';
 import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
 import { rattleSpec } from './gear-rattle.ts';
@@ -30,18 +31,20 @@ import { RUN } from './runs.ts';
 
 /**
  * Deceleration the brakes give with the pedal floored, in g [estimate: more than the classic and street tyres hold
- * (TYRE_MU 0.8 and 1.0), so a floored pedal locks their wheels; the model has no ABS]. The semi-slick and the slick
- * hold more, so on them a floored pedal stops short of the limit. The car's own brakes are not in the data.
+ * along the road (TYRE_MU · PEAK_OVER_MU: 0.94 and 1.17), so a floored pedal locks their wheels; the model has no ABS].
+ * The semi-slick and the slick hold more, so on them a floored pedal stops short of the limit. No car's own total is in
+ * the data.
  */
 export const BRAKE_FLOORED_G = 1.2;
 
 /**
  * Brake torque each wheel holds with the pedal floored, N·m: BRAKE_FLOORED_G of the car's weight at the tyres, split
- * front to rear by the site's one rule (brakeFrontShare).
+ * front to rear by the site's one rule (brakeFrontShare), or by `front`, the share of a car whose own brakes the site
+ * has on record (src/brakes/force-share.ts).
  */
-export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>): number[] {
+export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>, front?: number): number[] {
   const { car } = cd;
-  const front = brakeFrontShare(car.body.frontShare, cgHeightM(car), car.body.wheelbaseM);
+  front ??= brakeFrontShare(car.body.frontShare, cgHeightM(car), car.body.wheelbaseM);
   const force = BRAKE_FLOORED_G * drivingMassKg(car) * G;
   const at = (i: number) => (force * (i === FL || i === FR ? front : 1 - front) * cd.radius[i]!) / 2;
   return [at(FL), at(FR), at(RL), at(RR)];
@@ -142,20 +145,29 @@ export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): Drivel
   };
 }
 
+/** The axles with a clutch for each wheel, for the control that steps them. */
+function vectoringSpecs(cd: CarDrive | AwdDrive): VectoringAxleSpec[] {
+  if (!('awd' in cd)) {
+    const { vectoring: unit, ratio } = cd.axle;
+    return unit ? [{ unit, body: vectoringBodyOf(cd.car, cd.driven[0] === FL ? 'front' : 'rear'), prefix: '', ratios: [ratio, ratio] }] : [];
+  }
+  return ([[cd.front, 'front', FRONT], [cd.rear, 'rear', REAR]] as const).flatMap(([axle, name, prefix]) =>
+    axle.vectoring ? [{ unit: axle.vectoring, body: vectoringBodyOf(cd.car, name), prefix, ratios: [cd.front.ratio, cd.rear.ratio] as [number, number] }] : []);
+}
+
 /**
  * The car standing in neutral with the clutch up, as plain data for createLoad on either thread. It takes the drive of
  * any driveline (drivelineDrive), with one driven axle or both, and gives it the brakes' control its record has. Behind
  * both the propshaft whose torque reacts on the body is the rear axle's, and the car starts in the high range with its
- * centre open, a part-time one as its record says. A clutch for each wheel has no control in the load yet (control/vectoring.ts), and without one a twin-clutch
- * axle would roll undriven, so such a car is refused.
+ * centre open, a part-time one as its record says. An axle with a clutch for each wheel brings its control (control/vectoring.ts).
  */
 export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
-  if (('awd' in cd ? [cd.front, cd.rear] : [cd.axle]).some((axle) => axle.vectoring)) throw new Error(`${cd.car.id}: a vectoring axle's control is not yet in the car's load`);
   const core = buildCore(anchorCrank(cd.draft, CRANK_SLOT));
   const control = manualSpec(cd, core);
   // Only a drive built from a Driveline says what its brakes do (OneAxleDrive, TwoAxleDrive).
   const def = (cd as { driveline?: Driveline }).driveline?.brake;
-  const between = 'awd' in cd ? drivelineControlSpec(cd, core) : def ? NOTHING_BETWEEN : null;
+  const vectoring = vectoringSpecs(cd);
+  const between = 'awd' in cd ? drivelineControlSpec(cd, core) : def || vectoring.length ? NOTHING_BETWEEN : null;
   return {
     kind: 'vehicle',
     drivetrain: core,
@@ -164,7 +176,7 @@ export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
     wheelInertia: Array.from(cd.wheelInertia),
     propshaft: core.springs.ids.indexOf('awd' in cd ? REAR_SHAFT : PROPSHAFT),
     control,
-    ...(between ? { driveline: { ...between, ...(def ? { brake: brakeControlSpec(cd.car, def) } : {}) } } : {}),
+    ...(between ? { driveline: { ...between, ...(def ? { brake: brakeControlSpec(cd.car, def) } : {}), ...(vectoring.length ? { vectoring } : {}) } } : {}),
     maxStepS: Math.min(0.001, stableStep(core)),
     whine: whineSpec(cd.box, core, control.gears.map((g) => g.name), control.clutch, GEAR_TRIM[cd.car.id] ?? 1, control.gears.map((g) => g.clutch ?? control.clutch)),
     rattle: rattleSpec(cd.box, core),

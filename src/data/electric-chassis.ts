@@ -7,7 +7,6 @@ import { buildChassis, type Chassis } from '../suspension/chassis.ts';
 import { drivingMassKg, type ElectricCar } from '../vehicle/car.ts';
 import { roadLoadCoeffs } from '../vehicle/road-load.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import { cgHeightOf } from './drive-layouts.ts';
 import { electricCarById } from './electric-cars.ts';
 import { withFigures, type K2Figures } from './k2-car.ts';
 
@@ -17,7 +16,7 @@ const LAYOUTS: Readonly<Record<string, CarFigures['layouts']>> = {
 };
 
 /** The record as the section drives it: with the registry's height of the centre of mass and the visitor's figures. */
-export const carWith = (car: ElectricCar, f: K2Figures = {}): ElectricCar => withFigures(car, { ...f, cgHeightM: f.cgHeightM ?? cgHeightOf(car).m });
+export const carWith = (car: ElectricCar, f: K2Figures = {}): ElectricCar => withFigures(car, f);
 
 /** The stand-in chassis of an electric car (see above), on its own tyres or another choice. */
 export function electricChassis(id: string, figures?: K2Figures, tyre?: TyreId): Chassis {

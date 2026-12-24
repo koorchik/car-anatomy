@@ -21,7 +21,8 @@ export interface Question {
 export const QUESTIONS: Readonly<Record<Exclude<SectionId, 'car'>, readonly Question[]>> = {
   engines: [
     { ask: () => t('Чому рядна четвірка вібрує?'), href: '#/engines/i4?l=forces' },
-    { ask: () => t('Звідки у V8 бурчання?'), href: '#/engines/v8-cross' },
+    // Its answer is a sound: `l=` takes off the arrows and the layers another question left on.
+    { ask: () => t('Звідки у V8 бурчання?'), href: '#/engines/v8-cross?l=' },
     { ask: () => t('Куди дівається олива в повороті?'), href: '#/sump' },
     { ask: () => t('Як олива доходить до підшипників?'), href: '#/engines/i4?l=oil' },
   ],
@@ -48,7 +49,7 @@ export const QUESTIONS: Readonly<Record<Exclude<SectionId, 'car'>, readonly Ques
   ],
   drivetrains: [
     { ask: () => t('Який привід рушить першим на снігу?'), href: '#/drivetrains?g=snow' },
-    { ask: () => t('Чому авто стоїть, коли буксує лише одне колесо?'), href: '#/drivetrains/fwd?s=ice&demo=edl' },
+    { ask: () => t('Як авто рушає, коли одне ведуче колесо на льоду?'), href: '#/drivetrains/fwd?s=ice&demo=edl' },
     { ask: () => t('Куди поїде авто, якщо додати газу в повороті?'), href: '#/drivetrains/fr?s=corner&demo=corner' },
     { ask: () => t('Якою дорогою тяга йде від двигуна до коліс?'), href: '#/drivetrains/fr?s=flow' },
     { ask: () => t('До якої швидкості повний привід розганяється краще?'), href: '#/drivetrains/fwd?s=launch&demo=launch' },
@@ -59,7 +60,7 @@ export const QUESTIONS: Readonly<Record<Exclude<SectionId, 'car'>, readonly Ques
     { ask: () => t('Навіщо позашляховику знижена передача?'), href: '#/drivetrains/part-time?s=low' },
     { ask: () => t('Чому тягу ділять 41 на 59, а не навпіл?'), href: '#/drivetrains/centre-lsd?s=split' },
     { ask: () => t('Коли муфта підключає другу вісь?'), href: '#/drivetrains/hang-on?s=timeline' },
-    { ask: () => t('Як привід довертає авто в поворот?'), href: '#/drivetrains/vectoring?s=vector', soon: true },
+    { ask: () => t('Як привід довертає авто в поворот?'), href: '#/drivetrains/vectoring?s=vector&demo=vector' },
   ],
   suspensions: [
     { ask: () => t('Чому авто хилиться в повороті?'), href: '#/suspensions/macpherson?s=roll' },
@@ -76,14 +77,16 @@ export const QUESTIONS: Readonly<Record<Exclude<SectionId, 'car'>, readonly Ques
     { ask: () => t('Чому на нерозрізному мосту одне колесо нахиляє друге?'), href: '#/suspensions/live-axle?s=axle' },
     { ask: () => t('Скільки зчеплення лишається в кожної шини на колі?'), href: '#/suspensions/macpherson?s=lap' },
   ],
+  tyres: [{ ask: () => t('Чому зимові шини влітку тримають гірше?'), href: '#/tyres?g=dry' }],
   brakes: [
-    { ask: () => t('Чому передні гальма сильніші за задні?'), href: '#/brakes/fixed?s=balance' },
-    { ask: () => t('Чому гальма слабшають, коли перегріються?'), href: '#/brakes/fixed?s=heat', soon: true },
-    { ask: () => t('Як нога зупиняє авто вагою понад тонну?'), href: '#/brakes/floating?s=press', soon: true },
-    { ask: () => t('Що робить ABS, коли педаль тремтить?'), href: '#/brakes/fixed?s=abs', soon: true },
-    { ask: () => t('Чому барабан гальмує сильніше, ніж на нього тиснуть?'), href: '#/brakes/drum?s=servo', soon: true },
-    { ask: () => t('Куди тягне авто, коли праві колеса на льоду?'), href: '#/brakes/fixed?s=mu-split', soon: true },
-    { ask: () => t('Куди дівається енергія, коли гальмує електромобіль?'), href: '#/brakes/blended?s=regen', soon: true },
+    // On the M3 of this page: the fixed caliper's Cayman GT4 is the exception, its rear brakes are too strong for it.
+    { ask: () => t('Чому передні гальма сильніші за задні?'), href: '#/brakes/floating?s=balance' },
+    { ask: () => t('Чому гальма слабшають, коли перегріються?'), href: '#/brakes/fixed?s=heat' },
+    { ask: () => t('Як нога зупиняє авто вагою понад тонну?'), href: '#/brakes/floating?s=press' },
+    { ask: () => t('Що робить ABS, коли педаль тремтить?'), href: '#/brakes/fixed?s=abs' },
+    { ask: () => t('Чому барабан гальмує сильніше, ніж на нього тиснуть?'), href: '#/brakes/drum?s=servo' },
+    { ask: () => t('Куди тягне авто, коли праві колеса на льоду?'), href: '#/brakes/fixed?s=mu-split' },
+    { ask: () => t('Куди дівається енергія, коли гальмує електромобіль?'), href: '#/brakes/blended?s=regen' },
     { ask: () => t('Як гальмо одного колеса повертає авто на дорогу?'), href: '#/brakes/fixed?s=esp', soon: true },
   ],
 };

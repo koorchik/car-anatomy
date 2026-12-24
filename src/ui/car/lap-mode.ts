@@ -110,7 +110,6 @@ export class CarLapMode {
   /** The dash's columns, in the page while the mode is on. */
   private readonly dash: HTMLElement[];
   private readonly action: ActionColumn;
-  private volume = 0.8;
   private readonly panel: HTMLElement;
   private readonly tacho = new Tacho();
   private readonly gauge = new PressureGauge();
@@ -158,7 +157,7 @@ export class CarLapMode {
   constructor(ctx: SectionContext) {
     this.ctx = ctx;
     const holder = document.createElement('div');
-    holder.innerHTML = `${actionColumnHtml({ id: 'car-lap-play', label: t('Поїхали'), sound: true, volume: this.volume })}
+    holder.innerHTML = `${actionColumnHtml({ id: 'car-lap-play', label: t('Поїхали'), sound: true, volume: ctx.audio.level.volume })}
       <section class="dash-col car-lap-tacho"><div id="car-lap-tacho"></div><p class="car-lap-readout" id="car-lap-readout"></p></section>
       <section class="dash-col car-lap-box car-lap-oil"><h4>${t('Тиск оливи')}</h4><div class="car-lap-canvas" id="car-lap-oil"></div></section>
       <section class="dash-col car-lap-box car-lap-gg"><h4>${t('Перевантаження')}</h4><div class="car-lap-canvas" id="car-lap-gg"></div></section>
@@ -175,11 +174,9 @@ export class CarLapMode {
         if (!muted && this.model) void this.ctx.audio.drive(this.model.engine).ensureAudio();
         this.setSoundOn(!muted);
       },
-      volume: (value) => {
-        this.volume = value;
-        this.ctx.audio.current?.setVolume(value, false);
-      },
+      volume: (value) => ctx.audio.level.setVolume(value),
     });
+    ctx.audio.level.onChange(() => this.action.setVolume(ctx.audio.level.volume));
     this.action.setMuted(true);
     const row = document.createElement('div');
     row.className = 'car-lap-row';
@@ -276,7 +273,6 @@ export class CarLapMode {
     this.panel.hidden = false;
     if (first) {
       this.ctx.audio.resume();
-      this.name(t('Про коло'));
     }
     if (this.car?.id !== car.id || this.model !== model) {
       if (this.model && this.model !== model) this.rest(this.model);
@@ -311,22 +307,14 @@ export class CarLapMode {
     // Another page may give the one Drive another engine before the lap comes back: it is set again then.
     this.soundCar = '';
     if (this.model) this.rest(this.model);
+    // The section may free the car while the lap is away (kept-cars.ts): enter() gets its model again.
+    this.model = null;
     this.road?.group.removeFromParent();
     document.body.classList.remove('car-lap');
-    this.name(t('Про авто'));
     this.showDash(false);
     this.panel.hidden = true;
     this.ctx.audio.suspend();
     this.syncButtons();
-  }
-
-  /** The panel's name in its title, on the desktop's button that brings it back and for screen readers. */
-  private name(text: string): void {
-    const root = this.ctx.slots.root;
-    this.ctx.slots.panelTitle.textContent = text;
-    const toggle = root.querySelector<HTMLElement>('#panel-toggle-closed');
-    if (toggle) toggle.textContent = text;
-    root.querySelector('#panel')?.setAttribute('aria-label', text);
   }
 
   /** The model as the overview shows it: level, wheels straight, engine stopped. */
@@ -396,7 +384,7 @@ export class CarLapMode {
         peak: fmt(peak * 100),
       }),
       t('Коло авто їде лише на заводських шинах: на напівсліках і сліках модель шасі з типовою геометрією й оцінкою центру мас відриває внутрішні колеса або перекидається раніше, ніж відпускають шини.'),
-      t('Притискної сили немає, опір повітря один для всіх швидкостей. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.'),
+      t('Притискної сили немає, а коефіцієнт опору повітря однаковий на всіх швидкостях: сама сила росте з квадратом швидкості. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.'),
       t('Олива рахується для заводського картера, повного рівня й без акумулятора, як на сторінці оливи. Двигун у моделі оливи не нахиляється разом із креном кузова.'),
     ];
     this.$('car-lap-limits-list').innerHTML = limits.map((line) => `<li>${line}</li>`).join('');
@@ -421,6 +409,8 @@ export class CarLapMode {
 
   setSoundOn(on: boolean): void {
     this.soundOn = on;
+    // The lap's sound button is its sound on and off: switched on it is heard, whatever mute another page left.
+    if (on) this.ctx.audio.level.setMuted(false);
     if (!on) this.setSound(null);
     this.idling = false;
     this.lastSound = 0;
@@ -505,12 +495,8 @@ export class CarLapMode {
     }
     const state = d.snapshot().state;
     if (!d.wantsRunning || state === 'off' || state === 'stopping') {
-      // At the action column's volume, whatever another page left the sound at.
-      d.setVolume(this.volume, false);
       // The mode may have been left, or the sound switched off, while the audio was starting.
-      void d.ensureAudio().then(() => {
-        if (this.active && this.soundOn && this.speed === 1) d.start();
-      });
+      void d.startWhenReady(() => this.active && this.soundOn && this.speed === 1);
     }
     if (s === 'idle') {
       if (this.soundMap) d.loadCommand({ kind: 'lap-trace', action: 'off' });
@@ -708,12 +694,5 @@ export class CarLapMode {
     fit('car-lap-gg', this.gg);
     fit('car-lap-map', this.map);
     fit('car-lap-tyres', this.circles);
-  }
-
-  dispose(): void {
-    this.runner.dispose();
-    this.road?.group.removeFromParent();
-    this.road?.dispose();
-    this.road = null;
   }
 }

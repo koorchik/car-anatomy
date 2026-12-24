@@ -39,6 +39,14 @@ export function parseTyreSize(size: string): TyreSize {
 /** Unloaded outer diameter, m: the rim plus two sidewalls. */
 export const outerDiameterM = (s: TyreSize): number => (s.rimIn * 25.4 + (2 * s.widthMm * s.aspect) / 100) / 1000;
 
+/** Rim width as a share of the tyre's section: 8.5J on 245 and 11.5J on 305 (Porsche) give 0.88 and 0.96. */
+const RIM_WIDTH_SHARE = 0.9;
+/** How much narrower than the tyre a rim is at least, m, so that the lips of a narrow tyre's rim stay inside its sidewalls [estimate]. */
+const RIM_LIPS_M = 0.015;
+
+/** Rim width the 3D draws for a tyre of this section width, m: sizes do not give it. */
+export const drawnRimWidthM = (tyreWidthM: number): number => Math.min(tyreWidthM * RIM_WIDTH_SHARE, tyreWidthM - RIM_LIPS_M);
+
 /** Share of the unloaded radius the tyre rolls on under load (docs/vehicle-model.md). */
 export const ROLLING_SHARE = 0.97;
 

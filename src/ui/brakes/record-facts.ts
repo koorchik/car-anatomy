@@ -99,8 +99,8 @@ function stopRow(stop: MeasuredStop): FactRow {
   const speeds = Number.isInteger(stop.fromKmh) ? t('{from}–{to} км/год', { from: num(stop.fromKmh), to: num(stop.toKmh) }) : t('{from}–{to} км/год (від {mph} миль/год)', { from: num(stop.fromKmh), to: num(stop.toKmh), mph: num(mph) });
   const which = stop.stop && { cold: t('холодні гальма'), warm: t('теплі гальма'), mean: t('середнє з кількох') }[stop.stop];
   const metres = t('{n} м', { n: num(stop.metres, 1) });
-  const shown = stop.url ? `<a href="${esc(stop.url)}" target="_blank" rel="noopener">${metres}</a>` : metres;
-  const notes = [which, stop.tyres && esc(stop.tyres), stop.by && esc(stop.by), !stop.url && t('з уривка статті')].filter(Boolean).join(', ');
+  const shown = typeof stop.source === 'string' ? `<a href="${esc(stop.source)}" target="_blank" rel="noopener">${metres}</a>` : metres;
+  const notes = [which, stop.newTyres && t('на нових сучасних шинах'), stop.tyres && esc(stop.tyres), stop.by && esc(stop.by), !stop.source && t('з уривка статті')].filter(Boolean).join(', ');
   return [t('Виміряно, {speeds}', { speeds }), notes ? `${shown} (${notes})` : shown];
 }
 
@@ -135,13 +135,17 @@ const WORDS: Readonly<Record<string, (spec: BrakeSpec) => string | null>> = {
   'booster.gain': () => t('наскільки допомагає підсилювач'),
   'booster.kneeN': () => t('наскільки допомагає підсилювач'),
   'booster.kneePa': () => t('наскільки допомагає підсилювач'),
+  'booster.assistMaxN': () => t('наскільки допомагає підсилювач'),
   master: () => t('головний циліндр'),
+  'master.strokeM': () => t('хід головного циліндра'),
   pedalRatio: () => t('важіль педалі'),
-  rearLimiter: () => t('чи є клапан у задньому контурі'),
+  rearLimiter: ({ rearLimiter }) => (rearLimiter?.by === 'pedal-spring' ? t('наскільки пружина біля педалі стримує задні гальма') : t('клапан у задньому контурі')),
   'parking.shoes': () => t('колодки стоянкового гальма'),
   'parking.pull': () => t('сила стоянкового гальма'),
   'parking.clampN': () => t('сила стоянкового гальма'),
   fluid: () => t('рідина'),
+  // Fresh fluid is where a run starts, not something the car is said to have.
+  'fluid.water': () => null,
   abs: (spec) => (spec.abs ? t('чи є ABS') : null),
   esp: (spec) => (spec.esp ? t('чи є ESP') : null),
   regen: (spec) => (spec.regen ? t('рекуперація') : null),
@@ -158,12 +162,26 @@ function wordKey(path: string): string | undefined {
   return key;
 }
 
-/** What of the record has no source, in words, each once; a path without a word throws, so a new field finds one. */
+/**
+ * What of the record has no source, in words, each once; a path without a word throws, so a new field finds one. A word
+ * for a whole already tells its part: one axle's calliper and the other's pistons are one thing on the list.
+ */
 export function estimatesOf(record: Kept): string[] {
-  const words = record.unverified.map((path) => {
+  const keys = record.unverified.map((path) => {
     const key = wordKey(path);
     if (key === undefined) throw new Error(`No word for the unverified field ${path}`);
-    return WORDS[key]!(record.spec);
+    return key;
   });
+  const words = keys.filter((key) => !keys.some((whole) => key.startsWith(`${whole}.`))).map((key) => WORDS[key]!(record.spec));
   return [...new Set(words.filter((w): w is string => w !== null))];
 }
+
+/** What the way from the foot to the road is made of, by the words' own keys. */
+const PRESSED: ReadonlySet<string> = new Set([
+  'calliper', 'calliper.pistonsM', 'effectiveRadiusM', 'pad', 'radiusM', 'arcDeg', 'pivotM', 'armM', 'lining', 'layout', 'cylinderM',
+  'booster', 'booster.gain', 'booster.kneeN', 'booster.kneePa', 'master', 'pedalRatio',
+]);
+
+/** The estimates that the forces of the scene 'Pedal' are made of. */
+export const pressEstimates = ({ spec, unverified }: Kept): string[] =>
+  estimatesOf({ spec, unverified: unverified.filter((path) => !path.startsWith('parking.') && PRESSED.has(wordKey(path) ?? '')) });

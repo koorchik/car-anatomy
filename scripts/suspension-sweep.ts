@@ -14,7 +14,7 @@ import { QuarterSim } from '../src/suspension/quarter.ts';
 import { EventRoad, RoadBuffer } from '../src/suspension/road.ts';
 import { G } from '../src/suspension/forces.ts';
 import { mfEval, newMfForces, sigmaAlpha, sigmaKappa, tyreAt } from '../src/vehicle/tyre.ts';
-import { TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=') as [string, string]));
 const num = (key: string, fallback: number): number => (args[key] !== undefined ? Number(args[key]) : fallback);
@@ -88,7 +88,7 @@ console.log(`wrote ${dir}/kinematics.csv and ${dir}/bump.csv`);
 
 // The tyre of the corner (stage P2): fitted to the corner's static load, so μ there is the lap's μ.
 const tyreId = (args.tyre ?? corner.tyre) as TyreId;
-if (!(tyreId in TYRES)) throw new Error(`tyre= takes ${[...TYRE_IDS, 'classic'].join(', ')}`);
+if (!(tyreId in TYRES)) throw new Error(`tyre= takes ${Object.keys(TYRES).join(', ')}`);
 const surface = num('surface', 1);
 const tyre = tyreAt(tyreId, staticN);
 const mfo = newMfForces();

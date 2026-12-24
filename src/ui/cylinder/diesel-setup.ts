@@ -1,0 +1,34 @@
+// What a visitor sets on the page «Inside the cylinder» of a diesel. Pure; setup.ts is the petrol engine's.
+
+import type { Engine } from '../../engine/kinematics.ts';
+import { ownStart } from '../../combustion/injector.ts';
+import type { CrankDegrees, CrankRpm, KelvinAbsolute } from '../../shared/units.ts';
+import type { PageSetup } from './kind.ts';
+import { rpmRange, RPM_STEP, within } from './setup.ts';
+
+export interface DieselSetup extends PageSetup {
+  /** Of the main injection; 'own' follows the revs, so that the fuel lights about TDC (combustion/injector.ts). */
+  start: CrankDegrees | 'own';
+  pilot: boolean;
+}
+
+/** The sliders: the start in whole degrees from firing TDC, the fuel by its λ. */
+export const START = { from: -30, to: 10, step: 1 } as const;
+export const DIESEL_COMPRESSION = { from: 13, to: 24, step: 0.1 } as const;
+export const DIESEL_LAMBDA = { from: 1.1, to: 6, step: 0.05 } as const;
+
+/** Behind the charger's cooler, or warmed under the bonnet: about the same [estimate]. */
+export const DIESEL_AIR = 320 as KelvinAbsolute;
+
+export const startOf = (setup: DieselSetup): CrankDegrees => (setup.start === 'own' ? ownStart(setup.rpm) : setup.start);
+
+export function clampDiesel(s: DieselSetup, engine: Engine): DieselSetup {
+  const rpm = rpmRange(engine);
+  return {
+    rpm: within(Math.round(s.rpm / RPM_STEP) * RPM_STEP, rpm.from, rpm.to) as CrankRpm,
+    compression: Math.round(within(s.compression, DIESEL_COMPRESSION.from, DIESEL_COMPRESSION.to) * 10) / 10,
+    lambda: Math.round(within(s.lambda, DIESEL_LAMBDA.from, DIESEL_LAMBDA.to) * 20) / 20,
+    start: typeof s.start === 'number' ? (within(Math.round(s.start), START.from, START.to) as CrankDegrees) : 'own',
+    pilot: s.pilot === true,
+  };
+}

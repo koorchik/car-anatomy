@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import type { LaunchLane } from '../../../drive-layout/launch-bound.ts';
+import { demoCardRect } from '../../widgets/demo-cover.ts';
 import type { SceneHost } from './scene.ts';
 
 /** A label keeps this far from the edge of the free area, and is about this high, px. */
@@ -13,7 +14,7 @@ const LABEL_PX = 26;
 interface Label {
   readonly el: HTMLElement;
   text: string;
-  /** Half its width as last written; 0 until it was on the screen. */
+  /** Half its width as last written. */
   halfPx: number;
 }
 
@@ -30,6 +31,8 @@ export class GhostLabels {
   /** Where the page's title and its buttons stand, and the labels placed this frame: left, right, bottom. */
   private titleBoxes: DOMRect[] = [];
   private readonly placed: number[] = [];
+  /** The open card of the steps, which stands over the labels. */
+  private card: DOMRect | null = null;
   /** The shell's title block and its row of tools. */
   private title: HTMLElement | null = null;
   private tools: HTMLElement | null = null;
@@ -50,10 +53,11 @@ export class GhostLabels {
     });
   }
 
-  /** Finds the page's title anew: as often as a scene writes its figures. */
+  /** Finds the page's title and the steps' card anew: as often as a scene writes its figures. */
   measure(): void {
     this.title ??= this.host.ctx.slots.root.querySelector<HTMLElement>('.engine-name')!;
-    this.titleBoxes = Array.from(this.title.querySelectorAll('h1, a, button'), (el) => el.getBoundingClientRect());
+    this.titleBoxes = Array.from(this.title.querySelectorAll('h1, p, a, button'), (el) => el.getBoundingClientRect());
+    this.card = demoCardRect();
   }
 
   /** Puts every label over its ghost. `say` gives its text and writes where it hangs; null: no label now. */
@@ -66,7 +70,10 @@ export class GhostLabels {
     const box = host.el('dlp-shafts').getBoundingClientRect();
     this.tools ??= host.ctx.slots.root.querySelector<HTMLElement>('.tool-row')!;
     const tools = this.tools.getBoundingClientRect();
-    const floor = (tools.height > 0 ? tools.top : box.bottom) - EDGE_PX;
+    // The steps' card covers the lower part of a phone's stage, and on a desktop a place at its left.
+    const { card } = this;
+    const sheet = card !== null && card.width >= box.width - 2 * EDGE_PX;
+    const floor = Math.min(tools.height > 0 ? tools.top : box.bottom, sheet ? card.top : Number.POSITIVE_INFINITY) - EDGE_PX;
     placed.length = 0;
     this.labels.forEach((label, k) => {
       ask.k = k;
@@ -81,19 +88,21 @@ export class GhostLabels {
       const flip = at.z > 1 ? -1 : 1;
       const x = canvas.left + ((flip * at.x + 1) / 2) * canvas.width;
       const y = canvas.top + ((1 - flip * at.y) / 2) * canvas.height;
-      const text = `${words}${x > box.right ? ' →' : x < box.left ? ' ←' : ''}`;
+      let bottom = Math.min(floor, Math.max(box.top + LABEL_PX, y));
+      const from = card && !sheet && bottom > card.top && bottom - LABEL_PX < card.bottom ? card.right : box.left;
+      const text = `${words}${x > box.right ? ' →' : x < from ? ' ←' : ''}`;
       if (text !== label.text) {
         el.textContent = label.text = text;
-        if (!el.hidden) label.halfPx = el.offsetWidth / 2;
+        // A hidden one has no width, and with its last one it would come out over the title: it is shown to be measured.
+        if (el.hidden) el.hidden = false;
+        label.halfPx = el.offsetWidth / 2;
       }
-      const left = Math.min(box.right - EDGE_PX - label.halfPx, Math.max(box.left + EDGE_PX + label.halfPx, x));
-      let bottom = Math.min(floor, Math.max(box.top + LABEL_PX, y));
+      const left = Math.min(box.right - EDGE_PX - label.halfPx, Math.max(from + EDGE_PX + label.halfPx, x));
       for (let i = 0; i < placed.length; i += 3) if (left - label.halfPx < placed[i + 1]! && left + label.halfPx > placed[i]! && Math.abs(bottom - placed[i + 2]!) < LABEL_PX) bottom = placed[i + 2]! - LABEL_PX;
-      // Not over the page's title and its buttons: there it would be read as part of them.
+      // Not over the page's title, the line under it and its buttons: there it would be read as part of them.
       const seen = !this.titleBoxes.some((r) => r.width > 0 && bottom > r.top && bottom - LABEL_PX < r.bottom && left - label.halfPx < r.right && left + label.halfPx > r.left);
       if (el.hidden === seen) el.hidden = !seen;
       if (!seen) return;
-      label.halfPx ||= el.offsetWidth / 2;
       placed.push(left - label.halfPx, left + label.halfPx, bottom);
       el.style.transform = `translate(${(left - box.left).toFixed(1)}px, ${(bottom - box.top).toFixed(1)}px) translate(-50%, -100%)`;
     });

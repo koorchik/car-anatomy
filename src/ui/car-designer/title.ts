@@ -4,22 +4,26 @@
 // section's tabs) and the designer form of ItemNav ('All cars: N', T) from the section's catalogue. Pure, so the tests
 // read it in Node.
 
+import { isFactory } from '../../car-designer/build.ts';
 import type { CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import type { CarPerformance } from '../../car-designer/evaluate.ts';
+import { drivelineName } from '../../car-designer/driveline-words.ts';
 import { driveProblem, driveRoute } from '../../car-designer/routes.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { RouteTarget } from '../../shell/router.ts';
-import type { PageAction, TitleState } from '../../shell/title-block.ts';
+import type { PageAction, TitleFigure, TitleState } from '../../shell/title-block.ts';
+import { diagnosesFigure } from '../widgets/diagnoses-figure.ts';
+import { publishedOf, publishedText } from '../widgets/factory-model.ts';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** The figures the line under the title needs. */
-export type TitlePerformance = Pick<CarPerformance, 'donor' | 'engine' | 'gearboxKind' | 'zeroTo100S' | 'vmaxKmh' | 'lapTimeS' | 'massKg'>;
+export type TitlePerformance = Pick<CarPerformance, 'build' | 'donor' | 'engine' | 'gearboxKind' | 'zeroTo100S' | 'vmaxKmh' | 'lapTimeS' | 'massKg'>;
 
 /** And what 'Drive' needs: whether the straight can take the build, and the build itself. */
-export type DrivePerformance = TitlePerformance & Pick<CarPerformance, 'build' | 'chassisDesign' | 'gearboxDesign'>;
+export type DrivePerformance = TitlePerformance & Pick<CarPerformance, 'chassisDesign' | 'gearboxDesign' | 'line'>;
 
 /** A lap time as m:ss.ss. */
 export function lapText(s: number): string {
@@ -28,24 +32,29 @@ export function lapText(s: number): string {
   return `${m}:${rest < 10 ? '0' : ''}${fmt(rest, 2)}`;
 }
 
-/** The build in a line: the donor, the engine, the gearbox. */
-export function summaryOf(p: TitlePerformance): string {
-  const box = { donor: t('власна коробка'), catalogue: t('коробка з іншого авто'), design: t('коробка з конструктора'), ideal: t('ідеальна коробка') }[p.gearboxKind];
-  return `${p.donor.name} · ${p.engine.name || t('двигун із конструктора')} · ${box}`;
+/** The units of a build in a line: the engine and the gearbox. */
+export function unitsOf(p: TitlePerformance): string {
+  const box = { donor: t('заводська коробка'), catalogue: t('коробка з іншого авто'), design: t('коробка з конструктора'), ideal: t('ідеальна коробка') }[p.gearboxKind];
+  return `${p.engine.name || t('двигун із конструктора')} · ${box}`;
 }
 
-/** The figures that say most and the diagnoses' verdict, as the sub line's second row: markup. */
-export function headlineHtml(p: TitlePerformance, diagnoses: readonly Pick<CarDiagnostic, 'severity'>[]): string {
-  const fatal = diagnoses.filter((d) => d.severity === 'fatal').length;
-  const warnings = diagnoses.filter((d) => d.severity === 'warning').length;
-  const item = (label: string, value: string, cls = ''): string => `<span class="cd-hl${cls}"><small>${esc(label)}</small> ${esc(value)}</span>`;
+/** The build in a line: the donor and its units. */
+export const summaryOf = (p: TitlePerformance): string => `${p.donor.name} · ${unitsOf(p)}`;
+
+/** The figures that say most and the diagnoses' verdict. */
+export function headlineFigures(p: TitlePerformance, diagnoses: readonly Pick<CarDiagnostic, 'severity'>[]): TitleFigure[] {
+  // A car as made has the maker's figure beside the model's; why they differ is in the results.
+  const factory = (figure: 'zeroTo100' | 'vmax'): string | undefined => {
+    const own = isFactory(p.build) ? publishedOf(p.donor, figure) : undefined;
+    return own && publishedText(own);
+  };
   return [
-    item(t('0–100'), p.zeroTo100S === null ? '—' : t('{value} с', { value: fmt(p.zeroTo100S, 1) })),
-    item(t('Макс.'), t('{value} км/год', { value: fmt(p.vmaxKmh, 0) })),
-    item(t('Коло'), lapText(p.lapTimeS)),
-    item(t('Маса'), t('{value} кг', { value: fmt(p.massKg, 0) })),
-    fatal ? item(t('Небезпечно'), String(fatal), ' cd-hl-fatal') : warnings ? item(t('Увага'), String(warnings), ' cd-hl-warn') : item(t('Діагнози'), t('чисто'), ' cd-hl-ok'),
-  ].join('');
+    { label: t('0–100'), value: p.zeroTo100S === null ? '—' : t('{value} с', { value: fmt(p.zeroTo100S, 1) }), published: factory('zeroTo100') },
+    { label: t('Макс.'), value: t('{value} км/год', { value: fmt(p.vmaxKmh, 0) }), published: factory('vmax') },
+    { label: t('Коло'), value: lapText(p.lapTimeS) },
+    { label: t('Маса'), value: t('{value} кг', { value: fmt(p.massKg, 0) }) },
+    diagnosesFigure(diagnoses, '#cd-diagnoses'),
+  ];
 }
 
 export interface CarDesignerTitleInput {
@@ -59,7 +68,7 @@ export interface CarDesignerTitleInput {
 /** The page's TitleState: the name, the line with the figures, and 'Drive' when the build can go. */
 export function carDesignerTitle(input: CarDesignerTitleInput): TitleState {
   const p = input.perf;
-  const sub = p ? `<span class="cd-summary">${esc(summaryOf(p))}</span><span class="cd-headline">${headlineHtml(p, input.diagnoses)}</span>` : undefined;
+  const sub = p ? `${esc(summaryOf(p))}${p.build.driveline ? ` · ${esc(drivelineName(p.build.driveline))}` : ''}` : undefined;
   const actions: PageAction[] = p && !driveProblem(p) ? [{ key: 'drive', label: t('Поїхати'), primary: true, run: () => input.drive(driveRoute(p.build)) }] : [];
-  return { title: t('Зібрати авто'), sub, actions };
+  return { title: t('Зібрати авто'), sub, figures: p ? headlineFigures(p, input.diagnoses) : undefined, actions };
 }

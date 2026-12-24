@@ -62,6 +62,8 @@ describe('the questions of the home page', () => {
     for (const { route, q } of engines) if (route.page === 'catalogue') expect(engineById(route.path[0]!), q.href).toBeDefined();
     expect(engines.some((e) => e.route.path[0] === 'i4' && routeForces(e.route))).toBe(true);
     expect(engines.some((e) => routeLayers(e.route)?.includes('oil'))).toBe(true);
+    // The arrows and the layers stay on from one engine to the next, so each of these says what is on, or that nothing is.
+    for (const { route, q } of engines) if (route.page === 'catalogue') expect(routeLayers(route), q.href).not.toBeNull();
   });
 
   it('opens a page of its own section with every link, and asks each question once', () => {

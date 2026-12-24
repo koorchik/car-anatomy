@@ -12,9 +12,9 @@ import type { K2Request } from '../../../data/k2-car.ts';
 import { FOUR_CLUTCHES, fourShaftScales } from '../../../drive-layout/awd-flow.ts';
 import { newDrivelineFrame, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import type { K2Record } from '../../../drive-layout/k2-record.ts';
-import { onCoupling, RAMP_FOOT_M, RAMP_STEPS, rampSetting, type RampStep } from '../../../drive-layout/ramp.ts';
+import { onOwnLock, ownLink, RAMP_FOOT_M, RAMP_STEPS, rampSetting, type RampStep } from '../../../drive-layout/ramp.ts';
 import { RampPose, type RampPush } from '../../../drive-layout/ramp-pose.ts';
-import { AWD_RIG_RPM, type CentreMode } from '../../../drivetrain/awd-rig.ts';
+import { AWD_RIG_RPM, ownShareRange, type CentreMode } from '../../../drivetrain/awd-rig.ts';
 import { twoAxleDrive, type TwoAxleDrive } from '../../../drivetrain/driveline.ts';
 import { mapValue } from '../../../engine/torque-map.ts';
 import { t } from '../../../i18n/t.ts';
@@ -24,13 +24,13 @@ import { formatRoute } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
 import { LOW_SPEED_MS, tyreFor } from '../../../vehicle/tyre.ts';
-import { RL, WHEELS } from '../../../vehicle/wheel-bus.ts';
+import { FR, RL, WHEELS } from '../../../vehicle/wheel-bus.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { K2Dropped, k2Runs } from '../k2-runner.ts';
 import { num } from '../words.ts';
 import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
 import { FIGURES_EVERY, KMH, row, WHEEL_NAMES, WHEEL_SHORT } from './flow-scene.ts';
-import { rampCaption, rampOutcome, rampResult, type RampWordsCar } from './ramp-words.ts';
+import { GOES_MS, rampCaption, rampOutcome, rampResult, type RampWordsCar } from './ramp-words.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 
@@ -50,8 +50,8 @@ const DRAG_NM = 2;
 const OPEN_AXLES: DrivelineFrame['devices'] = ['open', 'open'];
 
 /** What stands between the axles as the picture and the figures name it. */
-const modeOf = (step: RampStep, coupled: boolean): CentreMode => (step === 'open' ? 'open' : step === 'lock' ? (coupled ? 'coupling' : 'locked') : 'torsen');
-
+const modeOf = (step: RampStep, { link, ownLockFront }: RampWordsCar): CentreMode =>
+  step === 'open' ? 'open' : step === 'lock' ? (link === 'coupling' ? 'coupling' : 'locked') : ownLockFront === undefined ? 'torsen' : 'self-locking';
 const wheelBar = (k: number): string =>
   `<div class="dlp-load"><span title="${WHEEL_NAMES[k]!()}">${WHEEL_SHORT[k]!()}</span><b id="dlr-wheel-${k}"></b><span class="dlp-load-bar" aria-hidden="true"><i id="dlr-wheel-${k}-bar"></i><i class="dlp-load-tick" style="left:${(100 / BAR_FULL).toFixed(1)}%"></i></span></div>`;
 
@@ -143,7 +143,7 @@ export class RampScene implements LayoutScene {
     const { records } = host;
     this.drive = twoAxleDrive(records);
     const { centre, front, rear } = this.drive.awd;
-    this.words = { coupled: onCoupling(centre), slipLimited: [front, rear].some((axle) => axle.differential.kind !== 'open') };
+    this.words = { link: ownLink(centre), slipLimited: [front, rear].some((axle) => axle.differential.kind !== 'open'), ...(onOwnLock(centre) ? { ownLockFront: ownShareRange(centre)[1] } : {}) };
     this.cg = [-cgBehindFrontAxleM(records.car), 0, cgHeightOf(records.car).m];
     host.el('dlr-steps').innerHTML = RAMP_STEPS.map((s, i) => `<button type="button" class="chip" data-step="${s}" aria-pressed="false">${i + 1}. ${rampCaption(s, this.words).title}</button>`).join('');
     const { rti, standInChassis } = LAYOUT_CARS[records.car.id]!;
@@ -303,7 +303,7 @@ export class RampScene implements LayoutScene {
     const m = run.read(this.at);
     run.frame(pose);
     run.overlay(stage.overlay);
-    const mode = modeOf(this.step, this.words.coupled);
+    const mode = modeOf(this.step, this.words);
     pose.mode = mode;
     pose.locked = mode === 'locked';
     pose.coupling = mode === 'coupling' ? 1 : 0;
@@ -359,9 +359,10 @@ export class RampScene implements LayoutScene {
 
   private write(): void {
     const { host, run, step } = this;
-    const { title, text } = rampCaption(step, this.words);
+    const { title, text } = rampCaption(step, this.words, run?.stands);
     host.put('dlr-title', title);
-    host.put('dlr-text', text);
+    // Whether the last two steps get this car over is the run's to say.
+    host.put('dlr-text', run || step === 'open' || step === 'torsen' ? text : '');
     for (const button of host.el('dlr-steps').querySelectorAll<HTMLElement>('button[data-step]')) button.setAttribute('aria-pressed', String(button.dataset.step === step));
     this.cardFor();
     this.action.setLabel(this.playing ? t('Пауза') : this.over ? t('Ще раз') : t('Їхати'), this.playing);
@@ -371,8 +372,9 @@ export class RampScene implements LayoutScene {
       return;
     }
     const m = run.moment;
-    host.put('dlr-speed', t('{v} км/год', { v: num(KMH * m.v, 1) }));
-    host.put('dlr-result', rampResult(m, run.push(this.push), this.rims[RL]!, RAMP_FOOT_M, run.rest.fz[RL]!));
+    // A car that stands may rock in place by millimetres, and that is no speed.
+    host.put('dlr-speed', t('{v} км/год', { v: num(Math.abs(m.v) < GOES_MS ? 0 : KMH * m.v, 1) }));
+    host.put('dlr-result', rampResult(m, run.push(this.push), this.rims[RL]!, RAMP_FOOT_M, run.rest.fz[RL]!, this.rims[FR]!));
     const open = this.poses.get('open');
     host.put('dlr-outcome', this.over ? rampOutcome(run.stands, step, open ? run.endX - open.endX : null, m.brakeNm[RL]!) : '');
     this.action.setStatus(m.brakeNm[RL]! > 0 ? t('Ручне: {nm} Н·м на колесо', { nm: num(m.brakeNm[RL]!) }) : m.brakeNm[0]! > 0 ? t('Передні гальма не дають сповзти') : '');

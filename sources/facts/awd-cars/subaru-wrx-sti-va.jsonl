@@ -1,0 +1,4 @@
+{"searched":["front.differential.tbr","rear.differential.tbr"],"read":"2026-12-23","note":"No first-hand source with this value was found.","absent":true}
+{"searched":["centre.lock"],"read":"2026-12-23","note":"Motorsport Australia form 3-17-003 (https://motorsport.org.au/wpblob0fe832abcb/wp-content/uploads/docs/default-source/sporting-technical/group-3e/3-17-003-subaru-wrx-gk.pdf) confirms the DCCD, ratio 1.000 and 3.9 at both ends; no capacity."}
+{"searched":["front.shaft","rear.shaft","front.halfshaft","rear.halfshaft","wheelInertia","driveline.diffOutputs","driveline.propshaft"],"read":"2026-12-23","note":"Hidden parameter of the model: no maker's document with this dimension, position or inertia was found."}
+{"searched":["clutch"],"read":"2026-12-23","note":"Form 3-17-003: dry single plate, hydraulic; no diameter."}

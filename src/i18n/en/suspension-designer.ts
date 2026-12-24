@@ -240,7 +240,7 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Усе авто': 'Whole car',
   'Передня': 'Front',
   'Задня': 'Rear',
-  'Своя підвіска. Анатомія авто': 'Your own suspension. Car Anatomy',
+  'Конструктор підвіски. Анатомія авто': 'Suspension designer. Car Anatomy',
   'Параметри': 'Parameters',
   'Тривимірна модель обох осей твоєї підвіски. Перетягуй, щоб обертати, коліщатком наближай.': 'A 3D model of both axles of your suspension. Drag to rotate, scroll to zoom.',
   'Характер': 'Character',
@@ -251,6 +251,7 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Частота F / R': 'Frequency F / R',
   'Небезпечно': 'Dangerous',
   'Увага': 'Warning',
+  'Примітки': 'Notes',
   'Діагнози': 'Diagnoses',
   'чисто': 'clear',
   'У 3D поки лише колеса: {axles}': 'The 3D shows only wheels so far: {axles}',
@@ -384,8 +385,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Довше плече робить той самий стабілізатор м’якшим.': 'A longer lever makes the same bar softer.',
   'Колесо, гальмо, кулак і частина важелів. Що легше, то краще колесо тримає дорогу на нерівностях.': 'The wheel, the brake, the knuckle and part of the arms. The lighter, the better the wheel holds the road over bumps.',
   'Ширина шини': 'Tire width',
-  'Ширша шина розрахована на більше навантаження, тож під тим самим авто тримає краще й менше відводиться: ширші передні шини роблять авто гострішим, ширші задні — спокійнішим. Величина ефекту — оцінка. Разом із шириною росте й висота боковини.':
-    'A wider tire is made for more load, so under the same car it grips better and slips sideways less: wider front tires make the car sharper, wider rear ones calmer. The size of the effect is an estimate. The sidewall grows taller with the width.',
+  'Під тією самою вагою пляма ширшої шини не більша, а лише коротша. У короткій плямі гума менше ковзає й гріється, тож тримає краще, і вбік шину відводить менше: ширші передні шини роблять авто гострішим, ширші задні — спокійнішим. Величина ефекту — оцінка. Разом із шириною росте й висота боковини.':
+    'Under the same weight a wider tire has a shorter contact patch, not a larger one. In a short patch the rubber slides and heats less, so it grips better, and the tire slips sideways less: wider front tires make the car sharper, wider rear ones calmer. The size of the effect is an estimate. The sidewall grows taller with the width.',
   'Висота профілю': 'Aspect ratio',
   'Висота боковини як частка ширини. Вища шина піднімає маточину, а з нею й опори важелів, тож нахил важелів не змінюється.': 'The sidewall height as a share of the width. A taller tire lifts the hub and the arms’ joints with it, so the arms keep their angle.',
   'Діаметр колісного диска': 'Wheel diameter',
@@ -520,8 +521,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'ліве заднє': 'rear left',
   'праве заднє': 'rear right',
   'кН': 'kN',
-  'Недостатня поворотність — оцінка: податливість підвіски й керма ілюстративна, однакова для всіх авто, а склад шин на обох осях однаковий. Межу на скідпеді пораховано без опору шин у повороті, тож у сцені «Поворот на швидкості» те саме авто тримає здебільшого на 10–20 % менше. Гальмівний шлях — для ідеального ABS, розвалу коліс він не враховує. Обидві цифри — для порівняння дизайнів: з тестами журналів вони розходяться до 15 %, а напівсліки гальмують тут помітно коротше за справжні.':
-    'Understeer is an estimate: the suspension and steering compliance is illustrative and the same for all cars, and the tire compound is the same on both axles. The skidpad limit leaves out the drag of the tires in the turn, so in the “Cornering at speed” scene the same car mostly holds 10–20% less. The stopping distance is for an ideal ABS and leaves out the camber of the wheels. Both figures are for comparing designs: they differ from magazine tests by up to 15%, while semi-slicks stop noticeably shorter here than real ones do.',
+  'Недостатня поворотність — оцінка: податливість підвіски й керма ілюстративна, однакова для всіх авто, а склад шин на обох осях однаковий. Межу на скідпеді пораховано без опору шин у повороті, тож у сцені «Поворот на швидкості» те саме авто тримає здебільшого на 10–20 % менше. Гальмівний шлях — для ідеального ABS, розвалу коліс він не враховує. Обидві цифри — для порівняння дизайнів: з тестами журналів вони розходяться до 16 %, а напівсліки гальмують тут помітно коротше за справжні.':
+    'Understeer is an estimate: the suspension and steering compliance is illustrative and the same for all cars, and the tire compound is the same on both axles. The skidpad limit leaves out the drag of the tires in the turn, so in the “Cornering at speed” scene the same car mostly holds 10–20% less. The stopping distance is for an ideal ABS and leaves out the camber of the wheels. Both figures are for comparing designs: they differ from magazine tests by up to 16%, while semi-slicks stop noticeably shorter here than real ones do.',
   'Шини й розподіл ваги': 'Tires and weight split',
   'Перенесення ваги': 'Weight transfer',
   'Розвал на крені': 'Camber in roll',

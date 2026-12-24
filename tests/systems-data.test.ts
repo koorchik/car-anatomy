@@ -84,7 +84,7 @@ describe('systems fields in a design', () => {
     const d = base({ layout: 'vee', cylinders: 12, veeAngle: 60, fuelSystem: 'carburettor', cooling: 'fan', pistonJets: false, oilFilter: false });
     expect(decodeDesign(encodeDesign(d))).toEqual(d);
     // The systems add nothing: only the spring, whose default changed since the first links, is written.
-    expect(Object.keys(JSON.parse(atob(encodeDesign(base()))))).toEqual(['springForce']);
+    expect(Object.keys(JSON.parse(atob(encodeDesign(base()))) as object)).toEqual(['springForce']);
   });
 });
 

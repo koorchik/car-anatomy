@@ -77,6 +77,13 @@ export function partUi(stage: Stage, { canvas, tip, card, callout }: PartElement
     });
   }
 
+  // What a tap on the stage opens may move the page under the finger: the car's system card lifts the row of tools to
+  // where the tap was. The browser then makes a click of the same touch and gives it to whatever stands there now, so
+  // that click is not made at all: the stage and its sections answer to the pointer itself.
+  canvas.addEventListener('touchend', (event) => {
+    if (event.cancelable) event.preventDefault();
+  });
+
   // Clicking a part without dragging explains what it is.
   {
     let down: { x: number; y: number } | null = null;
@@ -88,6 +95,8 @@ export function partUi(stage: Stage, { canvas, tip, card, callout }: PartElement
       const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
       down = null;
       if (moved > 5) return;
+      // A tap whose click is not made takes no focus either: a number being typed is done, and its keyboard goes.
+      if (event.pointerType !== 'mouse') (document.activeElement as HTMLElement | null)?.blur();
       const picked = stage.pick(event.clientX, event.clientY);
       if (!picked) {
         card.hidden = true;

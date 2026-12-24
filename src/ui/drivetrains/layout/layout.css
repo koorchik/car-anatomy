@@ -29,9 +29,21 @@ body:not(.section-drive-layout) .dlp-shafts {
   border-radius: var(--r-1);
 }
 
+/* A run still being worked out has no torque to write. */
+.dlp-shaft:empty {
+  display: none;
+}
+
 /* What stands over the tool row: the first visit's hint and the scale bar. */
 body.section-drive-layout {
   --tools-h: calc(var(--tool-row-h, 62px) + 12px);
+}
+
+/* Some scenes have a grey road and grass under the scale, where its own colour is lost. */
+body.section-drive-layout .scale-bar {
+  padding: 3px 6px;
+  background: var(--status-glass);
+  border-radius: var(--r-1);
 }
 
 .dlp-overlays input {
@@ -177,7 +189,7 @@ body.section-drive-layout {
 }
 
 /* The scene «One wheel on ice» */
-#dlp-setup > :first-child h3:first-child {
+#dlp-setup > [data-dlp-scene] > h3:first-child {
   margin-top: 0;
 }
 
@@ -300,7 +312,7 @@ body.section-drive-layout {
 }
 
 /* The left panel */
-.dlp-results > :first-child h3:first-child {
+.dlp-results > [data-dlp-scene] > h3:first-child {
   margin-top: 0;
 }
 
@@ -347,6 +359,10 @@ body.section-drive-layout {
 
 .dlp-wheel-table td {
   font-variant-numeric: tabular-nums;
+}
+
+.dlp-unit {
+  white-space: nowrap;
 }
 
 .dlp-power dd {
@@ -436,6 +452,21 @@ body.section-drive-layout {
 
   body.section-drive-layout .tool-explode-shared input {
     width: 84px;
+  }
+}
+
+/* A small laptop or a tablet: a column keeps the width it can be read at, and the dash scrolls sideways past what it holds. */
+@media (min-width: 861px) and (max-width: 1399px) {
+  body.section-drive-layout .dash {
+    overflow: auto hidden;
+  }
+
+  body.section-drive-layout .dash > .dash-col:not(.action-col, .dlp-sliders, .dle-mode-col, .dlp-strip-col) {
+    min-width: 220px;
+  }
+
+  body.section-drive-layout .dash > .dlp-strip-col {
+    min-width: 350px;
   }
 }
 
@@ -627,6 +658,12 @@ body.section-drive-layout {
 
 .dlp-launch-table td {
   font-variant-numeric: tabular-nums;
+}
+
+.dlp-launch-table td small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--bone-dim);
 }
 
 /* On a phone the dash scrolls sideways: each column keeps the width its rows need. */

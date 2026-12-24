@@ -4,11 +4,10 @@
 //
 // No DOM, no t().
 
+import { G } from '../vehicle/constants.ts';
 import type { DiscBrake } from './spec.ts';
 import { HeatedBrake, type HeatFlows, type HeatOptions } from './thermal.ts';
 import { Celsius, Kg, M, M2, Ms, RadS, S, W } from './units.ts';
-
-const G = 9.81;
 
 /** A time and what was measured then. */
 export type Reading = readonly [at: S, value: Celsius];
@@ -18,6 +17,7 @@ const readings = (rows: readonly (readonly [number, number])[]): readonly Readin
  * Vdovin, Gustafsson, Sebben, 2018 (docs/research/brakes.md [8]): one front brake in a wind tunnel, 750 N at the wheel
  * at 10 m/s for 1410 s, then the car stands with its brakes on. The disc and the fluid read off figures 10 and 11;
  * shares and flows are of the paper's own simulation, figures 14, 15 and 17.
+ * @source brakes/alpine-descent
  */
 export const ALPINE_DESCENT = {
   speed: Ms(10),
@@ -43,6 +43,7 @@ export const ALPINE_DESCENT = {
 /**
  * The disc of that car. The paper does not give it: the outside is that of a large car's, and the cheeks were fitted
  * with the constants, so that the ring's mass, 9.7 kg, makes the first minutes right.
+ * @source brakes/disc-fit
  */
 export const DESCENT_DISC: DiscBrake = {
   kind: 'disc',
@@ -82,6 +83,7 @@ export interface StopsRun {
  * these ten (told in Zwischengas, read in a search excerpt), so the mass is the loaded one. It was chosen after a first
  * run at the kerb mass had ended near 505 °C, out of the band: the check is weaker for that, and brake-table.ts prints both.
  * The source gives neither the disc nor the car's pace; all but the masses and the speed is an estimate for its kind.
+ * @source brakes/ten-stops-car, brakes/ten-stops
  */
 export const TEN_STOPS: StopsRun = {
   stops: 10,
@@ -93,10 +95,12 @@ export const TEN_STOPS: StopsRun = {
   wheelRadius: M(0.285),
   intoBrakes: 0.92,
 };
-/** The same car at the kerb, and what was measured on it. */
+/** The same car at the kerb, and what was measured on it. @source brakes/ten-stops */
 export const TEN_STOPS_KERB = Kg(1000);
+/** @source brakes/ten-stops */
 export const TEN_STOPS_MEASURED = { ends: { min: Celsius(620), max: Celsius(740) }, lostBetween: 30 } as const;
 
+/** @source brakes/ten-stops-car */
 export const SMALL_CAR_DISC: DiscBrake = {
   kind: 'disc',
   outerM: M(0.256),
@@ -113,6 +117,7 @@ export const SMALL_CAR_DISC: DiscBrake = {
   pad: 'street',
 };
 
+/** @source brakes/numerics */
 const STEP = S(0.01);
 
 /** Drives the descent and the wait after it; `see` gets the brake at every whole second. */

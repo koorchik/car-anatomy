@@ -14,10 +14,11 @@ import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
 import { formatRoute, parseRoute, type Route, type SectionId } from './routes.ts';
 import type { KeyBinding, TableOverlay } from './section.ts';
-import { TitleBlock, type PageAction, type TitleBlockModel, type TitleState } from './title-block.ts';
+import type { TableSearch } from './table-search.ts';
+import { TitleBlock, type PageAction, type PageWalk, type TitleBlockModel, type TitleState } from './title-block.ts';
 
 /** The neighbours ItemNav walks to: the catalogue's on a catalogue page, or the page's own list (TitleState.walk). */
-type Walk = NonNullable<TitleState['walk']>;
+type Walk = PageWalk;
 
 /** What the shell's other regions add to the navigation: the demonstrations' menu and their steps on ← →. */
 export interface NavExtras {
@@ -27,6 +28,8 @@ export interface NavExtras {
   step(direction: -1 | 1): boolean;
   /** What ← → are called while they go through the steps; null when they walk the catalogue. */
   stepLabel(): string | null;
+  /** 'Change parameters', a designer's main button on a phone; null on a page whose panel holds none. */
+  change?(): PageAction | null;
 }
 
 const NO_EXTRAS: NavExtras = { actions: () => [], step: () => false, stepLabel: () => null };
@@ -42,10 +45,13 @@ export interface NavKeyActions {
   demos(): boolean;
 }
 
-/** Whether a key went to something that takes the arrows itself: the panel's article, which scrolls on them. */
-const inScroller = (target: EventTarget | null): boolean => {
+/** What takes the arrows itself: the panel's article, which scrolls on them, a pedal, an open list, a menu, the panel's tabs. */
+const OWN_ARROWS = '.panel-scroll, [role="slider"], [role="listbox"], [role="menu"], [role="tablist"]';
+
+/** Whether a key went to something that takes the arrows itself: they must not walk to another page under it. */
+const ownArrows = (target: EventTarget | null): boolean => {
   const el = target as { closest?: (selector: string) => unknown } | null;
-  return typeof el?.closest === 'function' && el.closest('.panel-scroll') !== null;
+  return typeof el?.closest === 'function' && el.closest(OWN_ARROWS) !== null;
 };
 
 /**
@@ -58,7 +64,7 @@ export function navBindings(actions: NavKeyActions): KeyBinding[] {
       codes: ['ArrowLeft', 'ArrowRight'],
       label: null,
       down: (event) => {
-        if (inScroller(event.target)) return false;
+        if (ownArrows(event.target)) return false;
         if (!actions.step(event.code === 'ArrowLeft' ? -1 : 1)) return false;
         event.preventDefault();
         return true;
@@ -90,9 +96,21 @@ export function pageWalk(entry: SectionEntry, catalogue: SectionCatalogue, route
   if (own) return own;
   // A section with one page open so far has no other to walk to.
   const at = kind === 'catalogue' && catalogue.items().length > 1 ? neighbours(catalogue, route) : null;
-  const link = (item: CatalogueItem) => ({ href: neighbourHref(catalogue, route, item), title: item.title() });
+  const link = (item: CatalogueItem) => ({ href: neighbourHref(catalogue, route, item), title: item.title(), short: item.short?.() });
   return at ? { prev: link(at.prev), next: link(at.next) } : null;
 }
+
+/**
+ * Every short name the neighbours' buttons of a section may carry: the buttons are as wide as the widest of them on each
+ * page, so that 'Next' stays under the pointer. Undefined where they say 'Previous' and 'Next', which do not change.
+ */
+function stepNames(catalogue: SectionCatalogue, walk: Walk | null): string[] | undefined {
+  if (!walk?.prev?.short && !walk?.next?.short) return undefined;
+  return catalogue.items().flatMap((item) => item.short?.() ?? []);
+}
+
+/** A neighbour named in full, with its short name where the full one has it not: what the button says must be in it. */
+const fullName = ({ title, short }: { title: string; short?: string }): string => (!short || title.includes(short) ? title : `${title} (${short})`);
 
 /**
  * ItemNav and VariantList for a route of a section: the neighbours (pageWalk) and the variants on a catalogue page,
@@ -110,20 +128,25 @@ export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, r
     const next = walk?.[side];
     if (!next) return undefined;
     const item = side === 'prev' ? (said?.prevItem ?? words.prevItem()) : (said?.nextItem ?? words.nextItem());
-    return { href: link(next.href), text: text[side], label: `${item}: ${next.title}` };
+    return { href: link(next.href), text: next.short ?? text[side], short: next.short !== undefined, label: `${item}: ${fullName(next)}` };
   };
   const designer = catalogue.designerHref?.(route) ?? null;
+  const items = catalogue.items();
   const nav = {
     kind,
+    types: at && items.length > 1 ? catalogue.types({ n: items.findIndex((item) => item.id === at.item.id) + 1, of: items.length }) : undefined,
+    stepNames: stepNames(catalogue, walk),
     label: t('{section}: {prev} і {next}', { section: sectionLabel(entry.id), prev: text.prev.toLocaleLowerCase(), next: text.next.toLocaleLowerCase() }),
     prev: step('prev'),
     next: step('next'),
-    all: { text: allLabel(words, catalogue.count()) },
+    // A tool's own steps lead on there, not the table: the bright button steps back beside them.
+    all: { text: allLabel(words, catalogue.count()), quiet: kind === 'tool' && own !== undefined },
+    onCard: own?.onCard,
     designer: designer ? { href: link(designer) } : undefined,
   };
   const variants =
     at && !own && at.item.variants.length > 1
-      ? { label: t('Реальні приклади: {title}', { title: at.item.title() }), list: at.item.variants.map((v) => ({ href: link(neighbourHref(catalogue, route, v)), title: v.title(), current: v.id === at.variant })) }
+      ? { label: words.variants?.() ?? t('Реальні приклади'), of: at.item.title(), list: at.item.variants.map((v) => ({ href: link(neighbourHref(catalogue, route, v)), title: v.title(), current: v.id === at.variant })) }
       : undefined;
   return { nav, variants };
 }
@@ -136,6 +159,8 @@ export interface NavElements {
   /** The words of the table's head. */
   tableHead: HTMLElement;
   table: TableOverlay;
+  /** The table's search and its line of groups, which draw its cards again as the visitor types. */
+  search?: TableSearch;
 }
 
 export class ShellNav {
@@ -198,7 +223,7 @@ export class ShellNav {
     this.tableAt = null;
     if (this.catalogues.has(entry.id)) {
       this.render();
-      if (table) void this.openTable();
+      if (table) void this.showTable('page');
       return;
     }
     this.render();
@@ -207,10 +232,15 @@ export class ShellNav {
         this.catalogues.set(entry.id, catalogue);
         if (this.entry !== entry) return;
         this.render();
-        if (table && this.visit === visit) void this.openTable();
+        if (table && this.visit === visit) void this.showTable('page');
       },
       (error: unknown) => console.error(error),
     );
+  }
+
+  /** Whether the page shown keeps the visitor who takes the way back over its name, to ask first (TitleState.wayBack). */
+  holdsBack(): boolean {
+    return (this.entry && this.states.get(this.entry.id)?.wayBack?.()) ?? false;
   }
 
   /** The words of the section shown, once its catalogue is here. */
@@ -222,13 +252,25 @@ export class ShellNav {
     return this.entry ? (this.catalogues.get(this.entry.id) ?? null) : null;
   }
 
+  /** What the section shown says of its page; null while it draws its own name. */
+  get state(): TitleState | null {
+    return this.entry ? (this.states.get(this.entry.id) ?? null) : null;
+  }
+
   /** The block's model for the page shown, from the section's catalogue and what it said of its page. */
   model(state: TitleState): TitleBlockModel {
     const actions = [...this.extras.actions(), ...(state.actions ?? [])];
-    const model: TitleBlockModel = { title: state.title, sub: state.sub, modes: state.modes, modeLabel: state.modeLabel, actions: actions.length ? actions : undefined };
+    const model: TitleBlockModel = { title: state.title, sub: state.sub, figures: state.figures, modes: state.modes, modeLabel: state.modeLabel, actions: actions.length ? actions : undefined };
     const catalogue = this.catalogue;
     if (!catalogue) return model;
-    return { ...model, ...itemNavModel(this.entry!, catalogue, this.route!, (hash) => this.router.link(hash), state.walk) };
+    const shared = itemNavModel(this.entry!, catalogue, this.route!, (hash) => this.router.link(hash), state.walk);
+    const change = this.extras.change?.() ?? undefined;
+    return { ...model, ...shared, nav: shared.nav && { ...shared.nav, change } };
+  }
+
+  /** The stage's width changed: the block fits its name and its chips into it again. */
+  fit(): void {
+    this.block.fit();
   }
 
   /** Draws the block again: the demonstrations offered or the card opened or closed. */
@@ -292,17 +334,55 @@ export class ShellNav {
     this.tableAt = formatRoute(parseRoute(hash));
   }
 
-  /** The table 'All …' of the section shown, the item shown marked. */
+  /** The table over the page shown, on an entry of its own in the browser's history: Back closes it. */
   async openTable(): Promise<void> {
+    if (!this.el.table.isOpen) await this.showTable('own');
+  }
+
+  /** Closes the table by hand (Esc, 'Close'): the page under it stays, and Back does not lead to the table again. */
+  closeTable(): void {
+    this.el.table.open(false);
+    this.router.uncover();
+  }
+
+  /**
+   * A card or another link of the table was followed: the table goes, and Back brings it back where it was. False for a
+   * link to the very page under the table, which leads nowhere: the table just closes.
+   */
+  followFromTable(hash: string): boolean {
+    if (formatRoute(parseRoute(this.router.link(hash))) === formatRoute(this.router.current)) {
+      this.closeTable();
+      return false;
+    }
+    if (this.el.search) this.router.leaveTable(this.el.search.view);
+    this.el.table.open(false);
+    return true;
+  }
+
+  /** The browser arrived at a history entry (popstate): the table opens or closes as the entry says. */
+  arrived(): void {
+    const moved = this.router.arrived();
+    // A table still being made for the entry left does not open over this one.
+    this.visit++;
+    if (!this.router.covered) this.el.table.open(false);
+    // Another address: its page comes first, and the table opens over it (update).
+    else if (moved) this.tableOn(formatRoute(this.router.current));
+    else if (!this.el.table.isOpen) void this.showTable('page');
+  }
+
+  /** The table 'All …' of the section shown, the item shown marked; where the visitor left it, if Back led here. */
+  private async showTable(how: 'own' | 'page'): Promise<void> {
     const catalogue = this.catalogue;
     const route = this.route;
     if (!catalogue || !route) return;
     const visit = this.visit;
     const data = await catalogue.table();
     // Another page came while the cards were being made.
-    if (this.visit !== visit) return;
+    if (this.visit !== visit || !this.router.cover(how)) return;
     const words = catalogue.words;
-    this.el.tableHead.innerHTML = catalogueHeadHtml(words, catalogue.count(), data);
-    this.el.table.show(allLabel(words, catalogue.count()), catalogueBodyHtml(data, catalogue.locate(route)));
+    this.el.tableHead.innerHTML = catalogueHeadHtml(words, catalogue.count());
+    const current = catalogue.locate(route);
+    this.el.table.show(allLabel(words, catalogue.count()), catalogueBodyHtml(data, current));
+    this.el.search?.fill(data, catalogue.count(), current, this.router.tableView);
   }
 }

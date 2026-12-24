@@ -1,5 +1,6 @@
 // Starting points: any engine from the catalogue, a set of deliberately odd machines, and a random one.
 
+import { DESIGN_ENGINES } from '../data/design-engines.ts';
 import { ENGINE_VARIANTS } from '../data/engine-variants.ts';
 import { CATALOGUE, ENGINES } from '../data/engines.ts';
 import type { EngineSpec } from '../engine/spec.ts';
@@ -77,9 +78,19 @@ const COSMETIC = new Set<keyof Design>(['name', 'coverColor', 'switchKind', 'dea
  */
 const SYSTEM_FACTS = new Set<keyof Design>([...SYSTEM_KEYS, 'oilL']);
 
+const catalogueNames = new Set([
+  ...CATALOGUE.map((e) => e.example),
+  ...Object.values(ENGINE_VARIANTS).flatMap((page) => page.variants.map((v) => v.name)),
+  ...DESIGN_ENGINES.map((e) => e.facts.name),
+]);
+
+/** A changed engine is no longer the car's own, so a name out of the catalogue says so; the visitor's own name stays. */
+export const changedName = (name: string): string => (catalogueNames.has(name) ? t('Мій {name}, змінений', { name }) : name);
+
 /** One edit from the panel, with what that edit implies for the fields that depended on the old value. */
 export function editDesign(d: Design, patch: Partial<Design>): Design {
-  if (patch.layout !== undefined && patch.layout !== d.layout) return withLayout({ ...d, ...patch }, patch.layout);
+  const name = patch.name ?? changedName(d.name);
+  if (patch.layout !== undefined && patch.layout !== d.layout) return withLayout({ ...d, ...patch, name }, patch.layout);
   const next: Design = { ...d, ...patch };
   if ('cylinders' in patch) {
     if (next.crankPreset === 'custom') next.crankPreset = 'even';
@@ -114,7 +125,7 @@ export function editDesign(d: Design, patch: Partial<Design>): Design {
     next.oilCooler = null;
   }
   // The first engineering change hands over from the factory figures to the model's own.
-  if (Object.keys(patch).some((key) => !COSMETIC.has(key as keyof Design) && !SYSTEM_FACTS.has(key as keyof Design))) next.factory = null;
+  if (Object.keys(patch).some((key) => !COSMETIC.has(key as keyof Design) && !SYSTEM_FACTS.has(key as keyof Design))) Object.assign(next, { factory: null, name });
   return resolveDesign(next);
 }
 

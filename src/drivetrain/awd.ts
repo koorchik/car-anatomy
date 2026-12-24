@@ -37,7 +37,7 @@ import { primaryAxle, type AwdAxle, type AwdCar, type AxleName, type CentreDef }
 import type { CarGear } from './car-model.ts';
 import type { CouplingIds } from './control/coupling.ts';
 import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
-import { CLUTCH, buildCore, elementIndex, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
+import { CLUTCH, buildCore, elementIndex, engineLaunch, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
 import { DISC_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
   axleDraft, axleRatio, DECOUPLED_DRAG, DIFF_LOCK, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lashOf, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
@@ -46,7 +46,7 @@ import {
 import type { DrivetrainSolver } from './solver.ts';
 import type { DifferentialDef, GearboxSpec, SpinLossDef, ViscousHumpDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
-import { checkTwinClutches } from './vectoring-axle.ts';
+import { checkTwinClutches, type VectoringUnit } from './vectoring-axle.ts';
 
 /** Prefixes of the two axles' ids (final-drive.ts). */
 export const FRONT = 'front-';
@@ -91,8 +91,11 @@ export const CENTRE_OUTPUT_INERTIA = 0.003;
 export const RANGE_GEAR_INERTIA = 0.005;
 /** What turns between a one-way bias's plates and its one-way clutch, kg·m² [a modelling mass: small beside an output, big enough to divide by]. */
 const BIAS_INERTIA = 0.0005;
-/** Largest difference between the overall axle ratios a car ties together: through gears (a hair) and through a part-time dog, whose drive is wound up by it. */
-const GEARED_MISMATCH = 1e-3;
+/**
+ * Largest difference between the overall axle ratios a car ties together: through gears (Audi's own pairs of the first Q5,
+ * 35:31 × 33:8 in front and 42:9 behind, are 0.21 % apart) and through a part-time dog, whose drive is wound up by it.
+ */
+const GEARED_MISMATCH = 2.5e-3;
 const PART_TIME_MISMATCH = 0.02;
 /**
  * The same of an axle that its coupling cuts off. The dog's halves differ by twice the mismatch of the wheels' speed, so
@@ -115,6 +118,8 @@ export interface AwdDriveOptions {
   /** Other axle differentials (the open ones of the diagonal lift). */
   frontDifferential?: DifferentialDef;
   rearDifferential?: DifferentialDef;
+  /** Another rear unit with a clutch for each wheel in place of the car's own one (twoAxleDrive). */
+  rearUnit?: VectoringUnit;
   /** Backlash of both axles, times a usual driveline's (lashOf); absent or 0: none, as in the runs. */
   lashScale?: number;
 }
@@ -377,7 +382,7 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   if (!awd.clutch) throw new Error(`${awd.car}: a dual-clutch box in front of two driven axles goes through twoAxleDrive (driveline.ts)`);
   const clutch = dryClutch(peakTorque(map).nm, awd.clutch.outerMm, awd.clutch.innerMm);
   if (awd.clutch.clampN !== null) clutch.clampN = awd.clutch.clampN;
-  const launch: LaunchParts = { engineInertia: map.inertia, damper: DISC_DAMPER, clutch };
+  const launch = engineLaunch(map.inertia, DISC_DAMPER, clutch);
   const centre: CentreDef = { ...awd.centre, ...o.centre };
   const r = tyreRadiiM(car);
   checkAxles(car.id, awd, centre, r.front / r.rear);

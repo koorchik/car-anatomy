@@ -10,6 +10,11 @@
   overflow: hidden;
 }
 
+/* The page's main landmark: the picture, the name and the tools over it. It makes no box of its own. */
+.page-main {
+  display: contents;
+}
+
 .stage-canvas {
   position: absolute;
   inset: 0;
@@ -210,6 +215,12 @@
   background: var(--petrol-up);
 }
 
+.chip:disabled,
+.chip[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* A chip that is a toggle (a car's system in focus) is a button: the page's font, and a hand over it. */
 button.chip {
   font-family: inherit;
@@ -333,6 +344,16 @@ button.chip {
   border-radius: 3px;
   padding: 1px 8px;
   background: rgba(14, 42, 51, 0.72);
+  /* The way back gives up its room before a tab of the section is cut: it takes fewer words (menu.ts), and holds its
+   * width only at its shortest. */
+  flex: 0 1000 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.back-to-car[data-shortest] {
+  flex-shrink: 0;
+  max-width: 60%;
 }
 
 .back-to-car:hover {
@@ -767,6 +788,12 @@ input[type='range']::-moz-range-thumb {
   margin: 0;
 }
 
+/* A slider in a panel has a line of its own. */
+.panel input[type='range'],
+.results-panel input[type='range'] {
+  width: 100%;
+}
+
 /* The line under every panel's head: what kind of model the page shows (model-note.ts). */
 .model-note {
   flex: none;
@@ -937,30 +964,40 @@ input[type='range']::-moz-range-thumb {
   z-index: 20;
   background: #0b242c;
   overflow: auto;
-  padding: 24px 28px 36px;
+  /* None on top: the head would stop that far from the edge, with the cards showing over it. */
+  padding: 0 28px 36px;
 }
 
+/* The title, 'Close' and the tools (table-search.ts) stay in sight over the cards. */
 .table-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 18px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template: 'title search close' auto 'groups groups groups' auto / auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 18px;
   max-width: 1320px;
-  margin: 0 auto 18px;
+  margin: 0 auto 14px;
+  padding: 18px 0 10px;
+  border-bottom: 1px solid var(--rule);
+  background: inherit;
+}
+
+.cat-head-text {
+  grid-area: title;
+}
+
+#table-close {
+  grid-area: close;
 }
 
 .table-head h2 {
   font-family: var(--display);
   font-size: clamp(34px, 4vw, 54px);
-  line-height: 1;
-  margin: 0 0 6px;
-  font-weight: 700;
-}
-
-.table-head p {
+  line-height: 1.05;
   margin: 0;
-  color: var(--bone-dim);
-  max-width: 62ch;
+  font-weight: 700;
 }
 
 .table-scroll {
@@ -1060,14 +1097,40 @@ input[type='range']::-moz-range-thumb {
     --top-h: 46px;
   }
 
+  /* The panel scrolls as a whole, so the note about the models goes with the text; its head and tabs stay. */
   .panel {
+    display: block;
     width: 100%;
     bottom: 0;
     z-index: 12;
+    overflow-y: auto;
+    scrollbar-color: var(--petrol-lit) transparent;
+    scrollbar-width: thin;
+  }
+
+  .panel > .panel-scroll {
+    overflow: visible;
+  }
+
+  /* A long button (a page's demonstration) breaks its words instead of making the panel wider than the phone. */
+  .panel > .panel-scroll .btn {
+    white-space: normal;
+  }
+
+  .panel > .panel-head,
+  .panel > .panel-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--petrol);
+  }
+
+  .panel > .panel-tabs {
+    top: var(--top-h);
   }
 
   .dash {
-    grid-template-columns: 1fr 138px 86px;
+    grid-template-columns: minmax(0, 1fr) 84px 150px;
   }
 
   .sections,
@@ -1129,7 +1192,11 @@ input[type='range']::-moz-range-thumb {
   }
 
   .table-overlay {
-    padding: 14px 12px 24px;
+    padding: 0 12px 24px;
+  }
+
+  .table-head {
+    padding-top: 10px;
   }
 
   .btn-count {

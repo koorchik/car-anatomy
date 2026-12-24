@@ -6,6 +6,7 @@
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
+import { MOST_RETARD } from './burn.ts';
 import { designBalance } from './diagnostics.ts';
 import { isRotary, isTurbo, type Design } from './design.ts';
 import { FUELS, exhaustLimitC } from './fuels.ts';
@@ -74,10 +75,12 @@ const n1 = (v: number): string => v.toLocaleString(numberLocale, { maximumFracti
 const n0 = (v: number): string => Math.round(v).toLocaleString(numberLocale);
 
 // Materials decide what the parts can take. Peak cylinder pressure each can live with, bar.
-const PISTON_BAR = { cast: 200, light: 230, forged: 285 };
+const PISTON_BAR = { cast: 180, light: 205, forged: 255 };
 // A cast piston is hard but brittle, so knock finds it first. A forged one bends before it breaks.
 const PISTON_KNOCK = { cast: 1.2, light: 1.05, forged: 0.8 };
-const GASKET_BAR = { aluminium: 195, iron: 235 };
+const GASKET_BAR = { aluminium: 175, iron: 210 };
+/** What a steel rod's section takes in compression, MPa. */
+const ROD_MPA = { steel: 585, titanium: 505 };
 
 export function assessReliability(d: Design, perf: Performance): Reliability {
   const points = perf.points;
@@ -86,7 +89,7 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
   const rotary = isRotary(d);
   const worstPressure = (): RpmPoint => points.reduce((a, b) => (b.peakPressureBar > a.peakPressureBar ? b : a), points[0]!);
   // Diesel parts are built for much higher peak pressure.
-  const dieselStrength = diesel ? 1.4 : 1;
+  const dieselStrength = diesel ? 1.65 : 1;
 
   if (!rotary) {
     const strength = rodFailStress(d);
@@ -100,7 +103,7 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
       part: 'rod',
       at: (rpm) => rodStressAt(d, rpm) / strength,
     });
-    const rodStrength = (d.rodMaterial === 'titanium' ? 560 : 650) * Math.min(1, (1.7 * d.bore) / d.rodLength) ** 0.5;
+    const rodStrength = ROD_MPA[d.rodMaterial] * (diesel ? 1.25 : 1) * Math.min(1, (1.7 * d.bore) / d.rodLength) ** 0.5;
     const compressed = (bar: number): number => (bar / 10) * 28;
     const pressurePeak = worstPressure();
     items.push({
@@ -205,15 +208,18 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
 
   if (!diesel) {
     const hardness = rotary ? 1 : PISTON_KNOCK[d.pistonMaterial];
-    const knockLoad = (p: RpmPoint): number => (p.knockSeverity > 0 ? 1 + (p.knockSeverity - 1) * 0.8 : p.knockRetard / 25) * hardness;
+    // A spark held back in time does not knock: the danger is only how little of the retard is left for a hot day or a worse
+    // fuel, so the load grows with the square. The 15 to 20 degrees a boosted engine lives with cost its piston nothing.
+    const knockLoad = (p: RpmPoint): number => (p.knockSeverity > 0 ? 1 + (p.knockSeverity - 1) * 0.8 : (p.knockRetard / MOST_RETARD) ** 2) * hardness;
     const worstKnock = points.reduce((a, b) => (knockLoad(b) > knockLoad(a) ? b : a), points[0]!);
     items.push({
       id: 'knock',
       name: t('Детонація'),
       detail: worstKnock.knockRetard > 0
-        ? t('Близько {rpm} об/хв блок керування відкочує запалювання на {deg}° із 25 можливих. {piston}', {
+        ? t('Близько {rpm} об/хв блок керування відкочує запалювання на {deg}° із {most} можливих. {piston}', {
             rpm: n0(worstKnock.rpm),
             deg: worstKnock.knockRetard,
+            most: MOST_RETARD,
             piston: rotary ? '' : d.pistonMaterial === 'forged' ? t('Кований поршень терпить це краще.') : d.pistonMaterial === 'light' ? t('Полегшений поршень має менший запас і від детонації страждає першим.') : t('Литий поршень крихкий і від детонації тріскає.'),
           })
         : t('Паливо горить рівно на всіх обертах, запалювання не відкочується.'),
