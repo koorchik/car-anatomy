@@ -177,10 +177,11 @@ export function sectionCards(sections: readonly SectionEntry[] = SECTIONS): Sect
   });
 }
 
-/** 'All engines: 132' and the name of the item the section's menu item opens on. */
+/** 'All engines: 132' and the name of the item the section's menu item opens on; none where that is a tool, though it has an item of its own in it (the comparison of the tyres). */
 export function catalogueSummary(entry: SectionEntry, catalogue: SectionCatalogue): CatalogueSummary {
   const page = entry.pages?.[0];
-  const at = page ? catalogue.locate(parseRoute(page.href)) : null;
+  const route = page ? parseRoute(page.href) : null;
+  const at = route && entry.kind(route) !== 'tool' ? catalogue.locate(route) : null;
   const item = catalogue.items().find((i) => i.id === at?.item);
   return { all: allLabel(catalogue.words, catalogue.count()), first: item ? item.title() : null };
 }
