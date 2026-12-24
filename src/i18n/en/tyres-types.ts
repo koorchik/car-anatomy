@@ -134,7 +134,7 @@ export const TYRES_TYPES_EN: Record<string, string> = {
   'Розмір': 'Size',
   'Ширина {width}. Боковина — {aspect} % від неї, тобто {wall} заввишки.': '{width} wide. The sidewall is {aspect}% of that, {wall} high.',
   'Цього відсотка в написі немає: узято звичайний для старих шин.': 'The code does not give that percentage: the usual one of old tires is taken.',
-  'Каркас {kind}. Обід {rim}″, а все колесо {outer} у діаметрі.': 'A {kind} carcass. The rim is {rim}″, and the whole wheel is {outer} across.',
+  'Каркас {kind}. Обід {rim}″, тобто {rimMm}, а все колесо {outer} у діаметрі.': 'A {kind} carcass. The rim is {rim}″, that is {rimMm}, and the whole wheel is {outer} across.',
   'радіальний': 'radial',
   'діагональний': 'bias-ply',
   'діагональний із брекером': 'bias-belted',
@@ -190,4 +190,32 @@ export const TYRES_TYPES_EN: Record<string, string> = {
     'The snowflake in a mountain: the tire has passed a test on snow. A separate sign with ice: it has passed one on ice.',
   'Чого на етикетці немає: сухої дороги, поворотів, спливання й того, на скільки кілометрів шини вистачить.':
     'What the label leaves out: a dry road, cornering, aquaplaning and how many kilometers the tire lasts.',
+
+  // «Is there any point to camber and toe».
+  'Чи є сенс від розвалу й сходження':
+    'Is there any point to camber and toe',
+  'Розвал — це нахил колеса до кузова чи від нього. Сходження — це поворот передніх країв коліс одне до одного. Обидва кути малі й міняють лише те, як шина лежить на дорозі. Тому відповідь дає сама шина.':
+    'Camber is the lean of a wheel towards the body or away from it. Toe is how far the front edges of the wheels turn towards each other. Both angles are small and change only how the tire lies on the road. So the answer comes from the tire itself.',
+  'Що розвал робить із шиною':
+    'What camber does to a tire',
+  'Нахилене колесо тягне вбік, навіть коли котиться прямо. У моделі цього типу 1° розвалу дає стільки ж сили вбік, скільки {slip}° кута відведення. Підручник для справжніх шин називає від 0,05 до 0,1° ({link}).':
+    'A leaning wheel pulls sideways even when it rolls straight. In the model of this type 1° of camber gives as much side force as {slip}° of slip angle. A textbook puts real tires at 0.05 to 0.1° ({link}).',
+  'На межі зчеплення розвал міняє найбільшу силу. На 4 кН вона тут {peak} кН, на {angle}° кута відведення. Нахил на 2° у бік сили, як у зовнішнього колеса з негативним розвалом, міняє її на {gain} %, а від сили, як у внутрішнього, на {loss} %. Це наш розрахунок. Знак такий самий, як у вимірах ({link}), а опублікованого числа для дорожньої шини ми не знайшли.':
+    'At the limit of grip camber changes the largest force. At 4 kN it is {peak} kN here, at a slip angle of {angle}°. A lean of 2° towards the force, as on an outer wheel with negative camber, changes it by {gain}%, and one away from it, as on the inner wheel, by {loss}%. This is our calculation. The sign is the one measurements show ({link}), but we found no published number for a road tire.',
+  'Якби колесо було жорстко прикручене до кузова, кожен градус крену забирав би в нього градус розвалу. Стійка Макферсон повертає з цього мало, тож негативний розвал на стоянці найбільше потрібен саме їй. Нерозрізний міст у чистому крені тримає колеса рівно до дороги.':
+    'If a wheel were bolted rigidly to the body, every degree of roll would take a degree of camber away. A MacPherson strut wins little of that back, so it needs negative camber at rest the most. A live axle in pure roll keeps its wheels upright to the road.',
+  'Платять за розвал гальмами й зносом. Нахилене колесо тисне одним краєм, і той край стирається швидше. Наскільки швидше, виміряних чисел ми не знайшли.':
+    'Camber is paid for with braking and wear. A leaning wheel presses on one edge, and that edge wears faster. We found no measured figures for how much faster.',
+  'Що робить сходження':
+    'What toe does',
+  'Колесо зі сходженням весь час котиться трохи боком. 1 мм сумарного сходження на колесах діаметром 653 мм — це {deg}° на кожне. Якби протектор не гнувся, колесо сповзало б убік на {scrub} мм за кілометр. Насправді він гнеться, і гума майже не ковзає. Але шина від сходження таки стирається, і саме тому його виставляють.':
+    'A wheel with toe rolls slightly sideways all the time. 1 mm of total toe on wheels 653 mm across is {deg}° on each. If the tread did not bend, the wheel would creep {scrub} mm sideways every kilometer. In truth it bends, and the rubber hardly slides. But toe does wear a tire, and that is the very reason it is set.',
+  'Опір від сходження росте з квадратом кута. На 4 кН одне колесо гальмує із силою {d1} Н при 1 мм, {d5} Н при 5 мм і {d10} Н при 10 мм. Котиться воно з опором близько {rolling} Н (оцінка), тож сходження додає до нього {s1}, {s5} і {s10} %. Тому не буває однакової ціни «за кожен міліметр»: десятий коштує набагато дорожче за перший.':
+    'The drag of toe grows with the square of the angle. At 4 kN one wheel drags with {d1} N at 1 mm, {d5} N at 5 mm and {d10} N at 10 mm. It rolls with a resistance of about {rolling} N (an estimate), so toe adds {s1}, {s5} and {s10}% to that. So there is no single price “per millimeter”: the tenth one costs far more than the first.',
+  'Найкращий справжній вимір зробили на вантажівках: правильні кути зберегли до 2,5 % пального, але наскільки збитими вони були до того, не сказано ({link}).':
+    'The best real measurement was made on trucks: the right angles saved up to 2.5% of fuel, but how far out they were before is not said ({link}).',
+  'Висновок':
+    'Conclusion',
+  'Сходження варто виправити, коли воно справді збилося: інакше стирається шина, а пального йде майже стільки ж. Великий негативний розвал має сенс лише на треку, і найбільше зі стійками Макферсон. На дорозі він дає трохи зчеплення на межі й забирає трохи гальм і гуми, тож звичайному авто досить заводських кутів. Це наше судження, а не вимір.':
+    'Toe is worth correcting when it has really gone out: otherwise the tire wears away, while the fuel stays nearly the same. A large negative camber makes sense only on a track, and most of all with MacPherson struts. On the road it gives a little grip at the limit and takes a little braking and rubber, so an ordinary car is fine with the factory angles. This is our judgment, not a measurement.',
 };

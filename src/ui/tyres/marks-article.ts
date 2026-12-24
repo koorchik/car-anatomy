@@ -67,7 +67,7 @@ export function sizeWords(read: SidewallCode): string {
   return [
     t('Ширина {width}. Боковина — {aspect} % від неї, тобто {wall} заввишки.', { width: mm(widthMm), aspect: num(aspect), wall: mm(sidewallMm) }),
     aspectAssumed ? t('Цього відсотка в написі немає: узято звичайний для старих шин.') : '',
-    t('Каркас {kind}. Обід {rim}″, а все колесо {outer} у діаметрі.', { kind: CONSTRUCTION[construction](), rim: num(rimIn, rimIn % 1 ? 1 : 0), outer: mm(outerDiameterMm) }),
+    t('Каркас {kind}. Обід {rim}″, тобто {rimMm}, а все колесо {outer} у діаметрі.', { kind: CONSTRUCTION[construction](), rim: num(rimIn, rimIn % 1 ? 1 : 0), rimMm: mm(25.4 * rimIn), outer: mm(outerDiameterMm) }),
   ].filter(Boolean).join(' ');
 }
 

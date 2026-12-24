@@ -1,7 +1,7 @@
 // «About the tyres» of a type's page: what kind of tyre it is, where it wins and where it loses, what tests measured of it
 // (type-facts.ts), and how far its brands stand apart, with what each figure of the model is worth. The racing wet has no
 // page of its own, as nobody has published a test of one: it is a paragraph on the slick's. A chunk of its own with its own
-// English, together with the article on the marks (marks-article.ts): nobody reads it before the wheel has been seen.
+// English, together with the articles on camber and toe (alignment-article.ts) and on the marks (marks-article.ts): nobody reads it before the wheel has been seen.
 
 import { TYRE_SOURCES } from '../../data/tyre-tests.ts';
 import { t } from '../../i18n/t.ts';
@@ -15,6 +15,7 @@ import { sourceHtml } from './evidence.ts';
 import { testOf, TYPE_FACTS } from './type-facts.ts';
 import { degrees, esc, inSentence, mm, num, surfaceName } from './words.ts';
 
+export { alignmentHtml } from './alignment-article.ts';
 export { MarksArticle, marksHtml } from './marks-article.ts';
 
 interface TypeArticle {
