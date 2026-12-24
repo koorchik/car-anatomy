@@ -5,13 +5,14 @@
 //
 // Two decelerations, both in g. `askedG` is what the brakes ask of the road, the force at all four wheels over the
 // weight. `slowsG` is what the car does with it: no wheel gives more than its tyre holds under the load it has at that
-// very deceleration, and none is locked, as FMVSS 135 wants its stops.
+// very deceleration, and none is locked, as FMVSS 135 wants its stops. ABS holds every wheel there; without it the driver
+// has to, and the axle that locks first ends the stop long before the other one's tyres are used up (`hardest`).
 //
 // No DOM, no t(). solve allocates nothing: the frame calls it.
 
 import { G } from '../vehicle/constants.ts';
-import { RL, WHEELS } from '../vehicle/wheel-bus.ts';
-import { frontLoadShare, type BrakeCar } from './balance.ts';
+import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
+import { frontLoadShare, type AxleEnd, type BrakeCar } from './balance.ts';
 import { Hydraulics, newHydraulicState, noFaults, type HydraulicFaults, type HydraulicState } from './hydraulics.ts';
 import type { BrakeSpec } from './spec.ts';
 import { N, type M } from './units.ts';
@@ -50,6 +51,13 @@ export const newPedalState = (): PedalState => ({
   line: newHydraulicState(), padN: new Float64Array(WHEELS), torqueNm: new Float64Array(WHEELS), roadN: new Float64Array(WHEELS), askedG: 0, slowsG: 0,
 });
 
+/** The hardest stop within a foot: how much, with which foot, and the axle whose wheels a harder foot would lock; null where the foot or ABS is the limit. */
+export interface HardestStop {
+  g: number;
+  footN: N;
+  locks: AxleEnd | null;
+}
+
 export interface PedalCar extends BrakeCar {
   radii: { readonly front: M; readonly rear: M };
   /** What its tyres hold on the road under them: TyreGrip's μ. */
@@ -61,6 +69,7 @@ export class PedalChain {
   readonly brakes: ColdBrakes;
   private readonly car: PedalCar;
   private readonly weight: number;
+  private readonly abs: boolean;
   private readonly forwards = new Float64Array(WHEELS).fill(1);
   private readonly scratch = newPedalState();
   private readonly unit = new Float64Array(WHEELS);
@@ -73,6 +82,7 @@ export class PedalChain {
     this.brakes = new ColdBrakes(spec);
     this.car = car;
     this.weight = car.massKg * G;
+    this.abs = spec.abs;
     this.arms = this.brakes.wheels.map((brake, w) => {
       this.unit.fill(1 / brake.area);
       this.brakes.torques(this.unit, this.forwards, this.torques);
@@ -116,6 +126,34 @@ export class PedalChain {
     // Half of the axle's load on each wheel: the road is level and the car goes straight.
     for (let w = 0; w < WHEELS; w++) sum += Math.min(roadN[w]! / this.weight, (this.car.mu * (w < RL ? front : 1 - front)) / 2);
     return sum;
+  }
+
+  /** The hardest the car stops with no wheel locked and the foot no harder than `max`. */
+  hardest(max: N, faults: Readonly<HydraulicFaults> = HEALTHY): HardestStop {
+    const { scratch } = this;
+    if (this.abs || this.locking(this.solve(max, faults, scratch)) === null) return { g: this.solve(max, faults, scratch).slowsG, footN: max, locks: null };
+    let lo = 0;
+    let hi: number = max;
+    for (let n = 0; n < 40; n++) {
+      const foot = (lo + hi) / 2;
+      if (this.locking(this.solve(foot as N, faults, scratch)) === null) lo = foot;
+      else hi = foot;
+    }
+    const locks = this.locking(this.solve(hi as N, faults, scratch));
+    return { g: this.solve(lo as N, faults, scratch).askedG, footN: lo as N, locks };
+  }
+
+  /**
+   * The axle with a wheel asked for more than its tyre holds while the car slows by all its brakes ask, the further past of
+   * the two; null while every wheel turns. It weighs each wheel, not `slowsG` against `askedG`: rounding alone parts those.
+   */
+  private locking({ roadN, askedG }: PedalState): AxleEnd | null {
+    const load = frontLoadShare(this.car, askedG);
+    const holds = (this.car.mu * this.weight) / 2;
+    const front = Math.max(roadN[FL]!, roadN[FR]!) / (holds * load);
+    const rear = Math.max(roadN[RL]!, roadN[RR]!) / (holds * (1 - load));
+    if (!(front > 1 || rear > 1)) return null;
+    return front > rear ? 'front' : 'rear';
   }
 
   /** Torque of a wheel's brake over the force on each of its pads or shoes: 2·μ·r of a disc. */

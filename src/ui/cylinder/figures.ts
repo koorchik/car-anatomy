@@ -4,7 +4,8 @@
 import type { Knock } from '../../combustion/knock.ts';
 import { t } from '../../i18n/t.ts';
 import type { CrankDegrees } from '../../shared/units.ts';
-import type { CylinderCycle, CylinderRun } from './run.ts';
+import type { LinePart, PageCycle } from './kind.ts';
+import type { CylinderRun } from './run.ts';
 import { angleText, bar, celsius, fmt, percent } from './words.ts';
 
 /** Numbers alone, for the test. A knock that is not there is a share of 0, a limit that is nowhere the earliest spark. */
@@ -27,10 +28,9 @@ export function knockText(knock: Knock | null, spark: CrankDegrees): string {
   return t('Стук: {n} % заряду {angle}.', { n: fmt(knock.share * 100), angle: angleText(knock.angle) });
 }
 
-export interface LinePart {
-  text: string;
-  bad?: boolean;
-}
+/** A figure with the pale cycle's in brackets where it differs, its unit said once. */
+export const was = (value: string, before: string | undefined): string =>
+  before === undefined || before === value ? value : t('{value} (було {before})', { value, before: before.slice(0, before.lastIndexOf(' ')) });
 
 /**
  * The line under the charts: each figure with the pale cycle's in brackets where it differs, its unit said once. `short` is
@@ -52,7 +52,6 @@ export function resultLine(run: CylinderRun, short = false): LinePart[] {
   }
   const old = before?.record.sums;
   const oldShare = run.share(before);
-  const was = (value: string, before: string | undefined): string => (before === undefined || before === value ? value : t('{value} (було {before})', { value, before: before.slice(0, before.lastIndexOf(' ')) }));
   return [
     ...(share === null ? [] : [{ text: t('Робота {n} від заводської.', { n: was(percent(share), oldShare === null ? undefined : percent(oldShare)) }) }]),
     { text: t('ККД {n}.', { n: was(percent(now.efficiency), old && percent(old.efficiency)) }) },
@@ -63,13 +62,13 @@ export function resultLine(run: CylinderRun, short = false): LinePart[] {
 }
 
 /** 'More work by 4 %', the way the demonstrations compare two cycles. */
-export function workChange(of: CylinderCycle, than: CylinderCycle): string {
+export function workChange(of: PageCycle, than: PageCycle): string {
   const n = Math.round(100 * (of.record.sums.netWork / than.record.sums.netWork - 1));
   if (n === 0) return t('роботи стільки ж');
   return n > 0 ? t('роботи більше на {n} %', { n: fmt(n) }) : t('роботи менше на {n} %', { n: fmt(-n) });
 }
 
-export function exhaustChange(of: CylinderCycle, than: CylinderCycle): string {
+export function exhaustChange(of: PageCycle, than: PageCycle): string {
   const n = Math.round(of.record.sums.exhaustTemperature - than.record.sums.exhaustTemperature);
   if (n === 0) return t('вихлоп такий самий');
   return n > 0 ? t('вихлоп гарячіший на {n} °C', { n: fmt(n) }) : t('вихлоп холодніший на {n} °C', { n: fmt(-n) });

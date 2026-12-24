@@ -250,7 +250,9 @@ describe('limits are explained, not hidden', () => {
   });
 
   it('reports destructive cylinder pressure on extreme boost, not on factory engines', () => {
-    expect(has({ charger: 'twinturbo', boostBar: 4, turboSizeHp: 260, pipeDia: 90, compression: 16, fuel: 'methanol', lambda: 0.85, intercooler: 0.9 }, 'cylinder-pressure')).toBe(true);
+    // Little compression, so that the boost may fill the cylinder and methanol still burns at its best timing: held back for
+    // knock, a burn never reaches such a pressure.
+    expect(has({ charger: 'twinturbo', boostBar: 4, turboSizeHp: 320, pipeDia: 100, compression: 8, fuel: 'methanol', directInjection: true, lambda: 0.85, intercooler: 0.9 }, 'cylinder-pressure')).toBe(true);
     for (const id of Object.keys(REAL)) {
       const d = designOf(id);
       expect(diagnose(d, evaluate(d)).some((x) => x.id === 'cylinder-pressure')).toBe(false);
@@ -262,6 +264,21 @@ describe('limits are explained, not hidden', () => {
     expect(evaluate(d).cruise.reachable).toBe(true);
     const na = base({ cylinders: 2, bore: 60, stroke: 60, rpmLimit: 6000 });
     expect(evaluate(na).cruise.reachable).toBe(false);
+  });
+
+  it('an engine that cannot make the cruise power is not said to cruise, and least of all cheaply', () => {
+    const diesel = { fuel: 'diesel', charger: 'turbo', boostBar: 1.3, compression: 16.5, lambda: 1.35, rpmLimit: 4800 } as const;
+    // Tiny valves: it peaks near 1600 rpm with less power than the cruise takes, and has none left where the search ends.
+    const strangled = evaluate(base({ ...diesel, intakeValve: 12.5 }));
+    expect(strangled.peakPower.powerKw).toBeLessThan(1.05 * CRUISE_KW);
+    expect(strangled.cruise.reachable).toBe(false);
+    expect(strangled.cruise.rpm).toBe(2500);
+    // Whatever cruises delivers the power: what it burns an hour, over what a kilowatt hour takes.
+    const DIESEL_KG_PER_L = 0.84;
+    for (const intakeValve of [13, 14, 16, 20, 28]) {
+      const { cruise } = evaluate(base({ ...diesel, intakeValve }));
+      if (cruise.reachable) expect((cruise.fuelLh * DIESEL_KG_PER_L * 1000) / cruise.bsfc, `${intakeValve} mm`).toBeCloseTo(CRUISE_KW, 1);
+    }
   });
 
   it('the cruise is what an ordinary car needs, at the speed the engine makes it', () => {

@@ -4,46 +4,13 @@
 
 import { t } from '../../i18n/t.ts';
 import type { CrankDegrees } from '../../shared/units.ts';
-import type { ControlKey } from './controls.ts';
 import { exhaustChange, workChange } from './figures.ts';
+import type { PageDemo, Stretch } from './kind.ts';
 import type { CylinderCycle, CylinderRun } from './run.ts';
 import { clampSpark, COMPRESSION, type CylinderSetup } from './setup.ts';
 import { angleText, bar, celsius, fmt, percent } from './words.ts';
 
-export type DemoId = 'cycle' | 'spark' | 'knock' | 'compression' | 'mixture';
-
-/** What of the cycle a step plays: signed degrees from firing TDC, −360 to 360. */
-export interface Stretch {
-  from: number;
-  to: number;
-  /** Again and again; otherwise the crank stops at the end of it. */
-  loop: boolean;
-  /** Of the page's readable speed. */
-  pace: number;
-}
-
-export interface CylinderStep {
-  title: string;
-  text: string;
-  /** Changes to the factory's setup, and those of the pale cycle beside it. */
-  setup(run: CylinderRun): Partial<CylinderSetup>;
-  against?(run: CylinderRun): Partial<CylinderSetup>;
-  stretch: Stretch;
-  /** The dot draws the curve as it goes. */
-  draws?: boolean;
-  /** Its knock may be heard. */
-  heard?: boolean;
-  /** The figures under the words, once the cycles are there. */
-  found(run: CylinderRun, shown: CylinderCycle, before: CylinderCycle | null): string;
-}
-
-export interface CylinderDemo {
-  id: DemoId;
-  title: string;
-  /** What a phone's dash offers while it is open. */
-  controls: readonly ControlKey[];
-  steps: readonly CylinderStep[];
-}
+export type CylinderDemo = PageDemo<CylinderSetup, CylinderRun>;
 
 const EARLY = 20;
 const LATE = 24;

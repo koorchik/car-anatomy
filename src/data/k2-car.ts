@@ -5,10 +5,11 @@
 
 import { synthConfig } from '../audio/synth.ts';
 import { laneDriveline, laneLocked, type K2Lane } from '../drive-layout/k2-lanes.ts';
-import { CIRCLE_RUN, k2CarOf, K2Run, LAUNCH_RUN, RAMP_RUN, TIGHT_TURN_RUN, type CircleRun, type K2Car, type K2RunKind, type K2RunSpec, type LaunchRun, type RampRun, type TightTurnRun } from '../drive-layout/k2-runs.ts';
+import { CIRCLE_RUN, k2CarOf, K2Run, LAUNCH_RUN, PEDAL_RUN, RAMP_RUN, TIGHT_TURN_RUN, type CircleRun, type K2Car, type K2RunKind, type K2RunSpec, type LaunchRun, type PedalRun, type RampRun, type TightTurnRun } from '../drive-layout/k2-runs.ts';
 import type { AwdDrive, AwdDriveOptions } from '../drivetrain/awd.ts';
 import type { CarDrive } from '../drivetrain/car-model.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
+import { withModes } from '../drivetrain/control/drive-mode.ts';
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { oneAxleDrive, twoAxleDrive, type AxleDevice, type AxleName, type BrakeControlDef, type Driveline } from '../drivetrain/driveline.ts';
 import { buildEngine } from '../engine/kinematics.ts';
@@ -19,6 +20,7 @@ import type { CarBody } from '../vehicle/car.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
 import { carEngineSpec } from './car-engine.ts';
 import { carById } from './cars.ts';
+import { driveModesOfBox } from './drive-modes.ts';
 import { carEngineMap } from './driveline-drive.ts';
 import { drivelineById } from './drivelines.ts';
 import { gearboxById } from './gearboxes.ts';
@@ -61,16 +63,18 @@ export interface K2Request {
   brakes?: BrakeControlDef | null;
   /** The split of a twin-clutch axle in place of its control's law (K2Ground.sideSplit). */
   sideSplit?: VectoringSplit;
+  /** The drive mode by its id (drive-modes.ts); absent: the car runs without any, as before. */
+  mode?: string;
   /** Backlash of both axles, times a usual driveline's: the record then holds its blows. None by default, as in the race. */
   lashScale?: number;
   /** What of the protocol is not its own default; its `kind` is the race's launch when left out. */
   run?: K2RunRequest;
 }
 
-/** LAUNCH_RUN, CIRCLE_RUN, TIGHT_TURN_RUN or RAMP_RUN with these changes. */
-export type K2RunRequest = Partial<LaunchRun> | ({ kind: 'circle' } & Partial<CircleRun>) | ({ kind: 'tight-turn' } & Partial<TightTurnRun>) | ({ kind: 'ramp' } & Partial<RampRun>);
+/** LAUNCH_RUN, CIRCLE_RUN, TIGHT_TURN_RUN, RAMP_RUN or PEDAL_RUN with these changes. */
+export type K2RunRequest = Partial<LaunchRun> | ({ kind: 'circle' } & Partial<CircleRun>) | ({ kind: 'tight-turn' } & Partial<TightTurnRun>) | ({ kind: 'ramp' } & Partial<RampRun>) | ({ kind: 'pedal' } & Partial<PedalRun>);
 
-const RUNS: Readonly<Record<K2RunKind, K2RunSpec>> = { launch: LAUNCH_RUN, circle: CIRCLE_RUN, 'tight-turn': TIGHT_TURN_RUN, ramp: RAMP_RUN };
+const RUNS: Readonly<Record<K2RunKind, K2RunSpec>> = { launch: LAUNCH_RUN, circle: CIRCLE_RUN, 'tight-turn': TIGHT_TURN_RUN, ramp: RAMP_RUN, pedal: PEDAL_RUN };
 
 /** The car's own driveline with a gearbox, whichever record of the site holds it; undefined for a car without one. */
 export function ownDriveline(carId: string): Driveline | undefined {
@@ -146,5 +150,8 @@ export function k2RunOf(r: K2Request, stepS?: number): K2Run {
   const changes = Object.fromEntries(Object.entries(r.run ?? {}).filter(([, v]) => v !== undefined));
   const run = { ...RUNS[r.run?.kind ?? 'launch'], ...changes } as K2RunSpec;
   const lockCentre = r.lockCentre ?? (laneLocked(r.lane) ? true : undefined);
-  return new K2Run(k2Build(r).car, { ...run, surfaceMu: r.surfaceMu, ...(lockCentre === undefined ? {} : { lockCentre }), ...(r.centreClutch === undefined ? {} : { centreClutch: r.centreClutch }), ...(r.sideSplit ? { sideSplit: r.sideSplit } : {}) }, stepS);
+  const { car } = k2Build(r);
+  const box = ownDriveline(r.car)!.power;
+  if (r.mode) car.load = withModes(car.load, driveModesOfBox('gearbox' in box ? box.gearbox : null)?.modes);
+  return new K2Run(car, { ...run, surfaceMu: r.surfaceMu, ...(lockCentre === undefined ? {} : { lockCentre }), ...(r.centreClutch === undefined ? {} : { centreClutch: r.centreClutch }), ...(r.sideSplit ? { sideSplit: r.sideSplit } : {}), ...(r.mode ? { mode: r.mode } : {}) }, stepS);
 }

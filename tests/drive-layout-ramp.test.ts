@@ -66,10 +66,11 @@ describe('the ramp under the front left wheel', () => {
         const t = letGo(r);
         expect(t, `${car} ${step}`).toBeLessThan(k2Duration(r) - 2.5);
         const last = end(r);
-        // The car stops within a second of its wheel letting go, gets no more than a centimetre or two further in all the
-        // time the engine goes on turning it, and only rocks in place in the last seconds.
-        expect(last.x - at(r, t).x, `${car} ${step}`).toBeLessThan(0.15);
-        expect(Math.abs(last.x - at(r, t + 1).x), `${car} ${step}`).toBeLessThan(0.02);
+        // The car stops within a second of its wheel letting go, gets no more than a few centimetres further in all the
+        // time the engine goes on turning it (the Land Cruiser's wheel grazes the road and nudges it on for four seconds),
+        // and only rocks in place in the last seconds.
+        expect(last.x - at(r, t).x, `${car} ${step}`).toBeLessThan(0.18);
+        expect(Math.abs(last.x - at(r, t + 1).x), `${car} ${step}`).toBeLessThan(0.06);
         expect(Math.abs(last.x - at(r, k2Duration(r) - 2).x), `${car} ${step}`).toBeLessThan(0.01);
         // The page may hold the last moment: the car stands or rocks in place by millimetres, where its spinning wheel grazes
         // the road (the Land Cruiser), and in all that time the drive never gets up to the ramp's push.

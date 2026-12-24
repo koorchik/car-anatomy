@@ -617,6 +617,31 @@ describe('hooks the drivetrain will use', () => {
     expect(sim.state === 'stopping' || sim.state === 'off').toBe(true);
   });
 
+  it('an engine held at a stand has stalled, though the driveline then throws its crank forward', () => {
+    const { sim, stub, crank } = stubbed();
+    const lock = 3 * peakTorque(mapFor('i4')).nm;
+    const idle = mapFor('i4').idleRpm;
+    stub.torque = lock;
+    for (let i = 0; sim.rpm > 0 && i < 3000; i++) sim.step(DT);
+    expect(sim.rpm).toBe(0);
+    expect(sim.state).toBe('running');
+    // Halfway through the stand the car goes to the other thread's copy, whose clock must not begin again.
+    run(sim, 0.03);
+    expect(sim.state).toBe('running');
+    const copy = stubbed();
+    copy.stub.torque = lock;
+    copy.sim.rpm = 0;
+    copy.crank.restore(crank.snapshot());
+    for (const s of [sim, copy.sim]) {
+      run(s, 0.025);
+      expect(s.state).toBe('off');
+    }
+    stub.torque = -lock;
+    run(sim, 0.05);
+    expect(sim.rpm).toBeGreaterThan(0.5 * idle);
+    expect(sim.state).toBe('off');
+  });
+
   it('a load that runs the engine lights it by turning it, with no starter, and keeps it once lit', () => {
     const { sim, stub, crank } = stubbed();
     sim.stop();

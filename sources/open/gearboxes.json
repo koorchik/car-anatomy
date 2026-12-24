@@ -66,7 +66,7 @@
   "src/drivetrain/final-drive.ts": 16,
   "src/drivetrain/gear-geometry.ts": 8,
   "src/drivetrain/gear-pick.ts": 2,
-  "src/drivetrain/lab/dct-shift.ts": 7,
+  "src/drivetrain/lab/dct-shift.ts": 8,
   "src/drivetrain/lab/shift-quality.ts": 8,
   "src/drivetrain/layouts/cvt.ts": 2,
   "src/drivetrain/layouts/dct.ts": 12,

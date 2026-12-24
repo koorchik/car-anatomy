@@ -5,6 +5,7 @@ import { balance, buildEngine } from '../engine/kinematics.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { isBoosted, isRotary, isTurbo, type Design } from './design.ts';
+import { HARD_RETARD, LONG_RETARD } from './burn.ts';
 import { FUELS, exhaustLimitC } from './fuels.ts';
 import { COLD_IGNITION_K, CRUISE_KW, chargerEfficiency, compressorOutletK, dieselHaste, lateBurn, smokeLambda, type Performance } from './physics.ts';
 import { designToSpec } from './to-spec.ts';
@@ -80,9 +81,9 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
   if (!rotary && atLimit.pistonSpeed > 28) {
     add('piston-speed', 'warning', t('Поршень рухається надто швидко: {speed} м/с', { speed: atLimit.pistonSpeed.toFixed(1) }), t('Середня швидкість понад 25 м/с — територія гоночних двигунів, а понад 28 м/с швидко зношує кільця й підшипники.'), t('Зменш хід або межу обертів.'));
   }
-  if (worstKnock.knockSeverity > 1.1 || mostRetard.knockRetard >= 22) {
+  if (worstKnock.knockSeverity > 1.1 || mostRetard.knockRetard >= HARD_RETARD) {
     add('knock', 'fatal', t('Сильна детонація близько {rpm} об/хв', { rpm: round(worstKnock.knockSeverity > 1.1 ? worstKnock.rpm : mostRetard.rpm) }), rotary ? t('Паливо вибухає до приходу фронту полум’я навіть із максимально пізнім запалюванням. Апексні ущільнення такого довго не витримають.') : t('Паливо вибухає до приходу фронту полум’я навіть із максимально пізнім запалюванням. Поршень і прокладка такого довго не витримають.'), t('Вищий октан, менше стиснення чи наддуву або кращий інтеркулер.'));
-  } else if (mostRetard.knockRetard >= 8) {
+  } else if (mostRetard.knockRetard >= (isBoosted(d) ? LONG_RETARD.boosted : LONG_RETARD.aspirated)) {
     add('knock-limited', 'warning', t('Запалювання відкочено на {deg}° через детонацію', { deg: mostRetard.knockRetard }), t('Близько {rpm} об/хв блок керування запалює суміш пізніше, щоб не було детонації. Двигун уцілів, але віддає менше моменту і гріється сильніше.', { rpm: round(mostRetard.rpm) }), t('Вищий октан або менше стиснення повернуть цю втрату.'));
   }
   const haste = dieselHaste(d, d.rpmLimit);
@@ -98,8 +99,8 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
   if (fuel.diesel && d.lambda < smokeLambda(d, d.rpmLimit)) {
     add('smoke', 'warning', t('Двигун сильно чадить'), t('При λ = {lambda} дизелю бракує повітря: паливо згоряє не повністю, а з труби йде чорний дим.', { lambda: d.lambda.toFixed(2) }), t('На цих обертах дизелю потрібно λ не менше {lambda}.', { lambda: smokeLambda(d, d.rpmLimit).toFixed(2) }));
   }
-  const pressureWarn = fuel.diesel ? 200 : 165;
-  const pressureFatal = fuel.diesel ? 280 : 220;
+  const pressureWarn = fuel.diesel ? 225 : 150;
+  const pressureFatal = fuel.diesel ? 300 : 200;
   const pressureBar = { bar: Math.round(highestPressure.peakPressureBar) };
   const pressureTitle = rotary ? t('Тиск у камері {bar} бар', pressureBar) : t('Тиск у циліндрі {bar} бар', pressureBar);
   if (highestPressure.peakPressureBar > pressureFatal) {

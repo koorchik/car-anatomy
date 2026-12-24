@@ -1585,13 +1585,6 @@
   display: none !important;
 }
 
-/* Two charts and the numbers under the cylinder. A phone keeps the usual dash. */
-@media (min-width: 861px) {
-  .cylinder-mode {
-    --dash-h: 300px;
-  }
-}
-
 .sump-dash,
 .cylinder-dash {
   position: absolute;
@@ -1928,10 +1921,6 @@
   font-size: 13px;
 }
 
-body.dyno-mode {
-  --dash-h: 300px;
-}
-
 .dyno-mode .dash {
   grid-template-columns: 172px 212px 108px minmax(0, 1fr);
 }
@@ -2171,10 +2160,6 @@ body.dyno-mode {
 }
 
 @media (max-width: 860px) {
-  body.dyno-mode {
-    --dash-h: 360px;
-  }
-
   .dyno-mode .dash {
     grid-template-columns: minmax(0, 1fr) 84px 150px;
     grid-template-rows: 164px minmax(0, 1fr);
