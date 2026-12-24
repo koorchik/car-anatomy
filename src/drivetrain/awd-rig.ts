@@ -418,6 +418,7 @@ export class AwdRig {
   }
 
   setGround(slot: number, ground: AwdGround): void {
+    if (this.grounds[slot] !== ground) this.coupling?.forgetRoad();
     this.grounds[slot] = ground;
     this.applyRoad();
   }
