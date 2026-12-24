@@ -38,6 +38,7 @@ export const DRIVING_EN: Record<string, string> = {
   'Водій моделі рушає обережно, без контролю старту й на типових шинах свого класу.': 'The model’s driver launches carefully, without launch control and on tires typical of the class.',
   'Водій моделі рушає обережно, на типових шинах свого класу, і перемикає по 0,25 с.': 'The model’s driver launches carefully, on tires typical of the class, and takes 0.25 s per shift.',
   'Типові шини моделі тримають уздовж дороги менше, ніж шини у випробуванні.': 'The model’s typical tires grip less under braking than the tires of the road test.',
+  'Дорога в моделі рівна, а датчики коліс не помиляються, тож ABS тримає шини ближче до межі, ніж у випробуванні.': 'The model’s road is flat and its wheel sensors make no errors, so the ABS keeps the tires closer to their limit than in the road test.',
   'Виміряне — середнє з кількох зупинок поспіль, а модель гальмує один раз, холодними гальмами.': 'The measured figure is the mean of several stops in a row; the model stops once, on cold brakes.',
   'Водій «Їзди» гальмує обережно, з тим самим зчепленням шин, що й рушає; у випробуванні шини тримають більше.': 'The driver of Drive mode brakes carefully, on the same tire grip it launches with; in a road test the tires hold more.',
   'Опір руху взято з вимірів EPA, а не підібрано під цю швидкість.': 'The road load comes from EPA measurements and is not fitted to this speed.',

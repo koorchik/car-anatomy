@@ -10,7 +10,9 @@ import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
 import { onTyres } from '../src/car-designer/drive-tyres.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
+import { stabilityPartsOf } from '../src/data/brake-stability.ts';
 import { stopPartsOf, stopRunOf } from '../src/data/brake-stops.ts';
+import { underWheels } from '../src/data/brake-traction.ts';
 import { TYRE_NAMES } from '../src/data/tyre-names.ts';
 import { roadShareOf } from '../src/drive-layout/launch-car.ts';
 import { parseRoute } from '../src/shell/routes.ts';
@@ -58,6 +60,10 @@ describe.each(TYRE_IDS)('%s, one friction in every section', (type) => {
       expect(roadShare(own, surface) * TYRE_MU[own], `${surface}: the drive`).toBeCloseTo(mu, 12);
       const { surfaceMu } = stopPartsOf({ car: CAR, tyre: type, surface, fromKmh: KmPerH(50) }).common;
       for (const share of Array.from(surfaceMu!)) expect(share * TYRE_MU[type], `${surface}: the stop`).toBeCloseTo(mu, 12);
+      const esp = stabilityPartsOf({ car: CAR, tyre: type, surface, esp: true }).surfaceMu;
+      for (const share of esp!) expect(share * TYRE_MU[type], `${surface}: the manoeuvres of ESP`).toBeCloseTo(mu, 12);
+      // The traction control's runs are on the car's own tyres: a share of theirs stands for any type.
+      expect(underWheels(CAR, surface, type)[0] * TYRE_MU[car.tyre.id], `${surface}: the gas of the traction control`).toBeCloseTo(mu, 12);
     }
   });
 

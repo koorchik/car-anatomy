@@ -19,7 +19,9 @@
 //   - the swap takes 0.9 and 0.8 of its time;
 //   - the clutch to the second axle closes 1.25 and 1.5 times as far for the throttle, wakes at 0.6 and 0.4 of the pedal
 //     and slip, and in Sport Plus keeps 60 N·m for good;
-//   - idle is 150 rpm up.
+//   - idle is 150 rpm up;
+//   - the stability control lets the car off its turn 1.25 and 1.5 times as far. Porsche says of the 718 of 2016 that the sport
+//     setting of its PSM has a higher threshold and gives no figure. There it has a button of its own; here the mode brings it.
 // An upshift with the floor pedal stays where the car pulls best, in every mode.
 
 import { NEUTRAL_MODE, type DriveModeDef } from '../drivetrain/control/drive-mode.ts';
@@ -44,9 +46,9 @@ export interface DriveModeSet {
 /** @source gearboxes/numerics */
 const G = 9.81;
 /** @source gearboxes/drive-modes */
-const SPORT = { pedalPower: 0.75, shift: { later: 0.3, hysteresis: 0.13, topGear: null, cornerMs2: 0.3 * G, time: 0.9 }, coupling: { preloadNm: 0, gain: 1.25, wake: 0.6 } };
+const SPORT = { pedalPower: 0.75, shift: { later: 0.3, hysteresis: 0.13, topGear: null, cornerMs2: 0.3 * G, time: 0.9 }, coupling: { preloadNm: 0, gain: 1.25, wake: 0.6 }, espBands: 1.25 };
 /** @source gearboxes/drive-modes */
-const SPORT_PLUS = { pedalPower: 0.6, shift: { later: 0.6, hysteresis: 0.1, topGear: null, cornerMs2: 0.2 * G, time: 0.8 }, coupling: { preloadNm: 60, gain: 1.5, wake: 0.4 } };
+const SPORT_PLUS = { pedalPower: 0.6, shift: { later: 0.6, hysteresis: 0.1, topGear: null, cornerMs2: 0.2 * G, time: 0.8 }, coupling: { preloadNm: 60, gain: 1.5, wake: 0.4 }, espBands: 1.5 };
 /** @source gearboxes/drive-modes */
 const IDLE_RPM = 150;
 

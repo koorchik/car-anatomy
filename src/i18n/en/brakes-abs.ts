@@ -75,6 +75,9 @@ export const BRAKES_ABS_EN: Dictionary = {
   'Скидає тиск': 'Dropping the pressure',
   'Колесо сповільнюється швидше за авто. Випускний клапан відкрито, насос повертає рідину назад.':
     'The wheel slows down faster than the car. The outlet valve is open, and the pump sends the fluid back.',
+  'Додає по краплі': 'Adding a trickle',
+  'Колесо вже гальмує різко, тож впускний клапан більше не пускає до нього всю силу ноги, лише потроху.':
+    'The wheel is already slowing hard, so the inlet valve no longer lets the full force of the foot through, only a little at a time.',
   'Додає тиск': 'Building the pressure',
   'Колесо знову котиться. Впускний клапан пускає рідину потроху, поки шина тримає.':
     'The wheel rolls again. The inlet valve lets the fluid in little by little while the tire holds.',

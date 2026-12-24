@@ -7,7 +7,7 @@
 // The design is made for the rims of its car. Another car's brakes go in as the brake designer moves them (onDonor):
 // scaled down where this car's rims have no room for them. No t().
 
-import { alongBrakes } from '../brakes/grip.ts';
+import { brakeTyresOf } from '../brakes/grip.ts';
 import type { HeatCar } from '../brakes/runs/quasi.ts';
 import { overrunOf } from '../brakes/runs/overrun.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
@@ -17,7 +17,7 @@ import { axleOf, ENDS, type AxleEnd, type BrakeDesign } from '../brake-designer/
 import type { BrakeDonor } from '../brake-designer/donor.ts';
 import { discKg, evaluateSteps, type BrakePerformance } from '../brake-designer/evaluate.ts';
 import { brakesToSpec } from '../brake-designer/to-spec.ts';
-import { brakeCarOf, brakeTyresOf } from '../data/brake-cars.ts';
+import { brakeCarOf } from '../data/brake-cars.ts';
 import { brakesOf } from '../data/brake-records.ts';
 import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import type { GearFigures } from '../gearbox-designer/evaluate.ts';
@@ -113,7 +113,7 @@ export function brakeDonor(p: StoppedCar): BrakeDonor {
     radius: M(geared.radius),
     shares: shares(p),
   });
-  const grip = { ...alongBrakes(gripChassisFor(car, TYRES[tyre], donor)), roadLoad: vehicle.roadLoad, tyres: brakeTyresOf(car, tyre) };
+  const grip = { ...gripChassisFor(car, TYRES[tyre], donor), roadLoad: vehicle.roadLoad, tyres: brakeTyresOf(car, tyre) };
   const heat: HeatCar = { grip, radius: [M(front), M(rear)], overrun, pull: (v) => overrun.pull(v) };
   return { heat, body: brakeCarOf(car), radii: { front: M(front), rear: M(rear) }, tyreG: steadyLimits(grip).braking / G, from: stopsFrom(donor.id, heat), roadMu: 1 };
 }

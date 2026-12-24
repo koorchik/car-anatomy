@@ -76,7 +76,7 @@ export interface SineDwellSetup {
   ratio: number;
   /** The brakes with their electronics; without them nothing brakes the car. */
   fit?: UnitFit;
-  /** Each wheel's surface as a share of dry friction (SURFACE_MU), dry by default, and what it ploughs up when it slides. */
+  /** Each wheel's surface as a share of dry friction (roadShare), dry by default, and what it ploughs up when it slides. */
   surfaceMu?: ArrayLike<number>;
   plough?: ArrayLike<number>;
   fromMs?: Ms;

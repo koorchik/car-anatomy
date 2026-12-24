@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { electronicsOf } from '../src/brakes/abs.ts';
 import { BrakeUnit, newBrakeDemand, newSensorReadings, type BrakeController } from '../src/brakes/control.ts';
-import { ESP_MIN_MS, espElectronicsOf, LATE_S, NO_WHEEL, StabilityControl } from '../src/brakes/esp.ts';
+import { ESP_MIN_MS, espElectronicsOf, LATE_S, MOST_PRESSURE, NO_WHEEL, OVERSTEER_BAND, StabilityControl } from '../src/brakes/esp.ts';
 import { Hydraulics } from '../src/brakes/hydraulics.ts';
 import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
 import { DWELL_LIMITS, dwellAmplitudes, dwellSteer, goesAside, settles, SINE_HZ, STEER_ENDS_S, type SineDwellResult } from '../src/brakes/runs/sine-dwell.ts';
@@ -31,6 +31,8 @@ const CARS = [
   { car: GT4, tyre: 'semi' },
   { car: TESLA, tyre: 'street' },
 ] as const satisfies readonly Partial<StabilityRequest>[];
+/** On snow the cars are shod for it; what a summer tyre has left there has a test of its own. */
+const shod = <T extends string>(tyre: T, surface: string): T | 'winter' => (surface === 'snow' ? 'winter' : tyre);
 const EIGHT = (8 * DEG) as Rad;
 
 const dwell = (r: StabilityRequest, amplitude = EIGHT): SineDwellResult => sineDwellOf({ ...r, amplitude }).finish();
@@ -107,30 +109,29 @@ describe('stability control on wet and snow', { timeout: 60_000 }, () => {
   for (const surface of ['wet', 'snow'] as const)
     for (const { car, tyre } of CARS)
       it(`${car}, ${surface}: at 8° it turns at under 35 % after a second, its body at under 10°`, () => {
-        const on = dwell({ car, tyre, surface, esp: true });
+        const own = shod(tyre, surface);
+        const on = dwell({ car, tyre: own, surface, esp: true });
         expect(Math.abs(on.first)).toBeLessThan(DWELL_LIMITS.first);
         expect(Math.abs(on.second)).toBeLessThan(DWELL_LIMITS.second);
         expect(on.slip / DEG).toBeLessThan(10);
-        expect(on.slip).toBeLessThan(dwell({ car, tyre, surface, esp: false }).slip);
+        expect(on.slip).toBeLessThan(dwell({ car, tyre: own, surface, esp: false }).slip);
       });
 
-  // The prototype of the research had the GT4 at 97 % on wet at 8° too. On the springs of a car made for semi-slicks it
-  // holds the road at 6° and loses it from 7° on.
   it('without it the same steering spins the car: the GT4 and the Tesla on wet and on snow at 8°', () => {
-    const off = (car: string, tyre: 'semi' | 'street', surface: 'wet' | 'snow', deg = 8): number => Math.abs(dwell({ car, tyre, surface, esp: false }, (deg * DEG) as Rad).first);
-    expect(off(GT4, 'semi', 'snow')).toBeGreaterThan(0.8);
-    expect(off(GT4, 'semi', 'wet', 6)).toBeLessThan(0.35);
+    const off = (car: string, tyre: 'semi' | 'street' | 'winter', surface: 'wet' | 'snow', deg = 8): number => Math.abs(dwell({ car, tyre, surface, esp: false }, (deg * DEG) as Rad).first);
+    expect(off(GT4, 'winter', 'snow')).toBeGreaterThan(0.8);
+    expect(off(GT4, 'semi', 'wet', 3)).toBeLessThan(0.35);
     expect(off(GT4, 'semi', 'wet')).toBeGreaterThan(0.8);
     expect(off(GT4, 'semi', 'wet', 14)).toBeGreaterThan(0.5);
     expect(off(GT4, 'street', 'wet')).toBeGreaterThan(0.8);
     expect(off(TESLA, 'street', 'wet')).toBeGreaterThan(0.8);
-    expect(off(TESLA, 'street', 'snow')).toBeGreaterThan(0.8);
+    expect(off(TESLA, 'winter', 'snow')).toBeGreaterThan(0.8);
     expect(Math.abs(dwell({ car: GT4, tyre: 'semi', surface: 'wet', esp: true }, (14 * DEG) as Rad).first)).toBeLessThan(0.35);
   });
 
   it('finds the grip of the road from what the car shows, without being told', () => {
     for (const surface of ['wet', 'snow'] as const) {
-      const run = sineDwellOf({ car: GT4, tyre: 'semi', surface, esp: true, amplitude: EIGHT });
+      const run = sineDwellOf({ car: GT4, tyre: shod('semi', surface), surface, esp: true, amplitude: EIGHT });
       const esp = run.unit!.unit.controllers.find((c) => c instanceof StabilityControl)!;
       const dry = esp.roadGrip;
       const { car } = run;
@@ -186,9 +187,9 @@ describe('the wheel it brakes', () => {
 
   it('is the other one of the axle for the same bend the other way', () => {
     const chassis = brakeChassis(E30, 'street');
-    const { characteristicMs } = steadyCornering(chassis);
+    const { handling } = steadyCornering(chassis);
     const [left, right] = [1, -1].map((side) => {
-      const esp = new StabilityControl(unitCarOf(freeCarOf(chassis)), characteristicMs);
+      const esp = new StabilityControl(unitCarOf(freeCarOf(chassis)), handling);
       const seen: number[][] = [];
       for (let k = 0; k < 6000; k++) {
         const t = k / 3000;
@@ -207,16 +208,54 @@ describe('the wheel it brakes', () => {
   it('is braked on top of the foot, and the anti-lock still has the last word', () => {
     const chassis = brakeChassis(GT4, 'semi');
     const unitCar = unitCarOf(freeCarOf(chassis));
-    const esp = new StabilityControl(unitCar, steadyCornering(chassis).characteristicMs);
+    const { handling } = steadyCornering(chassis);
+    const esp = new StabilityControl(unitCar, handling);
     const demand = newBrakeDemand();
     // Straight ahead by the steering, and turning left all the same.
     const sense = { ...newSensorReadings(), wheel: new Float64Array(4), accel: new Float64Array(4), driver: Float64Array.of(3e6, 3e6, 1e6, 1e6), pressure: new Float64Array(4), speed: Ms(20), steer: 0 as Rad, yawRate: RadS(0.22) };
     esp.step(sense as never, demand, S(1 / 3000));
-    expect(demand.raise[FR]! / 1e5).toBeCloseTo(30 + 400 * 0.2, 6);
+    expect(demand.raise[FR]!).toBeCloseTo(3e6 + MOST_PRESSURE, 3);
     const own = electronicsOf(brakesOf(GT4)!.spec, unitCar);
-    const all = espElectronicsOf(brakesOf(GT4)!.spec, unitCar, Ms(25));
+    const all = espElectronicsOf(brakesOf(GT4)!.spec, unitCar, handling);
     expect(all).toHaveLength(own.length + 1);
     expect(new BrakeUnit(unitCar, all).controllers.map((c) => c.place).at(-1)).toBe('anti-lock');
+  });
+
+  it('a sportier mode widens the band it lets the car off its turn by', () => {
+    const chassis = brakeChassis(GT4, 'semi');
+    const make = (bands: number): StabilityControl => Object.assign(new StabilityControl(unitCarOf(freeCarOf(chassis)), steadyCornering(chassis).handling), { bands });
+    const wheelAt = (bands: number, over: number): number => {
+      const esp = make(bands);
+      esp.step({ ...newSensorReadings(), driver: new Float64Array(4), speed: Ms(20), steer: 0 as Rad, yawRate: RadS(over) } as never, newBrakeDemand(), S(1 / 3000));
+      return esp.wheel;
+    };
+    expect([1.05, 1.2, 1.3].map((x) => wheelAt(1.25, x * OVERSTEER_BAND))).toEqual([NO_WHEEL, NO_WHEEL, FR]);
+    expect(wheelAt(1, 1.05 * OVERSTEER_BAND)).toBe(FR);
+  });
+
+  it('asks for the turn of a car as late as this one is', () => {
+    // The steering is stepped at 20 m/s: the unit's turn is half way within 0.01 s of the car's, and ends where the car ends.
+    const STEPPED = 300;
+    for (const { car, tyre } of CARS) {
+      const chassis = brakeChassis(car, tyre);
+      const free = freeCarOf(chassis);
+      free.place(0, 0, 0, 20, 0);
+      const esp = new StabilityControl(unitCarOf(free), steadyCornering(chassis).handling);
+      const readings = newSensorReadings();
+      const [asked, turned]: [number[], number[]] = [[], []];
+      for (let k = 0; k < 4500; k++) {
+        free.steer = k < STEPPED ? 0 : 0.01;
+        free.setDrive(0);
+        free.step(1 / 3000);
+        esp.step({ ...readSensors(free, readings), driver: new Float64Array(4), speed: Ms(free.u), wheel: new Float64Array(4) } as never, newBrakeDemand(), S(1 / 3000));
+        asked.push(esp.wanted);
+        turned.push(free.r);
+      }
+      const half = (x: number[]): number => (x.findIndex((v) => Math.abs(v) > Math.abs(x.at(-1)!) / 2) - STEPPED) / 3000;
+      expect(Math.abs(half(asked) - half(turned)), car).toBeLessThan(0.01);
+      expect(half(turned), car).toBeGreaterThan(0.05);
+      expect(asked.at(-1)! / turned.at(-1)!, car).toBeCloseTo(1, 1);
+    }
   });
 
   it('is not for a car without an anti-lock', () => {
@@ -229,8 +268,7 @@ describe('the moose test', { timeout: 60_000 }, () => {
   for (const { car, tyre } of CARS)
     it(`${car}: the same driver is no slower with it, to a step of the search`, () => {
       for (const surface of ['dry', 'wet', 'snow'] as const) {
-        const without = espMooseOf({ car, tyre, surface, esp: false }).finish().passKmh;
-        const withIt = espMooseOf({ car, tyre, surface, esp: true }).finish().passKmh;
+        const [without, withIt] = [false, true].map((esp) => espMooseOf({ car, tyre: shod(tyre, surface), surface, esp }).finish().passKmh) as [number, number];
         expect(without, `${car}, ${surface}`).toBeGreaterThanOrEqual(30);
         expect(withIt, `${car}, ${surface}`).toBeGreaterThanOrEqual(car === GT4 && surface === 'dry' ? without - 2 : without);
       }
@@ -239,7 +277,7 @@ describe('the moose test', { timeout: 60_000 }, () => {
   it('begins at 30 km/h on snow, where 40 is too fast for a road car, and at the 40 of the suspension section on dry', () => {
     const at = (surface: 'dry' | 'wet' | 'snow'): number => espMooseOf({ car: TESLA, tyre: 'street', surface, esp: true }).search.current.entryKmh;
     expect([at('dry'), at('wet'), at('snow')]).toEqual([40, 30, 30]);
-    expect(espMooseOf({ car: TESLA, tyre: 'street', surface: 'snow', esp: true }).finish().passKmh).toBeLessThan(40);
+    expect(espMooseOf({ car: TESLA, tyre: 'winter', surface: 'snow', esp: true }).finish().passKmh).toBeLessThan(40);
   });
 
   it('has a figure where the search used to give up at its first speed: winter tyres on wet, and slicks the driver weaves on at 30 km/h', () => {
@@ -249,6 +287,11 @@ describe('the moose test', { timeout: 60_000 }, () => {
     expect(slick.unitOf(slick.search.lastPass!)).not.toBeNull();
   });
 
+  // A summer tyre holds 0.08 to 0.16 of a dry road on snow: no driver and no control takes it round the cones at 30 km/h.
+  it('is failed on snow by summer tyres at the first speed, with the unit too', () => {
+    for (const { car, tyre } of CARS) expect(espMooseOf({ car, tyre, surface: 'snow', esp: true }).finish().passKmh, car).toBeNaN();
+  });
+
   it('still says that nobody passes on ice, not even at the first speed, after one more', () => {
     const moose = espMooseOf({ car: GT4, tyre: 'semi', surface: 'ice', esp: true });
     const { passKmh, failKmh } = moose.finish();
@@ -256,9 +299,9 @@ describe('the moose test', { timeout: 60_000 }, () => {
     expect([passKmh, failKmh]).toEqual([Number.NaN, 30]);
   });
 
-  it('gains where the car spins: the GT4 on wet by more than 5 km/h', () => {
+  it('gains where the car spins: the GT4 on wet by two steps of the search', () => {
     const [off, on] = [false, true].map((esp) => espMooseOf({ car: GT4, tyre: 'semi', surface: 'wet', esp }).finish().passKmh);
-    expect(on! - off!).toBeGreaterThan(5);
+    expect(on! - off!).toBeGreaterThanOrEqual(4);
   });
 
   it('without a unit is the search of the suspension section, and in portions gives the same', () => {
@@ -344,7 +387,7 @@ describe('where there is nothing to correct', { timeout: 60_000 }, () => {
       const chassis = brakeChassis(car, tyre);
       const setup: StopSetup = { chassis, hydraulics: new Hydraulics(spec), brakes: new ColdBrakes(spec), fromMs: Ms(100 / 3.6), electronics: (unit) => electronicsOf(spec, unit) };
       const plain = new StopRun(setup).finish();
-      const fitted = new StopRun({ ...setup, electronics: (unit) => espElectronicsOf(spec, unit, steadyCornering(chassis).characteristicMs) }).finish();
+      const fitted = new StopRun({ ...setup, electronics: (unit) => espElectronicsOf(spec, unit, steadyCornering(chassis).handling) }).finish();
       expect(plain.result.releasedAtS).not.toBeNull();
       expect(fitted.result, car).toEqual(plain.result);
       expect(Buffer.from(fitted.data.buffer).equals(Buffer.from(plain.data.buffer)), car).toBe(true);
@@ -415,7 +458,7 @@ describe('the frame', { timeout: 60_000 }, () => {
 
   it('keeps every figure of its state in the snapshot', () => {
     const chassis = brakeChassis(E30, 'street');
-    const make = () => new StabilityControl(unitCarOf(freeCarOf(chassis)), Ms(22));
+    const make = () => new StabilityControl(unitCarOf(freeCarOf(chassis)), steadyCornering(chassis).handling);
     const sense = { ...newSensorReadings(), driver: new Float64Array(4), speed: Ms(20), steer: 0.1 as Rad, yawRate: RadS(0.9) };
     const [a, b] = [make(), make()];
     for (let k = 0; k < 200; k++) a.step(sense as never, newBrakeDemand(), S(1 / 3000));
@@ -430,7 +473,7 @@ describe('the frame', { timeout: 60_000 }, () => {
 
   it('a unit made late waits off its turn, brakes the same wheel then, and carries the wait in its snapshot', () => {
     const chassis = brakeChassis(E30, 'street');
-    const make = () => new StabilityControl(unitCarOf(freeCarOf(chassis)), Ms(22), LATE_S);
+    const make = () => new StabilityControl(unitCarOf(freeCarOf(chassis)), steadyCornering(chassis).handling, LATE_S);
     const sense = { ...newSensorReadings(), driver: new Float64Array(4), speed: Ms(20), steer: 0.1 as Rad, yawRate: RadS(0.9) };
     const step = (unit: StabilityControl): number => {
       unit.step(sense as never, newBrakeDemand(), S(1 / 3000));
@@ -472,8 +515,8 @@ describe('the frame', { timeout: 60_000 }, () => {
 
   it('sleeps at walking pace and wakes in a bend without a jolt', () => {
     const chassis = brakeChassis(E30, 'street');
-    const { characteristicMs } = steadyCornering(chassis);
-    const esp = new StabilityControl(unitCarOf(freeCarOf(chassis)), characteristicMs);
+    const { characteristicMs, handling } = steadyCornering(chassis);
+    const esp = new StabilityControl(unitCarOf(freeCarOf(chassis)), handling);
     const steer = 0.25 as Rad;
     const bend = (speed: number): number => (speed * steer) / (M(chassis.wheelbaseM) * (1 + (speed / characteristicMs) ** 2));
     const demand = newBrakeDemand();

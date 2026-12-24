@@ -10,6 +10,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
     ],
     secondary: [],
     unverified: [
+      'modes[1].espBands',
+      'modes[2].espBands',
       'modes[1].pedalPower',
       'modes[1].shift.later',
       'modes[1].shift.hysteresis',
@@ -49,6 +51,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
     ],
     secondary: [],
     unverified: [
+      'modes[1].espBands',
       'modes[1].pedalPower',
       'modes[1].shift.later',
       'modes[1].shift.hysteresis',

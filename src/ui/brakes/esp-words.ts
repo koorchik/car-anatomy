@@ -2,6 +2,7 @@
 // and of what the model's unit is and is not. The figures are the records' own.
 
 import { sameDesign } from '../../brake-designer/design.ts';
+import { roadShare } from '../../brakes/grip.ts';
 import { DWELL_LIMITS } from '../../brakes/runs/sine-dwell.ts';
 import { LATE_S } from '../../brakes/esp.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
@@ -10,7 +11,7 @@ import type { BrakePageId } from '../../data/brake-links.ts';
 import { t } from '../../i18n/t.ts';
 import { DRIVE_OVERLAY, ESP_COLOUR, SPLIT_TRACE } from '../../scene/palette.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
-import { SURFACE_IDS, SURFACE_MU } from '../../vehicle/surface.ts';
+import { SURFACE_IDS } from '../../vehicle/surface.ts';
 import { OFF_DEG_S, tipped, type EspPlayback } from './esp-playback.ts';
 import { BEND_KMH, BEND_M, ESP_RANGES, type EspEvent, type EspSetup } from './esp-setup.ts';
 import { num } from './words.ts';
@@ -109,7 +110,7 @@ export function espCompare(now: EspPlayback, other: EspPlayback, setup: EspSetup
   }
   if (a === b) {
     if (!a) return t('Не втрималося жодне авто.');
-    return SURFACE_IDS.some((id) => SURFACE_MU[id] < SURFACE_MU[setup.surface]) ? t('Обидва авто лишилися керованими. Спробуйте більший поворот керма або слизькішу дорогу.') : t('Обидва авто лишилися керованими. Спробуйте більший поворот керма.');
+    return SURFACE_IDS.some((id) => roadShare(setup.tyre, id) < roadShare(setup.tyre, setup.surface)) ? t('Обидва авто лишилися керованими. Спробуйте більший поворот керма або слизькішу дорогу.') : t('Обидва авто лишилися керованими. Спробуйте більший поворот керма.');
   }
   return a ? t('Авто зараз лишилося керованим, а A ні.') : t('A лишилося керованим, а авто зараз ні.');
 }
@@ -120,7 +121,7 @@ export function espDiffers(a: EspSetup, now: EspSetup): string {
   if (a.brakes.esp !== now.brakes.esp) out.push(a.brakes.esp ? t('з ESP') : t('без ESP'));
   if (a.brakes.esp && now.brakes.esp && a.espLate !== now.espLate) out.push(a.espLate ? t('ESP запізнюється') : t('ESP без запізнення'));
   if (a.brakes.abs !== now.brakes.abs) out.push(a.brakes.abs ? t('з ABS') : t('без ABS'));
-  if (a.tyre !== now.tyre && now.espEvent !== 'gas') out.push(TYRE_NAMES[a.tyre]);
+  if (a.tyre !== now.tyre) out.push(TYRE_NAMES[a.tyre]);
   if (!sameDesign({ ...a.brakes, esp: now.brakes.esp, abs: now.brakes.abs, selectLow: now.brakes.selectLow, yawDelay: now.brakes.yawDelay }, now.brakes)) out.push(t('інші гальма'));
   return out.length ? out.join(', ') : t('те саме, що й зараз');
 }
@@ -150,5 +151,5 @@ export function espNotesHtml(page: BrakePageId, car: string): string {
     <p>${t('Це проста ESP, а не система цього авто: своїх налаштувань виробник не публікує.')} ${t('«Із запізненням» означає відповідь на {n} с пізніше. Це наше число, щоб показати, навіщо поспішати.', { n: num(LATE_S, 1) })}</p>
     <p>${t('Швидкість лосиного тесту належить нашому водієві, а не лише авто. Тому порівнюйте її тільки з ESP і без неї, а не з журналами.')} ${t('«Найшвидше» — це остання швидкість перед першою невдачею, якщо їхати щоразу на 2 км/год швидше. Трохи вище авто іноді знову проходить: усе залежить від миті, коли водій повернув кермо.')}</p>
     ${page === 'blended' ? `<p>${t('Рекуперацію на час цих заїздів вимкнено: колеса гальмують самі колодки. Як система ділить роботу між мотором і колодками в заносі, виробник не публікує.')}</p>` : ''}
-    <p>${t('Кожна дорога тут забирає однакову частку зчеплення в усіх шин. На «Різному ґрунті» ліві колеса лишаються на слизькому, навіть коли авто закрутило й винесло через межу.')}</p>`;
+    <p>${t('На снігу й льоду авто тут стоїть на зимових шинах, доки ви не оберете інші. Літні там майже не тримають, тож їм не допоможе й ESP: вона керує лише тим зчепленням, яке є. На «Різному ґрунті» ліві колеса лишаються на слизькому, навіть коли авто закрутило й винесло через межу.')}</p>`;
 }

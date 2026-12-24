@@ -806,7 +806,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'The comparison of the devices is a model: all of them ride on the chassis of the same car, with no difference in mass. The control laws are illustrative, because the makers do not publish theirs. The brakes, which the real car adds to its clutches, are shown on their own. The dots of the stage and the brake in the chart lie above their lines, because the control adds yaw moment when the car turns less than the steering asks for, and the formula without tire slip does not see that.',
   'Закон гальма ілюстративний: Porsche пише лише, що воно вибірково пригальмовує внутрішнє заднє колесо.':
     'The brake’s law is illustrative: Porsche says only that it brakes the inner rear wheel selectively.',
-  'Кермо після газу стоїть, електронної стабілізації немає, майданчик рівний і сухий.': 'After the gas the steering stays still, there is no electronic stability control, and the ground is flat and dry.',
+  'Кермо після газу стоїть, електронної стабілізації немає, майданчик рівний і сухий.': 'After the gas the steering stays still, there is no ESP, and the ground is flat and dry.',
   'м': 'm',
   'колесо переганяє корпус': 'wheel outruns housing',
   '{n} Н': '{n} N',
@@ -901,7 +901,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Різна тяга коліс повертає авто (дуга рискання). Середня за секунду: {a} — {na}, {b} — {nb}.':
     'The uneven thrust of the wheels turns the car (the yaw moment). Its mean over a second: {a} {na}, {b} {nb}.',
   'Руки тримають кермо нерухомо, і електронної стабілізації немає: справжній водій прибрав би газ або довернув кермо, а ESP пригальмувала б колесо. Інші приводи — модель: те саме авто без ваги зайвої осі й валів. Майданчик рівний і сухий.':
-    'The hands hold the steering still and there is no stability control: a real driver would lift off or correct, and ESP would brake a wheel. The other drives are a model: the same car without the weight of the extra axle and shafts. The pad is flat and dry.',
+    'The hands hold the steering still and there is no ESP: a real driver would lift off or correct, and ESP would brake a wheel. The other drives are a model: the same car without the weight of the extra axle and shafts. The pad is flat and dry.',
   'Самоблок на виході з повороту': 'A limited-slip differential on the way out of the turn',
   'Те саме авто з іншим приводом.': 'The same car with another drive.',
   'Той самий вихід на малому газу': 'The same way out on light gas',

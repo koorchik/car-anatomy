@@ -40,6 +40,7 @@ export function nowCard(now: Now): StatusCardContent | null {
       return { tone: 'warn', title: t('Скидає тиск'), text: t('Колесо сповільнюється швидше за авто. Випускний клапан відкрито, насос повертає рідину назад.') };
     case VALVE.build:
     case VALVE.pump:
+      if (!now.worked) return { tone: 'info', title: t('Додає по краплі'), text: t('Колесо вже гальмує різко, тож впускний клапан більше не пускає до нього всю силу ноги, лише потроху.') };
       return { tone: 'info', title: t('Додає тиск'), text: t('Колесо знову котиться. Впускний клапан пускає рідину потроху, поки шина тримає.') };
     default:
       return now.worked

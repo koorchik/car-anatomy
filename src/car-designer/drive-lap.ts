@@ -41,6 +41,7 @@ export function lapDriveSpec(drive: DriveBuild, pace = DEFAULT_PACE): VehicleLoa
       brakeDecel,
       massKg: spec.chassis.core.chassis.massKg,
       driven: launch.driven,
+      peakSlip: launch.peakSlip,
       ...('awd' in drive.cd ? { shares: launch.driven.map((w) => axleShare(drive.cd as AwdDrive, w < RL) / 2) } : {}),
       axleRatio: launch.axleRatio,
       gears: launch.gears.map((g) => ({ index: g.index, efficiency: g.efficiency, upOmega: g.shiftOmega })),
