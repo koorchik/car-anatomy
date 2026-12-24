@@ -33,8 +33,8 @@ export const HOME_EN: Record<string, string> = {
     'The whole car in X-ray and at true size. Tap a system, zoom in on it and go to its section, where the same model moves and makes sound. Or put the car on the lift and drive a lap of the circuit.',
   'Від двоциліндрового опозитника до V12 і роторного, понад сотня справжніх двигунів. Покрути, заведи, погазуй і послухай, постав на стенд.':
     'From the flat twin to the V12 and the rotary, with over a hundred real engines. Turn one, start it, rev it and listen, put it on the dyno.',
-  'Механічні, автомат, варіатор, з двома зчепленнями, кулачкова, гібрид, диференціали й повний привід. Перемикай передачі на столі або в авто.':
-    'Manuals, an automatic, a CVT, a dual-clutch, a sequential, a hybrid, differentials and all-wheel drive. Shift gears on the bench or in the car.',
+  'Механічні, автомат, варіатор, з двома зчепленнями, кулачкова, гібрид і диференціал. Перемикай передачі на столі або в авто.':
+    'Manuals, an automatic, a CVT, a dual-clutch, a sequential, a hybrid and a differential. Shift gears on the bench or in the car.',
   'Передній, задній і повний привід на тих самих авто. Постав їх на лінію старту на сухому чи на снігу й подивись, чиї колеса тримають, а чиї зриваються.':
     'Front-, rear- and all-wheel drive on the same cars. Line them up on a dry road or on snow and see whose wheels hold and whose let go.',
   'Десять схем, від макферсона до штовхача, на справжніх авто. Прокоти колесо через перешкоду, поміряй крен, шину й кермо.':
