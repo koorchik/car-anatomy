@@ -148,4 +148,7 @@ export const HOME_EN: Record<string, string> = {
   'Куди тягне авто, коли праві колеса на льоду?': 'Which way does the car pull with its right wheels on ice?',
   'Куди дівається енергія, коли гальмує електромобіль?': 'Where does the energy go when an electric car brakes?',
   'Як гальмо одного колеса повертає авто на дорогу?': 'How does braking one wheel bring the car back on the road?',
+  'Коло на час': 'A lap against the clock',
+  'Porsche 718 Cayman GT4 гріє шини коло за колом. Постав тип, тиск і погоду й подивись, на якому колі буде найкращий час і коли гума перегріється.':
+    'A Porsche 718 Cayman GT4 warms its tires lap after lap. Set the type, the pressures and the weather and see on which lap the best time falls and when the rubber overheats.',
 };

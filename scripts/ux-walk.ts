@@ -134,6 +134,7 @@ const SCREENS: Screen[] = [
   { id: 'susp-beam', hash: '#/suspensions/twist-beam', kind: 'catalogue' },
   { id: 'susp-designer', hash: '#/suspensions/designer', kind: 'designer' },
   { id: 'ty-compare', hash: '#/tyres', kind: 'catalogue' },
+  { id: 'ty-attack', hash: '#/tyres/attack', kind: 'tool' },
   { id: 'ty-compare-snow', hash: '#/tyres?g=snow', kind: 'catalogue' },
   { id: 'brk-fixed', hash: '#/brakes', kind: 'catalogue' },
   { id: 'brk-floating', hash: '#/brakes/floating', kind: 'catalogue' },

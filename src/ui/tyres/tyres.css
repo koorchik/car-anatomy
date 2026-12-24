@@ -29,18 +29,18 @@ body.section-tyres .hint {
 /* The chain of effects (chain-strip.ts): what was changed, the patch, the friction, the car. On a desktop its card lies
  * along the whole stage, over the picture. */
 @media (min-width: 861px) {
-  body.section-tyres .status-cards {
+  body:is(.section-tyres, .tyres-attack) .status-cards {
     top: calc(var(--title-bottom, 200px) + var(--s-2));
     left: calc(var(--left-w, 0px) + 18px);
     right: calc(var(--panel-w) + 18px);
     width: auto;
   }
 
-  body.section-tyres.panel-closed .status-cards {
+  body:is(.section-tyres, .tyres-attack).panel-closed .status-cards {
     right: 18px;
   }
 
-  .status-card[data-card='tyre-chain'] {
+  .status-card:is([data-card='tyre-chain'], [data-card='attack-chain']) {
     padding: var(--s-1) var(--s-3);
     container-type: inline-size;
   }
@@ -78,7 +78,7 @@ body.section-tyres .hint {
 }
 
 /* Its words stand in the cells. */
-.status-card[data-card='tyre-chain'] .status-title {
+.status-card:is([data-card='tyre-chain'], [data-card='attack-chain']) .status-title {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -519,7 +519,7 @@ body.section-tyres .hint {
   }
 
   /* Opened, the chain lies over the verdict's words. */
-  .status-card[data-card='tyre-chain'] {
+  .status-card:is([data-card='tyre-chain'], [data-card='attack-chain']) {
     background: var(--petrol);
   }
 

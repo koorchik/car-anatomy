@@ -407,6 +407,25 @@ function tyreArt(): string {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The laps against the clock: a stopwatch whose hand goes round and the laps it wrote down, the fastest one lit.
+
+function lapsArt(): string {
+  const times = [30, 47, 60, 68, 72, 66, 57];
+  const ticks = Array.from({ length: 12 }, (_, i) => `<path class="a-line" transform="rotate(${30 * i})" d="M0 -39 V-34" />`);
+  return svg(
+    '0 0 240 140',
+    `<g transform="translate(62 78)">
+      <circle class="a-strong a-fill-dark" r="45" /><path class="a-strong" d="M-8 -57 H8 M0 -57 V-45 M34 -40 l6 -6" />
+      ${ticks.join('')}
+      <g class="spin-a"><path class="a-hot" d="M0 8 V-31" /></g><circle class="a-line" r="3" />
+    </g>
+    ${times.map((h, i) => `<rect class="${i === 4 ? 'a-hot' : 'a-line'}" x="${128 + 15 * i}" y="${124 - h}" width="9" height="${h}" />`).join('')}
+    <path class="a-cool" d="M122 58 H234" stroke-dasharray="6 5" /><path class="a-ghost" d="M122 124 H234" />`,
+    'art-laps',
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // The brake: a drilled disc that turns between the pads of its caliper.
 
 function brakeArt(): string {
@@ -496,6 +515,7 @@ const ARTS: Record<ArtId, () => string> = {
   drivetrain: drivetrainArt,
   suspension: suspensionArt,
   tyre: tyreArt,
+  laps: lapsArt,
   brake: brakeArt,
   oil: oilArt,
   cylinder: cylinderArt,

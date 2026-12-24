@@ -41,7 +41,8 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'drivetrains', page: 'catalogue', prefix: ['drivetrains'] },
   { section: 'suspensions', page: 'designer', prefix: ['suspensions', 'designer'] },
   { section: 'suspensions', page: 'catalogue', prefix: ['suspensions'] },
-  // The types' own pages (stage T2c) and the timed laps (T4b) are still to come: until then their addresses are nobody's.
+  // The types' own pages (stage T2c) are still to come: until then their addresses are nobody's.
+  { section: 'tyres', page: 'attack', prefix: ['tyres', 'attack'], bare: true },
   { section: 'tyres', page: 'compare', prefix: ['tyres'], bare: true },
   { section: 'brakes', page: 'stop', prefix: ['brakes', 'stop'] },
   { section: 'brakes', page: 'catalogue', prefix: ['brakes'] },
@@ -133,7 +134,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'c', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'car of the comparison of drives or of tyres, or the cars in the lanes of the stopping distance' },
   { key: 'g', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'road under the comparison of drives, under the tyres, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], tyres: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice', 'gravel'] } },
   { key: 'x', sections: ['tyres'], meaning: 'what differs between the five cars of the comparison of tyres', values: { tyres: ['type', 'width', 'pressure', 'tread'] } },
-  { key: 'y', sections: ['tyres'], meaning: "a tyre page's settings (temperature, speed, water, widths, profile, pressure, tread) as one code" },
+  { key: 'y', sections: ['tyres'], meaning: "a tyre page's settings (temperatures, speed, water, widths, profile, pressures, tread, laps, pace and the lap shown) as one code" },
   { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'], meaning: 'the car the visitor came from: context and the way back' },
   {
     key: 'ret',

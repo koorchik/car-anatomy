@@ -1,5 +1,6 @@
-// The tyres section as the shell sees it: the pages under one section id, now the comparison of five tyres (#/tyres,
-// section.ts); the types' own pages (stage T2c) and the timed laps (T4b) are a row of PAGES each. As in the drivetrains'
+// The tyres section as the shell sees it: the pages under one section id, the comparison of five tyres (#/tyres,
+// section.ts) and the laps against the clock (#/tyres/attack, attack-page.ts); the types' own pages (stage T2c) are a
+// row of PAGES too. As in the drivetrains'
 // section (src/ui/drivetrains/host.ts), each page is written as if it were a section of its own and comes as a chunk of
 // its own: the host fetches it the first time its address is opened, leaves one page before entering the other, clears
 // the shell's TitleBlock and panels' frame between them, and hides what the page not shown put into the shared places.
@@ -19,6 +20,7 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.tyres;
 /** The section's pages by their name in the address table (src/shell/routes.ts). */
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
   compare: () => withDictionaries(['tyres'], () => import('./section.ts')).then((m) => new m.CompareTyres()),
+  attack: () => withDictionaries(['tyres', 'tyres-attack'], () => import('./attack-page.ts')).then((m) => new m.AttackPage()),
 };
 const FIRST = 'compare';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);

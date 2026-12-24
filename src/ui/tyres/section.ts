@@ -176,6 +176,8 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     this.present = false;
     this.playing = false;
     this.choose(null);
+    // The shell keeps a section's cards together: the section's other page would stand under this one's.
+    this.chain.show(null);
     this.ctx.time.clock(null);
     this.ctx.keys.use([]);
     for (const giveBack of this.borrowed.reverse()) giveBack();
