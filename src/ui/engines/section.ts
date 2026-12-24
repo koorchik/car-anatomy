@@ -380,6 +380,7 @@ export class EnginesSection implements Section {
       keepCamera,
       keepScale: true,
       frameScale: this.onDesigner || onSump ? 1 : this.catalogue.pageFrameScale(next),
+      wholeWidth: true,
     });
   }
 

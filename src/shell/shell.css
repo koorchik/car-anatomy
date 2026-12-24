@@ -1479,7 +1479,7 @@ input[type='range']::-moz-range-thumb {
   left: calc(var(--left-w, 0px) + (100vw - var(--panel-w) - var(--left-w, 0px)) / 2);
   bottom: calc(var(--dash-h) + var(--tools-h, calc(var(--tool-row-h, 62px) + 12px)) + 12px);
   transform: translateX(-50%);
-  max-width: min(440px, calc(100vw - 32px));
+  max-width: min(440px, calc(100vw - var(--panel-w) - var(--left-w, 0px) - 32px));
   padding: 8px 14px;
   border-radius: 3px;
   background: var(--bone);
