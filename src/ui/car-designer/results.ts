@@ -10,7 +10,6 @@ import type { CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import type { CarPerformance, OilAndWear } from '../../car-designer/evaluate.ts';
 import { carMetrics, type CarMetric, type MetricLevel } from '../../car-designer/metrics.ts';
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
-import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { modelOpening } from '../../shell/model-note.ts';
 import type { RiskBand } from '../../lubrication/run.ts';
@@ -18,6 +17,7 @@ import { tractionSvg } from '../gearbox-designer/charts.ts';
 import { stopIn } from '../../data/published-figures.ts';
 import { factoryModelHtml, publishedOf, type FigureRow } from '../widgets/factory-model.ts';
 import { lapSpeedSvg } from './charts.ts';
+import { fmt, valueText } from './figure-text.ts';
 
 /** A build kept for comparison: its figures stay pale beside the build shown. */
 export interface PinnedBuild {
@@ -30,8 +30,6 @@ export interface ResultsHandlers {
 }
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
-
-const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 const LEVELS: Record<MetricLevel, () => string> = {
   estimate: () => t('оцінка'),
@@ -62,33 +60,6 @@ const BAND_TEXT: Record<RiskBand, () => string> = {
   few: () => t('кілька кіл'),
   lap: () => t('не доїде коло'),
 };
-
-/** A figure as the page writes it, with its unit; a dash where the model has nothing to say. */
-function valueText(m: CarMetric): string {
-  if (!Number.isFinite(m.value)) return '—';
-  if (m.format === 'percent') return pctText(m);
-  const unit = m.unit ? (/^[°%]/.test(m.unit) ? m.unit : ` ${m.unit}`) : '';
-  return `${fmt(m.value, m.digits ?? 0)}${unit}`;
-}
-
-/** The figures carMetrics marks 'percent' are compared in percent, but each is shown in its own unit. */
-function pctText(m: CarMetric): string {
-  switch (m.id) {
-    case 'braking':
-      return t('{value} м', { value: fmt(m.value, 1) });
-    case 'skidpad':
-      return t('{value} g', { value: fmt(m.value, 2) });
-    case 'rideF':
-    case 'rideR':
-      return t('{value} Гц', { value: fmt(m.value, 2) });
-    case 'comfort':
-      return t('{value} м/с²', { value: fmt(m.value, 2) });
-    case 'gearboxLoad':
-      return `${fmt(m.value * 100, 0)}%`;
-    default:
-      return fmt(m.value, 2);
-  }
-}
 
 /** The change from A, signed, in the figure's own unit; empty when there is none to speak of. */
 function deltaText(now: CarMetric, was: CarMetric): string {

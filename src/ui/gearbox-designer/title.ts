@@ -39,7 +39,7 @@ export function gearboxDesignFigures(perf: Pick<GearboxPerformance, 'zeroTo100S'
   return [
     { label: t('0–100'), value: perf.zeroTo100S === null ? '—' : `${fixed(perf.zeroTo100S, 1)} ${t('с')}` },
     { label: t('Макс.'), value: `${fixed(perf.vmaxKmh, 0)} ${t('км/год')}` },
-    { value: rel.verdictName, tone: VERDICT_TONE[rel.verdict] },
+    { value: rel.verdictName, tone: VERDICT_TONE[rel.verdict], opens: '.reliability' },
   ];
 }
 

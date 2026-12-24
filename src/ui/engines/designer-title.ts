@@ -32,7 +32,7 @@ export function designerFigures(perf: Pick<Performance, 'peakPower' | 'peakTorqu
   return [
     { value: `${whole(perf.peakPower.powerHp)} ${t('к.с.')}` },
     { value: `${runs ? whole(perf.peakTorque.torqueNm) : 0} ${t('Н·м')}` },
-    { value: reliability.verdictName, tone: VERDICT_TONE[reliability.verdict] },
+    { value: reliability.verdictName, tone: VERDICT_TONE[reliability.verdict], opens: '.reliability' },
   ];
 }
 
