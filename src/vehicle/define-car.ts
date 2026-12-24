@@ -14,8 +14,9 @@ const WHEELBASE_M = [1.5, 4.5] as const;
 /** @source vehicle/record-check */
 const TRACK_M = [1, 2.2] as const;
 
-/** Numbers that may be zero or negative: places in the car, and the terms of a coast-down fitted to a measurement. */
-const SIGNED = /^(packaging\.|body\.seat\.|dimensions\.profile\.|roadLoad\.)/;
+/** Numbers that may be zero or negative: places in the car, and the middle term of a coast-down, which the fit is free to
+ *  bend either way. The other two may not: without c the car would have no top speed. */
+const SIGNED = /^(packaging\.|body\.seat\.|dimensions\.profile\.|roadLoad\.b$)/;
 
 /** Whether the path names a field the record has: each step a key of what the one before gives. */
 function has(record: object, path: string): boolean {
