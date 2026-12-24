@@ -439,9 +439,7 @@ export class GearboxSection implements Section {
     if (route.page !== 'catalogue') return null;
     const id = route.path[0] ?? GEARBOX_PAGES_SHOWN[0]!;
     // The planetary automatic has a page of its own (pages.ts).
-    const page = GEARBOX_PAGES_SHOWN.includes(id)
-      ? GEARBOX_PAGES.find((p) => p.id === id && p.base.layout.kind !== 'planetary')
-      : undefined;
+    const page = GEARBOX_PAGES.find((p) => p.id === id && GEARBOX_PAGES_SHOWN.includes(p.id) && p.base.layout.kind !== 'planetary');
     if (!page) return null;
     const variant = route.path[1];
     if (variant === undefined) return page.id;
@@ -839,9 +837,8 @@ export class GearboxSection implements Section {
   /** The tyres of the car into the address; shod for the weather, as a car starts, goes unsaid. */
   private writeTyre(tyre: Shoe): void {
     const { router } = this.ctx;
-    const { t: was, ...query } = router.current.query;
-    if (this.away || shoeOf(was) === tyre) return;
-    router.replace({ query: tyre === 'weather' ? query : { ...query, t: tyre } });
+    if (this.away || shoeOf(router.current.query.t) === tyre) return;
+    router.amend('gearboxes', { t: tyre === 'weather' ? null : tyre });
     // The way to the table and back carries the tyres: with the last ones in it, it would put them on again.
     this.setTitle();
   }

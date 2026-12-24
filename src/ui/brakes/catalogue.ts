@@ -4,6 +4,7 @@
 
 import { criticalDecelG, fixedSplitLimit } from '../../brakes/balance.ts';
 import { tyreGrip } from '../../brakes/grip.ts';
+import type { BrakePageId } from '../../data/brake-links.ts';
 import { BRAKE_PAGES, type BrakePage } from '../../data/brakes.ts';
 import { brakeCarOf } from '../../data/brake-cars.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
@@ -15,7 +16,7 @@ import { brakesHref, brakesOfRoute, brakesOpen } from './pages.ts';
 import { axleName, inG, splitLabel } from './words.ts';
 
 /** The types in a word or two, for the neighbours' buttons. */
-const SHORT: Readonly<Record<string, () => string>> = {
+const SHORT: Readonly<Partial<Record<BrakePageId, () => string>>> = {
   fixed: () => t('Нерухома'),
   floating: () => t('Плаваюча'),
   drum: () => t('Барабанні'),

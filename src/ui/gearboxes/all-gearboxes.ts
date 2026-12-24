@@ -16,7 +16,7 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { addressOf } from '../../shell/routes.ts';
 import { DIFFERENTIAL_PAGE_CAR, LAYOUT_PAGE_OF_CAR, LAYOUT_PAGE_OF_VARIANT, layoutPathOf } from '../../vehicle/car-systems.ts';
-import { GEARBOX_PAGES_SHOWN } from './load.ts';
+import { GEARBOX_PAGES_SHOWN, type ShownGearboxPageId } from './load.ts';
 import { keysOf } from '../../shared/keys.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -146,7 +146,7 @@ const drivetrainsCard = (): CatalogueCardData => ({
 });
 
 /** The table: a card for every page shown, each with every gearbox of it. `titleOf` names a page as its item does. */
-export function allGearboxesTable(titleOf: (page: string) => string): CatalogueTableData {
+export function allGearboxesTable(titleOf: (page: ShownGearboxPageId) => string): CatalogueTableData {
   const rows = gearboxRows();
   return {
     intro: t('Кожна коробка передач сайту з її типом, передачами й авто. Діапазон чисел — число першої передачі, поділене на число найвищої: що він ширший, то легше рушати й тихіше їхати на трасі.'),

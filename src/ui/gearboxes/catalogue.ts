@@ -9,21 +9,21 @@ import { t } from '../../i18n/t.ts';
 import type { CatalogueItem, CatalogueVariant, SectionCatalogue } from '../../shell/catalogue.ts';
 import type { Route } from '../../shell/routes.ts';
 import { allGearboxesTable, gearboxCount } from './all-gearboxes.ts';
-import { GEARBOX_PAGES_SHOWN } from './load.ts';
+import { GEARBOX_PAGES_SHOWN, type ShownGearboxPageId } from './load.ts';
 import { ownPage } from './own-pages.ts';
 
 const href = (path: string): string => `#/gearboxes/${path}`;
 
 /** The manual pages' names, as their titles say them; a page with a section of its own declares its own (own-pages.ts). */
-const TITLES: Readonly<Record<string, () => string>> = {
+const TITLES: Readonly<Partial<Record<ShownGearboxPageId, () => string>>> = {
   'manual-rwd': () => t('Механічна коробка з проміжним валом'),
   'manual-transaxle': () => t('Двовальна механічна коробка'),
 };
 
-export const gearboxPageTitle = (id: string): string => TITLES[id]?.() ?? ownPage('gearboxes', id)?.title() ?? id;
+export const gearboxPageTitle = (id: ShownGearboxPageId): string => TITLES[id]?.() ?? ownPage('gearboxes', id)?.title() ?? id;
 
 /** The types in a word or two, for the neighbours' buttons. */
-const SHORT: Readonly<Record<string, () => string>> = {
+const SHORT: Readonly<Record<ShownGearboxPageId, () => string>> = {
   'manual-rwd': () => t('Механічна'),
   'manual-transaxle': () => t('Двовальна'),
   automatic: () => t('Автомат'),

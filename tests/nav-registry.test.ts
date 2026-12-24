@@ -295,7 +295,7 @@ describe('the gearboxes in the shared navigation', () => {
     // Every page is declared for one section, and the gearbox catalogue walks no other section's page.
     for (const page of OWN_PAGES) expect(SECTIONS.map((s) => s.id), page.id).toContain(page.section);
     const foreign = OWN_PAGES.filter((p) => p.section !== 'gearboxes').map((p) => p.id);
-    expect(items.filter((i) => foreign.includes(i.id))).toEqual([]);
+    expect(items.filter((i) => foreign.some((id) => id === i.id))).toEqual([]);
   });
 
   it('opens the first page on the section’s own address, and goes round from both ends', () => {
