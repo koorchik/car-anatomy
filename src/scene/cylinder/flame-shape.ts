@@ -12,6 +12,7 @@ import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { RAY_COUNT, RAYS, wallDistances, type Chamber } from '../../combustion/chamber.ts';
 import { flameOf, newFlame, raySolidAngle } from '../../combustion/flame.ts';
 import type { CubicMetres, Metres } from '../../shared/units.ts';
+import { jetReach } from './jet-lobes.ts';
 
 /** Triangles over the ends of the rays, facing outwards. The directions never change, so neither does the list. */
 let triangles: Uint16Array | null = null;
@@ -67,34 +68,46 @@ export class FlameShape {
   volume = 0 as CubicMetres;
   private readonly walls = new Float64Array(RAY_COUNT);
   private readonly flame = newFlame();
+  /** Its share of the cylinder. */
+  private filled = 0;
 
-  /** The flame of this radius in a cylinder whose piston is `travel` below its TDC. */
-  set(ch: Chamber, travel: Metres, radius: Metres, cylinderVolume: CubicMetres): void {
-    const { points, free, room, walls } = this;
-    wallDistances(ch, travel, walls);
-    this.volume = flameOf(walls, raySolidAngle(walls, cylinderVolume), radius, this.flame).volume;
+  /** The flame of this radius in a cylinder whose piston is `travel` below its TDC; `jets` draws a pre-chamber's, as much of it. */
+  set(ch: Chamber, travel: Metres, radius: Metres, cylinderVolume: CubicMetres, jets = false): void {
+    wallDistances(ch, travel, this.walls);
+    this.volume = flameOf(this.walls, raySolidAngle(this.walls, cylinderVolume), radius, this.flame).volume;
+    this.filled = this.volume / cylinderVolume;
+    let k = this.place(ch, travel, radius, 1, jets);
+    // Lobes hold more than a ball, and what the walls cut off them grows elsewhere: drawn again until as much is there.
+    for (let again = 0, by = 1; jets && again < 6 && Math.abs(k - 1) > 0.004; again++) k = this.place(ch, travel, radius, (by *= k), true);
+    const { points } = this;
+    for (let i = 0; i < points.length; i++) points[i] = points[i]! * k;
+  }
+
+  /** The rays' ends at `by` of the radius; gives back what is still missing, as a factor of the length. */
+  private place(ch: Chamber, travel: Metres, radius: Metres, by: number, jets: boolean): number {
+    const { points, free, room, walls, filled } = this;
     const slope = ch.ridge / ch.radius;
     const bottom = -(ch.gap + travel) - ch.plugHeight;
     const roof = ch.ridge - ch.plugHeight;
     for (let i = 0; i < RAY_COUNT; i++) {
-      let x = radius * RAYS.x[i]! + ch.plugOffset;
-      let y = radius * RAYS.y[i]!;
+      const reach = jets ? radius * by * jetReach(i, filled) : radius;
+      let x = reach * RAYS.x[i]! + ch.plugOffset;
+      let y = reach * RAYS.y[i]!;
       const out = Math.sqrt(x * x + y * y);
       if (out > ch.radius) {
         x *= ch.radius / out;
         y *= ch.radius / out;
       }
       const top = roof - slope * Math.abs(y);
-      const z = radius * RAYS.z[i]!;
+      const z = reach * RAYS.z[i]!;
       points[i * 3] = x - ch.plugOffset;
       points[i * 3 + 1] = y;
       points[i * 3 + 2] = z < bottom ? bottom : z > top ? top : z;
-      free[i] = walls[i]! > radius ? 1 : 0;
-      room[i] = Math.max(0, walls[i]! - radius);
+      free[i] = walls[i]! > reach ? 1 : 0;
+      room[i] = Math.max(0, walls[i]! - reach);
     }
     const drawn = enclosedVolume(points, flameTriangles());
-    const k = drawn > 0 ? Math.cbrt(this.volume / drawn) : 1;
-    for (let i = 0; i < points.length; i++) points[i] = points[i]! * k;
+    return drawn > 0 ? Math.cbrt(this.volume / drawn) : 1;
   }
 }
 

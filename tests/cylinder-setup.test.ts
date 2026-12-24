@@ -73,13 +73,13 @@ describe('the controls of the cylinder', () => {
     const { engine, factory } = ready(S14);
     const wild = clampSetup(
       {
-        rpm: 99999 as CrankRpm, compression: 40, lambda: -3, fuel: 'diesel' as never, spark: -400 as CrankDegrees, throttle: 0, boost: 9 as BarGauge,
+        rpm: 99999 as CrankRpm, compression: 40, lambda: -3, fuel: 'diesel' as never, direct: 'yes' as never, prechamber: 1 as never, spark: -400 as CrankDegrees, throttle: 0, boost: 9 as BarGauge,
         exhaustOpens: 0 as CrankDegrees, exhaustCloses: 720 as CrankDegrees, intakeOpens: 700 as CrankDegrees, intakeCloses: 0 as CrankDegrees, exhaustLift: 0 as Millimetres, intakeLift: 90 as Millimetres,
       },
       engine,
     );
     expect(wild).toEqual({
-      rpm: Math.floor(engine.spec.redlineRpm / 100) * 100, compression: 16, lambda: 0.7, fuel: 'ai95', spark: SPARK_FROM, throttle: 0.1, boost: 2,
+      rpm: Math.floor(engine.spec.redlineRpm / 100) * 100, compression: 16, lambda: 0.7, fuel: 'ai95', direct: false, prechamber: false, spark: SPARK_FROM, throttle: 0.1, boost: 2,
       exhaustOpens: 70, exhaustCloses: 400, intakeOpens: 400, intakeCloses: 450, exhaustLift: 1, intakeLift: 25,
     });
     expect(clampSetup(wild, engine)).toEqual(wild);
@@ -201,29 +201,36 @@ describe('the controls of the cylinder', () => {
 
 describe('the demonstrations of the cylinder', () => {
   it('have two to four steps each, under the plan\'s addresses', () => {
-    expect(CYLINDER_DEMOS.map((d) => d.id)).toEqual(['cycle', 'spark', 'knock', 'compression', 'throttle', 'mixture', 'valves', 'boost']);
+    expect(CYLINDER_DEMOS.map((d) => d.id)).toEqual(['cycle', 'spark', 'knock', 'compression', 'throttle', 'mixture', 'valves', 'boost', 'injection', 'prechamber']);
     for (const { steps } of CYLINDER_DEMOS) expect(steps.length).toBeGreaterThanOrEqual(2);
     for (const { steps } of CYLINDER_DEMOS) expect(steps.length).toBeLessThanOrEqual(4);
   });
 
+  // 7:1 with boost and without, the widest bore, and a V8 that no late spark saves at 14:1.
+  const HARDEST = [S14, ...CYLINDER_WALK.map((w) => w.id), 'i5/audi-quattro-wr', 'b2/tatra-11', 'v2/ducati-1299-panigale', 'v8-cross/camaro-ss-lt1'];
+  /** Each step as the page sets it: the cycle on show, the pale one, the sentence. */
+  const play = (id: string, demos: typeof CYLINDER_DEMOS) => {
+    const run = ready(id);
+    return Object.fromEntries(
+      demos.map((demo) => [
+        demo.id,
+        demo.steps.map((step) => {
+          if (step.finds) finish(step.finds(run));
+          const against = step.against?.(run);
+          finish(run.compare({ ...run.factory, ...step.setup(run) }, against ? { ...run.factory, ...against } : null));
+          const text = step.found(run, run.shown!, run.before);
+          expect(text, `${id} ${demo.id}`).not.toMatch(/NaN|undefined|null|\{/);
+          return { text, now: run.shown!, was: run.before, sums: run.shown!.record.sums, old: run.before?.record.sums, sparks: run.sparks! };
+        }),
+      ]),
+    );
+  };
+  /** Of the fuel's way and of the pre-chamber: apart from the rest, for the two of them are a long test already. */
+  const LAST = ['injection', 'prechamber'];
+
   it('claim only what the model gives, on every engine the page walks through and the hardest it can be linked to', () => {
-    // 7:1 with boost and without, the widest bore, and a V8 that no late spark saves at 14:1.
-    for (const id of [S14, ...CYLINDER_WALK.map((w) => w.id), 'i5/audi-quattro-wr', 'b2/tatra-11', 'v2/ducati-1299-panigale', 'v8-cross/camaro-ss-lt1']) {
-      const run = ready(id);
-      /** Each step as the page sets it: the cycle on show, the pale one, the sentence. */
-      const played = Object.fromEntries(
-        CYLINDER_DEMOS.map((demo) => [
-          demo.id,
-          demo.steps.map((step) => {
-            if (step.finds) finish(step.finds(run));
-            const against = step.against?.(run);
-            finish(run.compare({ ...run.factory, ...step.setup(run) }, against ? { ...run.factory, ...against } : null));
-            const text = step.found(run, run.shown!, run.before);
-            expect(text, `${id} ${demo.id}`).not.toMatch(/NaN|undefined|null|\{/);
-            return { text, now: run.shown!, was: run.before, sums: run.shown!.record.sums, old: run.before?.record.sums, sparks: run.sparks! };
-          }),
-        ]),
-      );
+    for (const id of HARDEST) {
+      const played = play(id, CYLINDER_DEMOS.filter((d) => !LAST.includes(d.id)));
       const flame = (step: (typeof played)[string][number] | undefined) => step!.sums.ca90! - step!.now.record.operating.spark;
       const [early, right, late] = played.spark!;
       expect(early!.sums.netWork, `${id} early`).toBeLessThan(0.99 * right!.sums.netWork);
@@ -272,8 +279,12 @@ describe('the demonstrations of the cylinder', () => {
       expect(soon!.text.includes('Клапани цього двигуна малі'), `${id} exhaust early`).toBe(chokes);
       expect(just!.text.includes('Клапани цього двигуна малі'), `${id} exhaust in the middle`).toBe(chokes);
       if (!chokes) expect(soon!.sums.netWork, `${id} exhaust early`).toBeLessThan(0.98 * just!.sums.netWork);
-      // Good valves let the gas out fast even so late: a V8 held back by knock loses under a hundredth, but loses.
-      expect(tardy!.sums.netWork, `${id} exhaust late`).toBeLessThan(0.995 * just!.sums.netWork);
+      // Good valves let the gas out fast even so late: a V8 held back by knock loses under a hundredth, but loses. Where its
+      // charge is cooled in the cylinder too, an earlier spark gives nearly all of it back, and the sentence says so.
+      const back = tardy!.text.includes('Утрату майже повернула іскра');
+      expect(back, `${id} exhaust late`).toBe(id === 'v8-cross/camaro-ss-lt1');
+      expect(tardy!.sums.netWork, `${id} exhaust late`).toBeLessThan((back ? 1 : 0.995) * just!.sums.netWork);
+      expect(both!.now.setup.exhaustCloses - both!.now.setup.intakeOpens, `${id} overlap`).toBe(50);
       expect(both!.sums.residual, `${id} overlap`).toBeGreaterThan(both!.old!.residual + 0.01);
       expect(flame(both), `${id} overlap`).toBeGreaterThan(both!.old!.ca90! - both!.was!.record.operating.spark);
 
@@ -301,6 +312,27 @@ describe('the demonstrations of the cylinder', () => {
       expect(lean!.now.record.operating.spark, `${id} lean`).toBeLessThan(even!.now.record.operating.spark);
     }
   }, 240_000);
+
+  it('claim no more of the injection and the pre-chamber than the model gives, on the same engines', () => {
+    for (const id of HARDEST) {
+      const played = play(id, CYLINDER_DEMOS.filter((d) => LAST.includes(d.id)));
+      const [, sprayed, holds] = played.injection!;
+      const chargeAt = (c: NonNullable<Run['shown']>) => c.record.freshTemperature[Math.floor(c.record.cylinder.intake.closes / c.record.step)]!;
+      expect(chargeAt(sprayed!.was!) - chargeAt(sprayed!.now), `${id} into the cylinder`).toBeGreaterThan(8);
+      expect(sprayed!.sums.air, `${id} into the cylinder`).toBeGreaterThan((id === 'b2/tatra-11' ? 1 : 1.02) * sprayed!.old!.air);
+      expect(sprayed!.sums.netWork, `${id} into the cylinder`).toBeGreaterThan(1.005 * sprayed!.old!.netWork);
+      for (const c of [holds!.now, holds!.was!]) expect(c.knock, `${id} knocks later`).toBeNull();
+      expect(holds!.now.record.operating.spark, `${id} knocks later`).toBeLessThanOrEqual(holds!.was!.record.operating.spark - 1);
+      expect(holds!.sums.netWork, `${id} knocks later`).toBeGreaterThan(holds!.old!.netWork);
+
+      const [slow, jets] = played.prechamber!;
+      const begins = (c: NonNullable<Run['shown']>) => c.record.sums.ca10! - c.record.operating.spark;
+      const burns = (c: NonNullable<Run['shown']>) => c.record.sums.ca90! - c.record.sums.ca10!;
+      expect(begins(slow!.now), `${id} lean`).toBeGreaterThan(1.2 * begins(slow!.was!));
+      expect(slow!.now.record.operating.spark, `${id} lean`).toBeLessThan(slow!.was!.record.operating.spark);
+      for (const of of [begins, burns]) expect(of(jets!.now), `${id} jets`).toBeLessThan(0.75 * of(jets!.was!));
+    }
+  }, 120_000);
 });
 
 describe('a knock as it is shown', () => {

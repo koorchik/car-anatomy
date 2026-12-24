@@ -2,6 +2,7 @@
 // from the firing TDC, 0 to 720 over the cycle, as in src/engine/kinematics.ts; the spark is negative before TDC.
 
 import type { CrankDegrees, CrankRpm, Degrees, JoulesPerKg, KelvinAbsolute, Metres, Pascals } from '../shared/units.ts';
+import type { Evaporation } from './evaporation.ts';
 
 /** The intake or the exhaust valves of one cylinder. They lift by sin² over their opening, as liftWindow does. */
 export interface ValveSet {
@@ -81,6 +82,10 @@ export interface Operating {
   fuel: Petrol | Diesel;
   /** Makes the engine a diesel: it breathes air alone, and the fuel, which must have a cetane number, lights by itself. */
   injection?: Injection;
+  /** Of a petrol sprayed into the cylinder, whose heat comes out of the gas there; left out, the fuel came in through the port as vapour. */
+  evaporation?: Evaporation;
+  /** The spark is in a small chamber round the plug, and jets out of it light the charge (prechamber.ts). */
+  prechamber?: boolean;
   /** false turns the engine without a spark or without fuel in its injector. */
   fire?: boolean;
   /** Crank angle of one step; 0.5 when left out. The cycle takes the nearest that divides it. */
