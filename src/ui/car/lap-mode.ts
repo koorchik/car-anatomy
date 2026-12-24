@@ -44,6 +44,7 @@ import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
 import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
 import { GgMeter, PressureGauge, TrackMap } from '../sump/gauges.ts';
 import { suspensionLapTarget } from '../sump/lap-links.ts';
+import { attackTarget } from '../tyres/attack-target.ts';
 import { Tacho } from '../widgets/tacho.ts';
 import { escapeHtml } from './article.ts';
 import { FrictionCircles } from './friction-circles.ts';
@@ -202,6 +203,7 @@ export class CarLapMode {
         <li><a id="car-lap-oil-link" href="#/sump">${t('Відкрити на сторінці оливи')}</a></li>
         <li><a id="car-lap-susp-link" href="#/suspensions">${t('Відкрити на сцені підвісок')}</a></li>
         <li><a id="car-lap-heat-link" href="#/brakes">${t('Відкрити нагрів гальм')}</a></li>
+        <li><a id="car-lap-attack-link" href="#/tyres/attack">${t('На час: коло за колом, поки гріються шини')}</a></li>
       </ul>
       <p class="car-note" id="car-lap-links-note"></p>
       <details class="car-lap-limits" id="car-lap-limits">
@@ -695,10 +697,10 @@ export class CarLapMode {
     heatLink.closest<HTMLElement>('li')!.hidden = !heat;
     if (heat) heatLink.href = this.ctx.router.href(heat);
     this.brakes.write(s);
-    // A car no other page lists has the oil page's link alone.
-    const note = susp || heat
-      ? t('Посилання відкривають те саме місце траси: вони несуть відстань від старту, а не час.')
-      : t('Посилання відкриває те саме місце траси: воно несе відстань від старту, а не час.');
+    // Every car of this lap has the laps against the clock too (tests/tyres-attack-links.test.ts); its page leads back here.
+    const attack = attackTarget(d.car, d.tyre, s)!;
+    this.$<HTMLAnchorElement>('car-lap-attack-link').href = this.ctx.router.href({ ...attack, query: { ...attack.query, car: d.car } });
+    const note = t('Посилання відкривають те саме місце траси: вони несуть відстань від старту, а не час.');
     const noteEl = this.$('car-lap-links-note');
     if (noteEl.textContent !== note) noteEl.textContent = note;
     this.syncButtons();

@@ -6,7 +6,8 @@ import { modelOpening } from '../../shell/model-note.ts';
 import type { FigureStatus } from '../../tyres/types.ts';
 import { TYRE_TYPES } from '../../tyres/types.ts';
 import { treadMarks } from '../../tyres/warmth.ts';
-import type { TyreId } from '../../vehicle/vehicle.ts';
+import { TYRE_GROUPS, type TyreId } from '../../vehicle/vehicle.ts';
+import { attackTypeHref } from './attack-pages.ts';
 import { mm, num } from './words.ts';
 
 const ARTICLES: Partial<Record<TyreId, () => string>> = {
@@ -18,11 +19,20 @@ const ARTICLES: Partial<Record<TyreId, () => string>> = {
 
 const statusWords = (status: FigureStatus): string => ({ measured: t('виміряно'), secondary: t('з вторинного джерела'), estimate: t('оцінка') })[status];
 
+const TRACK: readonly TyreId[] = TYRE_GROUPS.track;
+
+/** A track type's way to its laps, on the page's car; the page keeps the address up with the car (showAttackLink). */
+const attackHtml = (id: TyreId): string => (TRACK.includes(id) ? `<p>${t('Для кола головне тепло: гума гріється коло за колом, а холодна тримає гірше.')} <a id="typ-attack" href="${attackTypeHref(id)}">${t('Подивитися цей тип на час')}</a></p>` : '');
+
+export function showAttackLink(link: HTMLElement | null, id: TyreId, car: string): void {
+  link?.setAttribute('href', attackTypeHref(id, car));
+}
+
 export function typeArticleHtml(id: TyreId): string {
   const { dry, tread, grooves } = TYRE_TYPES[id];
   const { from, to } = treadMarks(id);
   const row = (label: string, value: string, status: FigureStatus): string => `<tr><th scope="row">${label}</th><td>${value}</td><td>${statusWords(status)}</td></tr>`;
-  return `<p>${ARTICLES[id]?.() ?? ''}</p>
+  return `<p>${ARTICLES[id]?.() ?? ''}</p>${attackHtml(id)}
     <table class="ty-table ty-facts"><tbody>
       ${row(t('Тертя на сухому'), num(dry.mu.value, 2), dry.mu.status)}
       ${row(t('Протектор працює'), t('{from}…{to} °C', { from: num(from), to: num(to) }), dry.window.status)}
