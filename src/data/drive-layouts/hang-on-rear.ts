@@ -8,8 +8,10 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
-import { allSources, statedOf } from '../../shared/stated.ts';
+import { allSources, sourcesOf, statedOf } from '../../shared/stated.ts';
+import { STATED as CARS } from '../stated/cars.ts';
 import { STATED } from '../stated/drive-layouts.ts';
+import { STATED as DRIVELINES } from '../stated/drivelines.ts';
 
 export const HANG_ON_REAR_ARTICLE: LayoutArticle = {
   lead: () =>
@@ -39,13 +41,13 @@ export const HANG_ON_REAR_ARTICLE: LayoutArticle = {
   ],
   seeAlso: ['hang-on', 'rr', 'centre-lsd'],
   variants: {
-    // The record's own sources (src/data/drivelines/porsche-macan-95b.ts, src/data/cars/porsche-macan-95b.ts).
+    // It stands on the records of the car and its driveline (src/data/cars, src/data/drivelines).
     'porsche-macan-95b': {
       car: () =>
         t('У Macan двигун стоїть спереду вздовж авто, як у Audi Q5, а завжди ведуча вісь задня. Porsche пише про свою систему PTM: потужність іде на задню вісь постійно, а на передню змінно, коли це потрібно. Муфта стоїть у власній роздавальній коробці біля PDK, і стискає її електродвигун. Диференціал заднього моста вільний, самоблок PTV Plus був опцією. Авто тут на 20-дюймових колесах. До 100 км/год Porsche дає 6,4 с, а в режимі Sport Plus із пакетом Sport Chrono 6,2 с; обидві цифри — для 19-дюймових коліс.'),
       verify: () =>
         t('Porsche не публікує для Macan ні поділу моменту, ні моменту й запізнення муфти, ні головної передачі переднього моста. 500 Н·м — найбільше, що Porsche називала для муфти передньої осі, у 911 Turbo S покоління 992, а 0,1 с — у 911 Turbo покоління 997. «Коли це потрібно» прочитано як у другого Q5: муфта нічого не тримає, доки передню вісь не покличе педаль або ковзання. Передню головну передачу 4,686 дібрано так, щоб на шинах цього авто обидва вали крутилися майже однаково із задньою 4,67. Вагу спереду, 54,4 %, зважив журнал auto motor und sport на авто з 21-дюймовими колесами. Висота центра мас — оцінка за класом авто. Оцінено також положення й розміри валів та інерцію коліс.'),
-      sources: allSources(statedOf(STATED, 'hang-on-rear/porsche-macan-95b')),
+      sources: sourcesOf(statedOf(DRIVELINES, 'porsche-macan-95b'), statedOf(CARS, 'porsche-macan-95b')),
     },
   },
   sources: allSources(statedOf(STATED, 'hang-on-rear')),

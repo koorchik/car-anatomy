@@ -114,7 +114,7 @@ describe('the entries of the physics', () => {
       if (m.basis === 'calibrated' && !(m.data && m.script)) out.push('fitted on what, and by which script?');
       if (m.script && !existsSync(m.script.split(' ')[0]!)) out.push(`no ${m.script}`);
       if (m.place) {
-        const [file, heading] = m.place.split('#') as [string, string | undefined];
+        const [, file, heading] = /^([^#]*)(?:#(.*))?$/.exec(m.place) as unknown as [string, string, string | undefined];
         const there = existsSync(file) && readFileSync(file, 'utf8').split('\n').some((line) => /^#+ /.test(line) && line.replace(/^#+ /, '') === heading);
         if (!there) out.push(`no ${m.place}`);
       }

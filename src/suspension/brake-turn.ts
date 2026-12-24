@@ -309,7 +309,7 @@ export interface BrakingDistanceOptions {
   locked?: boolean;
 }
 
-/** Asked of the brakes, this locks every wheel on any tyre, g. */
+/** Asked of the brakes, this locks every wheel on any tyre, g. @source suspension/brake-turn */
 const LOCKING_G = 3;
 
 /** Stops the car straight from `fromMs` with every brake beyond the tyres and the anti-lock; the distance, m, or null for
@@ -335,7 +335,7 @@ export function brakingDistance(chassis: Chassis, fromMs: number, options: Braki
 }
 
 /** How much longer the way is with an anti-lock than with locked wheels, from 80 km/h: a share of the latter's. Below
- *  nothing on a hard road; on gravel the locked wheels win. Null for a car that goes over its nose either way. */
+ *  nothing on a hard road; on gravel the locked wheels win. Null for a car that goes over its nose either way. @source suspension/brake-turn */
 export const antiLockLonger = (chassis: Chassis, surface: SurfaceId, car?: FreeCarOptions): number | null => {
   const way = (locked: boolean): number | null => brakingDistance(chassis, 80 / 3.6, { surface, locked, car });
   const [held, slid] = [way(false), way(true)];

@@ -12,7 +12,7 @@ const COMMON: RecordKind['common'] = [
 export const DOMAIN: Domain = {
   id: 'drivetrains',
   title: 'Приводи й повний привід',
-  records: { 'awd-cars': { stated: true, common: COMMON }, drivelines: { stated: true, common: COMMON }, 'articles/drive-layouts': { stated: true } },
+  records: { 'awd-cars': { stated: true, common: COMMON }, drivelines: { stated: true, common: COMMON }, 'pair-extras': { stated: true }, 'articles/drive-layouts': { stated: true } },
   code: [
     'src/drive-layout',
     ...['awd-car', 'awd-figures', 'awd-rig', 'awd-runs', 'awd', 'driveline-record', 'driveline', 'electric', 'battery', 'decouple-estimates', 'vectoring-axle', 'limit-grade', 'cardan', 'propshaft-chain', 'propshaft-pose', 'diff-rig']

@@ -36,6 +36,7 @@ export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.538,
 /**
  * The box's own noises, its crunch, knocks and rattle, outside the car and in its cabin [estimates]. The housing that
  * whines gives them off as well, so from under the hood into the cabin they grow as much as the whine does.
+ * @source sound/gear-mix
  */
 const BOX_NOISE_AT = { outside: 0.6, cabin: (0.6 * GEAR_AT.cabin) / GEAR_AT.bay };
 /**
@@ -50,7 +51,7 @@ export const GEAR_ONLY_MAKEUP = 10;
 const PRIMARY_SOUND_SPEED = 600; // m/s
 /** @source sound/speed-of-sound */
 const HOT_SOUND_SPEED = 480; // m/s
-/** The port in the head belongs to the primary: a header's length is given from the flange, and the valve sits this far behind it [typical]. */
+/** The port in the head belongs to the primary: a header's length is given from the flange, and the valve sits this far behind it [typical]. @source sound/head-port */
 const PORT_M = 0.09;
 /** @source sound/speed-of-sound */
 const COLD_SOUND_SPEED = 345; // m/s in intake air
@@ -109,7 +110,7 @@ export interface SynthValves {
   rodRatio: number;
 }
 
-/** Share of the spacing of two rotors, or two cylinders [estimate, fitted to recordings of one car, an RX-8]. */
+/** Share of the spacing of two rotors, or two cylinders [estimate, fitted to recordings of one car, an RX-8]. @source sound/runner-offsets */
 const PAIR_OFF_CENTRE = 0.25;
 
 /**
@@ -400,9 +401,11 @@ const WAVE_UNIT = 0.945;
 const TRIM_UNIT = 0.45;
 /** Shock and wall losses hold the largest waves back: the pressure half bends from about 1/WAVE_BEND [form; strength fitted to recordings]. @source sound/wave-bend */
 const WAVE_BEND = 1.5;
-/** Suction behind the pulse grows less than pressure, but a small wave is the same both ways: the slope is one through zero. */
+/** Suction behind the pulse grows less than pressure, but a small wave is the same both ways: the slope is one through zero. @source sound/wave-bend */
 const SMALL_SLOPE = 1.12;
+/** @source sound/wave-bend */
 const SUCTION_SLOPE = 0.7;
+/** @source sound/wave-bend */
 const SUCTION_BEND = 4.5;
 /**
  * A pressure wave travels faster where it is stronger, so its crest catches up with its front: that edge is the rasp of
@@ -475,9 +478,12 @@ const POP_S = 0.0107;
  * The output is turned down while its peaks pass this, and comes back slowly: a big engine's bass note then loses level
  * for as long as it lasts, where the soft clip alone would bend it into a buzz, or the trim would keep the engine quiet
  * at every speed because of one.
+ * @source sound/peak-limit
  */
 const PEAK_LIMIT = 0.9;
+/** @source sound/peak-limit */
 const PEAK_RISE_S = 0.0005;
+/** @source sound/peak-limit */
 const PEAK_FALL_S = 0.4;
 /** @source sound/blow-off */
 const BLOWOFF_S = 0.12;

@@ -8,8 +8,10 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
-import { allSources, statedOf } from '../../shared/stated.ts';
+import { allSources, sourcesOf, statedOf } from '../../shared/stated.ts';
+import { STATED as CARS } from '../stated/cars.ts';
 import { STATED } from '../stated/drive-layouts.ts';
+import { STATED as DRIVELINES } from '../stated/drivelines.ts';
 
 export const HANG_ON_ARTICLE: LayoutArticle = {
   lead: () =>
@@ -41,13 +43,13 @@ export const HANG_ON_ARTICLE: LayoutArticle = {
   ],
   seeAlso: ['hang-on-rear', 'centre-lsd', 'fwd'],
   variants: {
-    // The record's own sources (src/data/drivelines/audi-q5-fy.ts) and docs/research/awd-layouts.md §1.2.
+    // It stands on the records of the car and its driveline (src/data/cars, src/data/drivelines) and on docs/research/awd-layouts.md §1.2.
     'audi-q5-fy': {
       car: () =>
         t('Audi називає цю систему quattro ultra. Двигун стоїть уздовж авто, коробка крутить передній міст напряму. Задню вісь веде багатодискова муфта, але стоїть вона не біля заднього моста, а на виході коробки. Друга муфта, зубчаста, розрізає праву піввісь заднього моста. Коли повний привід не потрібен, розмикаються обидві, і кардан із веденою шестернею стоять. Керування дивиться наперед і, як пише Audi, рідко чекає на ковзання. У «Потоці потужності» видно, коли задню вісь від’єднано, і її можна втримати так, як ви хочете.'),
       verify: () =>
         t('800 Н·м — розрахунковий момент муфти з сервісної програми Audi. Коли задня вісь від’єднується, Audi не публікує: запізнення 0,05 с і пороги керування — наші оцінки. Для A6 allroad з такою самою системою Audi називає близько 0,2 с на повне під’єднання й понад 70 % моменту назад під сильним газом; чи так само в Q5, вона не каже. Головну передачу 5,302 узято з технічних даних Audi для переднього моста, а для заднього ми припускаємо таку саму. Що вал переднього моста йде всередині вихідного вала, відомо для спорідненої коробки, а для цієї це наш висновок. Висоту центра мас пораховано з коефіцієнта NHTSA для цього кузова. Оцінено розподіл ваги, положення й розміри валів, інерцію коліс.'),
-      sources: allSources(statedOf(STATED, 'hang-on/audi-q5-fy')),
+      sources: sourcesOf(statedOf(DRIVELINES, 'audi-q5-fy'), statedOf(CARS, 'audi-q5-fy')),
     },
   },
   sources: allSources(statedOf(STATED, 'hang-on')),

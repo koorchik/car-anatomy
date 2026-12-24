@@ -48,6 +48,7 @@ export const DCT_LAB_FRAME_S = 0.0025;
 /**
  * Frames the jerk is the slope over, 10 ms [estimate]. A clutch locks within one frame, so over a single one the figure
  * hung on where in the frame the lock fell: 38 or 49 m/s³ for the same shift, and nobody in the car feels 2.5 ms.
+ * @source gearboxes/dct-lab
  */
 const JERK_FRAMES = 4;
 /** @source gearboxes/dct-lab */

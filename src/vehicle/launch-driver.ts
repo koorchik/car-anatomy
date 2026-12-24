@@ -108,15 +108,15 @@ const TOP_S = 1;
 /** The driver feels the car's acceleration over this time, s (RUN.feelS). @source vehicle/launch-protocol */
 const FEEL_S = 0.05;
 /** How hard the foot eases as the slip passes the peak's, per share of that slip. A steeper law, or one that takes the whole
- *  torque away, swings a light wheel between spinning and rolling through the lag of the feel, some ten times a second. */
+ *  torque away, swings a light wheel between spinning and rolling through the lag of the feel, some ten times a second. @source vehicle/launch-protocol */
 const EASE = 0.4;
 /** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). @source vehicle/launch-protocol */
 const SLIP_SPEED = 3;
 /** The box's own pull-away speed at a floored throttle, rad/s: where a start without the launch control holds the engine. */
 const PULL_AWAY_OMEGA = (LAUNCH_RPM[1] * Math.PI) / 30;
-/** The launch control holds the engine for so long before the clutch closes, s [estimate: a small turbo is up by then]. */
+/** The launch control holds the engine for so long before the clutch closes, s [estimate: a small turbo is up by then]. @source vehicle/launch-protocol */
 const CONTROL_HOLD_S = 1.5;
-/** How fast it brings the engine to the launch speed, 1/s [estimate]. */
+/** How fast it brings the engine to the launch speed, 1/s [estimate]. @source vehicle/launch-protocol */
 const CONTROL_GAIN = 20;
 
 export const LAUNCH_PHASES = ['off', 'rev', 'launch', 'drive', 'lift', 'shift', 'close', 'brake', 'swap'] as const;

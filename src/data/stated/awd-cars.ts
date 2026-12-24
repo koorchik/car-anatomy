@@ -59,7 +59,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
     secondary: [],
     unverified: [
       'rear.differential.kind',
-      'clutch.innerMm',
       'front.halfshaft',
       'rear.halfshaft',
       'wheelInertia',
@@ -71,7 +70,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'rear.shaft.tubeOuterMm',
       'rear.shaft.tubeWallMm',
       'rear.shaft.lengthM',
-      'clutch.clampN',
     ],
   },
 };

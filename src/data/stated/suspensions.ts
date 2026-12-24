@@ -57,10 +57,11 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/fahrwerk-und-regelsysteme.html',
       'https://newsroom.porsche.com/dam/jcr:a6e80e45-d9d7-4cb8-a43d-16a6da449e0b/2020_718_Cayman_GT4_and_718_Spyder_tech_specs.pdf.PDF',
     ],
-    secondary: [],
+    secondary: [
+      'https://www.autobild.de/artikel/porsche-718-cayman-gt4-porsche-911-gt3-vergleich-21256469.html',
+    ],
     unverified: [
       'design.strutDamperF',
-      'design.frontShare',
       'design.dampers',
       'design.cgHeightMm',
       'design.tyre',

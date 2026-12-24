@@ -84,6 +84,7 @@ export function findMbt(cylinder: Cylinder, operating: Operating, out?: CycleRec
 
 /** How early the search for the knock limit looks unless told otherwise, and how near it comes, degrees. */
 const LIMIT_EARLIEST = -60 as CrankDegrees;
+/** @source combustion/numerics */
 const LIMIT_WITHIN = 0.25;
 
 /**

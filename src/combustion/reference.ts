@@ -70,12 +70,14 @@ export const AJ133_FIRED: Operating = {
  * Sandia's direct-injection research engine at the knock limit on RON 98 petrol, compression 12, 1400 rpm and air of 30 °C
  * (SAE 2017-01-0662, figure 4): the inlet pressure, bar, and where half of the charge has burnt, ° after TDC [read off]. The
  * valves are those of the square half litre.
+ * @source combustion/reference-sandia
  */
 export const SANDIA: readonly { pressure: number; ca50: number }[] = [
   { pressure: 0.8, ca50: 18 },
   { pressure: 1, ca50: 26 },
   { pressure: 1.1, ca50: 29 },
 ];
+/** @source combustion/reference-sandia */
 export const sandiaAt = (bar: number): { cylinder: Cylinder; operating: Operating } => ({
   cylinder: { ...SQUARE_HALF_LITRE, bore: Metres(0.086), stroke: Metres(0.0951), rod: Metres(0.166), compression: 12 },
   operating: { ...FULL_THROTTLE, speed: CrankRpm(1400), intakePressure: Pascals(bar * 1e5), intakeTemperature: KelvinAbsolute(303), exhaustPressure: Pascals(1.05e5) },

@@ -39,6 +39,7 @@ export const ELECTRIC_RANGES: Readonly<Record<ElectricNumber, { min: number; max
  * What the battery takes at the start, kW [estimate]: that of the brakes section for the same car, some 200 kW (acceptedW of
  * src/brakes/blend.ts), so that the two sections slow it alike. It is over anything the motors return on this page. Tesla
  * publishes no figure, and secondary ones for the Model 3, 60 to 77 kW, are far lower.
+ * @source drivetrains/battery-power
  */
 export const REGEN_KW = 200;
 const NUMBERS = Object.keys(ELECTRIC_RANGES) as ElectricNumber[];

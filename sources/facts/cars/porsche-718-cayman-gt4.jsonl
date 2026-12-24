@@ -24,8 +24,8 @@
 {"field":"aero.cd","found":0.34,"doc":"porsche/porsche-718-cayman-gt4-pdk-technical-data-2020","at":"page 4","quote":"Drag coefficient cd 0.34","verdict":"confirms","was":0.34,"read":"2026-12-23"}
 {"field":"published.zeroTo100S","found":3.9,"doc":"porsche/porsche-718-cayman-gt4-pdk-technical-data-2020","at":"page 4","quote":"0 – 100 km/h 3.9 s","verdict":"confirms","was":3.9,"read":"2026-12-23"}
 {"field":"dimensions.shape","found":"Coupé","doc":"adac/porsche-718-cayman-gt4-pdk-12-20-03-24-adac-data","quote":"Karosserie | Coupe","verdict":"confirms","was":"coupe","read":"2026-12-23"}
-{"field":"body.frontShare","basis":"estimate","note":"Porsche publishes no split of the GT4; a test of the 718 Spyder with the manual prints 44 % in front, of another body and gearbox."}
 {"field":["dimensions.frontOverhangM","dimensions.rearOverhangM"],"basis":"estimate","from":["dimensions.lengthM","body.wheelbaseM"],"note":"Porsche prints the length and the wheelbase; how the 1972 mm between them part into the overhangs was read off the silhouette."}
 {"field":"dimensions.groundClearanceM","basis":"estimate","note":"Porsche gives none for the GT4, only that it stands 30 mm lower than the 718."}
 {"field":"packaging.crankFront","basis":"estimate","by":"vehicle/engine-place","note":"Placed so that the crown wheel of its transaxle stands on the rear axle’s line; the height by eye."}
 {"field":"published.vmaxLimited","basis":"derived","from":["published.vmaxKmh"],"by":"vehicle/top-speed-rule","note":"Porsche gives 304 km/h with the manual and 302 with the PDK: the gearbox decides it and no electronics."}
+{"field":"body.frontShare","found":0.43,"doc":"press/718-cayman-gt4-vs-911-gt3-duell-der-mega-porsche-2022","quote":"57 Prozent des Gewichts auf der Hinterachse","verdict":"confirms","was":0.43,"read":"2026-12-24","note":"A PDK car with the Clubsport package on AUTO BILD’s scales, whole per cent."}

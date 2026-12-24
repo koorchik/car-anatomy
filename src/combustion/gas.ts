@@ -16,7 +16,7 @@ export const REFERENCE_K = 298 as KelvinAbsolute;
 /** What a diesel compresses. Its γ follows the enthalpy of dry air within 1.3 % from 500 to 1200 K. @source combustion/gas-air */
 export const AIR: Gas = { a: 1.42, b: 8e-5, r: 287 };
 
-/** Gas constant of petrol vapour, about 108 g/mol. */
+/** Gas constant of petrol vapour, about 108 g/mol. @source combustion/gas-fresh */
 export const PETROL_VAPOUR_R = 77;
 
 /**

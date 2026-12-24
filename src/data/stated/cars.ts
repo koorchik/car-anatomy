@@ -177,9 +177,10 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://newsroom.porsche.com/dam/jcr:c3c85a80-ec8c-4621-b26c-bd857871e973/PAG_718_Cayman_GT4_PDK_EN.pdf',
       'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/porsche/cayman/982c/315124/',
     ],
-    secondary: [],
+    secondary: [
+      'https://www.autobild.de/artikel/porsche-718-cayman-gt4-porsche-911-gt3-vergleich-21256469.html',
+    ],
     unverified: [
-      'body.frontShare',
       'dimensions.frontOverhangM',
       'dimensions.rearOverhangM',
       'dimensions.groundClearanceM',
@@ -219,11 +220,11 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v15500/v15500R002.pdf',
     ],
     secondary: [
+      'https://www.autobild.de/artikel/porsche-911-carrera-t-28462099.html',
       'https://www.auto-data.net/en/porsche-911-992-carrera-t-3.0-385hp-pdk-46703',
     ],
     unverified: [
       'years',
-      'body.frontShare',
       'dimensions.groundClearanceM',
       'packaging.crankFront',
       'body.cgHeightM',

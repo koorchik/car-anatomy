@@ -21,6 +21,7 @@ export function modeSentence(set: DriveModeSet): string {
   return t('Режим міняє {parts}, а не повну потужність двигуна.', { parts: listed(parts) });
 }
 
+/** By the figure of a mode, or by the part it belongs to. */
 const ESTIMATE: Readonly<Record<string, () => string>> = {
   pedalPower: () => t('відповідь педалі'),
   'shift.later': () => t('точки перемикання'),
@@ -34,7 +35,8 @@ const ESTIMATE: Readonly<Record<string, () => string>> = {
 /** The set's figures no maker publishes, by their names. Throws for a path without a name. */
 export function modeEstimates(set: DriveModeSet): string[] {
   const names = set.unverified.map((path) => {
-    const name = ESTIMATE[path];
+    const figure = path.replace(/^modes\[\d+\]\./, '');
+    const name = ESTIMATE[figure] ?? ESTIMATE[figure.split('.')[0]!];
     if (!name) throw new Error(`drive modes: no name for the estimate ${path}`);
     return name();
   });

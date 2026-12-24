@@ -35,6 +35,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
   'fr': {
     sources: [
       'https://historicdb.fia.com/sites/default/files/car_attachment/1662735601/homologation_form_number_5327_group_a.pdf',
+      'https://historicdb.fia.com/sites/default/files/car_attachment/1601058002/homologation_form_number_5327_group_n.pdf',
       'https://www.lfs.net/attachment/44487',
     ],
     secondary: [
@@ -62,6 +63,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://hondanews.com/en-US/honda-automobiles/releases/2021-civic-type-r-specifications-features',
       'https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1',
       'https://web.archive.org/web/20051224015449/http://www.memz.com.ua:80/html/memz-245.htm',
+      'https://hondanews.com/en-US/honda-automobiles/releases/2017-civic-type-r-specifications-features',
       'https://global.honda/en/technical-review/PDF/031-1/31-1_69e.pdf',
     ],
     secondary: [
@@ -91,6 +93,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_333_4Motion_With_Haldex.pdf',
       'https://www.volkswagen-newsroom.com/en/the-golf-r-international-driving-presentation-ellmau-2010-2348/all-wheel-drive-of-the-golf-r-2371',
       'https://www.audi-technology-portal.de//en/drivetrain/quattro_en/audi-quattro-with-ultra-technology-en',
+      'https://autoprove.net/wp-content/uploads/2020/09/f60112d785a095b7c465b3f248d705bb-1.pdf',
     ],
     secondary: [
       'https://motor-fan.jp/article/1530650/',

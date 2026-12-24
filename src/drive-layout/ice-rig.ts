@@ -198,6 +198,7 @@ export interface IceFacts {
  * @source drivetrains/ice-scene
  */
 const PAST_LIMIT = 0.05;
+/** @source drivetrains/ice-scene */
 const MOST_OF_WAY = 0.5;
 
 export function iceFacts(run: IceRun): IceFacts {

@@ -6,9 +6,11 @@ import type { CrankDegrees, Kilograms } from '../shared/units.ts';
 import { newRecord, runCycle } from './cycle.ts';
 import type { ChargeState, Cylinder, Operating } from './cylinder.ts';
 
-/** The shortest opening of the intake valves the search tries, and the latest closing: a little past BDC the air is at its most. */
+/** The shortest opening of the intake valves the search tries, and the latest closing: a little past BDC the air is at its most. @source combustion/numerics */
 export const SHORTEST_INTAKE = 40;
+/** @source combustion/numerics */
 const LATEST = 560;
+/** @source combustion/numerics */
 const WITHIN = 0.25;
 
 /**

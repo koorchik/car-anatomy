@@ -20,15 +20,18 @@ export const COMBUSTION_EFFICIENCY = 0.92;
 /**
  * λ a homogeneous petrol charge burns at. Leaner, the flame dies between the plug and the walls (MIT 2.61, lecture 10), and
  * the speed correlation has nothing left but its floor; richer, there is as little to burn with. As in the designer.
+ * @source combustion/flammable
  */
 export const RICHEST = 0.65;
+/** @source combustion/flammable */
 export const LEANEST = 1.5;
 /**
  * Crank degrees from the spark to a tenth burnt past which a flame is no longer the same from one cycle to the next: some
  * burn late, some go out [estimate: λ 1.4 to 1.5 at full throttle, the usual lean limit of such an engine].
+ * @source combustion/flammable
  */
 export const STEADY_START = 40 as CrankDegrees;
-/** Less than this of the charge burnt when the exhaust opens: the flame did not finish. */
+/** Less than this of the charge burnt when the exhaust opens: the flame did not finish. @source combustion/flammable */
 export const FINISHED = 0.98;
 
 /** @source combustion/standard-atmosphere */

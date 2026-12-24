@@ -252,12 +252,13 @@ export function steepestRise(r: CycleRecord): number {
   return best;
 }
 
-/** The compressed air's and the fire's heat ratio, near enough to take the piston's own work out of a rise [estimate]. */
+/** The compressed air's and the fire's heat ratio, near enough to take the piston's own work out of a rise [estimate]. @source combustion/fire-rise */
 const RISE_GAMMA = 1.33;
 
 /**
  * The steepest rise that the fire alone gives, Pa per crank degree, and where: what the pressure gains over a gas that only
  * the piston squeezes and lets go. steepestRise mixes the two, and under boost the piston's part hides the fire's.
+ * @source combustion/fire-rise
  */
 export function fireRise(r: CycleRecord): { rate: number; angle: CrankDegrees } {
   let rate = 0;

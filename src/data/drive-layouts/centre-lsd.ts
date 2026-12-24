@@ -7,8 +7,10 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
-import { allSources, statedOf } from '../../shared/stated.ts';
+import { allSources, sourcesOf, statedOf } from '../../shared/stated.ts';
+import { STATED as CARS } from '../stated/cars.ts';
 import { STATED } from '../stated/drive-layouts.ts';
+import { STATED as DRIVELINES } from '../stated/drivelines.ts';
 
 export const CENTRE_LSD_ARTICLE: LayoutArticle = {
   lead: () =>
@@ -51,13 +53,13 @@ export const CENTRE_LSD_ARTICLE: LayoutArticle = {
   ],
   seeAlso: ['full-time', 'hang-on', 'vectoring'],
   variants: {
-    // The record's own sources (src/data/drivelines/audi-q5-8r.ts) and docs/research/awd-layouts.md §1.1.
+    // It stands on the records of the car and its driveline (src/data/cars, src/data/drivelines) and on docs/research/awd-layouts.md §1.1.
     'audi-q5-8r': {
       car: () =>
         t('Перший Q5 крутить обидві осі завжди. Двигун стоїть уздовж авто, а планетарний самоблок — одразу за коробкою. Від нього кардан іде до заднього моста, а бічний вал повертається вздовж коробки до переднього. Audi писала 2008 року: 40:60 у звичайному русі, а коли вісь втрачає зчеплення, до 65 % моменту вперед або до 85 % назад. Керувати тут нема чим: диски притискають косі зубці самих шестерень. Диференціали в мостах вільні.'),
       verify: () =>
         t('Текст Audi 2008 року ми читали лише в копії на сторонньому сайті. Технічний портал Audi для вузла станом на 2011 рік називає інші межі: 60 % вперед і 80 % назад. Головну передачу 4,66 узято з таблиці журналу auto motor und sport, одну для обох мостів. Маса 1730 кг теж із копії того тексту. Audi має гальмівне блокування коліс EDL, але цифр не дає, тож у сценах його закон ілюстративний. Висоту центра мас пораховано з коефіцієнта NHTSA для цього кузова. Оцінено розподіл ваги, положення й розміри валів, інерцію коліс.'),
-      sources: allSources(statedOf(STATED, 'centre-lsd/audi-q5-8r')),
+      sources: sourcesOf(statedOf(DRIVELINES, 'audi-q5-8r'), statedOf(CARS, 'audi-q5-8r')),
     },
   },
   sources: allSources(statedOf(STATED, 'centre-lsd')),

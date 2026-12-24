@@ -108,8 +108,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://www.audi-technology-portal.de/en/download?file=670',
     ],
     secondary: [
-      'https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/',
       'https://pdfcoffee.com/ssp433-audi-q5-pdf-free.html',
+      'https://workshop-manuals.com/audi/q5_mk1/7_speed_dual_clutch_gearbox_0b5_s_tronic/technical_data/allocation_of_gearbox_to_engine/',
       'https://www.audiblog.nl/2008/07/q5-in-detail',
     ],
     unverified: [
@@ -124,7 +124,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'rear.halfshaft',
       'wheelInertia',
       'driveline.diffOutputs',
-      'rear.finalDrive.teeth',
     ],
   },
   'audi-q5-fy': {

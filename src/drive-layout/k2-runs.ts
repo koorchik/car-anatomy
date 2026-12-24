@@ -151,7 +151,7 @@ export const TIGHT_TURN_RUN: TightTurnRun = Object.freeze({ kind: 'tight-turn', 
  *  it goes on [our choice]. @source drivetrains/k2-runs */
 export const RAMP_RUN: RampRun = Object.freeze({ kind: 'ramp', footM: 0.4, heightM: 1, speedKmh: 1, brake: null, pastM: 0.3, standsS: 3, maxS: 25 });
 
-/** Two fifths of the pedal, a brisk start in town, for as long as the box takes through its lower gears [our choice]. */
+/** Two fifths of the pedal, a brisk start in town, for as long as the box takes through its lower gears [our choice]. @source drivetrains/k2-runs */
 export const PEDAL_RUN: PedalRun = Object.freeze({ kind: 'pedal', pedal: 0.4, maxS: 12 });
 
 /** Seconds between samples of the record: a frame of a 60 Hz picture. */

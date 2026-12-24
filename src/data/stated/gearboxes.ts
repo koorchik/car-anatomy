@@ -11,8 +11,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://www.auto-motor-und-sport.de/oldtimer/getrag-5-gang-265-275-dogleg-schaltgetriebe-erster-gang-hinten-links/',
     ],
     unverified: [
-      'layout.desc.reverse.teeth',
-      'layout.desc.reverse.engage',
       'layout.desc.sleeves',
       'layout.desc.main.module',
       'layout.desc.speeds[0].module',
@@ -22,6 +20,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'layout.desc.reverse.module',
       'layout.desc.reverse.helix',
       'layout.desc.reverse.side',
+      'layout.desc.reverse.shift',
       'layout.desc.main.faceWidth',
       'layout.desc.speeds[0].faceWidth',
       'layout.desc.speeds[1].faceWidth',
@@ -32,7 +31,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'layout.desc.meshEfficiency',
       'layout.desc.sleeveWidth',
       'layout.desc.counterHand',
-      'layout.desc.reverse.shift',
     ],
   },
   'manual-rwd/bmw-m3-e46': {
@@ -586,8 +584,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
     unverified: [
       'layout.desc.sets[0].planets',
       'layout.desc.sets[1].planets',
-      'layout.desc.sets[2].planets',
-      'layout.desc.sets[3].planets',
       'layout.desc.sets[0].module',
       'layout.desc.sets[0].faceWidth',
       'layout.desc.sets[0].z',
@@ -760,7 +756,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://www.audiblog.nl/2008/07/q5-in-detail',
     ],
     unverified: [
-      'layout.desc.final.teeth',
       'layout.desc.speeds[0].module',
       'layout.desc.speeds[0].shift',
       'layout.desc.speeds[1].module',
@@ -803,8 +798,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'layout.desc.meshEfficiency',
       'layout.desc.sleeveWidth',
       'layout.desc.inputHand',
-      'layout.desc.reverse.teeth',
-      'published.finalDrive',
     ],
   },
   'audi-0cj': {
