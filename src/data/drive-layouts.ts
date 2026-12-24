@@ -55,7 +55,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'ford-focus-rs-mk3': { powerHp: 350, compared: false, standInChassis: true },
   // 147 + 188 kW.
   'tesla-model-3-lr-awd': { powerHp: 455, compared: false, standInChassis: true },
-  'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true, rti: 319 },
+  'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true, rti: 320 },
   'audi-q5-fy': { powerHp: 265, compared: false, standInChassis: true, rti: 297 },
   'porsche-macan-95b': { powerHp: 265, compared: false, standInChassis: true, weighedBy: 'auto motor und sport' },
 };
