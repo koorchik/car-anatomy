@@ -1,10 +1,11 @@
 // What a visitor can set on the page «Inside the cylinder» and what the demonstrations say of it (src/ui/cylinder/). Every
 // control has to move a figure the page shows or say why it does not, and every sentence of a demonstration that claims a
-// more or a less is held here for all the engines the page walks through.
+// more or a less is held here for every petrol layout of the catalogue and the engines the page walks through.
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { engineById } from '../src/data/engines.ts';
+import { CYLINDER_ENGINES } from '../src/data/cylinder-engines.ts';
+import { engineById, ENGINES } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { BarGauge, CrankDegrees, CrankRpm, Hertz, Millimetres, Pascals } from '../src/shared/units.ts';
 
@@ -16,13 +17,14 @@ const { CONTROLS } = await import('../src/ui/cylinder/controls.ts');
 const { CYLINDER_DEMOS } = await import('../src/ui/cylinder/demos.ts');
 const { figuresOf, resultLine } = await import('../src/ui/cylinder/figures.ts');
 const { clampSetup, PETROLS, SPARK_FROM, SPARK_TO } = await import('../src/ui/cylinder/setup.ts');
-const { CYLINDER_WALK } = await import('../src/ui/cylinder/choice.ts');
+const { kindOf } = await import('../src/ui/cylinder/kinds.ts');
 const { flashAt, KNOCK_SHOWN_DEG, ringAt, ringingPressure } = await import('../src/scene/cylinder/knock-ring.ts');
 const { KnockFlash } = await import('../src/scene/cylinder/knock-flash.ts');
 const { pingSamples } = await import('../src/ui/cylinder/knock-sound.ts');
 
 type Run = InstanceType<typeof CylinderRun>;
 const S14 = 'i4/bmw-m3-e30-s14';
+const PETROL = [...new Set([...CYLINDER_ENGINES, ...ENGINES.filter((e) => e.layout.kind !== 'wankel').map((e) => e.id)])].filter((id) => kindOf(engineById(id)!) === 'petrol');
 const ready = (id: string): Run => {
   const run = new CylinderRun(buildEngine(engineById(id)!));
   finish(run.prepare());
@@ -126,7 +128,7 @@ describe('the controls of the cylinder', () => {
   }, 60_000);
 
   it('warns of a valve that would meet the piston, and never of the factory\'s own timing', () => {
-    for (const id of [S14, ...CYLINDER_WALK.map((w) => w.id)]) {
+    for (const id of PETROL) {
       const run = new CylinderRun(buildEngine(engineById(id)!));
       expect(run.valveHit(run.factory), id).toBe(0);
     }
@@ -208,7 +210,7 @@ describe('the demonstrations of the cylinder', () => {
 
   it('claim only what the model gives, on every engine the page walks through and the hardest it can be linked to', () => {
     // 7:1 with boost and without, the widest bore, and a V8 that no late spark saves at 14:1.
-    for (const id of [S14, ...CYLINDER_WALK.map((w) => w.id), 'i5/audi-quattro-wr', 'b2/tatra-11', 'v2/ducati-1299-panigale', 'v8-cross/camaro-ss-lt1']) {
+    for (const id of [...PETROL, 'i5/audi-quattro-wr', 'b2/tatra-11', 'v8-cross/camaro-ss-lt1']) {
       const run = ready(id);
       /** Each step as the page sets it: the cycle on show, the pale one, the sentence. */
       const played = Object.fromEntries(

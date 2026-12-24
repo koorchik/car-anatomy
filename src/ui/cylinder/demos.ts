@@ -107,7 +107,8 @@ const LESS = 3;
  * step: a boosted engine has it already, and one made for 7:1 needs no 12.5.
  */
 const knocking = (run: CylinderRun): Partial<CylinderSetup> => {
-  const own = run.factory.compression;
+  // An old engine that squeezes less than the slider's usual start knocks at nothing near its own.
+  const own = Math.max(COMPRESSION.from, run.factory.compression);
   return { compression: run.boosted ? Math.max(COMPRESSION.from + 1.5, Math.min(own, 9.5)) : Math.max(own, Math.min(12.5, own + LESS)), fuel: 'ai92' };
 };
 /** What a cure did, or that at this compression no spark is late enough. */
