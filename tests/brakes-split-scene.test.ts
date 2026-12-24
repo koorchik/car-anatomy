@@ -24,7 +24,7 @@ import { aQuery, brakesB, brakesOn, pageBase, rememberedIn } from '../src/ui/bra
 import { factorySetup, setupQuery } from '../src/ui/brakes/setup.ts';
 import { PLAN, splitPlan, strobes } from '../src/ui/brakes/split-chart.ts';
 import { fateOf, LANE_HALF_M, SplitPlayback, stills } from '../src/ui/brakes/split-playback.ts';
-import { clampSplit, lateQuery, LATE_HANDS, onRoadOf, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitSetup } from '../src/ui/brakes/split-setup.ts';
+import { clampSplit, lateQuery, LAST_HANDS, LATE_HANDS, onRoadOf, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitSetup } from '../src/ui/brakes/split-setup.ts';
 import { differsText, splitCard, splitCompare } from '../src/ui/brakes/split-words.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
 
@@ -217,6 +217,15 @@ describe('what the page says', () => {
     expect(rememberedIn(query)).toEqual({ has: true, compared: true });
     expect(splitFromQuery(query, factoryOf(page))).toEqual({ ...factoryOf(page), ...late });
     expect(onRoadOf(splitFromQuery(query, factoryOf(page)), splitFromQuery(aQuery(query)!, factoryOf(page)))).toEqual({ ...factoryOf(page), ...late, ...unit(page, { yawDelay: false }) });
+  }, 60_000);
+
+  it.each(PAGES)('%s: the latest hands of the note hold the car, and a tenth of a second later they do not', (page) => {
+    const last = LAST_HANDS[page]!;
+    for (const [yawDelay, handDelay] of [[false, last.atOnce], [true, last.byDegrees]] as const) {
+      const fate = (delay: number): string => fateOf(playOf(page, { handDelay: delay, ...unit(page, { yawDelay }) }).end);
+      expect(fate(handDelay), `delay ${yawDelay}`).toBe('kept');
+      expect(fate(Number((handDelay + SPLIT_RANGES.handDelay.step).toFixed(1))), `delay ${yawDelay}, later`).not.toBe('kept');
+    }
   }, 60_000);
 
   it('has a card for every moment, and names the side the car goes to', () => {

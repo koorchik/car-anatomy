@@ -8,14 +8,15 @@ import { electronicsOf } from '../src/brakes/abs.ts';
 import { askAtLeast, askAtMost, BrakeUnit, newBrakeDemand, newSensorReadings, type BrakeController, type BrakeDemand, type BrakeSense } from '../src/brakes/control.ts';
 import { Hydraulics } from '../src/brakes/hydraulics.ts';
 import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
-import { CounterSteer, DEFAULT_HANDS, splitMomentNm, yawMoments, type HandsParams, type YawMoments } from '../src/brakes/runs/mu-split.ts';
+import { CounterSteer, DEFAULT_HANDS, splitMomentNm, TEST_STRIPS, yawMoments, type HandsParams, type YawMoments } from '../src/brakes/runs/mu-split.ts';
 import { newStopMoment, sampleStop, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { DELAY_DEFAULT, DELAY_SLOWEST, DELAY_START, DELAY_STEP, SelectLowControl, splitElectronicsOf, USUAL_SPLIT_CONTROL, YawDelayControl, type SplitChoice } from '../src/brakes/split.ts';
 import { Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
-import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
+import { brakeChassis, stopPartsOf, stopRunOf } from '../src/data/brake-stops.ts';
+import { chassisCarById } from '../src/data/chassis.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
 import { G } from '../src/vehicle/constants.ts';
@@ -29,8 +30,8 @@ const TESLA = 'tesla-model-3-lr-awd';
 const DEG = Math.PI / 180;
 const BAR = PA_PER_BAR;
 const NONE = S(0);
-/** The E30 on its own thin bars (19 and 14.5 mm, the FIA form) is at the edge: without the delay it needs the hands
- *  twice as soon as the default ones. */
+/** Sooner than any person. The E30 on its own thin bars (19 and 14.5 mm, the FIA form) needs such hands without the delay
+ *  here, where the ice is 20 times as slippery as the dry side. On the strips anti-locks are tested on it does not (below). */
 const READY: HandsParams = { ...DEFAULT_HANDS, delayS: S(0.15) };
 const FAST: HandsParams = { rate: RadS(50 * DEG), delayS: S(0) };
 
@@ -150,6 +151,33 @@ describe('the hands decide', () => {
     expect(first).toBeGreaterThan(DEFAULT_HANDS.delayS);
     expect(first).toBeLessThan(DEFAULT_HANDS.delayS + 0.1);
   });
+});
+
+// The ice of the site is far slipperier against its dry road than any strip a car has been tested on. These two are
+// documented, and there a driver who takes the wheel late holds every car, the E30 without the delay too.
+describe('on the strips anti-locks are tested on', () => {
+  for (const car of [E30, GT4, TESLA]) {
+    for (const [name, { kmh, high, low }] of Object.entries(TEST_STRIPS)) {
+      it(`${name}: ${car} is held by hands 0.7 s late, with no delay of the pressure`, () => {
+        const tyre = car === GT4 ? 'semi' : 'street';
+        const request = { car, tyre, fromKmh: kmh, surface: ['ice', 'dry', 'ice', 'dry'], onRoad: true, sides: { yawDelayS: NONE, selectLow: true }, hands: { ...DEFAULT_HANDS, delayS: S(0.7) } } as const;
+        const { spec, common } = stopPartsOf(request);
+        const chassis = brakeChassis(car, tyre);
+        const tyres = chassisTyres(chassis);
+        const dry = chassis.corners.reduce((sum, c, w) => sum + longitudinalPeakN(tyres[w < RL ? 0 : 1].set, c.staticN), 0) / (chassis.massKg * G);
+        const road = { ...common.road!, left: low / dry, right: high / dry };
+        const r = new StopRun({ ...common, road, hydraulics: new Hydraulics(spec), brakes: new ColdBrakes(spec) }).finish();
+        expect(yawOf(r)).toBeLessThan(7);
+        // The rule bounds the steering wheel too, 120° in the first two seconds [Annex 6, 5.3.7]; NHTSA had no such bound,
+        // and the Tesla has no published ratio here.
+        const steering = chassisCarById(car)?.steering;
+        if (name !== 'un' || !steering || !('ratioCentre' in steering)) return;
+        let wheel = 0;
+        for (const m of moments(r)) wheel = Math.max(wheel, (Math.abs(m.steer) / DEG) * steering.ratioCentre);
+        expect(wheel).toBeLessThan(120);
+      });
+    }
+  }
 });
 
 describe('the yaw build-up delay', () => {
