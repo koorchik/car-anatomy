@@ -9,7 +9,7 @@ import type { CarHeatFrame } from '../tyres/car-heat.ts';
 import type { ShiftPhase } from '../drivetrain/control/manual.ts';
 import type { Celsius, CrankRpm, Hertz, Joules, Metres, MetresPerS, MetresPerS2, RadPerS, Rpm, Seconds, WheelNm } from '../shared/units.ts';
 import type { LapDriverPhase } from './lap-driver.ts';
-import type { LaunchPhase } from './launch-driver.ts';
+import type { LaunchPhase } from '../drivetrain/launch-protocol.ts';
 import { RoadChassis, newBodyPose, type BodyPose } from './road-chassis.ts';
 import { blankFrame, carMotion } from './frame-motion.ts';
 import type { VehicleLoad } from './vehicle-load.ts';
