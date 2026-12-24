@@ -61,7 +61,7 @@ export const DWELL_STEP_S = 1 / 3000;
 const STEPS_PER_SAMPLE = 60;
 
 /** The front wheels' steer `t` seconds into the steering, to the left first. @source brakes/sine-dwell */
-export function dwellSteer(amplitude: Rad, t: number): Rad {
+export function dwellSteer(amplitude: Rad, t: S): Rad {
   if (t <= 0 || t >= STEER_ENDS_S) return 0 as Rad;
   if (t > DWELL_FROM && t < DWELL_FROM + DWELL_S) return -amplitude as Rad;
   return (amplitude * Math.sin(2 * Math.PI * SINE_HZ * (t <= DWELL_FROM ? t : t - DWELL_S))) as Rad;
@@ -151,7 +151,7 @@ export class SineDwellRun {
 
   private step(): void {
     const { car } = this;
-    car.steer = dwellSteer(this.amplitude, this.steps * DWELL_STEP_S);
+    car.steer = dwellSteer(this.amplitude, (this.steps * DWELL_STEP_S) as S);
     car.setDrive(0);
     car.step(DWELL_STEP_S);
     this.steps++;

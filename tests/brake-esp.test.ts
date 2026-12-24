@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { electronicsOf } from '../src/brakes/abs.ts';
-import { BrakeUnit, newBrakeDemand, newSensorReadings } from '../src/brakes/control.ts';
+import { BrakeUnit, newBrakeDemand, newSensorReadings, type BrakeController } from '../src/brakes/control.ts';
 import { ESP_MIN_MS, espElectronicsOf, NO_WHEEL, StabilityControl } from '../src/brakes/esp.ts';
 import { Hydraulics } from '../src/brakes/hydraulics.ts';
 import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
@@ -11,7 +11,7 @@ import { DWELL_LIMITS, dwellAmplitudes, dwellSteer, goesAside, settles, SINE_HZ,
 import { RULE_SPEED, SlowSteerRun } from '../src/brakes/runs/slow-steer.ts';
 import { StopRun, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { fitUnit } from '../src/brakes/runs/unit-on-car.ts';
-import { M, Ms, Pa, RadS, S, type Rad } from '../src/brakes/units.ts';
+import { M, Ms, Nm, Pa, RadS, S, type Rad } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { espFit, espMooseOf, sineDwellOf, sineDwellSeriesOf, steadyCornering, steeringRatio, type StabilityRequest } from '../src/data/brake-stability.ts';
@@ -37,7 +37,7 @@ const dwell = (r: StabilityRequest, amplitude = EIGHT): SineDwellResult => sineD
 
 describe('the test of FMVSS 126', () => {
   it('steers one period of 0.7 Hz with half a second at its second peak', () => {
-    const at = (t: number): number => dwellSteer(EIGHT, t);
+    const at = (t: number): number => dwellSteer(EIGHT, S(t));
     expect(at(0.25 / SINE_HZ)).toBeCloseTo(EIGHT, 12);
     expect(at(0.5 / SINE_HZ)).toBeCloseTo(0, 12);
     for (const t of [0, 0.2, 0.49]) expect(at(0.75 / SINE_HZ + t)).toBeCloseTo(-EIGHT, 12);
@@ -332,6 +332,31 @@ describe('where there is nothing to correct', { timeout: 60_000 }, () => {
       expect(fitted.result, car).toEqual(plain.result);
       expect(Buffer.from(fitted.data.buffer).equals(Buffer.from(plain.data.buffer)), car).toBe(true);
     }
+  });
+});
+
+describe('a unit on somebody else’s car', () => {
+  it('takes the push of the engine away while it asks for nothing, and leaves its drag', () => {
+    const free = new FreeCar(brakeChassis(E30, 'street'));
+    free.place(0, 0, 0, 30, 0);
+    const cut: BrakeController = {
+      place: 'raise', reset() {}, snapshotSize: () => 0, snapshot() {}, restore() {},
+      step: (_, demand) => void (demand.engineNm = Nm(0)),
+    };
+    const seen: number[] = [];
+    const step = free.step.bind(free);
+    free.step = (dt) => {
+      seen.push(free.bus.driveNm[RL]!);
+      step(dt);
+    };
+    fitUnit(free, { brakes: new ColdBrakes(brakesOf(E30)!.spec), electronics: () => [cut] }, newSkidpadTrace(1));
+    for (const push of [500, 500, 500, -80]) {
+      free.setDrive(0);
+      free.bus.driveNm.fill(push);
+      free.step(1 / 3000);
+    }
+    // The engine hears of it a step late.
+    expect(seen).toEqual([500, 0, 0, -80]);
   });
 });
 

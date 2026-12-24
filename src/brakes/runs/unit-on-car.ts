@@ -2,8 +2,10 @@
 // and knows nothing of brakes. fitUnit puts the unit before every step of that one car, so the manoeuvres of the
 // suspension section run with stability control on board and without a line of theirs changed.
 //
-// Nobody's foot is on the pedal. The unit's pressures become torques on the bus on top of what the drive has put there,
-// and the engine gives nothing while the unit asks it for nothing. A unit with nothing to do leaves the car's motion as
+// Nobody's foot is on the pedal, so the unit does not suit a manoeuvre that brakes by itself: it would take a braked wheel
+// for a free one. Its pressures become torques on the bus on top of what the manoeuvre puts there anew before every step.
+// While the unit asks the engine for nothing, the engine pushes no wheel, a step late, as one that is told by wire; what
+// it holds the car back with stays. The unit is told of the torque the engine gives, not of the one the driver asks. A unit with nothing to do leaves the car's motion as
 // it is without one, bit for bit.
 //
 // EspLog keeps what the unit did beside the samples of the car's trace (skidpad.ts), for a scene that plays them. No DOM;
@@ -73,10 +75,10 @@ export function fitUnit(car: FreeCar, fit: UnitFit, trace: SkidpadTrace): Fitted
   const step = car.step.bind(car);
   car.step = (dt) => {
     fitted.catchUp();
+    if (unit.demand.engineNm <= 0) for (let w = 0; w < WHEELS; w++) bus.driveNm[w] = Math.min(0, bus.driveNm[w]!);
     const pressure = unit.step(foot, readSensors(car, sensors), dt as S);
     fit.brakes.torques(pressure, bus.omega, torque);
     for (let w = 0; w < WHEELS; w++) bus.brakeNm[w]! += torque[w]!;
-    if (unit.demand.engineNm <= 0) bus.driveNm.fill(0);
     step(dt);
   };
   return fitted;
