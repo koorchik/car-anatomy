@@ -7,7 +7,7 @@
 {"searched": ["PRESSURE_KT_SLOPE"], "read": "2026-12-23", "note": "Stays an estimate from two .tir files."}
 {"searched": ["BRUSH_SLIP_STIFFNESS.semi", "BRUSH_SLIP_STIFFNESS.slick", "TYRE_SETS"], "read": "2026-12-23", "note": "No public force-and-moment file of a semi-slick or a slick road tyre was found."}
 {"field": "TYRE_MU.slick", "basis": "derived", "from": ["TYRE_MU.semi"], "by": "tyres/type-spacing"}
-{"field": "TYRE_MU.classic", "basis": "estimate", "note": "No dry test of a tyre of the 1950s or 60s was found; 0.8 puts it some 30 % under a sport summer tyre of today and is a guess."}
+{"field": "TYRE_MU.classic", "basis": "estimate", "note": "No dry test of a car tyre of that age was found; 0.8 puts it some 30 % under a sport summer tyre of today and is a guess."}
 {"field": ["TYRE_MU.touring", "TYRE_MU.track200", "TYRE_MU.allseason", "TYRE_MU.winter", "TYRE_MU.nordic", "TYRE_MU.studded", "TYRE_MU.offroad", "TYRE_MU.rain"], "basis": "derived", "from": ["TYRE_MU.street", "STREET_SHARE"], "by": "the street tyre’s friction times the share of the type"}
 {"field": "STREET_SHARE.touring", "basis": "estimate", "by": "tyres/street-share", "note": "Between the fields of the ADAC, where an ordinary summer tyre stops on 0.96 to 1.11, and the 0.97 of the TCS’s small one."}
 {"field": "STREET_SHARE.track200", "basis": "derived", "from": ["TYRE_MU.street"], "by": "tyres/type-spacing"}
