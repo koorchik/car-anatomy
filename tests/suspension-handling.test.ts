@@ -4,6 +4,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { pageCar, suspensionPage, SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { stateOf } from '../src/shared/state.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { handlingBaseDesign, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf } from '../src/suspension-designer/roll-cars.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
@@ -532,11 +533,7 @@ describe('the ghost (stage P12b)', () => {
     for (const key of ['x', 'y', 'yaw', 'roll', 'steer', 'fz'] as const) {
       expect(two.trace[key].subarray(0, two.trace.n), key).toEqual(one.trace[key].subarray(0, one.trace.n));
     }
-    const s1 = new Float64Array(one.car.snapshotSize());
-    const s2 = new Float64Array(two.car.snapshotSize());
-    one.car.snapshot(s1, 0);
-    two.car.snapshot(s2, 0);
-    expect(s2).toEqual(s1);
+    expect(stateOf(two.car)).toEqual(stateOf(one.car));
   });
 
   it('is drawn where the car is when it has the same setup and the same moment', async () => {

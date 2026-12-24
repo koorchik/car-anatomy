@@ -23,6 +23,7 @@ import { figuresIn, originOf } from '../scripts/sources/figures.ts';
 import { documents, factsOf, isBasis } from '../scripts/sources/register.ts';
 import { OWN_DRIVELINES } from '../src/data/drivelines.ts';
 import { LINK_UNVERIFIED } from '../src/data/drivelines/link-stated.ts';
+import { stateOf } from '../src/shared/state.ts';
 import { reachable } from './import-graph.ts';
 
 const H = 1 / 3000;
@@ -50,15 +51,12 @@ const RIG_LAUNCHES: Array<[string, CentreMode, Range]> = TWO_AXLES.flatMap((carI
 
 /** Steps two vehicles alike and returns the first step at which any number of their states differs in any bit, or −1. */
 function firstDifference(a: VehicleStep, b: VehicleStep, seconds: number, before: (veh: VehicleStep) => void, step: (veh: VehicleStep) => void): number {
-  expect(b.snapshotSize()).toBe(a.snapshotSize());
-  const [sa, sb] = [new Float64Array(a.snapshotSize()), new Float64Array(b.snapshotSize())];
   for (let i = 0; i < Math.round(seconds / H); i++) {
     for (const veh of [a, b]) {
       before(veh);
       step(veh);
     }
-    a.snapshot(sa, 0);
-    b.snapshot(sb, 0);
+    const [sa, sb] = [stateOf(a), stateOf(b)];
     if (!Buffer.from(sa.buffer).equals(Buffer.from(sb.buffer))) return i;
   }
   return -1;

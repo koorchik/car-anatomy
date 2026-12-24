@@ -22,6 +22,7 @@ import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { peakSlip } from '../src/suspension/braking-peak.ts';
@@ -577,11 +578,7 @@ describe('the frame', () => {
       askAtLeast(demand, this.wheel, Pa(150 * PA_PER_BAR));
     }
     reset(): void {}
-    snapshotSize(): number {
-      return 0;
-    }
-    snapshot(): void {}
-    restore(): void {}
+    carry(): void {}
   }
 
   /** The GT4 rolling at 90 km/h with one front wheel braked by a controller for a second. */
@@ -676,13 +673,10 @@ describe('the frame', () => {
     a.car.place(0, 0, 0, 25, 0.02);
     a.unit.reset(readSensors(a.car, a.sensors));
     go(a, 1700);
-    const state = new Float64Array(a.unit.snapshotSize());
-    a.unit.snapshot(state, 0);
+    const state = stateOf(a.unit);
     const b = make();
-    b.unit.restore(state, 0);
-    const again = new Float64Array(state.length);
-    b.unit.snapshot(again, 0);
-    expect([...again]).toEqual([...state]);
+    setState(b.unit, state);
+    expect(stateOf(b.unit)).toEqual(state);
     // The same senses to both: the car itself is the first one's.
     for (let k = 0; k < 900; k++) {
       const sensed = readSensors(a.car, a.sensors);

@@ -28,6 +28,7 @@
 // It steps on the audio thread inside VehicleLoad: plain numbers, no allocation, no text. The spec is built on the main
 // thread (car-load.ts), since the ids live beside the gearbox derivation; snapshot() carries the whole state.
 
+import type { State } from '../../shared/state.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import type { ViscousHumpDef } from '../spec.ts';
 import type { Range } from '../awd.ts';
@@ -106,6 +107,7 @@ export interface DrivelineFrame {
 }
 
 const RANGES = ['high', 'low'] as const;
+const RANGES_IN = [...RANGES, 'none'] as const;
 
 /** @source drivetrains/dog-window */
 export class DrivelineControl {
@@ -254,69 +256,19 @@ export class DrivelineControl {
     return f;
   }
 
-  /** Numbers in a snapshot without the brakes' own, the cut halfshaft's and the wheels' clutches', and with them, in that order. */
-  static readonly SNAPSHOT = 10;
-
-  /** Of the wheels' clutches: the drive torque they share and the other axle's spin, then each axle's two capacities and its split from outside. */
-  private get vectoringSize(): number {
-    return this.vectoring.length ? 2 + 5 * this.vectoring.length : 0;
-  }
-
-  private cutAt(): number {
-    return DrivelineControl.SNAPSHOT + (this.brakes ? BrakeControl.SNAPSHOT : 0);
-  }
-
-  private get vectoringAt(): number {
-    return this.cutAt() + (this.coupling?.snapshotSize() ?? 0);
-  }
-
-  snapshotSize(): number {
-    return this.vectoringAt + this.vectoringSize;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.coupling?.capacity ?? 0;
-    out[o + 1] = RANGES.indexOf(this.range);
-    out[o + 2] = this.rangeIn === 'none' ? -1 : RANGES.indexOf(this.rangeIn);
-    out[o + 3] = this.lock ? 1 : 0;
-    out[o + 4] = this.clutchLevel;
-    out[o + 5] = this.dog ? 1 : 0;
-    out[o + 6] = this.dogIn ? 1 : 0;
-    this.hump?.snapshot(out, o + 7);
-    this.brakes?.snapshot(out, o + DrivelineControl.SNAPSHOT);
-    this.coupling?.snapshot(out, o + this.cutAt());
+  carry(state: State): void {
+    this.range = state.pick(RANGES, this.range);
+    this.rangeIn = state.pick(RANGES_IN, this.rangeIn);
+    this.lock = state.flag(this.lock);
+    this.clutchLevel = state.num(this.clutchLevel);
+    this.dog = state.flag(this.dog);
+    this.dogIn = state.flag(this.dogIn);
+    this.hump?.carry(state);
+    this.brakes?.carry(state);
+    this.coupling?.carry(state);
     if (!this.vectoring.length) return;
-    let at = o + this.vectoringAt;
-    out[at++] = this.driveNm;
-    out[at++] = this.spin;
-    for (const c of this.vectoring) {
-      c.snapshot(out, at);
-      out[at + 2] = c.split ? c.split.share : -1;
-      out[at + 3] = c.split?.outer ?? 0;
-      out[at + 4] = c.split?.hold ? 1 : 0;
-      at += 5;
-    }
-  }
-
-  restore(from: Float64Array, o: number): void {
-    if (this.coupling) this.coupling.capacity = from[o]!;
-    this.range = RANGES[from[o + 1]!] ?? 'high';
-    this.rangeIn = RANGES[from[o + 2]!] ?? 'none';
-    this.lock = from[o + 3] !== 0;
-    this.clutchLevel = from[o + 4]!;
-    this.dog = from[o + 5] !== 0;
-    this.dogIn = from[o + 6] !== 0;
-    this.hump?.restore(from, o + 7);
-    this.brakes?.restore(from, o + DrivelineControl.SNAPSHOT);
-    this.coupling?.restore(from, o + this.cutAt());
-    if (!this.vectoring.length) return;
-    let at = o + this.vectoringAt;
-    this.driveNm = from[at++]!;
-    this.spin = from[at++]!;
-    for (const c of this.vectoring) {
-      c.restore(from, at);
-      c.split = from[at + 2]! < 0 ? null : { share: from[at + 2]!, outer: from[at + 3]!, hold: from[at + 4] !== 0 };
-      at += 5;
-    }
+    this.driveNm = state.num(this.driveNm);
+    this.spin = state.num(this.spin);
+    for (const c of this.vectoring) c.carry(state);
   }
 }

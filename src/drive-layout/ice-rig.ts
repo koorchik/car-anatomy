@@ -14,9 +14,10 @@
 // exactly the threshold ahead of the mean, and the mean is the differential case, which the closed clutch ties to the
 // held engine:  v = (ω_case − threshold)·r.  tests/drive-layout-ice.test.ts holds the rig to both. No DOM, no text.
 
-import { BrakeControl, EDL_THRESHOLD } from '../drivetrain/control/brakes.ts';
+import { EDL_THRESHOLD } from '../drivetrain/control/brakes.ts';
 import { limitGrade, RIG_RPM } from '../drivetrain/diff-rig.ts';
 import type { DrivelineRecords } from '../drivetrain/driveline.ts';
+import { setState, stateOf } from '../shared/state.ts';
 import { icyRoadShare } from '../tyres/shoes.ts';
 import { G } from '../vehicle/constants.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
@@ -115,10 +116,9 @@ export class IceRun {
     if (key === this.brakes) return;
     this.brakes = key;
     const { rig } = this.own;
-    const was = new Float64Array(BrakeControl.SNAPSHOT);
-    rig.brakes?.snapshot(was, 0);
+    const was = rig.brakes && stateOf(rig.brakes);
     rig.setBrakeControl(def);
-    rig.brakes!.restore(was, 0);
+    if (was) setState(rig.brakes!, was);
     rig.brakes!.edl = setup.edl;
   }
 

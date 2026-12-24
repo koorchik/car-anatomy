@@ -40,7 +40,8 @@
 // No DOM, nothing allocated per step.
 
 import type { ManualControl } from '../drivetrain/control/manual.ts';
-import { readRequest, REQUEST_SIZE, writeRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
+import { carryRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
+import type { State } from '../shared/state.ts';
 import type { Newtons } from '../shared/units.ts';
 import type { PathPoint } from '../suspension/driver.ts';
 import { BrakeFeel } from './brake-feel.ts';
@@ -492,62 +493,31 @@ export class LapDriver {
     return this.spec.lapTimeS / this.pace;
   }
 
-  static readonly SNAPSHOT = 20 + WHEELS + REQUEST_SIZE + LapSplit.SNAPSHOT + BrakeFeel.SNAPSHOT;
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.pace;
-    out[o + 1] = this.ownGears ? 1 : 0;
-    out[o + 2] = this.visitorBrake;
-    out[o + 3] = PHASE_NAMES.indexOf(this.phase);
-    out[o + 4] = this.s;
-    out[o + 5] = this.offset;
-    out[o + 6] = this.laps;
-    out[o + 7] = this.lapStart;
-    out[o + 8] = this.lastLap;
-    out[o + 9] = this.bestLap;
-    out[o + 10] = this.wideNow;
-    out[o + 11] = this.wideLast;
-    out[o + 12] = this.integral;
-    out[o + 13] = this.throttle;
-    out[o + 14] = this.grip;
-    out[o + 15] = this.backOff;
-    out.set(this.brakeCap, o + 16);
-    out[o + 16 + WHEELS] = this.halfway ? 1 : 0;
-    out[o + 17 + WHEELS] = this.time;
-    writeRequest(this.request, out, o + 18 + WHEELS);
-    const rest = o + 18 + WHEELS + REQUEST_SIZE;
-    this.split.snapshot(out, rest);
-    out[rest + LapSplit.SNAPSHOT] = this.trembles ? 1 : 0;
-    out[rest + LapSplit.SNAPSHOT + 1] = this.tyres;
-    this.feel?.snapshot(out, rest + LapSplit.SNAPSHOT + 2);
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.pace = from[o]!;
-    this.ownGears = from[o + 1] === 1;
-    this.visitorBrake = from[o + 2]!;
-    this.phase = PHASE_NAMES[from[o + 3]!] ?? 'idle';
-    this.s = from[o + 4]!;
-    this.offset = from[o + 5]!;
-    this.laps = from[o + 6]!;
-    this.lapStart = from[o + 7]!;
-    this.lastLap = from[o + 8]!;
-    this.bestLap = from[o + 9]!;
-    this.wideNow = from[o + 10]!;
-    this.wideLast = from[o + 11]!;
-    this.integral = from[o + 12]!;
-    this.throttle = from[o + 13]!;
-    this.grip = from[o + 14]!;
-    this.backOff = from[o + 15]!;
-    const rest = o + 18 + WHEELS + REQUEST_SIZE;
-    this.trembles = from[rest + LapSplit.SNAPSHOT] === 1;
-    this.tyres = from[rest + LapSplit.SNAPSHOT + 1]!;
-    this.feel?.restore(from, rest + LapSplit.SNAPSHOT + 2);
-    this.replan();
-    this.brakeCap.set(from.subarray(o + 16, o + 16 + WHEELS));
-    this.halfway = from[o + 16 + WHEELS] === 1;
-    this.time = from[o + 17 + WHEELS]!;
-    readRequest(this.request, from, o + 18 + WHEELS);
-    this.split.restore(from, rest);
+  carry(state: State): void {
+    this.pace = state.num(this.pace);
+    this.ownGears = state.flag(this.ownGears);
+    this.visitorBrake = state.num(this.visitorBrake);
+    this.phase = state.pick(PHASE_NAMES, this.phase);
+    this.s = state.num(this.s);
+    this.offset = state.num(this.offset);
+    this.laps = state.num(this.laps);
+    this.lapStart = state.num(this.lapStart);
+    this.lastLap = state.num(this.lastLap);
+    this.bestLap = state.num(this.bestLap);
+    this.wideNow = state.num(this.wideNow);
+    this.wideLast = state.num(this.wideLast);
+    this.integral = state.num(this.integral);
+    this.throttle = state.num(this.throttle);
+    this.grip = state.num(this.grip);
+    this.backOff = state.num(this.backOff);
+    state.array(this.brakeCap);
+    this.halfway = state.flag(this.halfway);
+    this.time = state.num(this.time);
+    carryRequest(state, this.request);
+    this.split.carry(state);
+    this.trembles = state.flag(this.trembles);
+    this.tyres = state.num(this.tyres);
+    this.feel?.carry(state);
+    if (state.reading) this.replan();
   }
 }

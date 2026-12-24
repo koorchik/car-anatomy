@@ -24,6 +24,7 @@
 
 import type { CrankInput } from '../../engine/load.ts';
 import { brakeTorque, type EngineTorqueMap } from '../../engine/torque-map.ts';
+import type { State } from '../../shared/state.ts';
 import { WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { batteryEnergyJ, chargeLimitW, dischargeLimitW, electricPower, mechanicalPower, type BatteryDef } from '../battery.ts';
 import type { SplitKinematics } from '../layouts/power-split.ts';
@@ -356,38 +357,19 @@ export class ThsControl {
     return clamp((nm - shut) / Math.max(full - shut, 1e-6), 0, 1);
   }
 
-  /** Numbers in a snapshot. */
-  snapshotSize(): number {
-    return 11;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.pedal;
-    out[o + 1] = this.brake;
-    out[o + 2] = this.soc;
-    out[o + 3] = this.engineOn ? 1 : 0;
-    out[o + 4] = this.capOn ? 1 : 0;
-    out[o + 5] = this.holdOmega;
-    out[o + 6] = this.holdShare;
-    out[o + 7] = this.integral;
-    out[o + 8] = this.offTime;
-    out[o + 9] = this.request.throttle;
-    out[o + 10] = this.charging ? 1 : 0;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.pedal = from[o]!;
-    this.brake = from[o + 1]!;
-    this.soc = from[o + 2]!;
-    this.engineOn = from[o + 3]! === 1;
-    this.capOn = from[o + 4]! === 1;
-    this.holdOmega = from[o + 5]!;
-    this.holdShare = from[o + 6]!;
-    this.integral = from[o + 7]!;
-    this.offTime = from[o + 8]!;
-    this.request.throttle = from[o + 9]!;
-    this.charging = from[o + 10]! === 1;
-    this.request.ignition = this.engineOn;
+  carry(state: State): void {
+    this.pedal = state.num(this.pedal);
+    this.brake = state.num(this.brake);
+    this.soc = state.num(this.soc);
+    this.engineOn = state.flag(this.engineOn);
+    this.capOn = state.flag(this.capOn);
+    this.holdOmega = state.num(this.holdOmega);
+    this.holdShare = state.num(this.holdShare);
+    this.integral = state.num(this.integral);
+    this.offTime = state.num(this.offTime);
+    this.request.throttle = state.num(this.request.throttle);
+    this.charging = state.flag(this.charging);
+    if (state.reading) this.request.ignition = this.engineOn;
   }
 }
 

@@ -16,6 +16,7 @@ import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { espFit, espMooseOf, sineDwellOf, sineDwellSeriesOf, steadyCornering, steeringRatio, type StabilityRequest } from '../src/data/brake-stability.ts';
 import { brakeChassis } from '../src/data/brake-stops.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { MooseSearch } from '../src/suspension/moose.ts';
 import { newSkidpadTrace, SKIDPAD_RADIUS_M, SkidpadRun } from '../src/suspension/skidpad.ts';
@@ -340,7 +341,7 @@ describe('a unit on somebody else’s car', () => {
     const free = freeCarOf(brakeChassis(E30, 'street'));
     free.place(0, 0, 0, 30, 0);
     const cut: BrakeController = {
-      place: 'raise', reset() {}, snapshotSize: () => 0, snapshot() {}, restore() {},
+      place: 'raise', reset() {}, carry() {},
       step: (_, demand) => void (demand.engineNm = Nm(0)),
     };
     const seen: number[] = [];
@@ -377,12 +378,9 @@ describe('the frame', { timeout: 60_000 }, () => {
       const taken = car.t > 1.35 && !copied;
       if (taken) {
         copied = true;
-        const state = new Float64Array(unit.snapshotSize());
-        unit.snapshot(state, 0);
-        other.restore(state, 0);
-        const again = new Float64Array(state.length);
-        other.snapshot(again, 0);
-        expect([...again]).toEqual([...state]);
+        const state = stateOf(unit);
+        setState(other, state);
+        expect(stateOf(other)).toEqual(state);
       }
       const pressure = copied ? [...other.step(foot, readSensors(car, senses), S(dt))] : null;
       step(dt);
@@ -403,9 +401,7 @@ describe('the frame', { timeout: 60_000 }, () => {
     const [a, b] = [make(), make()];
     for (let k = 0; k < 200; k++) a.step(sense as never, newBrakeDemand(), S(1 / 3000));
     expect(a.wheel).toBe(FR);
-    const state = new Float64Array(a.snapshotSize());
-    a.snapshot(state, 0);
-    b.restore(state, 0);
+    setState(b, stateOf(a));
     expect(b).toEqual(a);
     a.reset();
     expect(a).toEqual(make());
@@ -421,9 +417,7 @@ describe('the frame', { timeout: 60_000 }, () => {
     };
     const [a, b] = [make(), make()];
     for (let k = 0; k < 500; k++) expect(step(a)).toBe(NO_WHEEL);
-    const state = new Float64Array(a.snapshotSize());
-    a.snapshot(state, 0);
-    b.restore(state, 0);
+    setState(b, stateOf(a));
     expect(b).toEqual(a);
     let steps = 500;
     for (; steps < 3000 && step(a) === NO_WHEEL; steps++) expect(step(b)).toBe(NO_WHEEL);

@@ -16,6 +16,7 @@
 //
 // No DOM, no t(). press, torques and afterStep allocate nothing: the worklet calls them.
 
+import { setState, stateOf, type Carried, type State } from '../shared/state.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { boilingPoint, vapourInCircuits, vapourVolume } from './fluid.ts';
 import { padMu, WheelFriction } from './friction.ts';
@@ -29,11 +30,8 @@ import type { WheelBrakes } from './wheel-brakes.ts';
 export const HEAT_STEP = 0.01 as S;
 
 /** The electronics as the system sees them: the foot's pressure at each wheel in, the valves' out. */
-export interface PressureUnit<Sensors> {
+export interface PressureUnit<Sensors> extends Carried {
   step(foot: ArrayLike<number>, sensors: Readonly<Sensors>, dt: S): ArrayLike<number>;
-  snapshotSize(): number;
-  snapshot(out: Float64Array, offset: number): void;
-  restore(from: Float64Array, offset: number): void;
 }
 
 export interface BrakeSystemOptions<Sensors> extends HeatOptions {
@@ -76,14 +74,14 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
   private readonly bankTurn = new Float64Array(WHEELS);
   private bankS = 0;
   /** The heat of brakes nobody has used yet, for cool(). */
-  private readonly start: ReadonlyArray<readonly number[]>;
+  private readonly start: readonly Float64Array[];
 
   constructor(spec: BrakeSpec, options: BrakeSystemOptions<Sensors>) {
     this.spec = spec;
     this.hydraulics = new Hydraulics(spec);
     this.wheels = Array.from({ length: WHEELS }, (_, w) => new WheelFriction(axleBrake(spec, w)));
     this.heat = this.wheels.map(({ brake }) => new HeatedBrake(brake, options));
-    this.start = this.heat.map((brake) => brake.snapshot());
+    this.start = this.heat.map(stateOf);
     this.unit = options.unit ?? null;
     this.radius = Float64Array.from(options.radius);
     this.slide = Float64Array.from(this.wheels, (w) => w.radius);
@@ -157,7 +155,7 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
 
   /** Every brake back at the temperature it started with, at once; what the electronics hold and a visitor has broken stay. */
   cool(): void {
-    this.heat.forEach((brake, w) => brake.restore(this.start[w]!));
+    this.heat.forEach((brake, w) => setState(brake, this.start[w]!));
     this.bankJ.fill(0);
     this.bankTurn.fill(0);
     this.bankS = 0;
@@ -184,44 +182,27 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
     vapourInCircuits(this.fluidC, this.boils, this.spec.circuits, this.steam);
   }
 
-  snapshotSize(): number {
-    return SCALARS + 5 * WHEELS + this.heat.reduce((n, h) => n + h.snapshot().length, 0) + (this.unit?.snapshotSize() ?? 0);
-  }
-
   /** Everything the next step depends on, a visitor's faults and water among it: commands are not told to a thread twice. */
-  snapshot(out: Float64Array, offset: number): void {
-    const { faults } = this;
-    let at = offset;
-    for (const x of [this.pedalN, this.waterShare, this.bankS, Number(faults.boosterFailed), Number(faults.broken[0]), Number(faults.broken[1]), ...faults.airM3]) out[at++] = x;
-    for (const a of [this.pressure, this.mu, this.heatJ, this.bankJ, this.bankTurn, ...this.heat.map((h) => h.snapshot())]) {
-      out.set(a, at);
-      at += a.length;
-    }
-    this.unit?.snapshot(out, at);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    const { faults } = this;
-    faults.boosterFailed = from[offset + 3] === 1;
-    faults.broken = [from[offset + 4] === 1, from[offset + 5] === 1];
-    faults.airM3 = [from[offset + 6]! as M3, from[offset + 7]! as M3];
-    this.bankS = from[offset + 2]!;
-    let at = offset + SCALARS;
-    for (const a of [this.pressure, this.mu, this.heatJ, this.bankJ, this.bankTurn]) {
-      a.set(from.subarray(at, at + WHEELS));
-      at += WHEELS;
-    }
-    for (const h of this.heat) {
-      const size = h.snapshot().length;
-      h.restore([...from.subarray(at, at + size)]);
-      at += size;
-    }
+  carry(state: State): void {
+    const { broken, airM3 } = this.faults;
+    this.pedalN = state.num(this.pedalN);
+    this.waterShare = state.num(this.waterShare);
+    this.bankS = state.num(this.bankS);
+    this.faults.boosterFailed = state.flag(this.faults.boosterFailed);
+    broken[0] = state.flag(broken[0]);
+    broken[1] = state.flag(broken[1]);
+    airM3[0] = state.num(airM3[0]);
+    airM3[1] = state.num(airM3[1]);
+    state.array(this.pressure);
+    state.array(this.mu);
+    state.array(this.heatJ);
+    state.array(this.bankJ);
+    state.array(this.bankTurn);
+    for (const brake of this.heat) brake.carry(state);
+    this.unit?.carry(state);
+    if (!state.reading) return;
     // The vapour and what the foot feels follow from the rest.
-    this.water = from[offset + 1]!;
-    this.solveFoot(from[offset]! as N);
-    this.unit?.restore(from, at);
+    this.water = this.waterShare;
+    this.solveFoot(this.pedalN);
   }
 }
-
-/** @source brakes/numerics */
-const SCALARS = 8;

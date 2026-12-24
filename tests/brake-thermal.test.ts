@@ -10,6 +10,7 @@ import { DISC_LIMITS, DUCT_FACTOR, forcedConvection, heatBody, HeatedBrake, type
 import { Celsius, Kg, M, M3, Ms, N, Pa, RadS, S, W } from '../src/brakes/units.ts';
 import { heatRunOf } from '../src/data/brake-heat.ts';
 import { BRAKE_RECORDS, brakesOf } from '../src/data/brake-records.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
 import { BRAKE_RAMP_S } from '../src/suspension/braking-peak.ts';
 import { FL } from '../src/vehicle/wheel-bus.ts';
 import { importsOf } from './import-graph.ts';
@@ -94,9 +95,9 @@ describe('the scheme', () => {
     const one = new HeatedBrake(IRON.front);
     stop(one, 250_000, 1.4);
     const two = new HeatedBrake(IRON.front);
-    two.restore(one.snapshot());
+    setState(two, stateOf(one));
     for (const b of [one, two]) stop(b, 180_000);
-    expect(two.snapshot()).toEqual(one.snapshot());
+    expect(stateOf(two)).toEqual(stateOf(one));
     expect(two.surface).toBe(one.surface);
     expect(two.hottest).toBe(one.hottest);
   });
@@ -397,7 +398,7 @@ describe('the records and the core', () => {
           expect(body.mass).toBeLessThan(13);
           const heated = new HeatedBrake(brake);
           stop(heated, 80_000);
-          for (const value of heated.snapshot()) expect(Number.isFinite(value)).toBe(true);
+          for (const value of stateOf(heated)) expect(Number.isFinite(value)).toBe(true);
           expect(heated.surface).toBeGreaterThan(20);
         }
       }

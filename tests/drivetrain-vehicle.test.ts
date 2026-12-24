@@ -213,11 +213,7 @@ describe('8. the chassis port', () => {
       }
     }
     postStep(): void {}
-    snapshotSize(): number {
-      return 0;
-    }
-    snapshot(): void {}
-    restore(): void {}
+    carry(): void {}
   }
 
   it('longitudinal.ts and another chassis writing the same port give the drivetrain the same wheel speeds to 1e-9', () => {
@@ -253,9 +249,7 @@ describe('8. the chassis port', () => {
         bus.rEff.set(cd.radius);
       },
       postStep: () => {},
-      snapshotSize: () => 0,
-      snapshot: () => {},
-      restore: () => {},
+      carry: () => {},
     };
     const veh = new VehicleStep({ core, chassis: lift, tyres: Array(4).fill(longitudinalOf(cd.tyre)), wheelInertia: cd.wheelInertia, propshaft: core.springs.ids.indexOf('propshaft') });
     const s = veh.solver;

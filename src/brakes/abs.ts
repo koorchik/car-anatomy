@@ -41,6 +41,7 @@
 //
 // No DOM, no t(); a step allocates nothing.
 
+import type { State } from '../shared/state.ts';
 import { G } from '../vehicle/constants.ts';
 import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
 import { askAtMost, type BrakeController, type BrakeDemand, type BrakeSense, type UnitCar } from './control.ts';
@@ -205,18 +206,9 @@ export class AntiLockControl implements BrakeController {
     if (this.cap[w]! >= asked) this.phase[w] = PHASE.off;
   }
 
-  snapshotSize(): number {
-    return 1 + 7 * WHEELS;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.road;
-    this.state().forEach((a, k) => out.set(a, offset + 1 + k * WHEELS));
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.road = from[offset]!;
-    this.state().forEach((a, k) => a.set(from.subarray(offset + 1 + k * WHEELS, offset + 1 + (k + 1) * WHEELS)));
+  carry(state: State): void {
+    this.road = state.num(this.road);
+    for (const a of this.state()) state.array(a);
   }
 
   private state(): Array<Float64Array | Uint8Array> {
@@ -283,16 +275,8 @@ export class AxleSplitControl implements BrakeController {
     askAtMost(demand, RR, this.cap as Pa);
   }
 
-  snapshotSize(): number {
-    return 1;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.cap;
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.cap = from[offset]!;
+  carry(state: State): void {
+    this.cap = state.num(this.cap);
   }
 }
 

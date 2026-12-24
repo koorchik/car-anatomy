@@ -30,6 +30,7 @@
 
 import { batteryEnergyJ, mechanicalPower, type BatteryDef } from '../drivetrain/battery.ts';
 import { MotorControl, REGEN_FADE_SPEED, REGEN_G, type MotorAxle, type MotorControlSpec } from '../drivetrain/control/motors.ts';
+import type { State } from '../shared/state.ts';
 import { G } from '../vehicle/constants.ts';
 import { RL, WHEELS } from '../vehicle/wheel-bus.ts';
 import type { Celsius, J, Kg, Ms, Ms2, N, S, W } from './units.ts';
@@ -282,21 +283,10 @@ export class RegenBlend {
     return axle ? -nm / axle.spec.radius : 0;
   }
 
-  snapshotSize(): number {
-    return 3 + this.control.snapshotSize();
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.soc;
-    out[offset + 1] = this.heard;
-    out[offset + 2] = this.letGo ? 1 : 0;
-    this.control.snapshot(out, offset + 3);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.soc = from[offset]!;
-    this.heard = from[offset + 1]!;
-    this.letGo = from[offset + 2] === 1;
-    this.control.restore(from, offset + 3);
+  carry(state: State): void {
+    this.soc = state.num(this.soc);
+    this.heard = state.num(this.heard);
+    this.letGo = state.flag(this.letGo);
+    this.control.carry(state);
   }
 }

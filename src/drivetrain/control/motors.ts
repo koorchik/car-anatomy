@@ -23,6 +23,7 @@
 //
 // The strategy is ours [estimates, docs/drivetrain-layout-model.md]. The battery's limits are left out.
 
+import type { State } from '../../shared/state.ts';
 import { G } from '../../vehicle/constants.ts';
 import { FL, FR, RL, RR, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { electricPower } from '../battery.ts';
@@ -350,34 +351,19 @@ export class MotorControl {
     return axle ? axle.nm * axle.gain : 0;
   }
 
-  /** Numbers in a snapshot. */
-  snapshotSize(): number {
-    return 9;
-  }
-
   /** The driver's asks, the mode and both motors' torques and slip loops; the speeds are read again on every step. */
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.pedal;
-    out[o + 1] = this.regen;
-    out[o + 2] = SPLIT_MODES.indexOf(this.modeValue);
-    [this.front, this.rear].forEach((a, i) => {
-      const at = o + 3 + 3 * i;
-      out[at] = a ? a.nm : 0;
-      out[at + 1] = a?.limiting ? 1 : 0;
-      out[at + 2] = a ? a.integral : 0;
-    });
+  carry(state: State): void {
+    this.pedal = state.num(this.pedal);
+    this.regen = state.num(this.regen);
+    this.modeValue = state.pick(SPLIT_MODES, this.modeValue);
+    carryAxle(state, this.front);
+    carryAxle(state, this.rear);
   }
+}
 
-  restore(from: Float64Array, o: number): void {
-    this.pedal = from[o]!;
-    this.regen = from[o + 1]!;
-    this.modeValue = SPLIT_MODES[from[o + 2]!]!;
-    [this.front, this.rear].forEach((a, i) => {
-      if (!a) return;
-      const at = o + 3 + 3 * i;
-      a.nm = from[at]!;
-      a.limiting = from[at + 1] === 1;
-      a.integral = from[at + 2]!;
-    });
-  }
+function carryAxle(state: State, axle: MotorAxle | null): void {
+  if (!axle) return;
+  axle.nm = state.num(axle.nm);
+  axle.limiting = state.flag(axle.limiting);
+  axle.integral = state.num(axle.integral);
 }

@@ -17,6 +17,7 @@
 //
 // No DOM, no t(). step and afterStep allocate nothing.
 
+import type { State } from '../shared/state.ts';
 import type { FreeCar } from '../suspension/free-car.ts';
 import { RL, WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
 import { AntiLockControl, electronicsOf, PHASE } from './abs.ts';
@@ -84,7 +85,6 @@ export class LiveBrakes {
   private readonly sensors = newSensorReadings();
   private readonly unit: BrakeUnit | null;
   private readonly antiLock: AntiLockControl | null;
-  private readonly systemSize: number;
   private held = false;
   /** Speed of each wheel as the step began, rad/s, and its mean over the step. */
   private readonly spin = new Float64Array(WHEELS);
@@ -98,7 +98,6 @@ export class LiveBrakes {
     this.unit = unitCar && new BrakeUnit(unitCar, traction ? withTraction(electronicsOf(spec, unitCar), spec, unitCar, traction) : electronicsOf(spec, unitCar));
     this.antiLock = this.unit?.controllers.find((c) => c instanceof AntiLockControl) ?? null;
     this.system = new BrakeSystem(spec, { radius, ...(airflow ? { airflow } : {}), ...(this.unit ? { unit: this.unit } : {}) });
-    this.systemSize = this.system.snapshotSize();
     const hydraulics = new Hydraulics(spec);
     const cold = new ColdBrakes(spec);
     const foot = newHydraulicState();
@@ -231,21 +230,10 @@ export class LiveBrakes {
     return brake.kind === 'disc' ? padMu(brake.pad, face, COMPARED_AT, brake.face) : padMu(brake.lining, face, COMPARED_AT);
   }
 
-  snapshotSize(): number {
-    return this.systemSize + 2 + WHEELS;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.held ? 1 : 0;
-    out[offset + 1] = this.engineMax;
-    out.set(this.driveNm, offset + 2);
-    this.system.snapshot(out, offset + 2 + WHEELS);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.held = from[offset] === 1;
-    this.engineMax = from[offset + 1]! as Nm;
-    this.driveNm.set(from.subarray(offset + 2, offset + 2 + WHEELS));
-    this.system.restore(from, offset + 2 + WHEELS);
+  carry(state: State): void {
+    this.held = state.flag(this.held);
+    this.engineMax = state.num(this.engineMax);
+    state.array(this.driveNm);
+    this.system.carry(state);
   }
 }

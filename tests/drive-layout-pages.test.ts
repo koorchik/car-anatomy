@@ -23,6 +23,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { DrivelineModel } from '../src/scene/driveline/model.ts';
 import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
+import { stateOf } from '../src/shared/state.ts';
 import type { RoadSurfaceId } from '../src/vehicle/surface.ts';
 import { LAYOUT_PAGE_OF_CAR, LAYOUT_PAGE_OF_VARIANT } from '../src/vehicle/car-systems.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
@@ -147,10 +148,7 @@ describe('the rig of the layout pages', () => {
       rig.go(true);
       rig.advance(4);
     }
-    const [sa, sb] = [new Float64Array(a.veh.snapshotSize()), new Float64Array(b.veh.snapshotSize())];
-    a.veh.snapshot(sa, 0);
-    b.veh.snapshot(sb, 0);
-    expect(sb).toEqual(sa);
+    expect(stateOf(b.veh)).toEqual(stateOf(a.veh));
   });
 
   it('lets the clutch pass the torque asked for while it slips, and drives the PDK car in first', () => {

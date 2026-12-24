@@ -10,8 +10,8 @@ import type { ShiftPhase } from '../drivetrain/control/manual.ts';
 import type { LapDriverPhase } from './lap-driver.ts';
 import type { LaunchPhase } from './launch-driver.ts';
 import { RoadChassis, newBodyPose, type BodyPose } from './road-chassis.ts';
+import { blankFrame, carMotion } from './frame-motion.ts';
 import type { VehicleLoad } from './vehicle-load.ts';
-import { WHEELS } from './wheel-bus.ts';
 
 export interface VehicleFrame {
   kind: 'vehicle';
@@ -137,40 +137,9 @@ export interface AutoFrame {
 export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFrame {
   const { vehicle, chassis, control } = load;
   const s = vehicle.solver;
-  const bus = vehicle.bus;
   const gears = control.spec.gears;
-  const f: VehicleFrame =
-    into && into.phi.length === s.phi.length
-      ? into
-      : {
-          kind: 'vehicle',
-          speed: 0,
-          distance: 0,
-          accel: 0,
-          time: 0,
-          gear: 'N',
-          selected: 'N',
-          lever: 'N',
-          shift: 'engaged',
-          clutch: 0,
-          clutchSlip: 0,
-          brake: 0,
-          clutchC: 0,
-          clutchJ: 0,
-          driveNm: 0,
-          blip: 0,
-          crunchHz: 0,
-          crunches: 0,
-          wheelAngle: new Float64Array(WHEELS),
-          wheelOmega: new Float64Array(WHEELS),
-          wheelRadius: new Float64Array(WHEELS),
-          phi: new Float64Array(s.phi.length),
-          phiDot: new Float64Array(s.phi.length),
-        };
-  f.speed = chassis.v;
-  f.distance = chassis.x;
-  f.accel = chassis.ax;
-  f.time = load.time;
+  const f = into && into.phi.length === s.phi.length ? into : blankFrame(s);
+  carMotion(load, f);
   f.gear = control.gearIn(s);
   f.selected = control.target < 0 ? 'N' : gears[control.target]!.name;
   f.lever = control.sleeve < 0 ? 'N' : gears[control.sleeve]!.name;
@@ -181,17 +150,9 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   f.brake = control.brake;
   f.clutchC = s.temperature[clutch]!;
   f.clutchJ = s.energy[clutch]!;
-  let drive = 0;
-  for (let i = 0; i < WHEELS; i++) drive += bus.driveNm[i]!;
-  f.driveNm = drive;
   f.blip = load.dct ? Math.max(control.blip, load.dct.blip) : control.blip;
   f.crunchHz = control.synchro.sound.crunchHz;
   f.crunches = control.synchro.crunches;
-  f.wheelAngle.set(bus.angle.subarray(0, WHEELS));
-  f.wheelOmega.set(bus.omega.subarray(0, WHEELS));
-  f.wheelRadius.set(bus.rEff.subarray(0, WHEELS));
-  f.phi.set(s.phi);
-  f.phiDot.set(s.phiDot);
   if (chassis instanceof RoadChassis) f.body = chassis.pose(f.body ?? newBodyPose());
   if (load.launch) f.launch = load.launch.phase;
   const dct = load.dct;

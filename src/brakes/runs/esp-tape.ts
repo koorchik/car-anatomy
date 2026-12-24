@@ -59,13 +59,7 @@ class Listener implements BrakeController {
   }
 
   // It is never handed over between threads.
-  snapshotSize(): number {
-    return 0;
-  }
-
-  snapshot(): void {}
-
-  restore(): void {}
+  carry(): void {}
 }
 
 export class EspTape {

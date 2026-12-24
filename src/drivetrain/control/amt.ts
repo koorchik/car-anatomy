@@ -23,6 +23,7 @@
 // thread inside VehicleLoad.
 
 import type { CrankInput, EngineRequest } from '../../engine/load.ts';
+import type { State } from '../../shared/state.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -90,8 +91,6 @@ const BLIP_BAND = 0.03;
 /** @source gearboxes/robot-shift */
 const BLIP_LEAD_S = 0.03;
 
-/** @source gearboxes/numerics */
-const SIZE = 9;
 const RAD = Math.PI / 30;
 
 /** @source gearboxes/robot-shift */
@@ -321,32 +320,15 @@ export class AmtControl {
     }
   }
 
-  /** Numbers in a snapshot. */
-  snapshotSize(): number {
-    return SIZE;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.on ? 1 : 0;
-    out[o + 1] = AMT_PHASES.indexOf(this.phase);
-    out[o + 2] = this.time;
-    out[o + 3] = this.from;
-    out[o + 4] = this.to;
-    out[o + 5] = this.startNm;
-    out[o + 6] = this.clamp;
-    out[o + 7] = this.lastOmega;
-    out[o + 8] = this.wantOn ? 1 : 0;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.on = from[o]! !== 0;
-    this.phase = AMT_PHASES[from[o + 1]!] ?? 'idle';
-    this.time = from[o + 2]!;
-    this.from = from[o + 3]!;
-    this.to = from[o + 4]!;
-    this.startNm = from[o + 5]!;
-    this.clamp = from[o + 6]!;
-    this.lastOmega = from[o + 7]!;
-    this.wantOn = from[o + 8]! !== 0;
+  carry(state: State): void {
+    this.on = state.flag(this.on);
+    this.phase = state.pick(AMT_PHASES, this.phase);
+    this.time = state.num(this.time);
+    this.from = state.num(this.from);
+    this.to = state.num(this.to);
+    this.startNm = state.num(this.startNm);
+    this.clamp = state.num(this.clamp);
+    this.lastOmega = state.num(this.lastOmega);
+    this.wantOn = state.flag(this.wantOn);
   }
 }

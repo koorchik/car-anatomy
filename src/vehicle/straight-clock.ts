@@ -3,6 +3,8 @@
 // rate (a phone, or a software renderer drawing two frames a second, would otherwise stretch them by a frame). The
 // crossings are interpolated within the step. It travels in the snapshot. No DOM, nothing allocated per step.
 
+import type { State } from '../shared/state.ts';
+
 const HUNDRED = 100 / 3.6;
 /** Below this road speed the car stands, m/s [estimate, the gearbox pages' DriveMeter's]. @source vehicle/straight-clock */
 const STILL = 0.15;
@@ -64,29 +66,15 @@ export class StraightClock {
     }
   }
 
-  static readonly SNAPSHOT = 9;
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.to100;
-    out[o + 1] = this.stopS;
-    out[o + 2] = this.stopM;
-    out[o + 3] = this.from;
-    out[o + 4] = this.stopT;
-    out[o + 5] = this.stopX;
-    out[o + 6] = this.lastT;
-    out[o + 7] = this.lastV;
-    out[o + 8] = this.lastX;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.to100 = from[o]!;
-    this.stopS = from[o + 1]!;
-    this.stopM = from[o + 2]!;
-    this.from = from[o + 3]!;
-    this.stopT = from[o + 4]!;
-    this.stopX = from[o + 5]!;
-    this.lastT = from[o + 6]!;
-    this.lastV = from[o + 7]!;
-    this.lastX = from[o + 8]!;
+  carry(state: State): void {
+    this.to100 = state.num(this.to100);
+    this.stopS = state.num(this.stopS);
+    this.stopM = state.num(this.stopM);
+    this.from = state.num(this.from);
+    this.stopT = state.num(this.stopT);
+    this.stopX = state.num(this.stopX);
+    this.lastT = state.num(this.lastT);
+    this.lastV = state.num(this.lastV);
+    this.lastX = state.num(this.lastX);
   }
 }

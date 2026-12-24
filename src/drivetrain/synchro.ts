@@ -24,6 +24,7 @@
 //
 // Pure maths and plain numbers: no DOM, no text. The car part steps on the audio thread and allocates nothing.
 
+import type { State } from '../shared/state.ts';
 import type { MeshWhine } from './gear-whine.ts';
 import { ESTIMATED_SYNCHRO, SYNC_WINDOW } from './elements.ts';
 import type { SpinLossDef, SynchroDef } from './spec.ts';
@@ -359,8 +360,6 @@ export interface GearSound {
   lashJ?: number;
 }
 
-/** @source gearboxes/numerics */
-export const DRIVER_SYNCHRO_SIZE = 5;
 const DRIVER_PHASES = ['free', 'blocking', 'crunch'] as const;
 
 /**
@@ -423,20 +422,12 @@ export class DriverSynchro {
     this.sound.crunchHz = 0;
   }
 
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = DRIVER_PHASES.indexOf(this.phase);
-    out[o + 1] = this.blockedS;
-    out[o + 2] = this.crunchS;
-    out[o + 3] = this.crunches;
-    out[o + 4] = this.lastSlip;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.phase = DRIVER_PHASES[from[o]!] ?? 'free';
-    this.blockedS = from[o + 1]!;
-    this.crunchS = from[o + 2]!;
-    this.crunches = from[o + 3]!;
-    this.lastSlip = from[o + 4]!;
-    this.sound.crunchHz = 0;
+  carry(state: State): void {
+    this.phase = state.pick(DRIVER_PHASES, this.phase);
+    this.blockedS = state.num(this.blockedS);
+    this.crunchS = state.num(this.crunchS);
+    this.crunches = state.num(this.crunches);
+    this.lastSlip = state.num(this.lastSlip);
+    if (state.reading) this.sound.crunchHz = 0;
   }
 }

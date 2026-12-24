@@ -49,6 +49,7 @@
 // A drive mode (stage W10, drive-mode.ts) may keep the plates pre-clamped, close them harder for the throttle and call the
 // axle needed sooner; `mode` is null on a car without modes. No DOM: the worklet may run it.
 
+import type { State } from '../../shared/state.ts';
 import { memberIndex, elementIndex } from '../core.ts';
 import { DECOUPLED_DRAG_NM } from '../final-drive.ts';
 import type { CouplingMode } from './drive-mode.ts';
@@ -364,34 +365,16 @@ export class CouplingControl {
     return target;
   }
 
-  /** Numbers a snapshot takes besides `capacity`, which its reader keeps (DrivelineControl): none without a rule to let go or a cut halfshaft. */
-  snapshotSize(): number {
-    return (this.cut ? 3 : this.def.letGo ? 1 : 0) + (this.shafts ? 3 : 0);
-  }
-
-  snapshot(out: Float64Array, o: number): void {
+  carry(state: State): void {
+    this.capacity = state.num(this.capacity);
     if (this.shafts) {
-      out[o++] = this.drivenNm;
-      out[o++] = this.hungNm;
-      out[o++] = this.grip;
+      this.drivenNm = state.num(this.drivenNm);
+      this.hungNm = state.num(this.hungNm);
+      this.grip = state.num(this.grip);
     }
-    if (this.def.letGo) out[o] = this.quietS;
+    if (this.def.letGo || this.cut) this.quietS = state.num(this.quietS);
     if (!this.cut) return;
-    out[o] = DECOUPLE_PHASES.indexOf(this.phase);
-    out[o + 1] = this.quietS;
-    out[o + 2] = this.lastBehind;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    if (this.shafts) {
-      this.drivenNm = from[o++]!;
-      this.hungNm = from[o++]!;
-      this.grip = from[o++]!;
-    }
-    if (this.def.letGo) this.quietS = from[o]!;
-    if (!this.cut) return;
-    this.phase = DECOUPLE_PHASES[from[o]!] ?? 'joined';
-    this.quietS = from[o + 1]!;
-    this.lastBehind = from[o + 2]!;
+    this.phase = state.pick(DECOUPLE_PHASES, this.phase);
+    this.lastBehind = state.num(this.lastBehind);
   }
 }

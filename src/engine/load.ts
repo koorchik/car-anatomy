@@ -2,6 +2,7 @@
 // same load can be built on the audio thread and in the main-thread copy of the simulation.
 
 import type { GearSound } from '../drivetrain/synchro.ts';
+import type { State } from '../shared/state.ts';
 import type { VehicleFrame } from '../vehicle/vehicle-frame.ts';
 import type { AutomaticCommand, AutomaticLoadSpec, AutomaticReadings, AutomaticSnapshot } from '../vehicle/automatic-load.ts';
 import type { CvtCommand, CvtLoadSpec, CvtReadings, CvtSnapshot } from '../vehicle/cvt-load.ts';
@@ -9,7 +10,7 @@ import type { HybridCommand, HybridLoadSpec, HybridReadings, HybridSnapshot } fr
 import type { LapTraceCommand, LapTraceReadings, LapTraceSnapshot, LapTraceSpec } from '../vehicle/lap-trace-load.ts';
 import type { TyreSlip } from '../vehicle/tyre-slip.ts';
 import type { VehicleCommand, VehicleLoadSpec, VehicleReadings, VehicleSnapshot } from '../vehicle/vehicle-load.ts';
-import type { BikeReadings } from '../vehicle/bike-load.ts';
+import type { BikeReadings, BikeSnapshot } from '../vehicle/bike-load.ts';
 import type { DynoCommand, DynoReadings, DynoSnapshot, DynoSpec } from './dyno-load.ts';
 import type { EngineState } from './sim.ts';
 
@@ -50,6 +51,16 @@ export interface EngineRequest {
   idleRpm?: number;
 }
 
+/**
+ * The request a driver in the load leaves for the next step (launch-driver.ts, lap-driver.ts), in its state: the engine
+ * reads it before the driver works out a new one.
+ */
+export function carryRequest(state: State, r: EngineRequest): void {
+  r.throttle = state.maybe(r.throttle, undefined);
+  r.maxNm = state.maybe(r.maxNm, undefined);
+  r.cutFuel = state.flag(r.cutFuel ?? false) || undefined;
+}
+
 /** State of the engine when a load takes hold of it, so its controllers can start without a jolt. */
 export interface Engagement {
   omega: number;
@@ -67,26 +78,6 @@ export interface Engagement {
  * inertia() is only what is rigidly coupled to the crank at this moment. A load with a slipping element (a clutch,
  * a torque converter) integrates the speed behind it itself and reports zero inertia for it.
  */
-/** Numbers a request takes in a load's snapshot (writeRequest). @source engines/numerics */
-export const REQUEST_SIZE = 3;
-
-/**
- * The request a driver in the load leaves for the next step (launch-driver.ts, lap-driver.ts), into its snapshot at `o`:
- * the engine reads it before the driver works out a new one. NaN stands for what is not asked.
- */
-export function writeRequest(r: EngineRequest, out: Float64Array, o: number): void {
-  out[o] = r.throttle ?? Number.NaN;
-  out[o + 1] = r.maxNm ?? Number.NaN;
-  out[o + 2] = r.cutFuel ? 1 : 0;
-}
-
-export function readRequest(r: EngineRequest, from: Float64Array, o: number): void {
-  const asked = (v: number): number | undefined => (Number.isNaN(v) ? undefined : v);
-  r.throttle = asked(from[o]!);
-  r.maxNm = asked(from[o + 1]!);
-  r.cutFuel = from[o + 2] === 1 ? true : undefined;
-}
-
 export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
   active(): boolean;
   inertia(): number;
@@ -136,5 +127,5 @@ export type LoadCommand = DynoCommand | VehicleCommand | HybridCommand | Automat
 export type LoadReadings = DynoReadings;
 /** Readings of any load; a page reads the kind it put on the crank. The motorcycle (stage K17a) runs on the main thread only. */
 export type AnyLoadReadings = DynoReadings | VehicleReadings | HybridReadings | AutomaticReadings | CvtReadings | LapTraceReadings | BikeReadings;
-export type LoadSnapshot = DynoSnapshot | VehicleSnapshot | HybridSnapshot | AutomaticSnapshot | CvtSnapshot | LapTraceSnapshot;
+export type LoadSnapshot = DynoSnapshot | VehicleSnapshot | HybridSnapshot | AutomaticSnapshot | CvtSnapshot | BikeSnapshot | LapTraceSnapshot;
 export type LoadFrame = VehicleFrame;

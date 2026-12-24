@@ -36,6 +36,7 @@
 // Signs of ISO 8855: a_y, δ and M_z are positive to the left, and in a left turn the right wheel is the outer one.
 // No DOM: the worklet may run it.
 
+import type { State } from '../../shared/state.ts';
 import { cgHeightM, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
@@ -235,18 +236,15 @@ export class VectoringControl {
     solver.command[ix.right] = this.right;
   }
 
-  /** The state of the hand-over between threads: the two capacities. */
-  snapshotSize(): number {
-    return 2;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.left;
-    out[offset + 1] = this.right;
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.left = from[offset]!;
-    this.right = from[offset + 1]!;
+  /** The two capacities, and the split a scene has asked for. */
+  carry(state: State): void {
+    this.left = state.num(this.left);
+    this.right = state.num(this.right);
+    const { split } = this;
+    const asked = state.flag(split !== null);
+    const share = state.num(split?.share ?? 0);
+    const outer = state.num(split?.outer ?? 0);
+    const hold = state.flag(split?.hold ?? false);
+    if (state.reading) this.split = asked ? { share, outer, hold } : null;
   }
 }

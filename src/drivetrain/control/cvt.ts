@@ -34,6 +34,7 @@
 
 import type { CrankInput } from '../../engine/load.ts';
 import { brakeTorque, type EngineTorqueMap } from '../../engine/torque-map.ts';
+import type { State } from '../../shared/state.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 
@@ -293,31 +294,15 @@ export class CvtControl {
     return sp.stepRatios[this.step]!;
   }
 
-  snapshotSize(): number {
-    return 9;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.pedal;
-    out[o + 1] = this.brake;
-    out[o + 2] = CVT_MODES.indexOf(this.mode);
-    out[o + 3] = this.step;
-    out[o + 4] = this.drive ? 1 : 0;
-    out[o + 5] = this.lockupFor;
-    out[o + 6] = this.secondaryFiltered;
-    out[o + 7] = this.throttle ?? Number.NaN;
-    out[o + 8] = this.feedIn;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.pedal = from[o]!;
-    this.brake = from[o + 1]!;
-    this.mode = CVT_MODES[from[o + 2]!] ?? 'eco';
-    this.step = from[o + 3]!;
-    this.drive = from[o + 4] === 1;
-    this.lockupFor = from[o + 5]!;
-    this.secondaryFiltered = from[o + 6]!;
-    this.throttle = Number.isNaN(from[o + 7]!) ? null : from[o + 7]!;
-    this.feedIn = from[o + 8]!;
+  carry(state: State): void {
+    this.pedal = state.num(this.pedal);
+    this.brake = state.num(this.brake);
+    this.mode = state.pick(CVT_MODES, this.mode);
+    this.step = state.num(this.step);
+    this.drive = state.flag(this.drive);
+    this.lockupFor = state.num(this.lockupFor);
+    this.secondaryFiltered = state.num(this.secondaryFiltered);
+    this.throttle = state.maybe(this.throttle, null);
+    this.feedIn = state.num(this.feedIn);
   }
 }

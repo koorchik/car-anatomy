@@ -29,6 +29,7 @@ import type { CrankInput } from '../src/engine/load.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { stateSize } from '../src/shared/state.ts';
 import type { VehicleCommand, VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
 import { coupling, COUPLING_NM, lineOf, longitudinal, oneShaftDesc, records, SELF_LOCKING, ultra } from './longitudinal-car.ts';
@@ -471,8 +472,8 @@ describe('in the car, on its engine', () => {
   it('a car with a whole axle says nothing of cutting it off, and its snapshot keeps its size', () => {
     const plain = rig(longitudinal(coupling('front'))).load;
     expect(plain.frame().driveline).not.toHaveProperty('apart');
-    expect(plain.driveline!.snapshotSize()).toBe(10);
-    expect(rig(longitudinal(ultra())).load.driveline!.snapshotSize()).toBe(16);
+    // Of the parts that cut it off: the wait and the phase, the two torques, the grip and the last turn behind.
+    expect(stateSize(rig(longitudinal(ultra())).load.driveline!) - stateSize(plain.driveline!)).toBe(6);
   });
 
   it('starts with the axle in, cuts it off on a light pedal, and slip on the driven axle brings it back', () => {

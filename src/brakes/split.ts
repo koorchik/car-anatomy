@@ -21,6 +21,7 @@
 //
 // No DOM, no t(); a step allocates nothing.
 
+import type { State } from '../shared/state.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { electronicsOf } from './abs.ts';
 import { askAtMost, type BrakeController, type BrakeDemand, type BrakeSense, type UnitCar } from './control.ts';
@@ -71,16 +72,8 @@ export class YawDelayControl implements BrakeController {
     this.t += dt;
   }
 
-  snapshotSize(): number {
-    return 1;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.t;
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.t = from[offset]!;
+  carry(state: State): void {
+    this.t = state.num(this.t);
   }
 }
 
@@ -97,13 +90,7 @@ export class SelectLowControl implements BrakeController {
   /** It keeps nothing from one step to the next. */
   reset(): void {}
 
-  snapshotSize(): number {
-    return 0;
-  }
-
-  snapshot(): void {}
-
-  restore(): void {}
+  carry(): void {}
 }
 
 /** What the unit does about a road that differs from side to side. */

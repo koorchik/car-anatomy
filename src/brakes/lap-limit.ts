@@ -5,6 +5,7 @@
 // The limit is the foot's alone. While the tyres are what ends the braking, on a straight and level road, it is infinite
 // and the lap is the canonical one to the bit. No DOM, no t().
 
+import { setState, stateOf } from '../shared/state.ts';
 import { G } from '../vehicle/constants.ts';
 import type { GripLimit, GripModel } from '../vehicle/lap.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
@@ -50,7 +51,7 @@ export class WorstBrakes {
   private readonly omega: Float64Array;
   private readonly torque = new Float64Array(WHEELS);
   private weakest = Infinity;
-  private heat: number[][] = [];
+  private heat: Float64Array[] = [];
   /** The limit at every EVERY m/s, never higher than it was: a driver who has had to brake earlier does not go back. */
   private readonly table = new Float64Array(TOP / EVERY + 1).fill(Infinity);
 
@@ -66,7 +67,7 @@ export class WorstBrakes {
 
   /** The brakes of the run at a moment: remembered when their full force is the least so far. */
   look(system: BrakeSystem): void {
-    const heat = system.heat.map((h) => h.snapshot());
+    const heat = system.heat.map((h) => stateOf(h));
     this.put(heat);
     const { probe, omega, torque } = this;
     probe.torques(probe.press(PEDAL_MAX), omega, torque);
@@ -107,8 +108,8 @@ export class WorstBrakes {
     };
   }
 
-  private put(heat: ReadonlyArray<readonly number[]>): void {
-    this.probe.heat.forEach((h, w) => h.restore(heat[w]!));
+  private put(heat: readonly Float64Array[]): void {
+    this.probe.heat.forEach((h, w) => setState(h, heat[w]!));
     this.probe.boil();
   }
 }

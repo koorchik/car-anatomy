@@ -21,6 +21,7 @@
 //
 // step() allocates nothing: the audio worklet runs it every 10 ms (car-heat.ts).
 
+import type { State } from '../shared/state.ts';
 import {
   barToPa, BarAbsolute, celsiusToKelvin, gaugeToAbsolute, JoulesPerKelvin, JoulesPerKgK, KilogramsPerM3, Millimetres, mmToM,
   SquareMetres, WattsPerM2K, WattsPerMK,
@@ -82,9 +83,6 @@ export const hotPressure = (cold: BarGauge, gas: Celsius, air: Celsius): BarGaug
 /** The cold pressure of a tyre that has `hot` with its gas at `gas`: hotPressure turned round. */
 export const coldPressure = (hot: BarGauge, gas: Celsius, air: Celsius): BarGauge =>
   ((gaugeToAbsolute(hot, ATMOSPHERE) * celsiusToKelvin(air)) / celsiusToKelvin(gas) - ATMOSPHERE) as BarGauge;
-
-/** Numbers a wheel has in a snapshot. */
-const NODES = 3;
 
 export class TyreHeat {
   readonly tyres: readonly HeatedTyre[];
@@ -173,23 +171,11 @@ export class TyreHeat {
     this.account?.(wheel, dt * slip, dt * flex, dt * (slip - taken + toRoad), dt * (skinToAir + rimToAir));
   }
 
-  snapshotSize(): number {
-    return NODES * this.tyres.length;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    const n = this.tyres.length;
-    out.set(this.surface, offset);
-    out.set(this.bulk, offset + n);
-    out.set(this.gas, offset + 2 * n);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    const n = this.tyres.length;
-    for (let i = 0; i < n; i++) {
-      this.surface[i] = from[offset + i]!;
-      this.bulk[i] = from[offset + n + i]!;
-      this.gas[i] = from[offset + 2 * n + i]!;
-    }
+  carry(state: State): void {
+    this.air = state.num(this.air);
+    this.road = state.num(this.road);
+    state.array(this.surface);
+    state.array(this.bulk);
+    state.array(this.gas);
   }
 }

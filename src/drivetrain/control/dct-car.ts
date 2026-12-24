@@ -25,11 +25,12 @@
 // Plain numbers, no allocation per step, no text: it steps on the audio thread inside VehicleLoad.
 
 import type { CrankInput, EngineRequest } from '../../engine/load.ts';
+import type { State } from '../../shared/state.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import { mapAt, type ShiftMap } from './automatic.ts';
-import { DCT_CONTROL_SIZE, DCT_TUNING, DctControl, type DctControlSpec } from './dct.ts';
+import { DCT_TUNING, DctControl, type DctControlSpec } from './dct.ts';
 import type { DriveModeSpec } from './drive-mode.ts';
 import type { ManualControl } from './manual.ts';
 
@@ -73,8 +74,6 @@ const FOOT_OFF = 0.05;
 const FOOT_ON = 0.15;
 
 const RAD = Math.PI / 30;
-/** @source gearboxes/numerics */
-const OWN_SIZE = 5;
 
 export class DctDrive {
   readonly spec: DctCarSpec;
@@ -299,28 +298,12 @@ export class DctDrive {
     }
   }
 
-  /** Numbers in a snapshot. */
-  snapshotSize(): number {
-    return DCT_CONTROL_SIZE + OWN_SIZE;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    this.tcu.snapshot(out, o);
-    const k = o + DCT_CONTROL_SIZE;
-    out[k] = this.auto ? 1 : 0;
-    out[k + 1] = this.blip;
-    out[k + 2] = this.lastOmega;
-    out[k + 3] = this.down ? 1 : 0;
-    out[k + 4] = this.rising;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.tcu.restore(from, o);
-    const k = o + DCT_CONTROL_SIZE;
-    this.auto = from[k] !== 0;
-    this.blip = from[k + 1]!;
-    this.lastOmega = from[k + 2]!;
-    this.down = from[k + 3] !== 0;
-    this.rising = from[k + 4]!;
+  carry(state: State): void {
+    this.tcu.carry(state);
+    this.auto = state.flag(this.auto);
+    this.blip = state.num(this.blip);
+    this.lastOmega = state.num(this.lastOmega);
+    this.down = state.flag(this.down);
+    this.rising = state.num(this.rising);
   }
 }

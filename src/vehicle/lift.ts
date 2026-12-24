@@ -9,6 +9,7 @@
 // centre device: its gears turn that shaft at the axles' mean, each weighted by its share of the torque, so braking one
 // axle there does not move the needle either. No DOM: the worklet steps it inside VehicleLoad.
 
+import type { State } from '../shared/state.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
 
@@ -80,19 +81,9 @@ export class LiftChassis implements ChassisPort {
     this.v = v;
   }
 
-  snapshotSize(): number {
-    return 3;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.v;
-    out[offset + 1] = this.x;
-    out[offset + 2] = this.ax;
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.v = from[offset]!;
-    this.x = from[offset + 1]!;
-    this.ax = from[offset + 2]!;
+  carry(state: State): void {
+    this.v = state.num(this.v);
+    this.x = state.num(this.x);
+    this.ax = state.num(this.ax);
   }
 }
