@@ -2,10 +2,15 @@
 // itself keeps free of the model.
 
 import type { PanelSizes, SectionContext, Viewport } from '../../shell/section.ts';
-import { demoCardCover, demoModelCover } from '../widgets/demo-cover.ts';
+import { demoCardCover, demoCardRect, demoModelCover } from '../widgets/demo-cover.ts';
 
 type Cover = NonNullable<PanelSizes['cover']>;
 export const LEFT_PX = 320;
+
+/** The card's height for demo.css, taken anew at every layout: a phone turned round breaks the words into other lines. */
+export function measureDemo({ slots }: SectionContext): void {
+  slots.root.style.setProperty('--ty-demo-h', `${Math.ceil(demoCardRect()?.height ?? 0)}px`);
+}
 
 /** `own` with the card's room taken too; `own` alone while the card is closed. */
 export function besideDemo({ panels, slots }: SectionContext, { height, small }: Viewport, own: Cover | undefined): Cover | undefined {

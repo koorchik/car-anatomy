@@ -409,6 +409,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
 
   /** The run on the page set aside as A, or A let go. */
   private setAside(): void {
+    // What he keeps under a demonstration is his, and the next step would let it go.
+    this.demos.touched();
     if (this.aside) this.aside = null;
     else if (this.shown?.result.done) this.aside = this.shown;
     this.writeRun();

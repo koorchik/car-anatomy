@@ -29,7 +29,7 @@ export interface DemoStage<Act, Heard = never> {
   readonly ctx: SectionContext;
   /** The page is on the screen. */
   readonly present: boolean;
-  /** Writes into the address what waits to be written, and gives back what puts the page as it now stands. */
+  /** Before the first step: writes into the address what waits to be written, and gives back what puts the page as it now stands. */
   keep(): () => void;
   perform(act: Act): void;
   /** What the step's words are of; null while it is worked out. */
@@ -96,16 +96,23 @@ export class TyreDemoPlayer<Act, Heard = never> {
   private run(id: TyreDemoId, step: number): void {
     this.untold = null;
     this.next = { id, step };
-    if (this.made) return;
-    this.load().then(
+    if (!this.made) this.fetch();
+  }
+
+  private readonly fetch = (): void => {
+    const { demos, loading } = this.page.ctx;
+    const code = this.load();
+    // The shell says when it does not come, and asks for it again.
+    loading.part(code, this.fetch);
+    code.then(
       (made) => {
         this.made = made;
-        const { demos } = this.page.ctx;
-        if (demos.current) demos.follow(demos.current.step);
+        // Only the card that still waits for it: another page's may stand there by now.
+        if (this.next && demos.current) demos.follow(demos.current.step);
       },
-      (error: unknown) => console.error(error),
+      () => undefined,
     );
-  }
+  };
 
   /** Every frame of the page: a step that waited for its chunk plays now, and one that waited for its words tells them. */
   frame(): void {
@@ -142,10 +149,7 @@ export class TyreDemoPlayer<Act, Heard = never> {
 
   /** Lays the page out beside the card, which on a phone is a sheet as tall as its words. */
   private layOut(): void {
-    const { panels, slots } = this.page.ctx;
-    const card = document.getElementById('demo-card');
-    slots.root.style.setProperty('--ty-demo-h', `${card?.offsetHeight ?? 0}px`);
-    panels.relayout();
+    this.page.ctx.panels.relayout();
   }
 
   /** The card has closed, or gives way to another demonstration. */

@@ -39,7 +39,7 @@ Object.assign(body.style, {
   removeProperty: (name: string) => void inline.delete(name),
   getPropertyValue: (name: string) => inline.get(name) ?? '',
 });
-vi.stubGlobal('document', { body, title: '', activeElement: null });
+vi.stubGlobal('document', { body, title: '', activeElement: null, getElementById: () => null });
 vi.stubGlobal('window', { innerWidth: 1440, matchMedia: () => ({ matches: false }) });
 vi.stubGlobal('ResizeObserver', class { observe(): void {} });
 afterAll(() => vi.unstubAllGlobals());

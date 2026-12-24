@@ -25,6 +25,7 @@ import { ChainStrip } from './chain-strip.ts';
 import { BEND, compare, type Comparison } from './compare.ts';
 import { demosOfPage } from './demo-list.ts';
 import { TyreDemoPlayer, type DemoStage } from './demo-player.ts';
+import { measureDemo } from './demo-room.ts';
 import { BendView, outlineOf } from './compare-view.ts';
 import { pointCardHtml, testsHtml } from './evidence.ts';
 import { curveOf, isMeasured, type ChartPoint, type FrictionCurve } from './friction-chart.ts';
@@ -191,6 +192,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
   }
 
   layout({ width, height, small }: Viewport): PanelSizes {
+    measureDemo(this.ctx);
     // Both panels at once leave the bend of a narrow or a low desktop no room: the left one gives way.
     const { panels } = this.ctx;
     if (!small && !roomForBoth(width, height) && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
@@ -256,6 +258,8 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
   keep(): () => void {
     this.writeAddress();
     const { state, touched, lane, poured, chosen, clock, playing } = this;
+    // The first step drives at the true speed. After it the speed is the visitor's: he may slow a step down and play it again.
+    this.ctx.time.open('real');
     return () => {
       Object.assign(this, { touched, lane, poured });
       this.set(state);
@@ -268,7 +272,6 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
     this.touched = null;
     this.lane = tellingLane(state);
     this.set(state);
-    this.ctx.time.open('real');
     this.go(!this.reducedMotion);
     if (this.reducedMotion) this.clock = this.last;
   }
