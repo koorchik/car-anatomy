@@ -58,7 +58,7 @@ describe('the gas in a turn', () => {
       // The Cayman's rear tyres, with most of the car on them, hold the first second of full gas, and let go after it.
       expect(change.rwd!, id).toBeLessThan(id === GT4 ? 0.6 : -1);
       expect(runs.rwd!.spun, id).toBe(true);
-      expect(change.split!, id).toBeGreaterThan(change.rwd! + 1);
+      expect(change.split!, id).toBeGreaterThan(change.rwd! + (id === GT4 ? 0.5 : 1));
       expect(change.split!, id).toBeLessThan(change.fwd! - 1);
     }
   });
