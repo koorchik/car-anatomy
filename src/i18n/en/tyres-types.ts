@@ -139,6 +139,7 @@ export const TYRES_TYPES_EN: Record<string, string> = {
   'діагональний': 'bias-ply',
   'діагональний із брекером': 'bias-belted',
   'Навантаження і швидкість': 'Load and speed',
+  'Таблиці індексів — ETRTO, у переказі Вікіпедії: {link}': 'The tables of the indices are ETRTO’s, as Wikipedia gives them: {link}',
   '{index} — індекс навантаження: {kg} кг на одну шину.': '{index} is the load index: {kg} kg on one tire.',
   'Індексу навантаження {index} немає в нашій таблиці.': 'The load index {index} is not in our table.',
   '{symbol} — індекс швидкості: до {v} км/год.': '{symbol} is the speed rating: up to {v} km/h.',
@@ -202,6 +203,8 @@ export const TYRES_TYPES_EN: Record<string, string> = {
     'A leaning wheel pulls sideways even when it rolls straight. In the model of this type 1° of camber gives as much side force as {slip}° of slip angle. A textbook puts real tires at 0.05 to 0.1° ({link}).',
   'На межі зчеплення розвал міняє найбільшу силу. На 4 кН вона тут {peak} кН, на {angle}° кута відведення. Нахил на 2° у бік сили, як у зовнішнього колеса з негативним розвалом, міняє її на {gain} %, а від сили, як у внутрішнього, на {loss} %. Це наш розрахунок. Знак такий самий, як у вимірах ({link}), а опублікованого числа для дорожньої шини ми не знайшли.':
     'At the limit of grip camber changes the largest force. At 4 kN it is {peak} kN here, at a slip angle of {angle}°. A lean of 2° towards the force, as on an outer wheel with negative camber, changes it by {gain}%, and one away from it, as on the inner wheel, by {loss}%. This is our calculation. The sign is the one measurements show ({link}), but we found no published number for a road tire.',
+  'Випробування шести легкових шин показало, що на межі нахил у бік сили міняє її мало ({link}).':
+    'A test of six passenger car tires found that at the limit a lean towards the force changes it little ({link}).',
   'Якби колесо було жорстко прикручене до кузова, кожен градус крену забирав би в нього градус розвалу. Стійка Макферсон повертає з цього мало, тож негативний розвал на стоянці найбільше потрібен саме їй. Нерозрізний міст у чистому крені тримає колеса рівно до дороги.':
     'If a wheel were bolted rigidly to the body, every degree of roll would take a degree of camber away. A MacPherson strut wins little of that back, so it needs negative camber at rest the most. A live axle in pure roll keeps its wheels upright to the road.',
   'Платять за розвал гальмами й зносом. Нахилене колесо тисне одним краєм, і той край стирається швидше. Наскільки швидше, виміряних чисел ми не знайшли.':

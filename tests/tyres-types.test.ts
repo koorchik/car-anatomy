@@ -133,7 +133,7 @@ describe('«Is there any point to camber and toe»', () => {
     const html = alignmentHtml('street');
     expect(html).toContain('Це наш розрахунок');
     expect(html).toContain('(оцінка)');
-    expect([...html.matchAll(/<a href="(https:[^"]+)"/g)].map((m) => new URL(m[1]!).hostname)).toEqual(['research.chalmers.se', 'www.fast.kit.edu', 'www.volvogroup.com']);
+    expect([...html.matchAll(/<a href="(https:[^"]+)"/g)].map((m) => new URL(m[1]!).hostname)).toEqual(['research.chalmers.se', 'www.fast.kit.edu', 'saemobilus.sae.org', 'www.volvogroup.com']);
   });
 });
 
