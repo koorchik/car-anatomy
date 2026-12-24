@@ -20,17 +20,17 @@ export const TYRES_DEMOS_EN: Record<string, string> = {
   'Літнім треба їхати повільніше': 'The summer tires have to go slower',
   'Літні втримаються, якщо скинути до {speed}, а решта тут пройде й на {others}. А якщо сніг укатають до льоду, зимові врятують?':
     'The summer tires hold on if the car slows to {speed}, while the others get round at {others} too. And if traffic packs the snow into ice, will winter tires save the day?',
-  'Ні: на льоду зимові з’їжджають уже за {speed}, їхнє тертя лише {winter} (оцінка). Тримаються фрикційні, {nordic}, і шиповані, {studded}.':
-    'No: on ice the winter tires leave the road at just {speed}, for their friction is only {winter} (an estimate). The studless ones hold, at {nordic}, and so do the studded ones, at {studded}.',
-  'Біля нуля лід найслизькіший, бо на ньому тонка вода, і тримаються самі шиповані: {studded} проти {nordic} у фрикційних (оцінка). Шип дістає до льоду крізь цю воду.':
-    'Near freezing point ice is at its slipperiest, for a thin film of water lies on it, and only the studded tires hold: {studded} against {nordic} for the studless ones (an estimate). A stud reaches the ice through that water.',
+  'Ні: на льоду зимові з’їжджають уже за {speed}, їхнє тертя лише {winter}{estimate}. Тримаються фрикційні, {nordic}, і шиповані, {studded}.':
+    'No: on ice the winter tires leave the road at just {speed}, for their friction is only {winter}{estimate}. The studless ones hold, at {nordic}, and so do the studded ones, at {studded}.',
+  'Біля нуля лід найслизькіший, бо на ньому тонка вода, і тримаються самі шиповані: {studded} проти {nordic} у фрикційних{estimate}. Шип дістає до льоду крізь цю воду.':
+    'Near freezing point ice is at its slipperiest, for a thin film of water lies on it, and only the studded tires hold: {studded} against {nordic} for the studless ones{estimate}. A stud reaches the ice through that water.',
   // A type's page: «Wider is not bigger» and «Aquaplaning».
   'Заводська шина, {width}': 'The factory tire, {width}',
   'Під вагою {load} кН пляма має {size}, це {area} см². Наскільки більшою вона стане, якщо взяти шину на {wider} ширшу?':
     'Under a load of {load} kN the patch measures {size}, which is {area} cm². How much bigger will it get on a tire {wider} wider?',
   'Ширша шина, {width}': 'A wider tire, {width}',
-  'Анітрохи: тепер пляма {size}, а площа ті самі {area} см². Наскільки вона стала ширшою, настільки ж і коротшою.':
-    'Not at all: the patch is now {size}, and its area is the same {area} cm². As much as it grew in width, it lost in length.',
+  'Анітрохи: тепер пляма {size}, а площа ті самі {area} см². У скільки разів вона стала ширшою, у стільки ж і коротшою.':
+    'Not at all: the patch is now {size}, and its area is the same {area} cm². It has grown shorter by the same factor as it has grown wider.',
   'Вузька шина, {width}': 'A narrow tire, {width}',
   'І вузька стоїть на тих самих {area} см²: {size}. Авто тримає повітря в шині, тож у моделі площу задають лише вага й тиск.':
     'The narrow one stands on the same {area} cm² too: {size}. It is the air in the tire that carries the car, so in the model only the load and the pressure set the area.',
@@ -38,10 +38,10 @@ export const TYRES_DEMOS_EN: Record<string, string> = {
   'Заводська шина з тиском {bar} замість {was}, і пляма виросла до {area} см². Навіщо ж тоді ширина?':
     'The factory tire at {bar} instead of {was}, and the patch has grown to {area} cm². So what is width good for?',
   'Навіщо ширша': 'What width is for',
-  'Тертя вбік {a} проти {b} у заводської: у коротшій плямі гума менше ковзає (оцінка). Виграш невеликий, а у воді така шина спливе раніше.':
-    'Sideways friction is {a} against the factory tire’s {b}: in a shorter patch the rubber slides less (an estimate). The gain is small, and in water such a tire floats sooner.',
-  'Тертя вбік {a} проти {b} у заводської: у коротшій плямі гума менше ковзає (оцінка). Виграш невеликий, і це все, що дає ширина.':
-    'Sideways friction is {a} against the factory tire’s {b}: in a shorter patch the rubber slides less (an estimate). The gain is small, and it is all that width gives.',
+  'Тертя вбік {a} проти {b} у заводської: у коротшій плямі шлях ковзання гуми коротший, і вона менше гріється (оцінка). Виграш невеликий, а у воді така шина спливе раніше.':
+    'Sideways friction is {a} against the factory tire’s {b}: in a shorter patch the rubber slides a shorter way and heats less (an estimate). The gain is small, and in water such a tire floats sooner.',
+  'Тертя вбік {a} проти {b} у заводської: у коротшій плямі шлях ковзання гуми коротший, і вона менше гріється (оцінка). Виграш невеликий, помітніше гострішає відгук на кермо.':
+    'Sideways friction is {a} against the factory tire’s {b}: in a shorter patch the rubber slides a shorter way and heats less (an estimate). The gain is small; the sharper answer to the steering is easier to feel.',
   '{n} %': '{n}%',
   'Протектор {tread}, {speed}': 'Tread {tread}, {speed}',
   'Нова шина котиться по калюжі {water}, і на дорозі ще {dry} плями (оцінка). Подвоїмо швидкість: скільки лишиться?':
