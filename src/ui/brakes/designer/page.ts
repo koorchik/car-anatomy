@@ -34,6 +34,7 @@ import { registerParts } from '../../../scene/parts-registry.ts';
 import { compareMetrics, type Metric } from '../../../shared/sensitivity-core.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../../shell/panels.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import type { SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
@@ -55,7 +56,6 @@ import { brakeLine, madeNote, METRIC_WORDS, presetNote } from './words.ts';
 import '../brakes.css';
 import './designer.css';
 
-const PHONE = 860;
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
 const REBUILD_MS = 130;
@@ -144,7 +144,7 @@ export class BrakeDesignerPage {
         slots.dash.add(col);
       }
     }
-    this.stage = new DesignStage(this.labels, window.innerWidth <= PHONE);
+    this.stage = new DesignStage(this.labels, phoneLayout());
     const host = this.deckHost();
     for (const deck of Object.values(this.decks)) deck.mount(host);
     ctx.keys.bind(
@@ -172,7 +172,7 @@ export class BrakeDesignerPage {
         return page.stage;
       },
       get phone() {
-        return window.innerWidth <= PHONE;
+        return phoneLayout();
       },
       runner: this.runner,
       shown: () => page.shownDesign(),
@@ -552,7 +552,7 @@ export class BrakeDesignerPage {
   private writeCaptions(): void {
     const { design } = this;
     const { hot } = this.heat;
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     // −1 for brakes no run has heated.
     const front = hot ? Math.round(hot[0]) : -1;
     const rear = hot ? Math.round(hot[1]) : -1;
@@ -594,7 +594,7 @@ export class BrakeDesignerPage {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -643,7 +643,7 @@ export class BrakeDesignerPage {
     const { slots, audio, keys, panels, stage, tools } = this.ctx;
     // Nothing here has an engine to hear.
     audio.suspend();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     const results = slots.results.parent;
     const canvas = stage.renderer.domElement;
     const { body } = document;

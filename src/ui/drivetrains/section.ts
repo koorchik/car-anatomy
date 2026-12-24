@@ -16,6 +16,7 @@ import type { LaunchNumber, LaunchSetup } from '../../drive-layout/launch-car.ts
 import type { RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { t } from '../../i18n/t.ts';
 import { leftLabel } from '../../shell/panels.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { formatRoute, parseRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
@@ -47,7 +48,6 @@ import './drivetrains.css';
 
 const BODY_CLASS = 'section-drivetrains';
 const PANEL_CLOSED = 'panel-closed';
-const PHONE = 860;
 /** The cars stand on the line this long before they go, s. */
 const LEAD_S = 0.8;
 /** A lane that never gets over the strip does not hold the race up longer than this, s. */
@@ -567,7 +567,7 @@ export class DrivetrainsSection implements Section {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -605,7 +605,7 @@ export class DrivetrainsSection implements Section {
     this.present = true;
     const { slots, audio, keys, panels } = this.ctx;
     audio.suspend();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     const results = slots.results.parent;
     const body = document.body;
     this.borrowed = [

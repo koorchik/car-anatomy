@@ -1158,7 +1158,7 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Small screens: panel becomes a sheet, the picture and the controls stay together. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   :root {
     --dash-h: 176px;
     --panel-w: 0px;
@@ -1342,7 +1342,7 @@ input[type='range']::-moz-range-thumb {
   margin-top: 18px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .sections {
     display: none;
   }
@@ -1363,7 +1363,7 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
 
   .topbar {
     min-width: 0;
@@ -1405,7 +1405,7 @@ input[type='range']::-moz-range-thumb {
   border-top: 0;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .scale-bar {
     right: 12px;
     bottom: calc(var(--dash-h) + 12px);
@@ -1458,7 +1458,7 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 4px 14px rgba(0, 15, 20, 0.35);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .parts-callout {
     bottom: calc(var(--dash-h) + var(--tools-h, 80px) + 12px);
     width: max-content;
@@ -1496,7 +1496,7 @@ input[type='range']::-moz-range-thumb {
   cursor: default;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .lang-switch {
     margin-right: 2px;
   }
@@ -1507,7 +1507,7 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
 
   /* Above the view buttons, whose row is full on a phone: under the title block, whose bottom the shell measures. */
   .scale-bar {

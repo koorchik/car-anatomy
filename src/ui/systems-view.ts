@@ -4,6 +4,7 @@
 import type { Engine } from '../engine/kinematics.ts';
 import { isDieselSystem } from '../engine/systems-spec.ts';
 import { LAYER_CODE } from './engines/chunks.ts';
+import { PHONE_QUERY } from '../shell/phone.ts';
 import { rowItems } from '../shell/tool-row.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
@@ -163,7 +164,7 @@ export class SystemsView {
     const row = tool.closest<HTMLElement>('.view-tools') ?? tool.parentElement;
     if (row && typeof ResizeObserver !== 'undefined') {
       const root = document.documentElement;
-      const phone = window.matchMedia?.('(max-width: 860px)');
+      const phone = window.matchMedia?.(PHONE_QUERY);
       const title = document.querySelector<HTMLElement>('[data-region="title-block"]');
       const place = (): void => {
         const style = getComputedStyle(row);
@@ -239,6 +240,8 @@ export class SystemsView {
     const flags = el('div', 'systems-flags');
     const warning = el('div', 'systems-warning');
     root.append(flags, warning);
+    // A finger has no hover: a tap opens the line the compact card cuts, and closes it again.
+    root.addEventListener('click', () => root.classList.toggle('open'));
     return { root, lines, gauge, flags, warning };
   }
 
@@ -465,7 +468,7 @@ export class SystemsView {
     }
     const fuel = this.sections.get('fuel');
     if (fuel && this.on.has('fuel')) this.renderFuel(s, fuel);
-    // A compact card cuts each layer to one line; the whole of it shows on hover.
+    // A compact card cuts each layer to one line; the whole of it shows on hover, or after a tap (section()).
     for (const [id, section] of this.sections) {
       if (!this.on.has(id)) continue;
       const text = [section.lines[0]!.textContent, section.flags.hidden ? '' : section.flags.textContent].filter(Boolean).join(' · ');

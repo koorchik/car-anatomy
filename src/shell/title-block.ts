@@ -554,6 +554,13 @@ export class TitleBlock {
     if (!button || !list) return;
     button.setAttribute('aria-expanded', String(open));
     list.hidden = !open;
+    if (open) {
+      // The list scrolls inside the screen however low it is (regions.css), and on a phone held sideways, whose row of
+      // navigation scrolls, it stands over the page at the button's place (phone.css).
+      const box = button.getBoundingClientRect();
+      list.style.setProperty('--mode-menu-top', `${Math.round(box.bottom + 4)}px`);
+      list.style.setProperty('--mode-menu-left', `${Math.round(Math.max(8, Math.min(box.left, window.innerWidth - list.offsetWidth - 8)))}px`);
+    }
     // The mode shown takes focus, else the first: a selector list would give whichever comes first in the list.
     if (open) (list.querySelector<HTMLElement>('[aria-selected="true"] a[href]') ?? list.querySelector<HTMLElement>('a[href]'))?.focus();
   }

@@ -46,7 +46,7 @@ body.section-car .dash > .mode-col {
 }
 
 /* One column more than the other cars' dash: a window narrower than it scrolls the dash sideways, as a phone does. */
-@media (min-width: 861px) and (max-width: 1400px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1400px) {
   body.section-car .dash:has(> .mode-col:not([hidden])) {
     overflow-x: auto;
     scrollbar-width: thin;

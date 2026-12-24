@@ -27,7 +27,8 @@ const { simplified } = await import('../src/ui/how/about.ts');
 const { howFigures } = await import('../src/ui/how/figures.ts');
 const { PushArrow } = await import('../src/scene/car/push-arrow.ts');
 const { HowFire } = await import('../src/ui/how/fire.ts');
-const { drawnTriangles, FIRE_ROOM, PHONE_TRIANGLES } = await import('../src/ui/how/places.ts');
+const { FIRE_ROOM } = await import('../src/ui/how/places.ts');
+const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/scene/car/phone-room.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
 
 const inputs = carInputs(HOW_CAR);
@@ -245,7 +246,7 @@ describe('the first two steps with the fire', () => {
   const fires = (): boolean => !!scene.fire?.inside.group.visible;
 
   it('keep the simple gas until the code and the first cycle are here', async () => {
-    scene.layout(true);
+    scene.layout(true, true);
     scene.enter(false, step('fuel'));
     scene.show(step('fuel'), 0);
     scene.frame(0.016);

@@ -1,7 +1,8 @@
 // Walks the screens of the audit (docs/superpowers/plans/2026-12-05-ux-unify.md, «Матриця екранів») in headless
-// Chromium and checks the shared layout's contract on each, at a desktop's and a phone's width: one h1 in the
+// Chromium and checks the shared layout's contract on each, on a desktop and on a phone held both ways: one h1 in the
 // TitleBlock, the Crumbs in sight on a desktop, «Усі …» on every page of a section, both neighbours on a catalogue
-// page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console, and the
+// page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console, no control
+// lying under another region or outside the screen (ux-reach.ts, which also counts the ones too small for a finger), and the
 // ToolRow's groups in the order View → Speed → Tools with the four speeds always there (hidden behind one line where
 // nothing moves). On the home page it checks the
 // top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of it fitting) and a count
@@ -12,7 +13,7 @@
 // the car presses nothing else. Shots and the regions' contents land in .tmp/ux-walk/.
 //
 //   npx vite --port 5200 --strictPort &
-//   node scripts/ux-walk.ts [--url http://127.0.0.1:5200/] [--port 9300] [--sizes 1440x900,390x844] [--out dir] [screen...]
+//   node scripts/ux-walk.ts [--url http://127.0.0.1:5200/] [--port 9300] [--sizes 390x664,844x390] [--out dir] [screen...]
 //   node scripts/ux-walk.ts --pairs [the same options] [screen...]
 //
 // --pairs goes between a page of every kind of every section by the address, every ordered pair, and compares each
@@ -28,7 +29,12 @@ import { launchChrome, openTab, sleep } from './cdp.ts';
 import { BRAKE_DEMOS, brakeDemoAddress } from '../src/ui/brakes/demos.ts';
 import { PAIR_SCREENS, walkPairs } from './ux-pairs.ts';
 import { swipeParameters, tapSystem } from './ux-touch.ts';
+import { REACH_PROBE, reachLine, type ReachReport } from './ux-reach.ts';
+import { lowLayout, phoneLayout } from '../src/shell/phone.ts';
 import { demoAddress, GEARBOX_DEMOS, type GearboxDemoPage } from '../src/ui/gearboxes/demo-card.ts';
+
+/** The phone's layout at this size, upright or sideways. */
+const isPhone = ([width, height]: [number, number]): boolean => phoneLayout(width, height);
 
 const REPO = resolve(import.meta.dirname, '..');
 
@@ -219,6 +225,9 @@ function parseArgs(argv: string[]): Options {
     sizes: [
       [1440, 900],
       [390, 844],
+      // The same phone held sideways, and a larger one, which is wider than the widest upright one.
+      [844, 390],
+      [932, 430],
     ],
     out: join(REPO, '.tmp', 'ux-walk'),
     screens: SCREENS,
@@ -388,9 +397,9 @@ const PARAMS_SHEET = `(() => {
 })()`;
 
 /** The home page's contract: the top bar of every screen with its menu (☰ on a phone), and a count on every section's card. */
-function judgeHome([width]: [number, number], r: HomeRegions): { hard: string[]; soft: string[] } {
+function judgeHome([width, height]: [number, number], r: HomeRegions): { hard: string[]; soft: string[] } {
   const hard: string[] = [];
-  const phone = width <= 860;
+  const phone = isPhone([width, height]);
   if (r.h1.length !== 1) hard.push(`${r.h1.length} visible h1 (${r.h1.join(' | ')})`);
   if (!r.bar) hard.push('no top bar');
   if (!r.brand) hard.push("the site's name is hidden");
@@ -417,6 +426,8 @@ interface Result {
   hard: string[];
   soft: string[];
   regions: Regions | HomeRegions | null;
+  /** The controls a finger cannot reach or hit (ux-reach.ts). */
+  reach: ReachReport | null;
   errors: string[];
 }
 
@@ -424,7 +435,7 @@ function judge(screen: Screen, [width, height]: [number, number], r: Regions): {
   const hard: string[] = [];
   const soft: string[] = [];
   if (screen.kind === null) return { hard, soft };
-  const phone = width <= 860;
+  const phone = isPhone([width, height]);
   if (r.h1.length !== 1) hard.push(`${r.h1.length} visible h1 (${r.h1.join(' | ')})`);
   if (!r.h1InTitleBlock) hard.push('the h1 is not in the TitleBlock');
   if (!phone && r.tabs > 1 && !r.crumbsShown) hard.push('the Crumbs are hidden on a desktop');
@@ -474,7 +485,7 @@ async function main(): Promise<void> {
         const name = `${screen.id}@${width}x${height}`;
         const tab = await openTab(browser.cdp);
         try {
-          await tab.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 860 });
+          await tab.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: isPhone(size) });
           const probe = screen.kind === null ? HOME_PROBE : PROBE;
           if (screen.after) {
             // The page before, settled, then the page under test in the same tab, as a link would bring it.
@@ -493,7 +504,8 @@ async function main(): Promise<void> {
             await sleep(250);
             const { result } = await tab.send<{ result: { value?: Regions | HomeRegions } }>('Runtime.evaluate', { expression: probe, returnByValue: true });
             regions = result.value ?? null;
-            if (regions?.ready) break;
+            // After another page its own code may still be on its way: the name shown is the page before's until then.
+            if (regions?.ready && (!screen.own || regions.h1.includes(screen.own.h1))) break;
           }
           // The page settles: lazy chunks, the panel's slide, the catalogue's count.
           await sleep(1500);
@@ -502,8 +514,15 @@ async function main(): Promise<void> {
           const { data } = await tab.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
           writeFileSync(join(options.out, `${name}.png`), Buffer.from(data, 'base64'));
           const verdict = !regions ? { hard: ['the page did not answer'], soft: [] } : screen.kind === null ? judgeHome(size, regions as HomeRegions) : judge(screen, size, regions as Regions);
+          const reach = (await tab.send<{ result: { value?: ReachReport } }>('Runtime.evaluate', { expression: REACH_PROBE, returnByValue: true })).result.value ?? null;
+          if (reach) {
+            // A demonstration's card and the card of a car's system are sheets the visitor opens over the phone's page and closes.
+            const sheet = /[?&](demo|focus)=/.test(screen.hash);
+            if (reach.covered.length) (sheet ? verdict.soft : verdict.hard).push(`${reach.covered.length} control(s) out of reach: ${reachLine(reach.covered)}`);
+            if (isPhone(size) && reach.small.length) verdict.soft.push(`${reach.small.length} target(s) too small for a finger`);
+          }
           // On a phone the home page's ☰ opens the sheet of sections.
-          if (screen.kind === null && width <= 860) {
+          if (screen.kind === null && isPhone(size)) {
             await tab.send('Runtime.evaluate', { expression: `document.querySelector('#home .sections-open')?.click()` });
             await sleep(400);
             const sheet = (await tab.send<{ result: { value?: { open: boolean; sections: number } } }>('Runtime.evaluate', { expression: HOME_SHEET, returnByValue: true })).result.value;
@@ -512,8 +531,8 @@ async function main(): Promise<void> {
             if (!sheet?.open) verdict.hard.push('☰ does not open the sheet of sections');
             else if (sheet.sections < 4) verdict.hard.push(`${sheet.sections} sections in the sheet`);
           }
-          // On a phone a designer's main button opens the parameters under the model, its figures at the sheet's top.
-          if (screen.kind === 'designer' && width <= 860) {
+          // On an upright phone a designer's main button opens the parameters under the model, its figures at the sheet's top.
+          if (screen.kind === 'designer' && isPhone(size) && !lowLayout(width, height)) {
             await tab.send('Runtime.evaluate', { expression: `document.querySelector('.item-change')?.click()` });
             await sleep(600);
             const sheet = (await tab.send<{ result: { value?: { top: number; bottom: number; figures: string } } }>('Runtime.evaluate', { expression: PARAMS_SHEET, returnByValue: true })).result.value;
@@ -525,7 +544,7 @@ async function main(): Promise<void> {
           }
           if (screen.id === 'car' && width <= 860) verdict.hard.push(...(await tapSystem(tab)));
           if (tab.errors.length) verdict.hard.push(`${tab.errors.length} console error(s)`);
-          const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, errors: tab.errors };
+          const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, reach, errors: tab.errors };
           writeFileSync(join(options.out, `${name}.json`), JSON.stringify(entry, null, 2));
           results.push(entry);
           const mark = verdict.hard.length ? 'FAIL' : 'ok  ';

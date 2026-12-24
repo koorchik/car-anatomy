@@ -33,6 +33,7 @@ import type { PartInfo } from '../../scene/parts-info.ts';
 import type { Stage } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { tabLabel } from '../../shell/menu-model.ts';
+import { lowLayout } from '../../shell/phone.ts';
 import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import type { PageMode, TitleState } from '../../shell/title-block.ts';
@@ -608,6 +609,7 @@ export class CarSection implements Section {
     this.hoverCards = hover;
     this.focused = null;
     this.touched = null;
+    model.setPhone(this.small);
     model.focusSystem(null);
     model.highlightSystem(null);
     model.setCards(hover, null);
@@ -808,6 +810,7 @@ export class CarSection implements Section {
 
   layout(viewport: Viewport): PanelSizes {
     this.small = viewport.small;
+    this.model?.setPhone(viewport.small);
     if (this.shown) this.ctx.stage.setShadows(!viewport.small);
     // A long car seen from three quarters reaches past a phone's narrow sides at the engines' fit.
     if (this.shown) this.ctx.stage.fitScale = this.focused ? (viewport.small ? FOCUS_FIT.phone : FOCUS_FIT.wide) : this.wholeFit();
@@ -818,11 +821,14 @@ export class CarSection implements Section {
       if (viewport.small) home.append(this.focusCard);
       else home.prepend(this.focusCard);
     }
-    // With a little of the stage kept free over it, as over a dash.
-    const sheet = viewport.small && this.focused ? Math.min(viewport.height * 0.42, 320) + 30 : 0;
+    // With a little of the stage kept free over it, as over a dash. Held sideways there is no height for a sheet: the
+    // card stands at the left, and the model is framed beside it.
+    const beside = !!this.focused && lowLayout(viewport.width, viewport.height);
+    const sheet = viewport.small && this.focused && !beside ? Math.min(viewport.height * 0.42, 320) + 30 : 0;
     if (this.lap?.isActive) return { right: PANEL_W, left: 0, dash: this.lap.layout(viewport), rightLabel: t('Про коло') };
     const dash = this.lift?.on ? this.lift.dashHeight(viewport.small) : this.drive?.on ? this.drive.dashHeight(viewport.small) : 0;
-    return { right: PANEL_W, left: 0, dash, ...(sheet ? { cover: { bottom: sheet } } : {}), rightLabel: t('Про авто') };
+    const cover = beside ? { left: this.focusCard.getBoundingClientRect().right } : sheet ? { bottom: sheet } : undefined;
+    return { right: PANEL_W, left: 0, dash, ...(cover ? { cover } : {}), rightLabel: t('Про авто') };
   }
 
   time(): TimeCapabilities {

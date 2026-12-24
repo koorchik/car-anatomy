@@ -124,6 +124,8 @@ export class HowScene {
   /** What the step's card speaks of, lit. */
   private light: ReturnType<typeof showStep> = null;
   private phone = false;
+  /** The stage is narrower than it is high, and the whole car is framed from farther away. */
+  private narrow = false;
   private onStage = false;
   /** Share of the readable speed the engine turns at now, where no step's control turns it. */
   private spin = 0;
@@ -388,7 +390,7 @@ export class HowScene {
   }
 
   private get wholeFit(): number {
-    return this.phone ? FIT.wholePhone : FIT.whole;
+    return this.narrow ? FIT.wholePhone : FIT.whole;
   }
 
   /** Brings a step's part into the picture: `durationS` 0 at once, left out as the stage moves. */
@@ -443,7 +445,8 @@ export class HowScene {
     if (this.step) this.lightUp(this.step);
   }
 
-  layout(phone: boolean): void {
+  layout(phone: boolean, narrow: boolean): void {
+    this.narrow = narrow;
     if (phone === this.phone) return;
     this.phone = phone;
     if (this.step && this.onStage) this.lightUp(this.step);

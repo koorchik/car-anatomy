@@ -11,6 +11,7 @@ import { t } from '../../i18n/t.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
 import { leftLabel } from '../../shell/panels.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { PUDDLE } from '../../tyres/chain.ts';
@@ -38,7 +39,6 @@ import { degrees, esc, inSentence, mm, num, signed, sizeText, speedText, surface
 
 const BODY_CLASS = 'section-tyres';
 const PANEL_CLOSED = 'panel-closed';
-const PHONE = 860;
 /** The least window for both side panels beside the bend, px, as on the drivetrains' pages. */
 const BOTH_PANELS = 1200;
 /** From this height of the window down the chart gives some of its own to the bend, px. */
@@ -460,7 +460,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -508,7 +508,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     this.present = true;
     const { slots, audio, keys, panels } = this.ctx;
     audio.suspend();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     const results = slots.results.parent;
     const body = document.body;
     this.borrowed = [

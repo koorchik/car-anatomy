@@ -377,7 +377,7 @@
 
 /* The step's card takes the room beside the cylinder, which is narrower than an engine: its figures stand in
    sight under a subtitle of two rows too (a part throttle, a long name). */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .cylinder-mode .demo-card {
     width: clamp(min(360px, calc(100vw - var(--panel-w) - 36px)), 36vw, 520px);
     padding-top: var(--s-2);
@@ -402,7 +402,7 @@
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .cyl-dash {
     overflow-x: auto;
     overscroll-behavior-x: contain;

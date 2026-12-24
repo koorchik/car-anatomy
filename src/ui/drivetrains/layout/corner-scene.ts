@@ -31,6 +31,7 @@ import { gainScale, OVERLAY_LEGEND } from '../../../scene/driveline/overlay-lege
 import type { OverlayGain } from '../../../scene/driveline/overlays.ts';
 import { M } from '../../../scene/driveline/train.ts';
 import { POWER } from '../../../scene/palette.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
@@ -40,7 +41,7 @@ import { k2Key, k2Runs } from '../k2-runner.ts';
 import { laneColours } from '../race-view.ts';
 import { num, pct, signed } from '../words.ts';
 import { answerOf, answerWord, cornerRace, cornerSteps, turnText, yawOf, yawText, type CornerCompare, type CornerLane, type CornerRace, type CornerStep } from './corner-race.ts';
-import { CIRCLE_HOME, CircleCamera, PHONE } from './circle-camera.ts';
+import { CIRCLE_HOME, CircleCamera } from './circle-camera.ts';
 import { GhostLabels } from './ghost-labels.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
@@ -652,7 +653,7 @@ export class CornerScene implements LayoutScene {
         this.host.sceneSet();
         this.ask(0);
         // The card takes a part of the stage: the car is framed beside it. On a phone it is as tall as its step's words.
-        if (opening || window.innerWidth <= PHONE) this.reframe();
+        if (opening || phoneLayout()) this.reframe();
       },
       close: () => {
         this.step = null;
@@ -690,6 +691,6 @@ export class CornerScene implements LayoutScene {
     if (!this.step || demos.current?.id !== 'corner') return;
     demos.follow(demos.current.step);
     // The step's words came with the runs, and the sheet of a phone grew with them.
-    if (window.innerWidth <= PHONE) this.reframe();
+    if (phoneLayout()) this.reframe();
   }
 }

@@ -142,6 +142,7 @@ const balanceChart = (engine: Engine): string => {
       <span class="bar-name">${name}</span>
       <span class="bar-track"><span class="bar-fill" style="width:${width.toFixed(1)}%"></span></span>
       <span class="bar-value">${zero ? '0' : num(value, 2)}</span>
+      <small class="bar-hint">${hint}</small>
     </div>`;
   }).join('');
   return `<div class="bars">${rows}</div>

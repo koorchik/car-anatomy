@@ -205,6 +205,9 @@ export function slab(a: THREE.Vector3, b: THREE.Vector3, normal: THREE.Vector3, 
   return geo;
 }
 
+/** How finely a coil is turned: steps to a turn and round its wire. */
+export type CoilDetail = [perTurn?: number, radial?: number];
+
 /**
  * A coil spring rewritten in place for its length: a tube of round wire along a helix of constant mean radius and
  * turn count, so the wire never flattens. Built along local −Y from the origin (the upper seat). Closed end turns

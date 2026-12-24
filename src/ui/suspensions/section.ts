@@ -26,6 +26,7 @@ import { TYRE_PARTS } from '../../scene/suspension/tyre-parts.ts';
 import { rigFrame, rigTravelRange } from '../../scene/suspension/rig-frame.ts';
 import type { Stage } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
+import { narrowStage } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import type { KeyBinding, PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
 import {
@@ -1008,7 +1009,7 @@ export class SuspensionSection implements Section {
   private showPitchModel(model: PitchModel, keep: boolean): void {
     if (!this.shown || this.onStage !== 'pitch') return;
     // The whole car from the side is long: on a phone's narrow stage it is framed from farther away.
-    const narrow = window.matchMedia('(max-width: 860px)').matches;
+    const narrow = narrowStage();
     this.ctx.stage.setModel(model, { home: PITCH_HOME[this.pitchScene.pitchView], keepCamera: keep, keepScale: keep, frameScale: narrow ? 1.3 : 1 });
     model.setView(this.ctx.view.mode);
   }
@@ -1046,7 +1047,7 @@ export class SuspensionSection implements Section {
   private showSolidModel(model: SolidRigModel, keep: boolean): void {
     if (!this.shown || this.onStage !== 'axle') return;
     // A whole axle is wider than a corner: on a phone's narrow stage it is framed from farther away.
-    const narrow = window.matchMedia('(max-width: 860px)').matches;
+    const narrow = narrowStage();
     this.ctx.stage.setModel(model, { home: SOLID_HOME, keepCamera: keep, keepScale: keep, frameScale: narrow ? 1.5 : 1 });
     model.setView(this.ctx.view.mode);
   }
@@ -1054,7 +1055,7 @@ export class SuspensionSection implements Section {
   /** Puts the steering scene's model on the stage in place of whatever was there. */
   private showSteeringModel(model: SteeringModel, keep: boolean): void {
     if (!this.shown || this.onStage !== 'steering') return;
-    const narrow = window.matchMedia('(max-width: 860px)').matches;
+    const narrow = narrowStage();
     this.ctx.stage.setModel(model, { home: STEER_HOME, keepCamera: keep, keepScale: keep, frameScale: narrow ? 1.4 : 1 });
     model.setView(this.ctx.view.mode);
   }
