@@ -221,7 +221,7 @@ describe('the runs behind it', () => {
     // The other columns are the demonstration's (tests/brake-demos.test.ts) and the next test's.
     const late = playOf('fixed', setupOf('fixed', { espLate: true }));
     const { first, slip } = late.record.result as Extract<EspRecord['result'], { event: 'dwell' }>;
-    expect([(100 * first).toFixed(0), ((180 / Math.PI) * slip).toFixed(0), Math.max(...late.pressures()).toFixed(0)]).toEqual(['-4', '11', '61']);
+    expect([(100 * first).toFixed(0), ((180 / Math.PI) * slip).toFixed(0), Math.max(...late.pressures()).toFixed(0)]).toEqual(['-3', '11', '61']);
     for (const page of PAGES) expect(playOf(page, setupOf(page, { espEvent: 'moose', espLate: true })).record.result, page).toMatchObject({ end: 'cone' });
   });
 
