@@ -30,7 +30,7 @@ node scripts/brake-heat.ts [car=… run=stops|descent|laps gear=3 pace=0.7 ducts
 node scripts/tyre-table.ts                    # типи шин проти кожного опублікованого тесту: виміряно, модель, смуга
 node scripts/tyre-heat-table.ts [авто] [повітря дорога кіл]  # нагрів шин усіх типів за канонічні кола
 node scripts/attack-table.ts [авто] [кіл]     # заїзд на час із теплом: п'ять типів шин у три дні
-node scripts/limit-table.ts [частина назви…]   # скідпед конструктора за частками проти вільного авто й стоп зі 100 проти розділу «Гальма»
+node scripts/limit-table.ts [частина назви…]   # скідпед конструктора за частками проти вільного авто й стоп зі 100 проти розділу «Гальма»; остання таблиця дає `ANTI_LOCK_HOLDS`: перевір її після зміни ABS
 node scripts/snapshots.ts reference [--at next]  # еталонні знімки восьми сторінок двигунів у .tmp/snapshots
 node scripts/snapshots.ts compare             # ті самі знімки поточного коду проти еталона
 node scripts/nav-walk.ts --url <vite> [розділ…]   # кожен елемент і варіант каталогів: ItemNav на одній висоті, чипи у два рядки

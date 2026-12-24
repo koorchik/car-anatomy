@@ -56,9 +56,9 @@ const FORBIDDEN: Partial<Record<Layer, readonly Layer[]>> = {
  * how-steps.ts holds the steps' ids for it and the addresses, and catalogue-table.ts the label 'All engines: N'.
  * part-card.ts writes a part's card with its «×», for the overview's first touch on a system as well.
  * key-words.ts names the keys inside a page's own sentences and on its pedals, and leaves them out on a touch screen.
- * demo-room.ts names what a card may take of the window, for that page's own card; stage-words.ts measures the title block's
- * words, which the card of the forces keeps clear of.
  * phone.ts says which screens are laid out as a phone's: a section that kept a rule of its own would disagree with it.
+ * demo-room.ts holds the order in which a step's card takes the page's room: «How a car works» gives its card the same.
+ * stage-words.ts measures how far the title's words reach over the stage, for a card that stands beside them.
  */
 const SHELL_INTERFACE = ['catalogue-table', 'demo-room', 'demos', 'how-steps', 'key-words', 'model-note', 'models-about', 'panels', 'part-card', 'phone', 'registry', 'router', 'routes', 'section-dom', 'segmented', 'stage-words', 'time'].map((name) => `src/shell/${name}.ts`);
 /** The home page draws the shell's top row with no shell there, from its parts. */
