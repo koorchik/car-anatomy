@@ -8,7 +8,7 @@ import type { CatalogueCardData, CatalogueTableData } from './catalogue.ts';
 import { cardGroups, catalogueBodyHtml } from './catalogue-table.ts';
 import type { TableView } from './router.ts';
 
-/** A table with more lines than this (its cards, or the links in them) gets the search and the groups. */
+/** A table with more things in it than this (things below) gets the search and the groups. */
 export const SEARCH_FROM = 12;
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -17,10 +17,11 @@ const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&a
 const CYRILLIC = '\u0430\u0432\u0435\u0456\u043a\u043c\u043d\u043e\u0440\u0441\u0442\u0443\u0445';
 const LATIN = 'abeikmhopctyx';
 
-/** Words as they are compared: no case, no apostrophes, no punctuation between them, a space before each. */
+/** Words as they are compared: no case, no apostrophes, no accents on Latin letters (Citroën), no punctuation between them, a space before each. */
 function plain(text: string): string {
   const words = text
     .toLowerCase()
+    .replace(/[\u00c0-\u024f]/g, (c) => c.normalize('NFD')[0]!)
     .replace(/['’ʼ`]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .replace(new RegExp(`[${CYRILLIC}]`, 'g'), (c) => LATIN[CYRILLIC.indexOf(c)]!);
@@ -30,11 +31,11 @@ function plain(text: string): string {
 /** Whether `text` (plain) has every word. A short one must begin a word, or 'i4' would be found inside others. */
 const hasAll = (text: string, words: readonly string[]): boolean => words.every((word) => text.includes(word.length < 4 ? ` ${word}` : word));
 
-/** The lines a table has: as many as the longer of its cards and the links in them. */
-const lines = (data: Pick<CatalogueTableData, 'cards'>): number => Math.max(data.cards.length, data.cards.reduce((n, card) => n + (card.links?.length ?? 0), 0));
+/** The things cards hold: the links in them, and a card without links is one itself. */
+const things = (cards: readonly CatalogueCardData[]): number => cards.reduce((n, card) => n + Math.max(1, card.links?.length ?? 0), 0);
 
 /** Whether a table is long enough to be searched. */
-export const searchable = (data: Pick<CatalogueTableData, 'cards'>): boolean => lines(data) > SEARCH_FROM;
+export const searchable = (data: Pick<CatalogueTableData, 'cards'>): boolean => things(data.cards) > SEARCH_FROM;
 
 /**
  * The cards that answer a query by their name, the line under it, their group or their links; every card for an empty
@@ -73,7 +74,7 @@ export function foundHtml(cards: readonly CatalogueCardData[], query: string, cu
 
 /** How many were found, as the table counts itself in 'All …: N' (`count`): its cards (the cars), or the examples in them. */
 export const foundCount = (found: readonly CatalogueCardData[], all: readonly CatalogueCardData[], count: number): number =>
-  count === all.length ? found.length : found.reduce((n, card) => n + Math.max(1, card.links?.length ?? 0), 0);
+  count === all.length ? found.length : things(found);
 
 export class TableSearch {
   private readonly tools: HTMLElement;

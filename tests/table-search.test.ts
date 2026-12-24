@@ -40,6 +40,7 @@ describe('the search of a table', async () => {
     expect(findCards(cards, 'п’ятициліндровий').map((card) => card.id)).toEqual(['i5']);
     expect(findCards(cards, 'пятициліндровий').map((card) => card.id)).toEqual(['i5']);
     expect(linksOf(findCards(cards, 'mercedes benz')).length).toBeGreaterThan(0);
+    expect(linksOf(findCards(cards, 'citroen'))).toEqual(['Citroën 2CV (602 см³)']);
   });
 
   it('gives every card for nothing typed, and says so when nothing is found', () => {
@@ -60,13 +61,10 @@ describe('the search of a table', async () => {
   });
 
   it('is there on the long tables and not on the short ones', async () => {
-    for (const { id } of SECTIONS) {
-      const data = await tableOf(id);
-      const most = Math.max(data.cards.length, linksOf(data.cards).length);
-      expect(searchable(data), id).toBe(most > SEARCH_FROM);
-    }
-    expect(searchable(await tableOf('engines'))).toBe(true);
-    expect(searchable(await tableOf('car'))).toBe(true);
+    for (const id of ['engines', 'gearboxes', 'suspensions', 'car']) expect(searchable(await tableOf(id)), id).toBe(true);
+    // A card without links is one thing itself: the eleven layouts of drive stand for fourteen cars.
+    expect((await tableOf('drivetrains')).cards.length).toBeLessThan(SEARCH_FROM);
+    expect(searchable(await tableOf('drivetrains'))).toBe(true);
     expect(searchable(await tableOf('brakes'))).toBe(false);
   });
 });

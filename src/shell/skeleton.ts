@@ -204,7 +204,11 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
       if (on) tableClose.focus();
       // A card followed closes the table too, and focus goes the same way: the button 'All …' stands by the new page's
       // name, while the card is hidden and would leave the keyboard nowhere.
-      else if (opener?.isConnected) opener.focus();
+      else {
+        if (opener?.isConnected) opener.focus();
+        // The page's button may have been drawn anew under the table, and a table that came with its page had none.
+        if (document.activeElement !== opener || opener === document.body) [...root.querySelectorAll<HTMLElement>('.item-all, #open-table')].find((el) => el.offsetParent !== null)?.focus();
+      }
     },
     show(label, html) {
       table.body.innerHTML = html;
