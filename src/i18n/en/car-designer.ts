@@ -235,6 +235,15 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Наприклад, з підвіскою «{option}» {effects}': 'For example, with the suspension “{option}”, {effects}',
   'Наприклад, з шинами «{option}» {effects}': 'For example, with the tires “{option}”, {effects}',
   'Наприклад, з розміром шин {option} {effects}': 'For example, with the tire size {option}, {effects}',
+  'Розмір шин другої осі. Коли осі з’єднує привід, у списку лише ті розміри, що котяться майже так само, як шини першої.':
+    'The tire size of the other axle. Where the driveline joins the axles, the list holds only those that roll almost as the first axle’s tires do.',
+  'Наприклад, з розміром {option} на другій осі {effects}': 'For example, with {option} on the other axle, {effects}',
+  'Тиск холодних передніх шин. Він змінює їхню жорсткість: відгук на кермо й те, як авто сидить на них.':
+    'The cold pressure of the front tires. It changes their stiffness: the response to the steering and how the car sits on them.',
+  'Наприклад, з тиском спереду {option} бар {effects}': 'For example, with a front pressure of {option} bar, {effects}',
+  'Тиск холодних задніх шин. Він змінює їхню жорсткість: як рано задня вісь підхоплює поворот і як авто сидить на них.':
+    'The cold pressure of the rear tires. It changes their stiffness: how soon the rear axle follows into the turn and how the car sits on them.',
+  'Наприклад, з тиском ззаду {option} бар {effects}': 'For example, with a rear pressure of {option} bar, {effects}',
   'маса стала б {to} замість {from}': 'the mass would be {to} instead of {from}',
   'на передню вісь припадало б {to} ваги замість {from}': 'the front axle would carry {to} of the weight instead of {from}',
   'висота центру мас стала б {to} замість {from}': 'the center of mass would be {to} high instead of {from}',
