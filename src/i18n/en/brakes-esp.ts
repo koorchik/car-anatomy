@@ -45,9 +45,7 @@ export const BRAKES_ESP_EN: Dictionary = {
   'колесо гальмує, щойно авто повертає не так, як просить кермо': 'a wheel is braked as soon as the car does not turn as the steering asks',
   '{n}° передніх коліс': '{n}° at the front wheels',
   'водій знімає ногу з газу й лише повертає кермо': 'the driver lifts off the gas and only steers',
-  'дорога лишає {n} % сухого зчеплення, у цій сцені однаково всім шинам': 'the road leaves {n}% of dry grip, in this scene the same to every tire',
   'під лівими колесами, а праві на сухому': 'under the left wheels, the right ones on dry asphalt',
-  'Шини тут заводські.': 'The tires here are the car’s own.',
   'A — авто, з яким порівнюєте. Зараз воно таке саме': 'A is the car you compare with. Now it is the same',
   'A — авто, з яким порівнюєте: {what}': 'A is the car you compare with: {what}',
   'без водія: кермо різко ліворуч, різко праворуч, пів секунди там і назад': 'no driver: the steering goes hard left, hard right, waits half a second and comes back',
@@ -155,6 +153,6 @@ export const BRAKES_ESP_EN: Dictionary = {
     '“Fastest” is the last speed before the first failure when each run is 2 km/h faster. A little above it the car sometimes passes again: it all depends on the moment the driver steered.',
   'Рекуперацію на час цих заїздів вимкнено: колеса гальмують самі колодки. Як система ділить роботу між мотором і колодками в заносі, виробник не публікує.':
     'Regeneration is off for these runs: the pads alone brake the wheels. How the system shares the work between the motor and the pads in a slide the maker does not publish.',
-  'Кожна дорога тут забирає однакову частку зчеплення в усіх шин. На «Різному ґрунті» ліві колеса лишаються на слизькому, навіть коли авто закрутило й винесло через межу.':
-    'Each road here takes the same share of grip from all tires. On “Split road” the left wheels stay on the slippery side even when the car has spun across the line.',
+  'На снігу й льоду авто тут стоїть на зимових шинах, доки ви не оберете інші. Літні там майже не тримають, тож їм не допоможе й ESP: вона керує лише тим зчепленням, яке є. На «Різному ґрунті» ліві колеса лишаються на слизькому, навіть коли авто закрутило й винесло через межу.':
+    'On snow and ice the car stands on winter tires here until you choose others. Summer ones hardly hold there, and ESP cannot help them: it only manages the grip there is. On “Split road” the left wheels stay on the slippery side even when the car has spun across the line.',
 };

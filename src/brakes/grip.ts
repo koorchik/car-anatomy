@@ -12,7 +12,7 @@ import type { CarBody } from '../vehicle/car.ts';
 import { SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 import { longitudinalPeakN, mfForces, newMfForces, tyreFor, type Tyre } from '../vehicle/tyre.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import { BRAKING_OVER_CORNERING } from '../vehicle/tyre-data.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../vehicle/tyre-data.ts';
 import type { GripChassis } from '../suspension/lap.ts';
 import { surfaceShare } from '../tyres/grip.ts';
 import { REFERENCE } from '../tyres/types.ts';
@@ -24,6 +24,9 @@ import type { TyreGrip } from './balance.ts';
  * leaves all of it: every stop of the section starts on a warm tread.
  */
 export const roadShare = (tyreId: TyreId, surface: SurfaceId): number => (surface === 'dry' ? 1 : surfaceShare(tyreId, surface, REFERENCE[surface]));
+
+/** The same as a share of the dry friction of another tyre, `mounted`, which the car is modelled on (shodShare, src/tyres/shoes.ts). */
+export const shareOnto = (mounted: TyreId, tyreId: TyreId, surface: SurfaceId): number => (roadShare(tyreId, surface) * TYRE_MU[tyreId]) / TYRE_MU[mounted];
 
 export function tyreGrip(car: CarBody, tyreId: TyreId, surface: SurfaceId): TyreGrip {
   const { set, mu: skidpad, wheelLoadN } = tyreFor(car, tyreId);

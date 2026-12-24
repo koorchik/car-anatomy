@@ -1,13 +1,13 @@
 // What the visitor sets in the scene 'ESP and traction' besides the page's brakes (page-brakes.ts), whose switch 'ESP' puts
 // the unit on the car or takes it off: what happens to the car, on what road and tyres, how fast, how hard it is steered,
-// and whether the unit is late. Pure: the address carries it (`b` the fields with the other scenes', `t` the tyres, `g`
+// and whether the unit is late. On snow and ice the car is on winter tyres until the visitor picks others. Pure: the address carries it (`b` the fields with the other scenes', `t` the tyres, `g`
 // the road) and the tests move every control.
 
 import type { BrakeDesign } from '../../brake-designer/design.ts';
 import { brakesToSpec } from '../../brake-designer/to-spec.ts';
 import { Kmh, Rad } from '../../brakes/units.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
-import { GAS_PLACES, startsOnMotors, type EspSceneRequest, type GasPlace } from '../../data/brake-esp-request.ts';
+import { GAS_PLACES, shodFor, startsOnMotors, type EspSceneRequest, type GasPlace } from '../../data/brake-esp-request.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { readChanges, writeChanges } from './changes.ts';
@@ -78,12 +78,13 @@ export function clampEsp(asked: Readonly<Record<string, unknown>>, factory: EspS
   };
   const espEvent = one<EspEvent>(ESP_EVENTS, asked.espEvent, factory.espEvent);
   const gasPlace = one(placesOf(car), asked.gasPlace, factory.gasPlace);
+  const surface = one(SURFACE_IDS, asked.surface, eventRoad(espEvent, gasPlace));
   return {
     brakes: brakesOn(car, asked.brakes),
     espEvent,
     espLate: typeof asked.espLate === 'boolean' ? asked.espLate : factory.espLate,
-    surface: one(SURFACE_IDS, asked.surface, eventRoad(espEvent, gasPlace)),
-    tyre: one(tyresOf(factory.tyre), asked.tyre, factory.tyre),
+    surface,
+    tyre: one(tyresOf(factory.tyre), asked.tyre, shodFor(surface, factory.tyre)),
     dwellKmh: number('dwellKmh'),
     steerDeg: number('steerDeg'),
     mooseKmh: number('mooseKmh'),
@@ -91,9 +92,12 @@ export function clampEsp(asked: Readonly<Record<string, unknown>>, factory: EspS
   };
 }
 
-/** A move of a control: another event or place comes with its own road. */
+/** The tyres the visitor has picked himself; undefined on the ones the car stands on by itself. */
+const picked = ({ tyre, surface }: EspSetup, own: TyreId): TyreId | undefined => (tyre === shodFor(surface, own) ? undefined : tyre);
+
+/** A move of a control: another event or place comes with its own road, and a road with its tyres. */
 export const editEsp = (setup: EspSetup, change: Partial<EspSetup>, factory: EspSetup): EspSetup =>
-  clampEsp({ ...setup, ...(change.espEvent || change.gasPlace ? { surface: undefined } : {}), ...change }, factory);
+  clampEsp({ ...setup, tyre: picked(setup, factory.tyre), ...(change.espEvent || change.gasPlace ? { surface: undefined } : {}), ...change }, factory);
 
 export const espFromQuery = (query: Readonly<Record<string, string>>, factory: EspSetup): EspSetup =>
   clampEsp({ ...readChanges(query.b), tyre: query.t, surface: query.g }, factory);
@@ -104,18 +108,18 @@ const FIELDS = ['espEvent', 'espLate', 'dwellKmh', 'steerDeg', 'mooseKmh', 'gasP
 export function espQuery(setup: EspSetup, factory: EspSetup, b?: string): Record<'b' | 't' | 'g', string | null> {
   return {
     b: writeChanges(b, setup, factory, FIELDS),
-    t: setup.tyre === factory.tyre ? null : setup.tyre,
+    t: picked(setup, factory.tyre) ?? null,
     g: setup.surface === eventRoad(setup.espEvent, setup.gasPlace) ? null : setup.surface,
   };
 }
 
-/** The run of a setup. The gas goes on the tyres of the car's own drive, whatever the choice (brake-traction.ts). */
+/** The run of a setup. */
 export function espRequest(s: EspSetup): EspSceneRequest {
   const { brakes, surface, tyre } = s;
-  const car = { car: brakes.car, spec: brakesToSpec(brakes), surface };
+  const car = { car: brakes.car, spec: brakesToSpec(brakes), surface, tyre };
   const { esp } = brakes;
   if (s.espEvent === 'gas') return { ...car, event: 'gas', place: s.gasPlace, traction: esp };
-  const unit = { ...car, tyre, esp, late: esp && s.espLate };
+  const unit = { ...car, esp, late: esp && s.espLate };
   return s.espEvent === 'dwell' ? { ...unit, event: 'dwell', fromKmh: Kmh(s.dwellKmh), amplitude: Rad((s.steerDeg * Math.PI) / 180) } : { ...unit, event: 'moose', fromKmh: Kmh(s.mooseKmh) };
 }
 
@@ -132,8 +136,8 @@ export function otherUnit(s: EspSetup): EspSetup {
   return { ...s, brakes: editOnPage(armed, 'esp', !esp), espLate: false };
 }
 
-/** The car of A, with its unit and its tyres, in what happens on the page now. */
-export const onRoadOf = (now: EspSetup, { brakes, espLate, tyre }: EspSetup): EspSetup => ({ ...now, brakes, espLate, tyre });
+/** The car of A, with its unit and the tyres picked for it, in what happens on the page now. `own` are the page's. */
+export const onRoadOf = (now: EspSetup, a: EspSetup, own: TyreId): EspSetup => ({ ...now, brakes: a.brakes, espLate: a.espLate, tyre: picked(a, own) ?? shodFor(now.surface, own) });
 
 /** Whether two setups are the same run: what the other car is told by, then, is nothing. */
 export const sameRun = (a: EspSetup, b: EspSetup): boolean => JSON.stringify(espRequest(a)) === JSON.stringify(espRequest(b));

@@ -6,6 +6,7 @@
 // Nothing is stepped in the frame: every figure is a record's at the clock's moment (esp-playback.ts).
 
 import { Box3, Vector3 } from 'three';
+import { roadShare, shareOnto } from '../../brakes/grip.ts';
 import type { EspLimits, EspRecord } from '../../brakes/runs/esp-record.ts';
 import { sameDesign } from '../../brake-designer/design.ts';
 import { modelKey } from '../../brake-designer/model-key.ts';
@@ -21,7 +22,7 @@ import type { PanelSizes, StatusCard } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
-import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
+import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { tyreFor, type Tyre } from '../../vehicle/tyre.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
@@ -307,13 +308,14 @@ export class EspScene implements SceneBody {
     const { host } = this;
     const a = host.a && espFromQuery(host.a, this.factory);
     this.kept = !!a;
-    this.twin = a ? onRoadOf(setup, a) : otherUnit(setup);
+    this.twin = a ? onRoadOf(setup, a, this.factory.tyre) : otherUnit(setup);
     this.showModel();
-    // The gas goes on the tyres of the car's own drive (esp-setup.ts).
-    this.tyre = tyreFor(host.car, setup.espEvent === 'gas' ? host.car.tyre.id : setup.tyre);
+    // With the gas down the car is modelled on its own tyres, and others stand on it as a share of their grip (brake-traction.ts).
+    const modelled = setup.espEvent === 'gas' ? host.car.tyre.id : setup.tyre;
+    this.tyre = tyreFor(host.car, modelled);
     this.peak = new PeakSlip(this.tyre.set);
     const [left, right] = sidesOf(setup);
-    this.shares = [left, right, left, right].map((id) => SURFACE_MU[id]);
+    this.shares = [left, right, left, right].map((id) => shareOnto(modelled, setup.tyre, id));
     if (`${left}:${right}` !== this.sides) this.model!.setSides(left, right);
     this.sides = `${left}:${right}`;
     if (before?.espEvent !== setup.espEvent && !anew) this.lookFromAbove();
@@ -483,7 +485,6 @@ export class EspScene implements SceneBody {
     }
     show('espLate-ctl', !gas && setup.brakes.esp);
     show('gasPlace-ctl', gas && placesOf(host.car.id).length > 1);
-    show('tyre-ctl', !gas);
     for (const [id, , events] of ROWS) show(`${id}-row`, events.includes(espEvent));
     // Four rows are what a phone's dash holds.
     const bend = gas && setup.gasPlace === 'bend';
@@ -502,9 +503,8 @@ export class EspScene implements SceneBody {
     put('brk-esp-mooseKmh-value', t('{n} км/год', { n: num(setup.mooseKmh) }));
     put('brk-esp-steerDeg-value', t('{n}° передніх коліс', { n: num(setup.steerDeg) }));
     put('brk-esp-mooseKmh-note', t('водій знімає ногу з газу й лише повертає кермо'));
-    const holds = surface === 'dry' ? '' : t('дорога лишає {n} % сухого зчеплення, у цій сцені однаково всім шинам', { n: pct(SURFACE_MU[surface]) });
-    const road = [gas && setup.gasPlace === 'side' && t('під лівими колесами, а праві на сухому'), holds].filter(Boolean).join('; ');
-    put('brk-esp-surface-note', [road, gas && t('Шини тут заводські.')].filter(Boolean).join('. '));
+    const holds = surface === 'dry' ? '' : t('на такій дорозі ці шини тримають {n} % від сухого', { n: pct(roadShare(setup.tyre, surface)) });
+    put('brk-esp-surface-note', [gas && setup.gasPlace === 'side' && t('під лівими колесами, а праві на сухому'), holds].filter(Boolean).join('; '));
     put('brk-esp-tyre-note', tyreNote(setup.tyre, ['dry']));
     put('brk-esp-a-is', sameRun(setup, twin)
       ? t('A — авто, з яким порівнюєте. Зараз воно таке саме')
