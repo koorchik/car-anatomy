@@ -93,10 +93,12 @@ export class Router {
    * does not say. The same text when there is no context to add, so that a link without it opens as it is written,
    * for a link to the car's own pages (the context is the way back there, and those pages do not carry it) and for
    * the home page, where a visit starts afresh. The way back to a step of «How a car works» (ret=how-<step>) goes on to
-   * the car's pages as well, which are places to look closer like any other, and ends on the route itself.
+   * the car's pages as well, which are places to look closer like any other, and ends on the route itself. It ends in the
+   * menu too (`from`): a visitor who picks a section there has chosen a way of their own. car= and ret=car go on.
    */
-  link(hash: string): string {
-    const query = this.current.query;
+  link(hash: string, from: 'page' | 'menu' = 'page'): string {
+    const query = { ...this.current.query };
+    if (from === 'menu' && stepOfReturn(query.ret) !== null) delete query.ret;
     if (!CONTEXT_KEYS.some((key) => query[key] !== undefined)) return hash;
     const target = parseRoute(hash);
     if (target.section === 'home') return hash;
@@ -105,13 +107,13 @@ export class Router {
       if (target.page === 'how' || !ret || stepOfReturn(ret) === null || target.query.ret !== undefined) return hash;
       return formatRoute({ ...target, query: { ...target.query, ret } });
     }
-    const href = this.href(target);
+    const href = formatRoute({ ...target, query: withContext(query, target.query) });
     return formatRoute(target) === href ? hash : href;
   }
 
   /** Follows a link of a page with the context link() gives it: a new history entry, as push() makes. */
-  follow(hash: string): void {
-    this.win().location.hash = this.link(hash);
+  follow(hash: string, from: 'page' | 'menu' = 'page'): void {
+    this.win().location.hash = this.link(hash, from);
   }
 
   /** A whole address to share. The visitor's context belongs to their visit, not to the page, and stays out. */

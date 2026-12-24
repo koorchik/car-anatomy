@@ -39,6 +39,7 @@ import { ShellStatus } from './status-cards.ts';
 import { ShellTime } from './time.ts';
 import { figuresHtml, type PageAction } from './title-block.ts';
 import { ShellToolRow } from './tool-row.ts';
+import { TouchSliders } from './touch-sliders.ts';
 import { wireLanguages } from './top-bar.ts';
 import { ShellView } from './view.ts';
 
@@ -309,6 +310,8 @@ export class Shell {
       if ((event.target as HTMLElement).closest('a')) slots.table.open(false);
     });
     elements.tableClose.addEventListener('click', () => slots.table.open(false));
+    // Before any page listens to a slider of its own.
+    new TouchSliders(window);
     partUi(this.stage, { canvas: elements.canvas, tip: elements.partTip, card: slots.partCard, callout: elements.partsCallout });
     this.scaleBar = new ScaleBar(this.stage, elements.scaleLine, elements.scaleLabel);
     window.addEventListener('hashchange', () => this.go(router.current));
@@ -332,9 +335,11 @@ export class Shell {
       }
       // «All engines: 132» of another section's page: the table opens over the page it leads to.
       if (link.hasAttribute('data-table')) this.nav.tableOn(router.link(written));
-      if (router.link(written) === written) return;
+      // The menu's links leave the way back to a step of the route behind (menu.ts marks them).
+      const from = link.hasAttribute('data-menu') ? 'menu' : 'page';
+      if (router.link(written, from) === written) return;
       event.preventDefault();
-      router.follow(written);
+      router.follow(written, from);
     });
     window.__app = {
       router,
@@ -373,7 +378,10 @@ export class Shell {
     new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
     this.relayout();
     // The title block measures its words, which a font changes when it comes: some come only with the first page that uses them.
-    document.fonts.addEventListener('loadingdone', () => this.nav.fit());
+    document.fonts.addEventListener('loadingdone', () => {
+      this.nav.fit();
+      this.menu.fit();
+    });
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
     this.mark(route);
@@ -719,6 +727,7 @@ export class Shell {
     css.setProperty('--panel-w', `${panelW}px`);
     css.setProperty('--stage-x', `${((leftW + (width - leftW - panelW) / 2) / width) * 100}%`);
     this.nav.fit();
+    this.menu.fit();
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
     // On a phone a designer's title block carries the design's line and figures too, except over an open sheet.
