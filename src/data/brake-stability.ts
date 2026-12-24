@@ -81,12 +81,10 @@ export function sineDwellSeriesOf(r: StabilityRequest): SineDwellSeries {
   return new SineDwellSeries({ ...parts, ratio: steeringRatio(parts.chassis) }, steadyCornering(parts.chassis));
 }
 
-/** Under this share of dry friction the moose test begins at SLIPPERY_START_KMH: a car on road tyres does not pass at the search's own first speed. @source brakes/esp-moose */
-const SLIPPERY = 0.6;
-/** @source brakes/esp-moose */
+/** On every road but a dry one the moose test begins here: winter tyres on a wet road do not pass at the search's own first speed. @source brakes/esp-moose */
 export const SLIPPERY_START_KMH = Kmh(30);
 
 /** The moose test, its speed raised until the car leaves the lanes, to be advanced. */
 export function espMooseOf(r: StabilityRequest): EspMoose {
-  return new EspMoose({ ...stabilityPartsOf(r), ...(SURFACE_MU[r.surface ?? 'dry'] < SLIPPERY ? { startKmh: SLIPPERY_START_KMH } : {}) });
+  return new EspMoose({ ...stabilityPartsOf(r), ...(SURFACE_MU[r.surface ?? 'dry'] < 1 ? { startKmh: SLIPPERY_START_KMH } : {}) });
 }
