@@ -8,8 +8,10 @@ import type { CarBody, CarRecord, ElectricCar } from './car.ts';
 import { parseTyreSize } from './tyre-size.ts';
 import type { Plain } from '../shared/units.ts';
 
-/** Ranges no road car leaves, m, wide enough for a microcar and a lorry's cab: they catch millimetres and a slipped digit. */
+/** Ranges no road car leaves, m, wide enough for a microcar and a lorry's cab: they catch millimetres and a slipped digit.
+ *  @source vehicle/record-check */
 const WHEELBASE_M = [1.5, 4.5] as const;
+/** @source vehicle/record-check */
 const TRACK_M = [1, 2.2] as const;
 
 /** Numbers that may be zero or negative: places in the car, and the terms of a coast-down fitted to a measurement. */
