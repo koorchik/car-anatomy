@@ -37,6 +37,31 @@ body.section-how .engine-name::after {
   background: linear-gradient(color-mix(in srgb, var(--petrol-deep) 82%, transparent) 45%, transparent);
 }
 
+/* The camera stands close, and the picture reaches the top right corner: how to turn it stands on a ground of its own at
+ * the bottom, under the scale and level with the tools, and where that row leaves it no room it goes. */
+body.section-how .hint {
+  top: auto;
+  bottom: 14px;
+  padding: var(--s-1) var(--s-3);
+  background: var(--tools-glass);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  line-height: 1.45;
+}
+
+@media (max-width: 1180px), (max-height: 700px) {
+  body.section-how .hint {
+    display: none;
+  }
+}
+
+/* The slow motion's factor and clock make the row of tools longer. */
+@media (max-width: 1420px) {
+  body.section-how:has(#slowdown-factor:not([hidden])) .hint {
+    display: none;
+  }
+}
+
 /* As tall as the tallest step (page.ts), its buttons at its foot: they stay in place from step to step. */
 .how-card {
   display: flex;

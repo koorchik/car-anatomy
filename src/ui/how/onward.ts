@@ -13,6 +13,6 @@ import { HOW_CAR } from './steps.ts';
 export const onward = (car = HOW_CAR): OnwardLink[] =>
   [
     { href: carModeHref(car, 'drive'), label: t('Проїхатися цим авто') },
-    { href: '#/car/designer', label: t('Зібрати своє авто') },
+    { href: '#/car/designer', label: t('Зібрати авто') },
     { href: `#/engines/${carById(car)!.engine}`, label: t('Завести двигун') },
   ].map(({ href, label }) => ({ href: fromStep(href, 'whole'), label }));

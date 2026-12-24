@@ -59,7 +59,6 @@ export const HOW_EN: Record<string, string> = {
 
   // The ways on from the last step (onward.ts)
   'Проїхатися цим авто': 'Drive this car',
-  'Зібрати своє авто': 'Build your own car',
   'Завести двигун': 'Start its engine',
 
   // The page (page.ts)
