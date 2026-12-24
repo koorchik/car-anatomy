@@ -16,7 +16,7 @@ import { tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import { OVERLAY_WHITE, ROAD_FILM, RUBBER_SCENE, SUSPENSION_FORCE } from '../palette.ts';
 import { treadColour } from './heat-colour.ts';
 import { blockGeometry, fillGeometry, lamellae, roadGeometry } from './rubber-geometry.ts';
-import { hasStuds, lookOf, newLook, sipesOf, SMEARED_AWAY, type RubberLook, type RubberRoad } from './rubber-look.ts';
+import { hasStuds, lookOf, newLook, onBareIce, sipesOf, SMEARED_AWAY, type RubberLook, type RubberRoad } from './rubber-look.ts';
 import { RUBBER_PARTS } from './rubber-parts.ts';
 import { BLOCK, PRESS_GLSL, ROAD_PERIOD, STONES } from './rubber-press.ts';
 
@@ -295,7 +295,7 @@ float alongAt(vec3 at) { float low = 1.0 - rootward(at.y); return aLamella + (at
     uniforms.uPress.value.x = look.settle;
     uniforms.uPress.value.y = look.lag;
     uniforms.uBlock.value.set(height, bottom, lean, middles.length > 1 ? look.open / (2 * half) : 0);
-    uniforms.uRoad.value.y = road === 'snow' ? 1 : road === 'ice' && look.film < 0.12 ? 1 : 0;
+    uniforms.uRoad.value.y = road === 'snow' ? 1 : road === 'ice' && onBareIce(look) ? 1 : 0;
     uniforms.uFill.value.x = look.open / 2;
     // A wedge of snow fills most of a sipe; water rises in it only as far as there is any.
     this.fills = road === 'snow' ? 0.8 : 0.5 * Math.min(1, look.film);

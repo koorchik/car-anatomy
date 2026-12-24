@@ -9,7 +9,7 @@ export const TYRES_RUBBER_EN: Record<string, string> = {
   'Температура гуми': 'Rubber temperature',
   'Як у звичайній їзді': 'As in ordinary driving',
   'Вікно цього типу — від {from} до {to} °C (оцінка).': "This type's window is {from} to {to} °C (an estimate).",
-  'Зараз гума така, як після звичайної їзди дорогою {road}.': 'The rubber is now as ordinary driving leaves it on a road at {road}.',
+  'Зараз гума така, як після звичайної їзди, коли дорога має {road}.': 'The rubber is now as ordinary driving leaves it on a road at {road}.',
   'Сніг і лід одразу охолоджують протектор, тому гума тут така, як дорога.': 'Snow and ice cool the tread at once, so here the rubber is as cold as the road.',
   'Тут немає двигуна: ковзання сповільнює «Уповільнення»': 'There is no engine here: the slow-down slows the slide',
   'Тут нічого не крутиться: ковзання сповільнює «Уповільнення»': 'Nothing turns here: the slow-down slows the slide',
@@ -34,7 +34,7 @@ export const TYRES_RUBBER_EN: Record<string, string> = {
   'Що намальовано': 'What is drawn',
   'гума лежить на дорозі; стрілка — тертя': 'the rubber rests on the road; the arrow is friction',
   'вода': 'water',
-  'Стрілка тертя коротша за стрілку навантаження у стільки разів, скільки каже число тертя. Форму гуми намальовано: чисел із картинки ми не беремо.':
+  'Довжина стрілки тертя — це довжина стрілки навантаження, помножена на число тертя. Форму гуми намальовано: чисел із картинки ми не беремо.':
     "The friction arrow's length is that of the load arrow times the friction figure. The rubber's shape is a drawing: we take no figures from the picture.",
   // What the block does.
   'Гума холодна й тверда': 'The rubber is cold and hard',
@@ -45,6 +45,8 @@ export const TYRES_RUBBER_EN: Record<string, string> = {
   'Вона розмазується по камінцях темною плівкою, і тертя падає.': 'It smears over the stones as a dark film, and friction falls.',
   'Сніг у ламелях': 'Snow in the sipes',
   'Надрізи тримають сніг, а він чіпляється за сніг на дорозі.': 'The cuts hold snow, and that grips the snow on the road.',
+  'Сніг між блоками': 'Snow between the blocks',
+  'Надрізів мало, зате проміжки між блоками широкі: сніг набивається в них і тримає.': 'There are few cuts, but the gaps between the blocks are wide: snow packs into them and holds.',
   'Снігу нема за що триматися': 'Nothing for the snow to hold on to',
   'Надрізів у блоці майже немає, і він ковзає.': 'The block has hardly any cuts, so it slides.',
   'Між гумою й льодом вода': 'Water between rubber and ice',
@@ -62,9 +64,9 @@ export const TYRES_RUBBER_EN: Record<string, string> = {
   'Є й друга сила: молекули гуми прилипають до чистої дороги. На мокрому вона майже зникає, а камінці втискаються і крізь воду. Тож на мокрому гума тримає гірше, але тримає.':
     'There is a second force: the molecules of rubber stick to a clean road. In the wet it all but vanishes, while the stones press in through the water too. So in the wet rubber grips worse, but it grips.',
   'Що робить температура': 'What temperature does',
-  'На морозі гума твердне і врешті стає схожою на скло. Це склування: молекули вже не встигають рухатися за камінцями. Зимову суміш роблять такою, щоб вона склувала на сильнішому морозі, а трекову — щоб працювала гарячою. Градусів для кожного типу ми не знайшли, тому їх тут немає.':
+  'На морозі гума твердне і врешті стає схожою на скло. Це склування: молекули вже не встигають рухатися за камінцями. Зимову суміш роблять такою, щоб вона склувалася на сильнішому морозі, а трекову — щоб працювала гарячою. Градусів для кожного типу ми не знайшли, тому їх тут немає.':
     'In the frost rubber hardens and in the end becomes like glass. This is the glass transition: the molecules can no longer keep up with the stones. A winter compound is made to reach it only in a harder frost, and a track compound to work hot. We found no degrees for each type, so there are none here.',
-  'Швидке ковзання для гуми — те саме, що холод: камінці змінюються так часто, що вона не встигає податися. Тож та сама гума м’яка під повільним колесом і твердіша під швидким.':
+  'Швидке ковзання для гуми — те саме, що холод: камінці змінюються так часто, що вона не встигає податися. Тож та сама гума м’яка, коли ковзає повільно, і твердіша, коли швидко.':
     'To rubber a fast slide is the same as cold: the stones follow one another so quickly that it has no time to give. So the same rubber is soft when it slides slowly and harder when it slides fast.',
   'Порівнюй тип сам із собою. На −10 °C зимова гума облягає камінці краще за літню, але на сухому асфальті все одно тримає менше: її високі блоки з надрізами гнуться.':
     'Compare a type with itself. At −10 °C winter rubber wraps the stones better than summer rubber, yet on dry asphalt it still grips less: its tall blocks with their cuts bend.',
@@ -82,7 +84,7 @@ export const TYRES_RUBBER_EN: Record<string, string> = {
   'Чого картинка не знає': 'What the picture does not know',
   'Наскільки глибоко сідає блок і як довго гума повертається — намальовано, а не пораховано. Правильний лише напрям: що відбувається, коли шина тепліша або холодніша за своє вікно.':
     'How deep the block settles and how long the rubber takes to come back are drawn, not worked out. Only the direction is right: what happens when a tire is warmer or colder than its window.',
-  'Вікно температур на сухому — оцінка для кожного типу. Жодне з джерел не дало кривої для конкретної гуми.': 'The window of temperatures in the dry is an estimate for every type. None of the sources gave a curve for a particular rubber.',
+  'Вікно температур на сухому — оцінка для кожного типу. Криву для конкретної гуми ми знайшли лише в гоночного сліка, а для дорожніх шин ні.': 'The window of temperatures in the dry is an estimate for every type. We found a curve for a particular rubber only for a racing slick, and none for a road tire.',
   'На снігу тертя з температурою не змінюється: скільки додає чи забирає градус, ніхто не опублікував.': 'Friction on snow does not change with temperature here: nobody has published what a degree adds or takes.',
   'Плівку води намальовано набагато товстішою за справжню.': 'The film of water is drawn far thicker than it is.',
   // The parts.

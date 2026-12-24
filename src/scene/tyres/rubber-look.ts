@@ -8,6 +8,7 @@
 // is made to work, its hysteresis is at its largest [Michelin, The tyre: grip, pp. 14, 19].
 
 import type { Celsius } from '../../shared/units.ts';
+import { COLD_ICE } from '../../tyres/friction.ts';
 import { TYRE_TYPES } from '../../tyres/types.ts';
 import { WORKING_LOSS } from '../../tyres/warmth.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
@@ -43,9 +44,11 @@ const DRAWN_OVER = 0.3;
 export const SMEARED_AWAY = 0.8;
 /** Fully smeared this far past the optimum, half-widths. */
 const SMEARED = 0.42;
-/** Ice is dry from here down (friction.ts holds its line to the same temperature). */
-const DRY_ICE = -14;
 const FILM = 0.75;
+/** A film thinner than this no longer parts the rubber from the ice. */
+const PARTS = 0.12;
+/** Gaps this wide, a share of a block's pitch, hold snow without any sipes. */
+const WIDE_GAP = 0.3;
 
 /** Cold negative, hot positive, in half-widths of the type's window on a dry road. */
 export function offOptimum(type: TyreId, tread: Celsius): number {
@@ -65,7 +68,7 @@ export function lookOf(type: TyreId, road: RubberRoad, tread: Celsius, out: Rubb
     return out;
   }
   if (road === 'ice') {
-    const cold = Math.min(1, Math.max(0, tread / DRY_ICE));
+    const cold = Math.min(1, Math.max(0, tread / COLD_ICE));
     out.film = FILM * (1 - cold);
     // Soft melting ice lets the stud in; hard cold ice hardly does.
     out.bite = 1.1 - 0.8 * cold;
@@ -80,6 +83,9 @@ export function lookOf(type: TyreId, road: RubberRoad, tread: Celsius, out: Rubb
   out.smear = Math.min(1, Math.max(0, (off - works) / (SMEARED - works)));
   return out;
 }
+
+/** Whether the block lies on the ice itself. The picture and the words both ask here. */
+export const onBareIce = ({ film }: RubberLook): boolean => film < PARTS;
 
 export const newLook = (): RubberLook => ({ settle: 0, lag: QUICK, smear: 0, film: 0, bite: 0, open: 0 });
 
@@ -98,6 +104,13 @@ export function moodOf(type: TyreId, tread: Celsius): RubberMood {
 export function sipesOf(type: TyreId): number {
   const fine = Math.max(...TREAD_PATTERNS[type].ribs.map((rib) => rib.sipes ?? 0));
   return fine < 2 ? fine : 2 * fine - 2;
+}
+
+/** What of the type's tread holds snow: its sipes, the wide gaps of an off-road one, or nothing much. */
+export type SnowHold = 'sipes' | 'gaps' | 'none';
+export function snowHoldOf(type: TyreId): SnowHold {
+  if (sipesOf(type) >= 2) return 'sipes';
+  return TREAD_PATTERNS[type].ribs.every((rib) => rib.gap >= WIDE_GAP) ? 'gaps' : 'none';
 }
 
 export const hasStuds = (type: TyreId): boolean => TREAD_PATTERNS[type].studs !== undefined;
