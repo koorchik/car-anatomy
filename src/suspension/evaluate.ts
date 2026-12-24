@@ -17,7 +17,7 @@
 // envelope follows a class B or C road almost exactly (its curvature is far below 1/r), so only the average counts.
 // The sum runs on 301 logarithmic frequencies by Simpson's rule.
 
-import { G, Newtons } from '../shared/units.ts';
+import { G, Hertz, Metres, MetresPerS, MetresPerS2, Newtons, NewtonSecondsPerMetre, NewtonsPerMetre, type Kilograms } from '../shared/units.ts';
 import type { ResolvedCorner } from './setup.ts';
 import type { DamperCoeffs } from './forces.ts';
 import { FLAT_ROAD, QuarterSim } from './quarter.ts';
@@ -29,22 +29,22 @@ const TAU = 2 * Math.PI;
 
 /** The corner linearised about rest. Masses in kg, rates in N/m, damping in N·s/m, all at the wheel. */
 export interface QuarterLinear {
-  ms: number;
-  mu: number;
-  k: number;
+  ms: Kilograms;
+  mu: Kilograms;
+  k: NewtonsPerMetre;
   /** Damping at the wheel for a small sine: the mean of compression and rebound below the knee. */
-  c: number;
-  kt: number;
-  ct: number;
+  c: NewtonSecondsPerMetre;
+  kt: NewtonsPerMetre;
+  ct: NewtonSecondsPerMetre;
   /** Tyre load at rest, N. */
-  staticN: number;
+  staticN: Newtons;
   /** The damper along its axis and its motion ratio at rest, for the statistical linearisation. */
   damper: DamperCoeffs;
   mrDamper: number;
   /** A controlled damper (damper-control.ts): skyhook damping on the body's absolute speed, N·s/m at the wheel, and
    *  the bandwidth of the actuator that makes it, Hz (absent: ideal). */
-  skyNsm?: number;
-  skyHz?: number;
+  skyNsm?: NewtonSecondsPerMetre;
+  skyHz?: Hertz;
 }
 
 /** Linearises a resolved corner about rest, with the same tables and stops the quarter car runs on.
@@ -67,11 +67,11 @@ export function lineariseQuarter(rc: ResolvedCorner): QuarterLinear {
   return {
     ms: rc.sprungKg,
     mu: rc.unsprungKg,
-    k: (up - down) / (2 * eps),
-    c: ((rc.damper.compression + rc.damper.rebound) / 2) * mr * mr,
+    k: NewtonsPerMetre((up - down) / (2 * eps)),
+    c: NewtonSecondsPerMetre(((rc.damper.compression + rc.damper.rebound) / 2) * mr * mr),
     kt: rc.tyre.kt,
     ct: rc.tyre.ct,
-    staticN: (rc.sprungKg + rc.unsprungKg) * G,
+    staticN: Newtons((rc.sprungKg + rc.unsprungKg) * G),
     damper: rc.damper,
     mrDamper: mr,
   };
@@ -83,9 +83,9 @@ export function lineariseQuarter(rc: ResolvedCorner): QuarterLinear {
  * the speed stays under the knee, and tends to its share r far past it.
  * @source suspension/linear-quarter
  */
-export function equivalentDamping(d: DamperCoeffs, mr: number, rmsMs: number): number {
+export function equivalentDamping(d: DamperCoeffs, mr: number, rmsMs: MetresPerS): NewtonSecondsPerMetre {
   const tail = rmsMs > 0 ? normalTail(d.kneeMs / rmsMs) : 0;
-  return (d.compression + d.rebound) * (0.5 - (1 - d.highRatio) * tail) * mr * mr;
+  return NewtonSecondsPerMetre((d.compression + d.rebound) * (0.5 - (1 - d.highRatio) * tail) * mr * mr);
 }
 
 /** Gains of the linear quarter car per metre of road height at one frequency. */
@@ -104,7 +104,7 @@ export const newQuarterGains = (): QuarterGains => ({ bodyAcc: 0, tyreForce: 0, 
 
 /** Frequency response of the linear quarter car at `hz` into `out` (magnitudes). `c` overrides the damping.
  *  @source suspension/linear-quarter */
-export function quarterGains(lin: QuarterLinear, hz: number, out: QuarterGains, c = lin.c): QuarterGains {
+export function quarterGains(lin: QuarterLinear, hz: Hertz, out: QuarterGains, c = lin.c): QuarterGains {
   if (lin.skyNsm) return controlledGains(lin, hz, c, out);
   const w = TAU * hz;
   const w2 = w * w;
@@ -212,7 +212,7 @@ function controlledGains(lin: QuarterLinear, hz: number, c: number, out: Quarter
 
 /** A mode of the quarter car: the undamped frequency of its pair of roots and its damping ratio. */
 export interface QuarterMode {
-  hz: number;
+  hz: Hertz;
   zeta: number;
 }
 
@@ -236,11 +236,11 @@ export function quarterModes(lin: QuarterLinear, c = lin.c): { body: QuarterMode
   const real = roots.filter((r) => Math.abs(r[1]) <= 1e-9 * Math.hypot(r[0], r[1])).map((r) => r[0]).sort((a, b) => a - b);
   const modes: QuarterMode[] = complex.map(([re, im]) => {
     const wn = Math.hypot(re, im);
-    return { hz: wn / TAU, zeta: -re / wn };
+    return { hz: Hertz(wn / TAU), zeta: -re / wn };
   });
   for (let i = 0; i + 1 < real.length; i += 2) {
     const wn = Math.sqrt(real[i]! * real[i + 1]!);
-    modes.push({ hz: wn / TAU, zeta: -(real[i]! + real[i + 1]!) / (2 * wn) });
+    modes.push({ hz: Hertz(wn / TAU), zeta: -(real[i]! + real[i + 1]!) / (2 * wn) });
   }
   modes.sort((a, b) => a.hz - b.hz);
   return { body: modes[0]!, hop: modes[modes.length - 1]! };
@@ -298,19 +298,19 @@ export function polyRoots(coeffs: readonly number[]): Array<[number, number]> {
 /** Points where the damper and the spring change nothing (Hedrick & Butsuen; docs/suspension-research). */
 export interface InvariantPoints {
   /** √(k_t/m_u): body acceleration k_t/m_s per metre of road, i.e. body motion m_u/m_s of the road's (c_t = 0). */
-  bodyHz: number;
+  bodyHz: Hertz;
   bodyGain: number;
   /** √(k_t/(m_s + m_u)): travel (m_s + m_u)/m_s of the road's. */
-  travelHz: number;
+  travelHz: Hertz;
   travelGain: number;
 }
 
 /** @source suspension/linear-quarter */
 export function invariantPoints(lin: QuarterLinear): InvariantPoints {
   return {
-    bodyHz: Math.sqrt(lin.kt / lin.mu) / TAU,
+    bodyHz: Hertz(Math.sqrt(lin.kt / lin.mu) / TAU),
     bodyGain: lin.mu / lin.ms,
-    travelHz: Math.sqrt(lin.kt / (lin.ms + lin.mu)) / TAU,
+    travelHz: Hertz(Math.sqrt(lin.kt / (lin.ms + lin.mu)) / TAU),
     travelGain: (lin.ms + lin.mu) / lin.ms,
   };
 }
@@ -318,31 +318,31 @@ export function invariantPoints(lin: QuarterLinear): InvariantPoints {
 /** A rough road at a speed. */
 export interface RoughRoad {
   roadClass: RoadClass | number;
-  speedMs: number;
+  speedMs: MetresPerS;
 }
 
 /** The ride triangle of a quarter car on a random road, in the frequency domain. */
 export interface RoughRoadEstimate {
   road: RoughRoad;
   /** Wk-weighted and plain RMS of the body acceleration, m/s². */
-  comfortAw: number;
-  bodyAccRms: number;
+  comfortAw: MetresPerS2;
+  bodyAccRms: MetresPerS2;
   /** RMS of the dynamic tyre force, N, and over the static load. */
-  tyreForceRmsN: number;
+  tyreForceRmsN: Newtons;
   dlc: number;
   /** RMS of the travel, m, and of its rate, m/s. */
-  travelRmsM: number;
-  travelRateRmsMs: number;
+  travelRmsM: Metres;
+  travelRateRmsMs: MetresPerS;
   /** For a Gaussian load: share of time off the road, and ⟨F_max(max(F_z, 0))⟩/F_max(F_z,static). */
   airShare: number;
   availableGrip: number;
   /** Damping at the wheel the estimate settled on, N·s/m. */
-  dampingNsm: number;
+  dampingNsm: NewtonSecondsPerMetre;
 }
 
 export interface RoughRoadOptions {
   /** Patch length the road is averaged over, m (RoadBuffer's window); 0 for none. */
-  patchM: number;
+  patchM: Metres;
   /** The tyre for the available grip, fitted to the corner's static load. */
   tyre: Tyre;
   /** Keep the small-sine damping instead of linearising the knee for the road's damper speed. */
@@ -410,7 +410,7 @@ export function roughRoadEstimate(lin: QuarterLinear, road: RoughRoad, o: RoughR
   const v = Math.abs(road.speedMs);
   if (!(v > 0) || gd0 === 0) {
     return {
-      road, comfortAw: 0, bodyAccRms: 0, tyreForceRmsN: 0, dlc: 0, travelRmsM: 0, travelRateRmsMs: 0, airShare: 0,
+      road, comfortAw: MetresPerS2(0), bodyAccRms: MetresPerS2(0), tyreForceRmsN: Newtons(0), dlc: 0, travelRmsM: Metres(0), travelRateRmsMs: MetresPerS(0), airShare: 0,
       availableGrip: 1, dampingNsm: lin.c,
     };
   }
@@ -436,7 +436,7 @@ export function roughRoadEstimate(lin: QuarterLinear, road: RoughRoad, o: RoughR
     }
     return { aw: Math.sqrt(aw), acc: Math.sqrt(acc), force: Math.sqrt(force), travel: Math.sqrt(travel), rate: Math.sqrt(rate) };
   };
-  let c = lin.c;
+  let c: number = lin.c;
   let r = integrate(c);
   if (!o.smallSine) {
     // A fixed point: the damping sets the damper's RMS speed, which sets the damping. Plain iteration converges
@@ -445,10 +445,10 @@ export function roughRoadEstimate(lin: QuarterLinear, road: RoughRoad, o: RoughR
     let cPrev = NaN;
     let gPrev = NaN;
     for (let it = 0; it < 50; it++) {
-      const next = equivalentDamping(lin.damper, lin.mrDamper, r.rate * lin.mrDamper);
+      const next = equivalentDamping(lin.damper, lin.mrDamper, MetresPerS(r.rate * lin.mrDamper));
       const gap = next - c;
       const done = Math.abs(gap) <= 1e-7 * c;
-      let step = next;
+      let step: number = next;
       if (!done && Number.isFinite(gPrev) && gap !== gPrev) {
         const secant = c - (gap * (c - cPrev)) / (gap - gPrev);
         if (secant > 0) step = secant;
@@ -464,30 +464,30 @@ export function roughRoadEstimate(lin: QuarterLinear, road: RoughRoad, o: RoughR
   const gauss = gaussianGrip(lin.staticN, r.force, o.tyre);
   return {
     road,
-    comfortAw: r.aw,
-    bodyAccRms: r.acc,
-    tyreForceRmsN: r.force,
+    comfortAw: MetresPerS2(r.aw),
+    bodyAccRms: MetresPerS2(r.acc),
+    tyreForceRmsN: Newtons(r.force),
     dlc,
-    travelRmsM: r.travel,
-    travelRateRmsMs: r.rate,
+    travelRmsM: Metres(r.travel),
+    travelRateRmsMs: MetresPerS(r.rate),
     airShare: gauss.airShare,
     availableGrip: gauss.availableGrip,
-    dampingNsm: c,
+    dampingNsm: NewtonSecondsPerMetre(c),
   };
 }
 
 /** The two roads every corner is judged on: class B at 25 m/s (90 km/h) and class C at 15 m/s (54 km/h).
  *  @source suspension/judging-roads */
 export const EVALUATE_ROADS = {
-  smooth: { roadClass: 'B', speedMs: 25 },
-  rough: { roadClass: 'C', speedMs: 15 },
+  smooth: { roadClass: 'B', speedMs: MetresPerS(25) },
+  rough: { roadClass: 'C', speedMs: MetresPerS(15) },
 } as const satisfies Record<string, RoughRoad>;
 
 /** Everything the designer reads about a corner's ride. */
 export interface QuarterEvaluation {
   linear: QuarterLinear;
   /** Ride frequency from the ride rate (spring and tyre in series), Hz, as the setup gives it; `body` is the mode. */
-  rideHz: number;
+  rideHz: Hertz;
   body: QuarterMode;
   hop: QuarterMode;
   invariant: InvariantPoints;
@@ -496,13 +496,13 @@ export interface QuarterEvaluation {
   /** Unsprung over sprung mass. */
   unsprungRatio: number;
   /** Travel from rest to the bump stop less 3σ of the travel on the rough road, m (negative: it will hit the stop). */
-  travelReserveM: number;
+  travelReserveM: Metres;
 }
 
 /** Linear estimates of a corner's ride. `tyre` defaults to the corner's tyre fitted to its static load. */
 export function evaluateQuarter(rc: ResolvedCorner, tyre?: Tyre): QuarterEvaluation {
   const lin = lineariseQuarter(rc);
-  const t = tyre ?? tyreAt(rc.corner.tyre, Newtons(lin.staticN));
+  const t = tyre ?? tyreAt(rc.corner.tyre, lin.staticN);
   const opts: RoughRoadOptions = { patchM: rc.tyre.patchM, tyre: t };
   const { body, hop } = quarterModes(lin);
   const rough = roughRoadEstimate(lin, EVALUATE_ROADS.rough, opts);
@@ -515,6 +515,6 @@ export function evaluateQuarter(rc: ResolvedCorner, tyre?: Tyre): QuarterEvaluat
     smooth: roughRoadEstimate(lin, EVALUATE_ROADS.smooth, opts),
     rough,
     unsprungRatio: lin.mu / lin.ms,
-    travelReserveM: rc.bumpStop.travelM - 3 * rough.travelRmsM,
+    travelReserveM: Metres(rc.bumpStop.travelM - 3 * rough.travelRmsM),
   };
 }

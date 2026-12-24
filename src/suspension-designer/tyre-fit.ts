@@ -4,6 +4,7 @@
 // So a tyre is never written into an axle's fields alone: presets, the catalogue, the pages' cars and an edit all fit it
 // here. A design from a link keeps the heights it was sent with.
 
+import { Millimetres, mmToM, type Plain } from '../shared/units.ts';
 import { heightsOn, type WheelStand } from '../suspension/templates/tyre-height.ts';
 import { layoutDefaults, typicalAxle } from './defaults.ts';
 import type { AxleEnd, AxleKey, AxleParams, DesignLayout } from './design.ts';
@@ -19,16 +20,16 @@ export function heightsOnTyre(a: AxleParams, tyre: TyreFields): Pick<AxleParams,
   const from = standOf(a);
   const to = standOf(tyre);
   const h = heightsOn(
-    { lowerPivotZM: a.lowerPivotZMm / 1000, lowerBallZM: a.lowerBallZMm / 1000, upperBallZM: a.upperBallZMm / 1000, tieRodZM: a.tieRodZMm / 1000 },
+    { lowerPivotZM: mmToM(a.lowerPivotZMm), lowerBallZM: mmToM(a.lowerBallZMm), upperBallZM: mmToM(a.upperBallZMm), tieRodZM: mmToM(a.tieRodZMm) },
     from,
     to,
   );
   return {
-    lowerPivotZMm: mm(h.lowerPivotZM),
-    lowerBallZMm: mm(h.lowerBallZM),
-    upperBallZMm: mm(h.upperBallZM),
-    tieRodZMm: mm(h.tieRodZM),
-    lateralZMm: mm(a.lateralZMm / 1000 + to.wheelCentreZM - from.wheelCentreZM),
+    lowerPivotZMm: Millimetres(mm(h.lowerPivotZM)),
+    lowerBallZMm: Millimetres(mm(h.lowerBallZM)),
+    upperBallZMm: Millimetres(mm(h.upperBallZM)),
+    tieRodZMm: Millimetres(mm(h.tieRodZM)),
+    lateralZMm: Millimetres(mm(a.lateralZMm / 1000 + to.wheelCentreZM - from.wheelCentreZM)),
   };
 }
 
@@ -73,8 +74,10 @@ export function typicalGeometryOn(layout: DesignLayout, end: AxleEnd, tyre: Tyre
   return Object.fromEntries((Object.keys(geometry) as AxleKey[]).map((key) => [key, fitted[key]])) as Partial<AxleParams>;
 }
 
-/** An axle of `layout`, typical but for `own`, its typical heights set on the tyre `own` gives it. */
-export function typicalAxleWith(layout: DesignLayout, end: AxleEnd, own: Partial<AxleParams>): AxleParams {
+/** An axle of `layout`, typical but for `figures`, its typical heights set on the tyre they give it. Data writes the
+ *  figures in plain numbers; the design has the units. */
+export function typicalAxleWith(layout: DesignLayout, end: AxleEnd, figures: Partial<Plain<AxleParams>>): AxleParams {
   const typical = typicalAxle(layout, end);
+  const own = figures as Partial<AxleParams>;
   return { ...onTyre(typical, { ...typical, ...own }), ...own };
 }

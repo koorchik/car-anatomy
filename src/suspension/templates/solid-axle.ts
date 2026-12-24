@@ -13,7 +13,7 @@
 // car behind the axle, level at design, from the body on the right to the axle on the left; Watt's linkage puts its
 // rocker behind the axle on the centre line, rods out to both sides.
 
-import { RAD_PER_DEG } from '../../shared/units.ts';
+import { Degrees, Metres, MetresPerS, NewtonSecondsPerMetre, NewtonsPerMetre, NewtonsPerMm, nPerMmToNPerM, RAD_PER_DEG } from '../../shared/units.ts';
 import type { AxleSpec, HalfshaftSpec, LeafSpec, Rod, SolidAxleLinkage, SolidLateral, Vec3 } from '../spec.ts';
 import { dist, mirrorY } from '../vec.ts';
 import { SolidAxleSolver } from '../solve-axle.ts';
@@ -27,38 +27,38 @@ export interface SolidAxleIntent {
   lateral: 'panhard' | 'watt' | 'triangulated' | 'leaf';
   /** With a Panhard rod or Watt's linkage: four links, or two lower links and one upper link on the centre line. */
   links: 'four' | 'three';
-  trackM: number;
-  wheelCentreZM: number;
+  trackM: Metres;
+  wheelCentreZM: Metres;
   /** Lengths of the lower and upper trailing links, m. */
-  lowerLinkM: number;
-  upperLinkM: number;
+  lowerLinkM: Metres;
+  upperLinkM: Metres;
   /** Side-view slope of the lower and upper links, degrees, positive when the link rises toward the front (exact in
    *  the side view also for a link angled in plan). */
-  linkAngleDeg: number;
-  upperAngleDeg: number;
+  linkAngleDeg: Degrees;
+  upperAngleDeg: Degrees;
   /** Height of the Panhard rod (level at design) or of the Watt pivot, m above the road. */
-  lateralZM: number;
+  lateralZM: Metres;
   /** Leaf springs, when `lateral` is 'leaf'. */
   leaf: {
     /** Eye to eye, m, and the share of it ahead of the seat. */
-    lengthM: number;
+    lengthM: Metres;
     frontShare: number;
     /** Seat height relative to the wheel centre, m: negative for a spring under the axle. */
-    seatDzM: number;
+    seatDzM: Metres;
     /** How far the line through the eyes sits above the seat at design, m (the spring's arch). */
-    archM: number;
+    archM: Metres;
     /** Slope of the line through the eyes, degrees, positive when the front eye is higher. */
-    slopeDeg: number;
-    shackleM: number;
+    slopeDeg: Degrees;
+    shackleM: Metres;
     /** Spring spacing: lateral position of each leaf, m from the centre line. */
-    yM: number;
-    rateNmm: number;
+    yM: Metres;
+    rateNmm: NewtonsPerMm;
   };
   /** Stiffness of each rod along its axis, N/m. */
-  rodStiffness: number;
+  rodStiffness: NewtonsPerMetre;
   driven: boolean;
   /** De Dion: lateral position of each differential output (the inner joint), m from the centre line. */
-  diffOutputYM: number;
+  diffOutputYM: Metres;
   /** A steered front axle: the links run back from the axle to the body, and the Panhard rod sits ahead of the axle
    *  with its body end on the left, the side of the steering box, so a drag link can run alongside it
    *  (templates/steered-beam.ts). */
@@ -67,14 +67,14 @@ export interface SolidAxleIntent {
 
 /** Typical leaf spring: an estimate, not a drawing. @source suspension/solid-axle-typical */
 const LEAF_TYPICAL: SolidAxleIntent['leaf'] = {
-  lengthM: 1.3,
+  lengthM: Metres(1.3),
   frontShare: 0.5,
-  seatDzM: -0.07,
-  archM: 0.03,
-  slopeDeg: 0,
-  shackleM: 0.1,
-  yM: 0.5,
-  rateNmm: 25,
+  seatDzM: Metres(-0.07),
+  archM: Metres(0.03),
+  slopeDeg: Degrees(0),
+  shackleM: Metres(0.1),
+  yM: Metres(0.5),
+  rateNmm: NewtonsPerMm(25),
 };
 
 /** @source suspension/solid-axle-typical */
@@ -82,17 +82,17 @@ const COMMON: SolidAxleIntent = {
   layout: 'live-axle',
   lateral: 'panhard',
   links: 'four',
-  trackM: 1.5,
-  wheelCentreZM: 0.32,
-  lowerLinkM: 0.55,
-  upperLinkM: 0.4,
-  linkAngleDeg: 4,
-  upperAngleDeg: 4,
-  lateralZM: 0.4,
+  trackM: Metres(1.5),
+  wheelCentreZM: Metres(0.32),
+  lowerLinkM: Metres(0.55),
+  upperLinkM: Metres(0.4),
+  linkAngleDeg: Degrees(4),
+  upperAngleDeg: Degrees(4),
+  lateralZM: Metres(0.4),
   leaf: LEAF_TYPICAL,
-  rodStiffness: 1e7,
+  rodStiffness: NewtonsPerMetre(1e7),
   driven: true,
-  diffOutputYM: 0.15,
+  diffOutputYM: Metres(0.15),
 };
 
 /**
@@ -102,7 +102,7 @@ const COMMON: SolidAxleIntent = {
 export const SOLID_TYPICAL = {
   panhard: COMMON,
   watt: { ...COMMON, lateral: 'watt' },
-  triangulated: { ...COMMON, lateral: 'triangulated', upperAngleDeg: 0 },
+  triangulated: { ...COMMON, lateral: 'triangulated', upperAngleDeg: Degrees(0) },
   leaf: { ...COMMON, lateral: 'leaf' },
   deDion: { ...COMMON, layout: 'de-dion', lateral: 'watt' },
 } as const satisfies Record<string, SolidAxleIntent>;
@@ -111,7 +111,7 @@ export const SOLID_TYPICAL = {
 export const SOLID_BUMP_STOP_TRAVEL_M = 0.08;
 /** Travel range, m: to a pressed bump stop and to damper top-out. Typical, an estimate.
  *  @source suspension/travel-range */
-export const SOLID_TRAVEL = { bumpM: 0.12, droopM: 0.1 } as const;
+export const SOLID_TRAVEL = { bumpM: Metres(0.12), droopM: Metres(0.1) } as const;
 
 /** Link brackets on the axle: lower under the tube, upper over it, m from the wheel centre height; lateral positions
  *  of the brackets as a distance in from the wheel centre. Typical, an estimate. @source suspension/solid-axle-typical */
@@ -224,7 +224,7 @@ export function solidAxle(intent: SolidAxleIntent): AxleSpec<SolidAxleLinkage> {
             pivotOnAxle: [x, 0, z],
             upperBody: [x, WATT_ROD_M, z + h],
             lowerBody: [x, -WATT_ROD_M, z - h],
-            centreLinkM: WATT_ROCKER_M,
+            centreLinkM: Metres(WATT_ROCKER_M),
           },
         };
       }
@@ -244,10 +244,10 @@ export function solidAxle(intent: SolidAxleIntent): AxleSpec<SolidAxleLinkage> {
       inner: 'tripod',
       outer: 'fixed-ball',
       // GKN, by a search excerpt of the «Spidan» brochure: tripod GI up to 23° and 50 mm of plunge, fixed AC 47°.
-      innerMaxDeg: 23,
-      outerMaxDeg: 47,
-      plungeM: [-0.025, 0.025],
-      diameterM: 0.024,
+      innerMaxDeg: Degrees(23),
+      outerMaxDeg: Degrees(47),
+      plungeM: [Metres(-0.025), Metres(0.025)],
+      diameterM: Metres(0.024),
     };
   }
 
@@ -271,21 +271,21 @@ export function solidAxle(intent: SolidAxleIntent): AxleSpec<SolidAxleLinkage> {
     wheelCentre: W,
     spinAxis: [0, 1, 0],
     spring: leaf
-      ? { kind: 'leaf', rate: leaf.rateNmm * 1000, progressive: null, body: top, wheel: seat }
-      : { kind: 'coil', rate: 30000, progressive: null, body: top, wheel: seat },
+      ? { kind: 'leaf', rate: nPerMmToNPerM(leaf.rateNmm), progressive: null, body: top, wheel: seat }
+      : { kind: 'coil', rate: NewtonsPerMetre(30000), progressive: null, body: top, wheel: seat },
     damper: {
       kind: 'passive',
       body: damperBody,
       wheel: damperAxle,
-      compression: 0,
-      rebound: 0,
+      compression: NewtonSecondsPerMetre(0),
+      rebound: NewtonSecondsPerMetre(0),
       // As on the macpherson corner: knee at 0.1 m/s, an estimate.
-      kneeMs: 0.1,
+      kneeMs: MetresPerS(0.1),
       highRatio: 0.5,
-      strokeM: 0.2,
+      strokeM: Metres(0.2),
     },
     // The macpherson corner's illustrative stop; the gap is set below.
-    bumpStop: { gapM: 0, lengthM: 0.06, rate: 81000 },
+    bumpStop: { gapM: Metres(0), lengthM: Metres(0.06), rate: NewtonsPerMetre(81000) },
     driven: intent.driven,
     diff: !intent.driven ? 'none' : deDion ? 'body' : 'axle',
     halfshaft,
@@ -295,7 +295,7 @@ export function solidAxle(intent: SolidAxleIntent): AxleSpec<SolidAxleLinkage> {
   const state = SolidAxleSolver.rest();
   const res = solver.solve(state, 0, 0);
   if (!res.ok || res.bind > 1e-12) throw new Error(`The solid axle does not assemble at design: ${res.worst}`);
-  spec.bumpStop.gapM = dist(damperBody, damperAxle) - damperLengthAt(spec, SOLID_BUMP_STOP_TRAVEL_M);
+  spec.bumpStop.gapM = Metres(dist(damperBody, damperAxle) - damperLengthAt(spec, Metres(SOLID_BUMP_STOP_TRAVEL_M)));
   return spec;
 }
 
@@ -320,7 +320,7 @@ function leafOf(intent: SolidAxleIntent): LeafSpec {
 }
 
 /** Length of the left damper of a solid axle when both wheels are at `travel`. @source suspension/solid-axle-typical */
-export function damperLengthAt(spec: AxleSpec<SolidAxleLinkage>, travel: number): number {
+export function damperLengthAt(spec: AxleSpec<SolidAxleLinkage>, travel: Metres): Metres {
   const d = spec.damper;
   if (d.wheel === 'strut') throw new Error('A solid axle has no strut');
   const solver = new SolidAxleSolver(spec);
@@ -332,5 +332,5 @@ export function damperLengthAt(spec: AxleSpec<SolidAxleLinkage>, travel: number)
   }
   const p = [0, 0, 0];
   solver.point(state, d.wheel, p);
-  return dist(d.body, [p[0]!, p[1]!, p[2]!]);
+  return Metres(dist(d.body, [p[0]!, p[1]!, p[2]!]));
 }

@@ -53,7 +53,9 @@
 // No DOM, no allocation in a step (a road segment is computed into its slot when a wheel reaches it): the same code may
 // run in the worklet.
 
-import { G, RAD_PER_DEG, type Metres, type MetresPerS, type Newtons, type Radians, type Seconds, type WheelRadPerS } from '../shared/units.ts';
+import {
+  G, RAD_PER_DEG, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type Radians, type Seconds, type WheelRadPerS,
+} from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
 import { RoadBuffer, type WheelPaths } from './road.ts';
@@ -425,8 +427,8 @@ export class FreeCar implements ChassisPort {
       moment += k.x * FY - k.y * FX + (this.linear || !this.terms.aligning ? 0 : bus.mz[i]!);
     }
     const drag = -dir * aeroDragN(rl, u as MetresPerS);
-    o.dragN = drag;
-    o.propNm = o.axlePropNm[0] + o.axlePropNm[1];
+    o.dragN = drag as Newtons;
+    o.propNm = (o.axlePropNm[0] + o.axlePropNm[1]) as NewtonMetres;
     this.ax = (sumX + drag) / m;
     this.ay = sumY / m;
     this.yawAcc = moment / ch.inertia.izz;

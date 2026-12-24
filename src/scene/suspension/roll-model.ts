@@ -15,6 +15,7 @@
 // simulation (ChassisAxle.sample), so they work on any axle; the instant centres only on an axle of corners.
 
 import * as THREE from 'three';
+import { Metres } from '../../shared/units.ts';
 import type { SceneModel, ViewMode } from '../model-types.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { Arrows, arrowHeadGeometry, arrowShaftGeometry, inert, ON_TOP, outOfFrame, overlayMaterial } from '../arrows.ts';
@@ -128,7 +129,7 @@ export class RollModel implements SceneModel<RollState> {
   private readonly rcDot = outOfFrame(new THREE.SphereGeometry(0.13, 18, 14));
   private readonly sL = newWheelSample();
   private readonly sR = newWheelSample();
-  private readonly rcOut = { y: 0, z: 0 };
+  private readonly rcOut = { y: Metres(0), z: Metres(0) };
   private readonly v = new THREE.Vector3();
   private construction = true;
   /** The front rack and each wheel's angle turned forward, rad, that update() draws (setSteer). */
@@ -343,8 +344,8 @@ export class RollModel implements SceneModel<RollState> {
     const corner = this.chassis.axles[a.k].corner;
     let ex = rc ? rc.y : s.contactY;
     let ez = rc ? rc.z : s.contactZ;
-    const icY = corner ? (side === 0 ? 1 : -1) * corner.value('icFrontY', q) : Number.NaN;
-    const icZ = corner ? corner.value('icFrontZ', q) : Number.NaN;
+    const icY = corner ? (side === 0 ? 1 : -1) * corner.value('icFrontY', Metres(q)) : Number.NaN;
+    const icZ = corner ? corner.value('icFrontZ', Metres(q)) : Number.NaN;
     const icOn = Number.isFinite(icY) && Number.isFinite(icZ) && Math.abs(icY) < IC_FAR_M;
     const dot = a.ic[side]!;
     dot.visible = this.construction && icOn;

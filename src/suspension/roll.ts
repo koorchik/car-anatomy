@@ -7,7 +7,7 @@
 // Conventions as in chassis-sim.ts: corners FL, FR, RL, RR; a_y > 0 is a left turn, so the right wheels are the outer
 // ones; roll positive with the left side up.
 
-import { G } from '../shared/units.ts';
+import { G, Metres, MetresPerS2, Radians, type Milliseconds, type Newtons, type Seconds } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { newWheelSample, type WheelSample } from './axle-tables.ts';
 import type { ChassisSim } from './chassis-sim.ts';
@@ -17,11 +17,11 @@ import { settle, type RollModel, type SteadyState } from './statics.ts';
 /** What the roll scene shows at one moment: the body, each wheel and how its load changed. Per corner FL, FR, RL, RR. */
 export interface RollState {
   /** Lateral acceleration, m/s². */
-  ay: number;
+  ay: MetresPerS2;
   /** Heave of the sprung centre of mass from design, m; roll and pitch, rad. */
-  z: number;
-  roll: number;
-  pitch: number;
+  z: Metres;
+  roll: Radians;
+  pitch: Radians;
   travel: Float64Array;
   /** Tyre loads, N, and their change from rest in Milliken's three parts: through the links at once (the sprung mass's
    *  side force), through the springs, bars and beam (it needs the body to roll), and the unsprung masses' own. */
@@ -38,7 +38,7 @@ export interface RollState {
 const f4 = (): Float64Array => new Float64Array(4);
 
 export const newRollState = (): RollState => ({
-  ay: 0, z: 0, roll: 0, pitch: 0, travel: f4(), fz: f4(), geometric: f4(), elastic: f4(), unsprung: f4(), camberRoad: f4(), impossible: false,
+  ay: MetresPerS2(0), z: Metres(0), roll: Radians(0), pitch: Radians(0), travel: f4(), fz: f4(), geometric: f4(), elastic: f4(), unsprung: f4(), camberRoad: f4(), impossible: false,
 });
 
 export function copyRollState(from: RollState, to: RollState): RollState {
@@ -76,7 +76,7 @@ export function stateOfSteady(s: SteadyState, out: RollState = newRollState()): 
 }
 
 /** The steady turn at `ay`, or null where the car has no steady state (it is going over). */
-export function steadyRoll(chassis: Chassis, ay: number, sim?: ChassisSim): RollState | null {
+export function steadyRoll(chassis: Chassis, ay: MetresPerS2, sim?: ChassisSim): RollState | null {
   try {
     return stateOfSteady(settle(chassis, ay, sim));
   } catch {
@@ -85,7 +85,7 @@ export function steadyRoll(chassis: Chassis, ay: number, sim?: ChassisSim): Roll
 }
 
 /** Lateral load transfer of axle k, (F_z,outer − F_z,inner)/2 in a left turn, N. */
-export const axleTransfer = (s: RollState, k: 0 | 1): number => (s.fz[2 * k + 1]! - s.fz[2 * k]!) / 2;
+export const axleTransfer = (s: RollState, k: 0 | 1): Newtons => ((s.fz[2 * k + 1]! - s.fz[2 * k]!) / 2) as Newtons;
 
 /** The front axle's share of the total lateral load transfer (NaN at rest). */
 export function frontTransferShare(s: RollState): number {
@@ -118,11 +118,11 @@ export class RollSweep {
   }
 
   /** Builds more points for up to `budgetMs` of wall time (one at least); returns whether the sweep is complete. */
-  advance(budgetMs: number): boolean {
+  advance(budgetMs: Milliseconds): boolean {
     const until = performance.now() + budgetMs;
     while (!this.done) {
       const ay = this.states.length * SWEEP_STEP;
-      const s = ay > SWEEP_MAX + 1e-9 ? null : steadyRoll(this.chassis, ay, this.sim);
+      const s = ay > SWEEP_MAX + 1e-9 ? null : steadyRoll(this.chassis, ay as MetresPerS2, this.sim);
       if (!s) this.done = true;
       else this.states.push(s);
       if (performance.now() >= until) break;
@@ -131,18 +131,18 @@ export class RollSweep {
   }
 
   /** The last lateral acceleration with a steady state, m/s². */
-  get endAy(): number {
-    return (this.states.length - 1) * SWEEP_STEP;
+  get endAy(): MetresPerS2 {
+    return ((this.states.length - 1) * SWEEP_STEP) as MetresPerS2;
   }
 
   /** The first point at which the tyres cannot make the side force (the skidpad's end), m/s²; the end if none. */
-  get limitAy(): number {
+  get limitAy(): MetresPerS2 {
     const i = this.states.findIndex((s) => s.impossible);
-    return i < 0 ? this.endAy : Math.max(0, (i - 1) * SWEEP_STEP);
+    return i < 0 ? this.endAy : Math.max(0, (i - 1) * SWEEP_STEP) as MetresPerS2;
   }
 
   /** The state at `ay` between the grid's points (linear), clamped to the sweep; null before the first point. */
-  at(ay: number, out: RollState): RollState | null {
+  at(ay: MetresPerS2, out: RollState): RollState | null {
     const n = this.states.length;
     if (!n) return null;
     const u = Math.min(Math.max(ay / SWEEP_STEP, 0), n - 1);
@@ -154,10 +154,10 @@ export class RollSweep {
 
 function lerpState(a: RollState, b: RollState, w: number, out: RollState): RollState {
   const l = (x: number, y: number): number => x + (y - x) * w;
-  out.ay = l(a.ay, b.ay);
-  out.z = l(a.z, b.z);
-  out.roll = l(a.roll, b.roll);
-  out.pitch = l(a.pitch, b.pitch);
+  out.ay = l(a.ay, b.ay) as MetresPerS2;
+  out.z = l(a.z, b.z) as Metres;
+  out.roll = l(a.roll, b.roll) as Radians;
+  out.pitch = l(a.pitch, b.pitch) as Radians;
   for (let i = 0; i < 4; i++) {
     out.travel[i] = l(a.travel[i]!, b.travel[i]!);
     out.fz[i] = l(a.fz[i]!, b.fz[i]!);
@@ -180,7 +180,7 @@ export const SWERVE_EVERY_S = 0.004;
 
 /** A sudden turn recorded in time, one sample every SWERVE_EVERY_S. */
 export interface SwerveTrace {
-  targetAy: number;
+  targetAy: MetresPerS2;
   /** Samples recorded; fewer than the run's if the car went over. */
   n: number;
   rolledOver: boolean;
@@ -198,7 +198,7 @@ export interface SwerveTrace {
 }
 
 /** Runs ChassisSim through a sudden turn to `targetAy` from a steady straight line, and records it. */
-export function runSwerve(chassis: Chassis, targetAy: number): SwerveTrace {
+export function runSwerve(chassis: Chassis, targetAy: MetresPerS2): SwerveTrace {
   const n = Math.round(SWERVE_S / SWERVE_EVERY_S) + 1;
   const trace: SwerveTrace = {
     targetAy, n: 0, rolledOver: false,
@@ -208,7 +208,7 @@ export function runSwerve(chassis: Chassis, targetAy: number): SwerveTrace {
   };
   const sim = new PrescribedSim(chassis);
   // From where the car stands still (settle leaves the simulation there; a lowered chassis is not at its rest pose).
-  settle(chassis, 0, sim);
+  settle(chassis, 0 as MetresPerS2, sim);
   const rest = chassis.restSupportN;
   const steps = Math.round(SWERVE_EVERY_S / 0.001);
   for (let k = 0; k < n; k++) {
@@ -240,19 +240,19 @@ export function runSwerve(chassis: Chassis, targetAy: number): SwerveTrace {
 }
 
 /** Seconds a trace covers. */
-export const swerveSeconds = (trace: SwerveTrace): number => Math.max(0, trace.n - 1) * SWERVE_EVERY_S;
+export const swerveSeconds = (trace: SwerveTrace): Seconds => (Math.max(0, trace.n - 1) * SWERVE_EVERY_S) as Seconds;
 
 /** The trace's state at `t` seconds (linear between samples, held past the end). */
-export function swerveAt(trace: SwerveTrace, t: number, out: RollState): RollState {
+export function swerveAt(trace: SwerveTrace, t: Seconds, out: RollState): RollState {
   const u = Math.min(Math.max(t / SWERVE_EVERY_S, 0), Math.max(0, trace.n - 1));
   const i = Math.min(Math.floor(u), Math.max(0, trace.n - 2));
   const w = trace.n > 1 ? u - i : 0;
   const j = Math.min(i + 1, trace.n - 1);
   const l = (a: Float32Array, k: number, m: number): number => a[k]! + (a[m]! - a[k]!) * w;
-  out.ay = l(trace.ay, i, j);
-  out.z = l(trace.z, i, j);
-  out.roll = l(trace.roll, i, j);
-  out.pitch = l(trace.pitch, i, j);
+  out.ay = l(trace.ay, i, j) as MetresPerS2;
+  out.z = l(trace.z, i, j) as Metres;
+  out.roll = l(trace.roll, i, j) as Radians;
+  out.pitch = l(trace.pitch, i, j) as Radians;
   for (let c = 0; c < 4; c++) {
     const a = 4 * i + c;
     const b = 4 * j + c;
@@ -276,19 +276,19 @@ export function swerveAt(trace: SwerveTrace, t: number, out: RollState): RollSta
  * tanβ − tanβ_cross (solid-kinematics.ts' rcHeight); a corner's cross slopes are zero. Null when the lines are parallel.
  * @source suspension/roll-centre
  */
-export function rollCentre(L: WheelSample, R: WheelSample, out: { y: number; z: number }): { y: number; z: number } | null {
+export function rollCentre(L: WheelSample, R: WheelSample, out: { y: Metres; z: Metres }): { y: Metres; z: Metres } | null {
   const tl = L.tanBeta - L.tanBetaCross;
   const tr = R.tanBeta - R.tanBetaCross;
   const d = tr - tl;
   if (Math.abs(d) < 1e-9) return null;
   const y = (R.contactZ + tr * R.contactY - L.contactZ - tl * L.contactY) / d;
-  out.y = y;
-  out.z = L.contactZ - tl * (y - L.contactY);
+  out.y = y as Metres;
+  out.z = (L.contactZ - tl * (y - L.contactY)) as Metres;
   return out;
 }
 
 /** The roll centre of axle k of a chassis at its two travels (rollCentre). @source suspension/roll-centre */
-export function axleRollCentre(chassis: Chassis, k: 0 | 1, qL: number, qR: number, out: { y: number; z: number }): { y: number; z: number } | null {
+export function axleRollCentre(chassis: Chassis, k: 0 | 1, qL: Metres, qR: Metres, out: { y: Metres; z: Metres }): { y: Metres; z: Metres } | null {
   const L = SAMPLES[0];
   const R = SAMPLES[1];
   chassis.axles[k].sample(qL, qR, L, R);
@@ -307,7 +307,7 @@ export const ROLL_LOWER_M = 0.04;
  * are, so a lowered car reaches them sooner. Settle finds the exact rest; only the rest pose here is a first guess.
  * Throws on an air or hydropneumatic spring: those level themselves.
  */
-export function lowerChassis(chassis: Chassis, dq: number): Chassis {
+export function lowerChassis(chassis: Chassis, dq: Metres): Chassis {
   const L0 = newWheelSample();
   const R0 = newWheelSample();
   const L1 = newWheelSample();
@@ -320,7 +320,7 @@ export function lowerChassis(chassis: Chassis, dq: number): Chassis {
     const [s0, s1] = i % 2 === 0 ? [L0, L1] : [R0, R1];
     return { ...c, spring: { ...c.spring, freeM: c.spring.freeM - (s0.springLen - s1.springLen) } };
   }) as unknown as Chassis['corners'];
-  return { ...chassis, corners, rest: { ...chassis.rest, z: chassis.rest.z - dq } };
+  return { ...chassis, corners, rest: { ...chassis.rest, z: (chassis.rest.z - dq) as Metres } };
 }
 
 /**
@@ -329,7 +329,7 @@ export function lowerChassis(chassis: Chassis, dq: number): Chassis {
  * centre of mass over it. Chrysler moved the front roll centre to 0, 65 and 132 mm on a real car and its steady roll
  * did not change (docs/research/suspensions.md, 2.2); in this formula it does, which is what the article shows.
  */
-export function rigidRollGradient(chassis: Chassis, model: RollModel, frontRcM: number): number {
+export function rigidRollGradient(chassis: Chassis, model: RollModel, frontRcM: Metres): number {
   const s = chassis.sprung;
   const [xf, xr] = chassis.axleX;
   const rr = model.rollCentre[1];

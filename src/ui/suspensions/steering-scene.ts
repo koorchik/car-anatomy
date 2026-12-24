@@ -14,7 +14,7 @@ import { t } from '../../i18n/t.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { solidWheel } from '../../scene/suspension/solid-rig-model.ts';
 import { SteeringModel } from '../../scene/suspension/steering-model.ts';
-import { RAD_PER_DEG } from '../../shared/units.ts';
+import { Degrees, RAD_PER_DEG } from '../../shared/units.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
 import type { ChassisSpec } from '../../suspension/spec.ts';
@@ -583,7 +583,7 @@ export class SteeringScene {
         let parallel: { heave: number[]; steer: number[] } | null = null;
         if (Math.abs(own) > 1e-9) {
           try {
-            parallel = new SteeringRig(chassisToSpec(editChassis(b.design, { dragLinkDegF: 0 }))).heaveCurve();
+            parallel = new SteeringRig(chassisToSpec(editChassis(b.design, { dragLinkDegF: Degrees(0) }))).heaveCurve();
           } catch {
             parallel = null;
           }

@@ -18,7 +18,7 @@
 // Built from plain data (RoadSpec: the chassis as chassisCore gives it, the tyre and the drivetrain's rolling radii),
 // so the audio thread derives nothing. No DOM: the worklet steps it inside VehicleLoad.
 
-import type { Newtons } from '../shared/units.ts';
+import type { Newtons, NewtonSecondsPerMetre } from '../shared/units.ts';
 import type { Chassis, ChassisCorner } from '../suspension/chassis.ts';
 import { chassisFromCore, type ChassisCore } from '../suspension/chassis-core.ts';
 import { CirclePath, DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams, type Path } from '../suspension/driver.ts';
@@ -57,7 +57,7 @@ export interface RoadSpec {
 function withDampers(chassis: Chassis, share: number): Chassis {
   if (!(share >= 0)) throw new Error(`vehicle: the dampers' share of their force must not be negative: ${share}`);
   const [fl, fr, rl, rr] = chassis.corners;
-  const weaker = (c: ChassisCorner): ChassisCorner => ({ ...c, damper: { ...c.damper, compression: c.damper.compression * share, rebound: c.damper.rebound * share } });
+  const weaker = (c: ChassisCorner): ChassisCorner => ({ ...c, damper: { ...c.damper, compression: (c.damper.compression * share) as NewtonSecondsPerMetre, rebound: (c.damper.rebound * share) as NewtonSecondsPerMetre } });
   return { ...chassis, corners: [weaker(fl), weaker(fr), weaker(rl), weaker(rr)] };
 }
 

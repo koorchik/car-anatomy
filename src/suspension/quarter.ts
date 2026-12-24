@@ -10,7 +10,7 @@
 // semi-implicit Euler (velocities from forces, then positions from the new velocities); RK4 is here as the reference
 // the tests hold it to. Nothing is allocated in a step.
 
-import { G } from '../shared/units.ts';
+import { G, type Metres, type MetresPerS, type NewtonSecondsPerMetre, type NewtonsPerMetre } from '../shared/units.ts';
 import type { ResolvedCorner } from './setup.ts';
 import { bumpStopForce, coilForce, damperForce, tyreNormalForce } from './forces.ts';
 import type { DamperController } from './damper-control.ts';
@@ -149,15 +149,15 @@ export class QuarterSim {
     const mrD = this.mrD[i]! + (this.mrD[i + 1]! - this.mrD[i]!) * u;
     const c = this.corner;
     const sp = c.spring;
-    const Fs = coilForce(sp.rate, sp.freeM, Ls, sp.rate2, sp.fromM);
+    const Fs = coilForce(sp.rate, sp.freeM, Ls as Metres, sp.rate2, sp.fromM);
     const vd = -mrD * qd;
-    const Fd = damperForce(vd, c.damper);
+    const Fd = damperForce(vd as MetresPerS, c.damper);
     const bs = c.bumpStop;
     const Fstop =
       Ld < bs.contactM
-        ? bumpStopForce(bs.contactM - Ld, bs.rate, bs.lengthM)
+        ? bumpStopForce((bs.contactM - Ld) as Metres, bs.rate, bs.lengthM)
         : Ld > c.topOutM
-          ? -bumpStopForce(Ld - c.topOutM, bs.rate, bs.lengthM)
+          ? -bumpStopForce((Ld - c.topOutM) as Metres, bs.rate, bs.lengthM)
           : 0;
     const ctl = this.control;
     // A controlled damper's support at the wheel (with an active one's actuator, which is not the damper's).
@@ -166,7 +166,7 @@ export class QuarterSim {
     const roadZ = this.road.heightAt(x);
     const defl = this.r - (w - roadZ);
     const deflRate = this.road.slopeAt(x) * this.speed - vw;
-    const Fz = tyreNormalForce(defl, deflRate, this.kt, this.ct);
+    const Fz = tyreNormalForce(defl as Metres, deflRate as MetresPerS, this.kt as NewtonsPerMetre, this.ct as NewtonSecondsPerMetre);
     const ab = S / this.ms - G;
     const aw = (Fz - S) / this.mu - G;
     d[0] = vb;

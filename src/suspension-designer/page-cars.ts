@@ -7,6 +7,7 @@
 // stays typical, as catalogue.ts has it: the hardpoints (the templates' typical geometry on the car's track and tyres),
 // the springs (the typical ride frequency), the dampers («comfort»), the bars (BAR_TYPICAL_MM) and the unsprung masses.
 
+import { Degrees, Kilograms, Millimetres, type Plain } from '../shared/units.ts';
 import type { AxleSpec, ChassisSpec, CornerSpec, KnuckleKind, SolidAxleLinkage } from '../suspension/spec.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { asLinksCorner } from '../suspension/pivot-links.ts';
@@ -58,7 +59,7 @@ export interface CarFigures {
   /** Which axles carry an anti-roll bar (the typical size when the maker gives none); both when left out. */
   bars?: readonly [boolean, boolean];
   /** What the maker gives of an axle beyond the layout, front and rear: a solid axle's locator, a bar's own size. */
-  axles?: readonly [Partial<AxleParams>, Partial<AxleParams>];
+  axles?: readonly [Partial<Plain<AxleParams>>, Partial<Plain<AxleParams>>];
 }
 
 /** One axle of the figures: the layout's typical geometry on the car's track and tyres. */
@@ -67,16 +68,16 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
   const size = parseTyreSize(f.tyres[i]);
   let a: AxleParams = {
     ...onTyre(typicalAxle(f.layouts[i], end), { tyreWidthMm: size.widthMm, tyreAspect: size.aspect, rimIn: size.rimIn }),
-    trackMm: f.trackMm[i],
-    barMm: (f.bars?.[i] ?? true) ? BAR_TYPICAL_MM[end === 'F' ? 'front' : 'rear'] : 0,
-    camberDeg: f.camberDeg?.[i] ?? typicalCamberDeg(f.layouts[i], end),
+    trackMm: Millimetres(f.trackMm[i]),
+    barMm: Millimetres((f.bars?.[i] ?? true) ? BAR_TYPICAL_MM[end === 'F' ? 'front' : 'rear'] : 0),
+    camberDeg: Degrees(f.camberDeg?.[i] ?? typicalCamberDeg(f.layouts[i], end)),
   };
   const knuckle = end === 'F' ? (f.knuckle ?? 'plain') : 'plain';
   if (a.layout === 'macpherson' && knuckle !== 'plain') {
     const split = SPLIT_KNUCKLE_DEFAULTS[knuckle];
-    a = { ...a, knuckle, kingpinOffsetMm: Math.round(split.kingpinOffsetM * 1e6) / 1e3, kpiDeg: split.kpiDeg };
+    a = { ...a, knuckle, kingpinOffsetMm: Millimetres(Math.round(split.kingpinOffsetM * 1e6) / 1e3), kpiDeg: split.kpiDeg };
   }
-  return { ...a, ...f.axles?.[i] };
+  return { ...a, ...(f.axles?.[i] as Partial<AxleParams> | undefined) };
 }
 
 /** The design of a car's figures. Its `car` names the shared record when there is one (it keeps that car's road load,
@@ -210,7 +211,7 @@ export function independentTwin(design: ChassisDesign, end: AxleEnd): ChassisDes
   const a = axleOf(design, end);
   if (!isSolid(a.layout)) return design;
   const layout: DesignLayout = end === 'R' ? 'multilink' : 'double-wishbone';
-  const keep = { trackMm: a.trackMm, barMm: a.barMm, barWallMm: a.barWallMm, unsprungKg: 40 };
+  const keep = { trackMm: a.trackMm, barMm: a.barMm, barWallMm: a.barWallMm, unsprungKg: Kilograms(40) };
   return resolveChassis(withAxle(design, end, { ...onTyre(typicalAxle(layout, end), a), ...keep }));
 }
 

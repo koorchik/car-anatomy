@@ -22,7 +22,7 @@ import { brakesOf } from '../data/brake-records.ts';
 import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import type { GearFigures } from '../gearbox-designer/evaluate.ts';
 import type { DesignVehicle } from '../gearbox-designer/vehicle.ts';
-import { G } from '../shared/units.ts';
+import { G, Kilograms } from '../shared/units.ts';
 import { axleOf as cornerOf, isDriven, withAxle, type ChassisDesign } from '../suspension-designer/design.ts';
 import { gripChassisFor, steadyLimits } from '../suspension/lap.ts';
 import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
@@ -53,7 +53,7 @@ export function carryingBrakes(d: ChassisDesign, b: Pick<CarBuild, 'donor' | 'br
   let out = d;
   for (const [end, kg] of [['F', frontKg], ['R', rearKg]] as const) {
     const { brakeInboard, unsprungKg } = cornerOf(d, end);
-    if (kg !== 0 && !(brakeInboard && isDriven(d.drive, end))) out = withAxle(out, end, { unsprungKg: unsprungKg + kg / 2 });
+    if (kg !== 0 && !(brakeInboard && isDriven(d.drive, end))) out = withAxle(out, end, { unsprungKg: Kilograms(unsprungKg + kg / 2) });
   }
   return out;
 }

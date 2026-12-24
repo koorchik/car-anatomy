@@ -10,7 +10,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { G } from '../../shared/units.ts';
+import { G, Metres, MetresPerS2, Milliseconds, Seconds } from '../../shared/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
@@ -316,7 +316,7 @@ export class RollScene {
     const b = this.built;
     if (!b) return;
     if (this.ay < SWERVE_MIN_G * G) this.setAy(OPENING_G * G);
-    const trace = runSwerve(b.chassis, this.ay);
+    const trace = runSwerve(b.chassis, MetresPerS2(this.ay));
     this.playing = { kind: 'swerve', tau: 0, trace };
     const k = this.chartAxle();
     const n = trace.n;
@@ -338,7 +338,7 @@ export class RollScene {
   skidpad(): void {
     const b = this.built;
     if (!b) return;
-    while (!b.sweep.advance(50));
+    while (!b.sweep.advance(Milliseconds(50)));
     this.playing = { kind: 'skidpad', tau: 0 };
     this.showCamberChart();
     this.writeAge = Infinity;
@@ -356,10 +356,10 @@ export class RollScene {
     if (hit) return hit;
     const spec = rollSpec(design, carId);
     let chassis = rollChassis(spec);
-    if (lowered) chassis = lowerChassis(chassis, ROLL_LOWER_M);
+    if (lowered) chassis = lowerChassis(chassis, Metres(ROLL_LOWER_M));
     const at = 0.4 * G;
-    const probe = steadyRoll(chassis, at);
-    const half = steadyRoll(chassis, 0.5 * G);
+    const probe = steadyRoll(chassis, MetresPerS2(at));
+    const half = steadyRoll(chassis, MetresPerS2(0.5 * G));
     const lin = rollModel(chassis);
     const built: Built = {
       key,
@@ -369,15 +369,15 @@ export class RollScene {
       gradient: probe ? Math.abs(probe.roll) / at : lin.gradient,
       understeer: (() => {
         try {
-          return understeerGradient(chassis, 0.5 * G);
+          return understeerGradient(chassis, MetresPerS2(0.5 * G));
         } catch {
           return Number.NaN;
         }
       })(),
       share: half ? frontTransferShare(half) : lin.frontStiffnessShare,
-      rest: steadyRoll(chassis, 0) ?? newRollState(),
+      rest: steadyRoll(chassis, MetresPerS2(0)) ?? newRollState(),
       sweep: new RollSweep(chassis),
-      chrysler: [0, 65, 132].map((mm) => ({ heightMm: mm, gradient: rigidRollGradient(chassis, lin, mm / 1000) })),
+      chrysler: [0, 65, 132].map((mm) => ({ heightMm: mm, gradient: rigidRollGradient(chassis, lin, Metres(mm / 1000)) })),
     };
     if (this.cache.size > 16) this.cache.delete(this.cache.keys().next().value!);
     this.cache.set(key, built);
@@ -541,7 +541,7 @@ export class RollScene {
       const s = i < 0 ? this.built.sweep : refs[i]!.sweep;
       if (s.done) continue;
       const before = s.states.length;
-      s.advance(Math.max(0.5, until - performance.now()));
+      s.advance(Milliseconds(Math.max(0.5, until - performance.now())));
       grew ||= s.states.length !== before;
       if (performance.now() >= until) break;
     }
@@ -558,11 +558,11 @@ export class RollScene {
     if (p.kind === 'steady') {
       if (this.stateDirty) {
         this.stateDirty = false;
-        const s = steadyRoll(b.chassis, this.ay);
+        const s = steadyRoll(b.chassis, MetresPerS2(this.ay));
         if (s) copyRollState(s, this.state);
         else {
           // No steady state this far: the car goes over. The slider stops where the sweep ends.
-          while (!b.sweep.advance(50));
+          while (!b.sweep.advance(Milliseconds(50)));
           b.sweep.at(b.sweep.endAy, this.state);
         }
         this.write();
@@ -572,14 +572,14 @@ export class RollScene {
       p.tau += step;
       const limit = b.sweep.limitAy;
       const ay = Math.min(limit, p.tau * SKIDPAD_G_PER_S * G);
-      b.sweep.at(ay, this.state);
+      b.sweep.at(MetresPerS2(ay), this.state);
       this.$<HTMLInputElement>('susp-ay').value = String(Math.round((ay / G) * 100));
       this.ay = ay;
       this.host.clock(null);
       this.maybeWrite(dt);
     } else {
       p.tau = Math.min(p.tau + step, swerveSeconds(p.trace) + 0.001);
-      swerveAt(p.trace, p.tau, this.state);
+      swerveAt(p.trace, Seconds(p.tau), this.state);
       this.host.clock(Math.round(p.tau * 1000) / 1000);
       this.chart.draw(p.tau);
       this.maybeWrite(dt);

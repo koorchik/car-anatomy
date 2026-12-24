@@ -5,7 +5,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { RAD_PER_DEG } from '../../shared/units.ts';
+import { NewtonsPerMetre, RAD_PER_DEG } from '../../shared/units.ts';
 import type { CornerSpec } from '../../suspension/spec.ts';
 import { axleModes, ownThirdWheelNm, type AxleModes } from '../../suspension/third-spring.ts';
 
@@ -72,8 +72,8 @@ export class ThirdSpringPanel {
     this.corner = corner;
     const ownNmm = ownThirdWheelNm(corner.axle) / 1000;
     this.own = ownNmm;
-    this.none = axleModes(corner.axle, 0);
-    this.most = axleModes(corner.axle, THIRD_SPRING_MAX_NMM * 1000);
+    this.none = axleModes(corner.axle, NewtonsPerMetre(0));
+    this.most = axleModes(corner.axle, NewtonsPerMetre(THIRD_SPRING_MAX_NMM * 1000));
     this.slider.value = String(Math.round(ownNmm / THIRD_SPRING_STEP_NMM) * THIRD_SPRING_STEP_NMM);
     this.write();
   }
@@ -81,7 +81,7 @@ export class ThirdSpringPanel {
   /** The modes at the slider's rate, for checks in the browser. */
   get state(): { nmm: number; modes: AxleModes | null; none: AxleModes | null; own: number } {
     const nmm = Number(this.slider.value);
-    return { nmm, modes: this.corner ? axleModes(this.corner.axle, nmm * 1000) : null, none: this.none, own: this.own };
+    return { nmm, modes: this.corner ? axleModes(this.corner.axle, NewtonsPerMetre(nmm * 1000)) : null, none: this.none, own: this.own };
   }
 
   /** Sets the slider, as dragging it does. */
@@ -95,7 +95,7 @@ export class ThirdSpringPanel {
     if (!corner || !none || !most) return;
     const nmm = Number(this.slider.value);
     this.$('susp-third-value').textContent = t('{value} Н/мм', { value: fmt(nmm, 0) });
-    const m = axleModes(corner.axle, nmm * 1000);
+    const m = axleModes(corner.axle, NewtonsPerMetre(nmm * 1000));
     this.bar('heave', m.heaveNm, none.heaveNm, most.heaveNm, t('{value} Н/мм', { value: fmt(m.heaveNm / 1000, 0) }), pct(m.heaveNm, none.heaveNm));
     this.bar('roll', m.rollNmRad, none.rollNmRad, most.rollNmRad, t('{value} Н·м/°', { value: fmt(m.rollNmRad * RAD_PER_DEG, 0) }), pct(m.rollNmRad, none.rollNmRad));
   }

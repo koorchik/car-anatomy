@@ -70,7 +70,7 @@
 // (wheel-forces.ts marks such a sample impossible instead): whether real tyres would let go first is for the scene to
 // read from `impossible` and for the designer's rollover diagnosis.
 
-import { G } from '../shared/units.ts';
+import { G, type Metres, type MetresPerS, type MetresPerS2 } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { newWheelSample, type WheelSample } from './axle-tables.ts';
 import { bumpStopForce, damperForce, springForce, tyreNormalForce } from './forces.ts';
@@ -250,10 +250,10 @@ export class ChassisSim {
       q[i] = p[3 + i]! - k.designWheelZM - zc;
       qd[i] = v[3 + i]! - zcd;
       const defl = k.tyre.freeRadiusM - (p[3 + i]! - this.road[i]!);
-      fz[i] = tyreNormalForce(defl, this.roadRate[i]! - v[3 + i]!, k.tyre.kt, k.tyre.ct);
+      fz[i] = tyreNormalForce(defl as Metres, (this.roadRate[i]! - v[3 + i]!) as MetresPerS, k.tyre.kt, k.tyre.ct);
     }
     // The patch forces at these loads, unless the free mode's tyres made them.
-    this.forces?.share(fz, accel, ay, this.v, this.surfaceMu, this.gripLimit, o);
+    this.forces?.share(fz, accel as MetresPerS2, ay as MetresPerS2, this.v as MetresPerS, this.surfaceMu, this.gripLimit, o);
     // Elastic support and the links' share, axle by axle.
     for (let ax = 0; ax < 2; ax++) {
       const iL = 2 * ax;
@@ -264,8 +264,8 @@ export class ChassisSim {
       this.springAndStop(iL, L);
       this.springAndStop(iR, R);
       // Damper speeds dL/dt = −(mr·q̇_own + mrX·q̇_other).
-      fd[iL] = damperForce(-(L.mrDamper * qd[iL]! + L.mrDamperCross * qd[iR]!), c.corners[iL]!.damper);
-      fd[iR] = damperForce(-(R.mrDamper * qd[iR]! + R.mrDamperCross * qd[iL]!), c.corners[iR]!.damper);
+      fd[iL] = damperForce(-(L.mrDamper * qd[iL]! + L.mrDamperCross * qd[iR]!) as MetresPerS, c.corners[iL]!.damper);
+      fd[iR] = damperForce(-(R.mrDamper * qd[iR]! + R.mrDamperCross * qd[iL]!) as MetresPerS, c.corners[iR]!.damper);
       const eL = fd[iL] + fst[iL]!;
       const eR = fd[iR] + fst[iR]!;
       // Bar: twist (z_L − z_R)/arm, torque K·twist; on travel i it pushes the body up with T·∂twist/∂q_i.
@@ -404,13 +404,13 @@ export class ChassisSim {
   /** Spring force and stop force of corner i at its sample, into this.fs and this.fst. */
   private springAndStop(i: number, s: WheelSample): void {
     const k = this.chassis.corners[i]!;
-    this.fs[i] = springForce(k.spring, s.springLen);
+    this.fs[i] = springForce(k.spring, s.springLen as Metres);
     const b = k.bumpStop;
     this.fst[i] =
       s.damperLen < b.contactM
-        ? bumpStopForce(b.contactM - s.damperLen, b.rate, b.lengthM)
+        ? bumpStopForce((b.contactM - s.damperLen) as Metres, b.rate, b.lengthM)
         : s.damperLen > k.topOutM
-          ? -bumpStopForce(s.damperLen - k.topOutM, b.rate, b.lengthM)
+          ? -bumpStopForce((s.damperLen - k.topOutM) as Metres, b.rate, b.lengthM)
           : 0;
   }
 

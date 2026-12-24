@@ -15,7 +15,7 @@ import { resolveBuild, resolveBuildWithNotes } from '../src/car-designer/resolve
 import { diameterBound, drivenTyreSize, pressureRange, resolveTyre, sizesAround, turnAlike, tyresOf } from '../src/car-designer/tyres.ts';
 import { CARS } from '../src/data/cars.ts';
 import { attackSpec } from '../src/lubrication/attack-scenario.ts';
-import { BarGauge, Celsius } from '../src/shared/units.ts';
+import { BarGauge, Celsius, Millimetres } from '../src/shared/units.ts';
 import { AttackRun } from '../src/tyres/attack.ts';
 import { treadMarks } from '../src/tyres/warmth.ts';
 import { tyreChain } from '../src/ui/car-designer/tyre-chain.ts';
@@ -102,7 +102,7 @@ describe('what a link says of the tyres', () => {
 
   it('takes a suspension worked out on another drive with its tyres where they were', () => {
     const d = evaluateBuild(factoryBuild(FK8)).chassisDesign!;
-    const unit = { suspension: { ...d, drive: 'rwd' as const, tyreWidthMmR: 265 } };
+    const unit = { suspension: { ...d, drive: 'rwd' as const, tyreWidthMmR: Millimetres(265) } };
     const { raw } = planPut('suspension', withUnit(factoryBuild(FK8), unit), factoryBuild(FK8));
     expect(evaluateBuild(raw).car.tyre).toMatchObject({ size: '245/30 R20', sizeRear: '265/30 R20' });
   });

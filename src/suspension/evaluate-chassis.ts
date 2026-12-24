@@ -20,7 +20,10 @@
 // the road load of the car on top; the brake balance says which axle gets there first. Each figure says what it leaves
 // out where it is defined.
 
-import { G, MetresPerS, Newtons, RAD_PER_DEG, Radians, SlipRatio } from '../shared/units.ts';
+import {
+  G, Hertz, Kilograms, Metres, MetresPerS, MetresPerS2, Newtons, NewtonSecondsPerMetre, NewtonsPerMetre, RAD_PER_DEG, Radians, RadiansPerMetre, SlipRatio,
+  type NewtonMetresPerRad,
+} from '../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec, ChassisSpec, DamperKind, SolidAxleLinkage, SwayBarSpec, TwistBeamLinkage } from './spec.ts';
 import { buildChassis, type Chassis } from './chassis.ts';
 import { ChassisAxle, newWheelSample } from './chassis-axle.ts';
@@ -70,7 +73,7 @@ export interface AxlePerformance {
   /** The axle's corner linearised about rest, and its modes (body and wheel hop). */
   linear: QuarterLinear;
   /** Ride frequency from the heave rate in series with the tyre, Hz. */
-  rideHz: number;
+  rideHz: Hertz;
   body: QuarterMode;
   hop: QuarterMode;
   invariant: InvariantPoints;
@@ -78,37 +81,37 @@ export interface AxlePerformance {
   smooth: RoughRoadEstimate;
   rough: RoughRoadEstimate;
   /** Travel from rest to the bump stop less 3σ of the travel on the rough road (negative: it hits the stop). */
-  travelReserveM: number;
+  travelReserveM: Metres;
   /** Unsprung over sprung mass of a corner. */
   unsprungRatio: number;
   /** Roll centre at design and with the body rolled 3° (height above the road and shift toward the outer wheel). */
-  rollCentreM: number;
-  rolledRollCentreM: number;
-  rolledShiftM: number;
+  rollCentreM: Metres;
+  rolledRollCentreM: Metres;
+  rolledShiftM: Metres;
   /** Static camber (negative: top in) and toe (positive: in) relative to the body. */
-  camber: number;
-  toe: number;
+  camber: Radians;
+  toe: Radians;
   /** dγ/dq and dτ/dq of one wheel at design, rad/m (on a beam with the other wheel held). */
-  camberGain: number;
-  bumpSteer: number;
+  camberGain: RadiansPerMetre;
+  bumpSteer: RadiansPerMetre;
   /** Steering axis at design: inclination, caster, scrub radius (positive: the axis meets the road inboard of the
    *  patch), trail; NaN where the axle has none (a pivot arm or a beam). */
-  kpi: number;
-  caster: number;
-  scrubM: number;
-  trailM: number;
+  kpi: Radians;
+  caster: Radians;
+  scrubM: Metres;
+  trailM: Metres;
   /** Roll steer: the axle's steer toward the turn per radian of its suspension roll (positive: the wheels point into
    *  the turn). */
   rollSteer: number;
   /** Camber of the outer wheel to the road at 0.8 g (positive: top out). */
-  outerCamberRoad: number;
+  outerCamberRoad: Radians;
   /** Load transfer per g by Milliken's terms, N, and the roll stiffness of the axle's suspension, N·m/rad. */
-  transferPerG: { elastic: number; geometric: number; unsprung: number; total: number };
-  rollStiffness: number;
+  transferPerG: { elastic: Newtons; geometric: Newtons; unsprung: Newtons; total: Newtons };
+  rollStiffness: NewtonMetresPerRad;
   /** The car laden with LADEN_PAYLOAD_KG: the ride frequency and how far the suspension sank over this axle, m (the
    *  tyres' own deflection left out). A coil keeps its rate and sinks; a levelled air spring or hydropneumatic strut
    *  keeps the height and changes its rate (spring-types.ts). */
-  laden: { rideHz: number; sagM: number };
+  laden: { rideHz: Hertz; sagM: Metres };
   /** Largest share of a half-shaft joint's limit (angle of either joint, plunge) over the travel at straight ahead;
    *  NaN without half-shafts. Steering lock is not in it (the designer has no rack yet, P13-core). */
   jointUse: number;
@@ -116,25 +119,25 @@ export interface AxlePerformance {
 
 export interface UndersteerTerms {
   /** The tyres alone at the static loads: the weight on each axle against the load sensitivity of its tyres. */
-  tyres: number;
+  tyres: Radians;
   /** What the lateral load transfer adds. */
-  transfer: number;
+  transfer: Radians;
   /** What the tyres' aligning moments add, which turn the car out of the turn. */
-  aligning: number;
+  aligning: Radians;
   /** What the illustrative compliance of the suspension and the steering adds (COMPLIANCE_ILLUSTRATIVE). */
-  compliance: number;
+  compliance: Radians;
   /** What the cambers of the steady turn add over the static ones (camber in roll, the body's roll to the road); the
    *  static camber is already in `tyres`. */
-  camber: number;
+  camber: Radians;
   /** What the roll steer of the two axles adds. */
-  rollSteer: number;
+  rollSteer: Radians;
 }
 
 export interface ChassisPerformance {
   axles: [AxlePerformance, AxlePerformance];
   /** Comfort: Wk-weighted body acceleration on the class B road at 25 m/s, the RMS of the two axles, m/s², and its
    *  bands of ISO 2631-1. */
-  comfortAw: number;
+  comfortAw: MetresPerS2;
   comfortBands: ComfortBand[];
   /** Grip on a bad road: the grip left on the class C road at 15 m/s, of the axle that keeps less (0..1). */
   roughGrip: number;
@@ -143,7 +146,7 @@ export interface ChassisPerformance {
   levelled: boolean;
   /** Body roll over the road per g, rad; front axle's share of the lateral load transfer; geometric and elastic shares
    *  of the total transfer (the same at any lateral acceleration in the linear model, read at 0.5 g). */
-  rollPerG: number;
+  rollPerG: Radians;
   frontTransferShare: number;
   geometricShare: number;
   elasticShare: number;
@@ -151,30 +154,30 @@ export interface ChassisPerformance {
    *  skidpad's own definition, with the free car's terms (steady-turn.ts), and its parts; the critical speed of an
    *  oversteering car, m/s (Infinity when it understeers). The compliance is illustrative, the same for every car
    *  (COMPLIANCE_ILLUSTRATIVE): the spec has no bush rates (docs/suspension-model.md). */
-  understeerPerG: number;
+  understeerPerG: Radians;
   readonly understeerTerms: UndersteerTerms;
-  criticalSpeedMs: number;
+  criticalSpeedMs: MetresPerS;
   /** Steady skidpad limit, m/s², and the axle that saturates first (0 front, 1 rear). The tyres' peaks at the turn's
    *  loads, as the lap has it, less what their lean to the road costs, which the lap leaves out. Nothing pulls the car
    *  against its tyres' drag, which costs the free car some 15 %. */
-  skidpadAcc: number;
+  skidpadAcc: MetresPerS2;
   limitAxle: 0 | 1;
   /** Lateral acceleration at which the car would tip, m/s²: half the mean track over the centre of mass height, less
    *  the body's sideways shift in roll. */
-  rolloverAcc: number;
+  rolloverAcc: MetresPerS2;
   /** Lateral acceleration at which an inner wheel would leave the road by the linear transfer, m/s². */
-  liftOffAcc: number;
+  liftOffAcc: MetresPerS2;
   /** Braking from 100 km/h with an ideal ABS, both axles at their peaks: distance, m, the tyres' share of the
    *  deceleration, m/s², and whether the rear wheels would leave the road first. */
-  brakingM: number;
-  brakingAcc: number;
+  brakingM: Metres;
+  brakingAcc: MetresPerS2;
   rearLift: boolean;
   /** At the brake balance: the deceleration at which the first axle reaches its peak, m/s² (where a car without ABS
    *  would lock it; ABS works from there on), and which axle that is (0 front, 1 rear). */
-  lockAcc: number;
+  lockAcc: MetresPerS2;
   firstLock: 0 | 1;
   /** Body pitch per g of braking, rad (nose down positive). */
-  pitchPerG: number;
+  pitchPerG: Radians;
   anti: AntiGeometry;
   /** Total unsprung over the car's mass. */
   unsprungShare: number;
@@ -189,17 +192,17 @@ export interface ChassisPerformance {
   chassis: Chassis;
   /** A steady left turn at lateral acceleration `ay` (m/s²) by the same models as the understeer and the skidpad, for
    *  the designer's graphs: worked out only when asked, so the sensitivity passes pay nothing for it. */
-  turnAt(ay: number): SteadyTurn;
+  turnAt(ay: MetresPerS2): SteadyTurn;
 }
 
 /** One point of a steady left turn (ChassisPerformance.turnAt). */
 export interface SteadyTurn {
   /** α_f − α_r, rad: the slip angles' share of the steer beyond the geometric L/R; NaN past an axle's peak. */
-  slipDiff: number;
+  slipDiff: Radians;
   /** What the roll steer of the two axles adds to the steer, rad (the rear's steer less the front's). */
-  rollSteerDiff: number;
+  rollSteerDiff: Radians;
   /** Wheel loads FL, FR, RL, RR, N; a wheel off the road carries nothing. */
-  loads: [number, number, number, number];
+  loads: [Newtons, Newtons, Newtons, Newtons];
 }
 
 /** Options of evaluateChassis. */
@@ -253,7 +256,7 @@ interface AxleProbe {
   lite: AxleLite | null;
   angles(qL: number, qR: number): WheelAngles;
   /** Roll centre with the body rolled LITE_ROLL_RAD (outer wheel into bump). */
-  rolled: { heightM: number; lateralM: number };
+  rolled: { heightM: Metres; lateralM: Metres };
   jointUse: number;
 }
 
@@ -263,7 +266,7 @@ function cornerProbe(spec: AxleSpec<AnyAxleLinkage>): AxleProbe {
   const at = (q: number): { camber: number; toe: number } => {
     let s = own.get(q);
     if (!s) {
-      const c = lite.at(q);
+      const c = lite.at(Metres(q));
       s = { camber: c.camber, toe: c.toe };
       if (own.size >= SOLVES_KEPT) own.clear();
       own.set(q, s);
@@ -276,7 +279,7 @@ function cornerProbe(spec: AxleSpec<AnyAxleLinkage>): AxleProbe {
     jointUse = 0;
     for (const q of [spec.travel.bumpM, 0, -spec.travel.droopM]) {
       try {
-        const c = q === 0 ? lite.design : lite.at(q);
+        const c = q === 0 ? lite.design : lite.at(Metres(q));
         jointUse = Math.max(jointUse, jointShare(c.cvInner, c.cvOuter, c.plunge, shaft));
       } catch {
         jointUse = Infinity;
@@ -327,8 +330,8 @@ function beamProbe(spec: AxleSpec<AnyAxleLinkage>): AxleProbe {
       }
     }
     const st = from.state.slice();
-    if (beam) beam.solve(st, zL, zR);
-    else solid!.solve(st, zL, zR);
+    if (beam) beam.solve(st, Metres(zL), Metres(zR));
+    else solid!.solve(st, Metres(zL), Metres(zR));
     if (solved.length >= SOLVES_KEPT) solved.splice(1, 1);
     solved.push({ zL, zR, state: st });
     const out: Pair = { camber: [0, 0], toe: [0, 0], rc: 0, cv: [] };
@@ -366,7 +369,7 @@ function beamProbe(spec: AxleSpec<AnyAxleLinkage>): AxleProbe {
   };
   const dz = (spec.track / 2) * Math.sin(LITE_ROLL_RAD);
   // In a left turn the right wheel is the outer one: into bump.
-  const rolled = { heightM: at(-dz, dz).rc, lateralM: NaN };
+  const rolled = { heightM: Metres(at(-dz, dz).rc), lateralM: Metres(NaN) };
   let jointUse = NaN;
   const shaft = spec.halfshaft;
   if (shaft && solid) {
@@ -417,8 +420,8 @@ function axleLinear(c: Chassis, k: 0 | 1): QuarterLinear {
   const R = newWheelSample();
   const support = (q: number): number => {
     ax.sample(q, q, L, R);
-    const fL = springForce(cL.spring, L.springLen);
-    const fR = springForce(cR.spring, R.springLen);
+    const fL = springForce(cL.spring, Metres(L.springLen));
+    const fR = springForce(cR.spring, Metres(R.springLen));
     return fL * L.mrSpring + fR * R.mrSpringCross + 2 * c.thirdRates[k] * q;
   };
   const eps = 1e-4;
@@ -427,10 +430,10 @@ function axleLinear(c: Chassis, k: 0 | 1): QuarterLinear {
   const mr = L.mrDamper + L.mrDamperCross;
   const d = cL.damper;
   return {
-    ms: cL.sprungN / G,
+    ms: Kilograms(cL.sprungN / G),
     mu: cL.unsprungKg,
-    k: k1,
-    c: ((d.compression + d.rebound) / 2) * mr * mr,
+    k: NewtonsPerMetre(k1),
+    c: NewtonSecondsPerMetre(((d.compression + d.rebound) / 2) * mr * mr),
     kt: cL.tyre.kt,
     ct: cL.tyre.ct,
     staticN: cL.staticN,
@@ -439,7 +442,7 @@ function axleLinear(c: Chassis, k: 0 | 1): QuarterLinear {
   };
 }
 
-function quarterRide(lin: QuarterLinear, patchM: number, tyre: Tyre): QuarterRide {
+function quarterRide(lin: QuarterLinear, patchM: Metres, tyre: Tyre): QuarterRide {
   const key = JSON.stringify([lin, patchM, tyre.id, tyre.wheelLoadN]);
   return remember(quarters, key, () => {
     const { body, hop } = quarterModes(lin);
@@ -454,8 +457,8 @@ function quarterRide(lin: QuarterLinear, patchM: number, tyre: Tyre): QuarterRid
  * the smooth road, the one that keeps the most grip on the rough road), its modes at its own setting.
  */
 function controlledRide(lin: QuarterLinear, kind: DamperKind, patchM: number, tyre: Tyre): QuarterRide {
-  if (kind !== 'adaptive') return quarterRide(controlledLinear(lin, kind), patchM, tyre);
-  const rides = ADAPTIVE_SCALES.map((s) => quarterRide(controlledLinear(lin, kind, s), patchM, tyre));
+  if (kind !== 'adaptive') return quarterRide(controlledLinear(lin, kind), Metres(patchM), tyre);
+  const rides = ADAPTIVE_SCALES.map((s) => quarterRide(controlledLinear(lin, kind, s), Metres(patchM), tyre));
   const own = rides[ADAPTIVE_SCALES.indexOf(1)]!;
   const smooth = rides.reduce((a, b) => (b.smooth.comfortAw < a.smooth.comfortAw ? b : a)).smooth;
   const rough = rides.reduce((a, b) => (b.rough.availableGrip > a.rough.availableGrip ? b : a)).rough;
@@ -467,7 +470,7 @@ function controlledRide(lin: QuarterLinear, kind: DamperKind, patchM: number, ty
  * body's sag. A coil's heave rate stays; a gas spring (levelled) changes its rate along the element as its pressure
  * follows the load, which reaches the wheel through the heave motion ratio squared.
  */
-function ladenAxle(c: Chassis, k: 0 | 1, lin: QuarterLinear, payloadKg: number): { rideHz: number; sagM: number } {
+function ladenAxle(c: Chassis, k: 0 | 1, lin: QuarterLinear, payloadKg: number): AxlePerformance['laden'] {
   const corner = c.corners[2 * k]!;
   const share = k === 0 ? c.frontShare : 1 - c.frontShare;
   const dm = (payloadKg * share) / 2;
@@ -475,17 +478,17 @@ function ladenAxle(c: Chassis, k: 0 | 1, lin: QuarterLinear, payloadKg: number):
   const R = newWheelSample();
   c.axles[k].sample(0, 0, L, R);
   const mrHeave = L.mrSpring + L.mrSpringCross;
-  let rate = lin.k;
-  let sagM = (dm * G) / lin.k;
+  let rate: number = lin.k;
+  let sagM = Metres((dm * G) / lin.k);
   const gas = corner.spring.gas;
   if (gas) {
-    const along = gasSpringRate(gas, L.springLen);
-    const laden = gasSpringRate(levelGasSpring(gas, corner.spring.staticN + (dm * G) / mrHeave), L.springLen);
+    const along = gasSpringRate(gas, Metres(L.springLen));
+    const laden = gasSpringRate(levelGasSpring(gas, Newtons(corner.spring.staticN + (dm * G) / mrHeave)), Metres(L.springLen));
     rate = lin.k + (laden - along) * mrHeave * mrHeave;
-    sagM = 0;
+    sagM = Metres(0);
   }
   const ride = (rate * lin.kt) / (rate + lin.kt);
-  return { rideHz: Math.sqrt(ride / (lin.ms + dm)) / (2 * Math.PI), sagM };
+  return { rideHz: Hertz(Math.sqrt(ride / (lin.ms + dm)) / (2 * Math.PI)), sagM };
 }
 
 /** Gains of an axle's quarter car on a logarithmic grid of frequencies, for the graph of its response.
@@ -495,7 +498,7 @@ export function frequencyResponse(lin: QuarterLinear, fromHz = 0.5, toHz = 25, n
   const out = { hz: [] as number[], bodyAcc: [] as number[], tyreForce: [] as number[] };
   for (let i = 0; i < n; i++) {
     const f = fromHz * (toHz / fromHz) ** (i / (n - 1));
-    quarterGains(lin, f, g);
+    quarterGains(lin, Hertz(f), g);
     out.hz.push(f);
     out.bodyAcc.push(g.bodyAcc);
     out.tyreForce.push(g.tyreForce);
@@ -522,7 +525,7 @@ function sideForce(tyre: Tyre, side: 'left' | 'right', alpha: number, gamma: num
 function chassisFor(spec: ChassisSpec, keys: readonly string[], full: boolean): Chassis {
   if (full) return buildChassis(spec);
   return buildChassis(spec, {
-    axle: (axle, bar) => remember(liteAxles, keys[axle === spec.front.axle ? 0 : 1]!, () => new ChassisAxle(axle, bar, { windowM: LITE_WINDOW_M })),
+    axle: (axle, bar) => remember(liteAxles, keys[axle === spec.front.axle ? 0 : 1]!, () => new ChassisAxle(axle, bar, { windowM: Metres(LITE_WINDOW_M) })),
   });
 }
 
@@ -579,17 +582,17 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   const share = c.lateralShare;
   const staticN = [c.corners[0].staticN, c.corners[2].staticN];
   const transfer = (k: number, a: number): number => roll.transferPerAy[k]!.total * a;
-  const loads = (k: number, a: number, withTransfer: boolean): [number, number] => {
+  const loads: TurnCar['loads'] = (k, a, withTransfer) => {
     const t = withTransfer ? transfer(k, a) : 0;
     const inner = staticN[k]! - t;
     // A wheel off the road carries nothing: the outer one takes the axle.
-    return inner > 0 ? [inner, staticN[k]! + t] : [0, 2 * staticN[k]!];
+    return inner > 0 ? [Newtons(inner), Newtons(staticN[k]! + t)] : [Newtons(0), Newtons(2 * staticN[k]!)];
   };
-  const inclinations = (k: number, a: number, rolled: boolean): [number, number] => {
+  const inclinations: TurnCar['inclinations'] = (k, a, rolled) => {
     const [cL, cR] = rolled ? anglesAt(k, a * suspensionShare) : anglesAt(k, 0);
     const p = rolled ? phi(k, a) : 0;
     const lim = (g: number): number => Math.max(-INCLINATION_MAX, Math.min(INCLINATION_MAX, g));
-    return [lim(inclinationOf('left', Radians(cL - p))), lim(inclinationOf('right', Radians(cR + p)))];
+    return [Radians(lim(inclinationOf('left', Radians(cL - p)))), Radians(lim(inclinationOf('right', Radians(cR + p))))];
   };
   const steerOf = (k: number, a: number): number => {
     const [, , toeL, toeR] = anglesAt(k, a);
@@ -601,7 +604,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
     massKg: m, wheelbaseM: c.wheelbaseM, share: [share[0], share[1]], tyres, loads, inclinations,
     staticN: [staticN[0]!, staticN[1]!], compliance: COMPLIANCE_ILLUSTRATIVE,
   };
-  const sweep = (terms: TurnTerms): number => linearSlope((a) => understeerAngle(turnCar, a, terms));
+  const sweep = (terms: TurnTerms): number => linearSlope((a) => understeerAngle(turnCar, MetresPerS2(a), terms));
   const kSlip = sweep(ALL_TURN_TERMS);
   const kRollSteer = linearSlope((a) => steerOf(1, a * suspensionShare) - steerOf(0, a * suspensionShare));
   const understeerPerG = kSlip + kRollSteer;
@@ -614,8 +617,8 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
     const kAligning = sweep({ ...upTo, transfer: true, aligning: true });
     const kCompliance = sweep({ ...ALL_TURN_TERMS, camber: false });
     return {
-      tyres: kTyres, transfer: kTransfer - kTyres, aligning: kAligning - kTransfer, compliance: kCompliance - kAligning,
-      camber: kSlip - kCompliance, rollSteer: kRollSteer,
+      tyres: Radians(kTyres), transfer: Radians(kTransfer - kTyres), aligning: Radians(kAligning - kTransfer), compliance: Radians(kCompliance - kAligning),
+      camber: Radians(kSlip - kCompliance), rollSteer: Radians(kRollSteer),
     };
   };
   const L = c.wheelbaseM;
@@ -625,10 +628,10 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   // which takes from a tyre that leans out of the turn and gives to one that leans in.
   const holds = (a: number): -1 | 0 | 1 => {
     for (const k of [0, 1] as const) {
-      const [fzL, fzR] = loads(k, a, true);
-      const [gL, gR] = inclinations(k, a, true);
+      const [fzL, fzR] = loads(k, MetresPerS2(a), true);
+      const [gL, gR] = inclinations(k, MetresPerS2(a), true);
       const { set } = tyres[k];
-      const peak = lateralPeakN(set, Newtons(fzL), gL) + camberThrustN(set, Newtons(fzL), Radians(gL)) + lateralPeakN(set, Newtons(fzR), gR) + camberThrustN(set, Newtons(fzR), Radians(gR));
+      const peak = lateralPeakN(set, fzL, gL) + camberThrustN(set, fzL, gL) + lateralPeakN(set, fzR, gR) + camberThrustN(set, fzR, gR);
       if (m * a * share[k] > peak) return k;
     }
     return -1;
@@ -705,7 +708,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   const rides = lins.map((lin, k) => {
     const corner = c.corners[2 * k]!;
     const patch = patchLengthM(corner.tyre.freeRadiusM, corner.staticN / corner.tyre.kt);
-    return controlledRide(lin, axleSpecs[k]!.axle.damper.kind, patch, tyreAt(spec.tyre, Newtons(corner.staticN)));
+    return controlledRide(lin, axleSpecs[k]!.axle.damper.kind, patch, tyreAt(spec.tyre, corner.staticN));
   });
   const transferN = (m * G * h) / L;
   const sink = (k: number, antiPct: number): number => {
@@ -752,28 +755,28 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
     const rideRate = (lin.k * lin.kt) / (lin.k + lin.kt);
     return {
       linear: controlledLinear(lin, axleSpecs[k]!.axle.damper.kind),
-      rideHz: Math.sqrt(rideRate / lin.ms) / (2 * Math.PI),
+      rideHz: Hertz(Math.sqrt(rideRate / lin.ms) / (2 * Math.PI)),
       body: ride.body,
       hop: ride.hop,
       invariant: invariantPoints(lin),
       smooth: ride.smooth,
       rough: ride.rough,
-      travelReserveM: bumpReserve(c, kk) - 3 * ride.rough.travelRmsM,
+      travelReserveM: Metres(bumpReserve(c, kk) - 3 * ride.rough.travelRmsM),
       unsprungRatio: lin.mu / lin.ms,
       rollCentreM: roll.rollCentre[k]!,
       rolledRollCentreM: probe[k]!.rolled.heightM,
       rolledShiftM: probe[k]!.rolled.lateralM,
-      camber: sL.camber,
-      toe: sL.toe,
-      camberGain: sL.camberGain,
-      bumpSteer: d ? d.bumpSteer : bumpSteerOf(c, kk),
-      kpi: d && Number.isFinite(d.kpi) && lite.spec.linkage.kind === 'links' ? d.kpi : NaN,
-      caster: d && lite.spec.linkage.kind === 'links' ? d.caster : NaN,
-      scrubM: d && lite.spec.linkage.kind === 'links' ? d.scrub : NaN,
-      trailM: d && lite.spec.linkage.kind === 'links' ? d.trail : NaN,
+      camber: Radians(sL.camber),
+      toe: Radians(sL.toe),
+      camberGain: RadiansPerMetre(sL.camberGain),
+      bumpSteer: d ? d.bumpSteer : RadiansPerMetre(bumpSteerOf(c, kk)),
+      kpi: d && Number.isFinite(d.kpi) && lite.spec.linkage.kind === 'links' ? d.kpi : Radians(NaN),
+      caster: d && lite.spec.linkage.kind === 'links' ? d.caster : Radians(NaN),
+      scrubM: d && lite.spec.linkage.kind === 'links' ? d.scrub : Metres(NaN),
+      trailM: d && lite.spec.linkage.kind === 'links' ? d.trail : Metres(NaN),
       rollSteer,
-      outerCamberRoad: outer,
-      transferPerG: { elastic: t.elastic * G, geometric: t.geometric * G, unsprung: t.unsprung * G, total: t.total * G },
+      outerCamberRoad: Radians(outer),
+      transferPerG: { elastic: Newtons(t.elastic * G), geometric: Newtons(t.geometric * G), unsprung: Newtons(t.unsprung * G), total: Newtons(t.total * G) },
       rollStiffness: roll.stiffness[k]!.total,
       jointUse: probe[k]!.jointUse,
       laden: ladenAxle(c, kk, lin, LADEN_PAYLOAD_KG),
@@ -788,29 +791,29 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
 
   return {
     axles,
-    comfortAw,
+    comfortAw: MetresPerS2(comfortAw),
     comfortBands: comfortBands(comfortAw),
     roughGrip: Math.min(rides[0]!.rough.availableGrip, rides[1]!.rough.availableGrip),
     levelled,
-    rollPerG: rollGradient * G,
+    rollPerG: Radians(rollGradient * G),
     frontTransferShare: roll.transferPerAy[0].total / totalTransfer,
     geometricShare: geometric / totalTransfer,
     elasticShare: elastic / totalTransfer,
-    understeerPerG,
+    understeerPerG: Radians(understeerPerG),
     get understeerTerms() {
       return (parts ??= understeerTerms());
     },
-    criticalSpeedMs,
-    skidpadAcc,
+    criticalSpeedMs: MetresPerS(criticalSpeedMs),
+    skidpadAcc: MetresPerS2(skidpadAcc),
     limitAxle,
-    rolloverAcc,
-    liftOffAcc,
-    brakingM,
-    brakingAcc,
+    rolloverAcc: MetresPerS2(rolloverAcc),
+    liftOffAcc: MetresPerS2(liftOffAcc),
+    brakingM: Metres(brakingM),
+    brakingAcc: MetresPerS2(brakingAcc),
     rearLift,
-    lockAcc,
+    lockAcc: MetresPerS2(lockAcc),
     firstLock,
-    pitchPerG,
+    pitchPerG: Radians(pitchPerG),
     anti,
     unsprungShare: unsprung / m,
     toeDragShare,
@@ -822,7 +825,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
       const [rl, rr] = loads(1, ay, true);
       return {
         slipDiff: understeerAngle(turnCar, ay),
-        rollSteerDiff: steerOf(1, ay * suspensionShare) - steerOf(0, ay * suspensionShare),
+        rollSteerDiff: Radians(steerOf(1, ay * suspensionShare) - steerOf(0, ay * suspensionShare)),
         loads: [fl, fr, rl, rr],
       };
     },

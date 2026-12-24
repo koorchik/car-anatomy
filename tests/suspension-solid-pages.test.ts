@@ -6,7 +6,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
-import { RAD_PER_DEG } from '../src/shared/units.ts';
+import { Degrees, Metres, MetresPerS2, RAD_PER_DEG } from '../src/shared/units.ts';
 import { axleOf, withAxle } from '../src/suspension-designer/design.ts';
 import { brakeInboardAt, choiceDesign, designCorner, independentTwin, solidSpec } from '../src/suspension-designer/page-cars.ts';
 import { rollChassis, rollDesignOf, rollSpec } from '../src/suspension-designer/roll-cars.ts';
@@ -67,7 +67,7 @@ describe('the solid-axle pages', () => {
     const [l1, r1] = cornerCamberRoad(axle, 0, 0, 0.05);
     // The bump lifts only the left wheel of an independent axle: its camber follows its own curve, the right one stays.
     expect(r1).toBeCloseTo(r0, 12);
-    expect(l1 - l0).toBeCloseTo(axle.value('camber', 0.05) - axle.value('camber', 0), 12);
+    expect(l1 - l0).toBeCloseTo(axle.value('camber', Metres(0.05)) - axle.value('camber', Metres(0)), 12);
     expect(Math.abs(l1 - l0)).toBeGreaterThan(0.1 * RAD_PER_DEG);
     // The solid axle tilts both wheels by the bump over the track.
     const rig = new SolidRig(solidSpec(design, 'R'));
@@ -90,7 +90,7 @@ describe('the solid-axle pages', () => {
     // Heave with the roll: the unequal links bind past what the page calls binding.
     expect(parallel.solve({ rollRad: 3 * RAD_PER_DEG, heaveM: 0.03, bumpM: 0 }).bindM).toBeGreaterThan(BIND_SHOWN_M);
     // The demonstration: the upper links level, the lower ones at their slope, 3° of roll.
-    const demo = withAxle(base, 'R', { upperLinkAngleDeg: 0 });
+    const demo = withAxle(base, 'R', { upperLinkAngleDeg: Degrees(0) });
     const spec = solidSpec(demo, 'R');
     const rig = new SolidRig(spec);
     const out = rig.solve({ rollRad: 3 * RAD_PER_DEG, heaveM: 0, bumpM: 0 });
@@ -113,7 +113,7 @@ describe('the solid-axle pages', () => {
       const demo = bindDemoLocator(own);
       expect(redundant(demo), name).toBe(true);
       if (redundant(own)) expect(demo, name).toBe(own);
-      const rig = new SolidRig(solidSpec(withAxle(design, end, { ...patch[demo as keyof typeof patch], upperLinkAngleDeg: 0 }), end));
+      const rig = new SolidRig(solidSpec(withAxle(design, end, { ...patch[demo as keyof typeof patch], upperLinkAngleDeg: Degrees(0) }), end));
       expect(rig.solve({ rollRad: 3 * RAD_PER_DEG, heaveM: 0, bumpM: 0 }).bindM, name).toBeGreaterThan(BIND_FULL_M);
     }
   });
@@ -147,7 +147,7 @@ describe('the solid-axle pages', () => {
     for (const { page, car } of choices) {
       const design = rollDesignOf(page, car);
       const chassis = rollChassis(rollSpec(design, car?.link.car ?? null));
-      const s = steadyRoll(chassis, 0.4 * 9.81);
+      const s = steadyRoll(chassis, MetresPerS2(0.4 * 9.81));
       expect(s, page.id).not.toBeNull();
       const end = car ? car.link.end : page.base.end;
       const spec = solidSpec(design, end);
@@ -166,7 +166,7 @@ describe('the solid-axle pages', () => {
       // The scene's roll centre (from the chassis' tables at the rolled state) within 3 cm of the rig's at design.
       expect(Math.abs(rc.z - rig.left.rcHeight), page.id).toBeLessThan(0.03);
       // The core's roll centre of the chassis at design takes the other wheel's slope too: on the centre line, at the rig's.
-      const own = axleRollCentre(chassis, 1, 0, 0, { y: 0, z: 0 })!;
+      const own = axleRollCentre(chassis, 1, Metres(0), Metres(0), { y: Metres(0), z: Metres(0) })!;
       expect(Math.abs(own.y), page.id).toBeLessThan(1e-6);
       expect(Math.abs(own.z - rig.left.rcHeight), page.id).toBeLessThan(0.01);
       model.dispose();

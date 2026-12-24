@@ -364,7 +364,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
       return { kind: 'knuckle', at: toScene(wheel), iso: wheel };
     };
     const damperWheel = spec.damper.wheel;
-    const shortest = this.axle.value('damperLen', this.axle.table.travel0 + (this.axle.table.n - 1) * this.axle.table.step) * 10;
+    const shortest = this.axle.value('damperLen', Metres(this.axle.table.travel0 + (this.axle.table.n - 1) * this.axle.table.step)) * 10;
     const coilOnUnit = strut ? spec.spring.wheel === 'strut' : isCoilover(spec);
     if (strut) {
       this.top0 = toScene(strut.top);
@@ -571,7 +571,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
     this.hub = tag(new THREE.Mesh(hubGeo, m.steel), 'susp.hub');
     this.disc = tag(new THREE.Mesh(own?.disc ?? discGeometry(face, ringIn, ringOut), m.disc), 'susp.brake-disc');
     const rimR = (options.wheel?.rimRadiusM ?? resolved.tyre.rimRadiusM) * 10;
-    const rimW = (options.wheel?.rimWidthM ?? (resolved.corner.tyreSize ? drawnRimWidthM(Metres(resolved.tyre.widthM)) : DRAWING.rimWidthM)) * 10;
+    const rimW = (options.wheel?.rimWidthM ?? (resolved.corner.tyreSize ? drawnRimWidthM(resolved.tyre.widthM) : DRAWING.rimWidthM)) * 10;
     this.wheel = tag(new THREE.Mesh(wheelGeometry(rimR, rimW, face, own?.rimWell), m.wheel), 'susp.wheel');
     this.shells.push({ mesh: this.wheel, solid: m.wheel, glass: m.wheelGlass });
     const nutParts: THREE.BufferGeometry[] = [];
@@ -928,8 +928,8 @@ export class CornerModel implements SceneModel<CornerFrame> {
 
     // Knuckle pose: exact, warm from the last frame (the table's pose the first time or after a failure).
     const warm = this.pose[6] === 0 && this.pose[3] === 0 ? null : this.pose;
-    const res = axle.solvePose(f.travel, f.rack, warm, this.pose);
-    if (!res.ok) axle.solvePose(f.travel, f.rack, null, this.pose);
+    const res = axle.solvePose(Metres(f.travel), Metres(f.rack), warm, this.pose);
+    if (!res.ok) axle.solvePose(Metres(f.travel), Metres(f.rack), null, this.pose);
     this.body.position.set(0, f.bodyZ * 10, 0);
     // ISO quaternion (x, y, z) → scene (y, z, x), as points are. A wobble moves the knuckle off the solved pose along
     // the motions the links left free (setWobble); the solver keeps warm-starting from the pose it solved.
@@ -1069,7 +1069,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
 
   /** The steering axis from the solver's pose, drawn from above the knuckle to the road, and the rest by reference. */
   private updateSchematic(f: CornerFrame): void {
-    const shown = this.axle.steeringAxis(this.pose, f.rack, this.axisPoint, this.axisDir);
+    const shown = this.axle.steeringAxis(this.pose, Metres(f.rack), this.axisPoint, this.axisDir);
     const p = this.schematicPoints.steer;
     p.shown = shown;
     if (shown) {
@@ -1126,7 +1126,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
     arrows.set('weight', this.wheelCentre, v.set(0, -weight, 0));
     // A single pivot arm's jacking: the tyre in a turn at JACKING_SHARE of its load sideways, and the lift it gives.
     if (this.rigidArm !== null) {
-      this.axle.measure(this.pose, f.travel, f.rack, this.jackSample);
+      this.axle.measure(this.pose, Metres(f.travel), Metres(f.rack), this.jackSample);
       arrows.setJacking(this.contact, JACKING_SHARE * Math.max(0, f.tyreN), this.jackSample.tanBeta);
     }
 

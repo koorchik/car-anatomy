@@ -24,6 +24,7 @@ import { encodeGearboxDesign } from '../src/gearbox-designer/codec.ts';
 import { resolveGearboxDesign } from '../src/gearbox-designer/constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN } from '../src/gearbox-designer/design.ts';
 import { withGearboxType } from '../src/gearbox-designer/presets.ts';
+import { Kilograms, Millimetres } from '../src/shared/units.ts';
 import type { StatusCard, StatusCardContent } from '../src/shell/section.ts';
 import { Router } from '../src/shell/router.ts';
 import { statusCardHtml } from '../src/shell/status-cards.ts';
@@ -214,7 +215,7 @@ describe('«Поставити в авто»', () => {
 
   it('says what came, what it changed, what the car did not take, and the way back', { timeout: 60_000 }, () => {
     const was = evaluateBuild(factoryBuild(CIVIC));
-    const suspension = { ...DEFAULT_CHASSIS, drive: 'rwd', massKg: 1000, wheelbaseMm: 2400 } as const;
+    const suspension = { ...DEFAULT_CHASSIS, drive: 'rwd', massKg: Kilograms(1000), wheelbaseMm: Millimetres(2400) } as const;
     const p = evaluateBuild({ ...factoryBuild(CIVIC), suspension: { design: suspension } });
     const put = { outcome: 'suspension', unit: { suspension } } as const;
     expect(leftOut(p, put.unit).map((x) => x.id)).toEqual(['drive', 'mass', 'wheelbase', 'split', 'cg', 'tyres']);

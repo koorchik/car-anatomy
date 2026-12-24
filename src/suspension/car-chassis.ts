@@ -13,12 +13,12 @@
 // and the record's weight over the axle (docs/suspension-model.md, the chassis section).
 
 import type { CarPoint } from '../drivetrain/drive-car.ts';
-import { Metres } from '../shared/units.ts';
+import { Degrees, Kilograms, Metres, Millimetres, type Radians } from '../shared/units.ts';
 import { bodyOf, carFrameToCg, carPoint, tyreRadiiM, type CarPoint as RecordPoint, type CarRecord, type CgPoint, type VehicleBody } from '../vehicle/car.ts';
 import { drawnRimWidthM, outerDiameterM, parseTyreSize } from '../vehicle/tyre-size.ts';
 import { Axle } from './kinematics.ts';
 import { CornerSolver } from './solve.ts';
-import type { AxleSpec, CornerLinkage, CornerSpec, KnuckleKind, LayoutId, StrutDamper, Vec3 } from './spec.ts';
+import type { AxlePoint, AxleSpec, CornerLinkage, CornerSpec, KnuckleKind, LayoutId, StrutDamper, Vec3 } from './spec.ts';
 import { doubleWishbone, wishboneDefaults } from './templates/double-wishbone.ts';
 import { macphersonJtekt } from './templates/macpherson.ts';
 import { multilink, multilinkDefaults } from './templates/multilink.ts';
@@ -33,8 +33,8 @@ import type { Stated } from '../shared/stated.ts';
 
 /** An anti-roll bar's section, mm: the outer diameter and, for a tube, its wall. */
 export interface BarSize {
-  mm: number;
-  wallMm?: number;
+  mm: Millimetres;
+  wallMm?: Millimetres;
 }
 
 /** How one axle of a real car is built: the layouts this stage has. */
@@ -71,10 +71,10 @@ export interface ChassisCar extends Stated {
 export const BAR_TYPICAL_MM = { front: 22, rear: 16 } as const;
 
 /** The car's bar on one axle: the size its maker gives, else the typical one; 0 mm where the car has none. */
-export function barOf(chassis: ChassisCar, which: 'front' | 'rear'): { mm: number; wallMm: number } {
-  if (!chassis.antiRollBars[which]) return { mm: 0, wallMm: 0 };
+export function barOf(chassis: ChassisCar, which: 'front' | 'rear'): { mm: Millimetres; wallMm: Millimetres } {
+  if (!chassis.antiRollBars[which]) return { mm: Millimetres(0), wallMm: Millimetres(0) };
   const size = chassis.barSizes?.[which];
-  return { mm: size?.mm ?? BAR_TYPICAL_MM[which], wallMm: size?.wallMm ?? 0 };
+  return { mm: size?.mm ?? Millimetres(BAR_TYPICAL_MM[which]), wallMm: size?.wallMm ?? Millimetres(0) };
 }
 
 /** Unsprung mass of a corner, kg: the reference quarter car of the research (typical-corner.ts), not the car's.
@@ -84,41 +84,41 @@ export const UNSPRUNG_KG = 40;
 /** The car's wheel as the 3D draws it: from the tyre size, the rim a little narrower than the tyre's section. */
 export interface WheelSize {
   /** Free (outer) radius of the tyre, m. */
-  outerRadiusM: number;
-  rimRadiusM: number;
-  rimWidthM: number;
-  tyreWidthM: number;
+  outerRadiusM: Metres;
+  rimRadiusM: Metres;
+  rimWidthM: Metres;
+  tyreWidthM: Metres;
 }
 
 /** @source suspension/chassis-of-a-car */
 export function wheelSize(size: string): WheelSize {
   const s = parseTyreSize(size);
   const tyreWidthM = s.widthMm / 1000;
-  return { outerRadiusM: outerDiameterM(s) / 2, rimRadiusM: (s.rimIn * 0.0254) / 2, rimWidthM: drawnRimWidthM(Metres(tyreWidthM)), tyreWidthM };
+  return { outerRadiusM: Metres(outerDiameterM(s) / 2), rimRadiusM: Metres((s.rimIn * 0.0254) / 2), rimWidthM: drawnRimWidthM(Metres(tyreWidthM)), tyreWidthM: Metres(tyreWidthM) };
 }
 
 /** Where the wheel sweeps relative to its design centre (axle frame, left wheel), for the body's wheel arches. */
 export interface WheelSweep {
   /** Farthest any tyre point gets from the axle line in the side view, above the wheel centre or level with it, m. */
-  reachM: number;
+  reachM: Metres;
   /** Farthest fore or aft any tyre point gets, m. */
-  halfLengthM: number;
+  halfLengthM: Metres;
   /** Nearest any tyre point gets to the car's centre line, m. */
-  innerY: number;
+  innerY: Metres;
   /** Highest tyre point above the road, m. */
-  topZ: number;
+  topZ: Metres;
 }
 
 export interface ChassisAxle {
   which: 'front' | 'rear';
   layout: LayoutId;
   /** The axle line in the CG frame, m: the x of its wheel centres at design. */
-  xCg: number;
+  xCg: Metres;
   /** The left corner in the axle's own frame. */
   corner: CornerSpec;
   wheel: WheelSize;
   /** The anti-roll bar's outside diameter, mm; 0 where the axle has none. */
-  barMm: number;
+  barMm: Millimetres;
   /** Full lock; null unsteered. */
   lock: SteerLock | null;
   /** The left wheel's sweep over the travel the arches allow for and, steered, over the whole lock. */
@@ -128,7 +128,7 @@ export interface ChassisAxle {
 export interface CarChassis {
   car: CarRecord;
   /** The suspension's VehicleBody: bodyOf(car), the same mass and split as every other section. */
-  body: VehicleBody & { massKg: number };
+  body: VehicleBody & { massKg: Kilograms };
   /** Front-axle frame to CG frame (carFrameToCg). */
   toCg: (p: RecordPoint) => CgPoint;
   front: ChassisAxle;
@@ -139,7 +139,7 @@ export interface CarChassis {
 export const ARCH_BUMP_M = 0.04;
 
 /** Every lateral position of a corner on links moved by `dy` (out for dy > 0): the same linkage on a wider track. */
-export function widenCorner(spec: AxleSpec, dy: number): AxleSpec {
+export function widenCorner(spec: AxleSpec, dy: Metres): AxleSpec {
   const sh = (p: Vec3): Vec3 => [p[0], p[1] + dy, p[2]];
   const shWheel = (p: Vec3 | 'strut'): Vec3 | 'strut' => (p === 'strut' ? p : sh(p));
   const link = spec.linkage;
@@ -152,7 +152,7 @@ export function widenCorner(spec: AxleSpec, dy: number): AxleSpec {
   };
   return {
     ...spec,
-    track: spec.track + 2 * dy,
+    track: Metres(spec.track + 2 * dy),
     linkage,
     wheelCentre: sh(spec.wheelCentre),
     spring: { ...spec.spring, body: sh(spec.spring.body), wheel: shWheel(spec.spring.wheel) },
@@ -163,9 +163,9 @@ export function widenCorner(spec: AxleSpec, dy: number): AxleSpec {
 
 /** Rack travel at full lock (m, either way) and both wheels' angles there (rad). */
 export interface SteerLock {
-  rackM: number;
-  outerRad: number;
-  innerRad: number;
+  rackM: Metres;
+  outerRad: Radians;
+  innerRad: Radians;
 }
 
 /**
@@ -173,10 +173,10 @@ export interface SteerLock {
  * turn centre (turning-circle.ts), with the typical steering arms of its template, puts the middle of the outer front
  * tyre on that circle.
  */
-export function steerLock(spec: AxleSpec, turning: PublishedTurning, wheelbaseM: number, tyreWidthM: number): SteerLock {
+export function steerLock(spec: AxleSpec, turning: PublishedTurning, wheelbaseM: Metres, tyreWidthM: Metres): SteerLock {
   const steering = new CornerSteering(spec);
   const lock = lockForCircle(steering, middleDiameterM(turning, tyreWidthM), wheelbaseM, steering.design.contactY);
-  return { rackM: steering.sign * lock.travel, outerRad: lock.right, innerRad: lock.left };
+  return { rackM: Metres(steering.sign * lock.travel), outerRad: lock.right, innerRad: lock.left };
 }
 
 const STEERINGS = new WeakMap<ChassisCar, { steering: CornerSteering; lock: SteerLock }>();
@@ -228,7 +228,7 @@ function tyrePoints(axle: Axle, pose: Float64Array, wheel: WheelSize, out: Vec3[
 
 /** Tyre points of the left wheel over the arches' travel (design and ARCH_BUMP_M of bump) and, steered, the lock.
  *  @source suspension/chassis-of-a-car */
-export function sweepPoints(corner: CornerSpec, wheel: WheelSize, lockRackM: number | null): Vec3[] {
+export function sweepPoints(corner: CornerSpec, wheel: WheelSize, lockRackM: Metres | null): Vec3[] {
   const axle = new Axle(corner.axle, { table: false });
   const racks = lockRackM === null ? [0] : [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => k * lockRackM);
   const points: Vec3[] = [];
@@ -265,20 +265,20 @@ class MeasuredSweep implements WheelSweep {
     }
   }
 
-  get reachM(): number {
-    return this.m[0]!;
+  get reachM(): Metres {
+    return Metres(this.m[0]!);
   }
 
-  get halfLengthM(): number {
-    return this.m[1]!;
+  get halfLengthM(): Metres {
+    return Metres(this.m[1]!);
   }
 
-  get innerY(): number {
-    return this.m[2]!;
+  get innerY(): Metres {
+    return Metres(this.m[2]!);
   }
 
-  get topZ(): number {
-    return this.m[3]!;
+  get topZ(): Metres {
+    return Metres(this.m[3]!);
   }
 }
 
@@ -286,19 +286,19 @@ class MeasuredSweep implements WheelSweep {
  * The left corner of one axle from the car's choice, in the axle's own frame, before masses. `diffOutput` is the
  * driven axle's inner joint, 'typical' for a driven axle whose joint the template places, null for an undriven one.
  */
-function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, diffOutput: Vec3 | 'typical' | null): AxleSpec {
+function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, diffOutput: AxlePoint | 'typical' | null): AxleSpec {
   const camberDeg = typicalCamberDeg(choice.layout, which === 'front' ? 'F' : 'R');
   const drawn = uprightAxle(choice, which, car, diffOutput, camberDeg);
   // An arm written as links takes its points from the wheel's plane, so it was aligned before that.
-  const spinAxis = choice.layout === 'semi-trailing' ? drawn.spinAxis : aligned(drawn.spinAxis, camberDeg, 0);
+  const spinAxis = choice.layout === 'semi-trailing' ? drawn.spinAxis : aligned(drawn.spinAxis, camberDeg, Degrees(0));
   return { ...drawn, track: which === 'front' ? car.body.trackFrontM : car.body.trackRearM, spinAxis };
 }
 
 /** The axle with its wheels upright, their centres where the static camber wants them.
  *  @source suspension/chassis-of-a-car */
-function uprightAxle(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, diffOutput: Vec3 | 'typical' | null, camberDeg: number): AxleSpec {
+function uprightAxle(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, diffOutput: AxlePoint | 'typical' | null, camberDeg: number): AxleSpec {
   const h = tyreRadiiM(car)[which];
-  const track = hubTrackM(which === 'front' ? car.body.trackFrontM : car.body.trackRearM, h, camberDeg);
+  const track = hubTrackM(which === 'front' ? car.body.trackFrontM : car.body.trackRearM, h, Degrees(camberDeg));
   const { rimIn } = parseTyreSize(which === 'rear' ? (car.tyre.sizeRear ?? car.tyre.size) : car.tyre.size);
   const driven = diffOutput !== null;
   const joint = diffOutput === 'typical' ? null : diffOutput;
@@ -307,15 +307,15 @@ function uprightAxle(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord
     // JTEKT's measured strut, moved out to the car's track (its own is 1460 mm). The front keeps JTEKT's rack; at the
     // rear its tie rod is a toe link fixed to the body (the template's unsteered strut).
     const jtekt = macphersonJtekt({ wheelCentreZM: h, knuckle: choice.knuckle, steered: which === 'front', damper: choice.damper });
-    spec = widenCorner(jtekt, track / 2 - jtekt.wheelCentre[1]);
+    spec = widenCorner(jtekt, Metres(track / 2 - jtekt.wheelCentre[1]));
   } else if (choice.layout === 'semi-trailing') {
     // The template's typical semi-trailing arm (stage P5) on the car's track, its inner joint out to the gearbox's,
     // written as links as the suspension pages draw it (pivot-links.ts). The pivots keep their height over the wheel
     // centre, as the designer's typical axle does (defaults.ts), so its catalogue and this chassis share the points.
     const typical = PIVOT_TYPICAL['semi-trailing'];
     const pivotZM = h + (typical.pivotZM - typical.wheelCentreZM);
-    const arm = pivotAxle({ ...typical, trackM: track, wheelCentreZM: h, pivotZM, driven, diffOutputYM: joint ? joint[1] : typical.diffOutputYM });
-    spec = asLinksCorner({ ...arm, spinAxis: aligned(arm.spinAxis, camberDeg, 0) });
+    const arm = pivotAxle({ ...typical, trackM: track, wheelCentreZM: h, pivotZM: Metres(pivotZM), driven, diffOutputYM: joint ? Metres(joint[1]) : typical.diffOutputYM });
+    spec = asLinksCorner({ ...arm, spinAxis: aligned(arm.spinAxis, Degrees(camberDeg), Degrees(0)) });
   } else if (choice.layout === 'double-wishbone') {
     // The template's typical double wishbone (the WRX STI's rear, stage C8b), as the designer's typical axle has it.
     const defaults = wishboneDefaults(which);
@@ -326,7 +326,7 @@ function uprightAxle(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord
       wheelCentreZM: h,
       driven,
       steered: which === 'front',
-      diffOutputYM: joint ? joint[1] : defaults.diffOutputYM,
+      diffOutputYM: joint ? Metres(joint[1]) : defaults.diffOutputYM,
     });
   } else {
     const defaults = multilinkDefaults(which);
@@ -337,7 +337,7 @@ function uprightAxle(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord
       wheelCentreZM: h,
       driven,
       steered: which === 'front',
-      diffOutputYM: joint ? joint[1] : defaults.diffOutputYM,
+      diffOutputYM: joint ? Metres(joint[1]) : defaults.diffOutputYM,
     });
   }
   if (!driven) return { ...spec, driven: false, diff: 'none', halfshaft: null };
@@ -358,6 +358,9 @@ function uprightAxle(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord
   // The inner joint exactly where the gearbox's stub ends.
   return { ...spec, driven: true, diff: 'body', halfshaft: { ...spec.halfshaft!, diffOutput: joint } };
 }
+
+/** A point of the car in the frame of the axle that stands at `axleX` of it, m. */
+export const carPointToAxle = (p: CarPoint, axleX: Metres): AxlePoint => [p[0] - axleX, p[1], p[2]];
 
 /**
  * The chassis of a car: `drive` is its DriveCar's diffOutputs (front-axle frame), required for the driven axle. The
@@ -381,8 +384,7 @@ export function carChassis(
     const drivenHere = car.drive === 'awd' || (car.drive === 'fwd') === (which === 'front');
     const joint = drivenHere ? diffOutputs[which] : undefined;
     if (drivenHere && !joint && !options.typicalJoints) throw new Error(`${car.id}: the driven ${which} axle has no inner joints (DriveCar.driveline.diffOutputs)`);
-    // The joint in the axle's own frame.
-    const diffOutput: Vec3 | 'typical' | null = joint ? [joint[0] - x, joint[1], joint[2]] : drivenHere ? 'typical' : null;
+    const diffOutput: AxlePoint | 'typical' | null = joint ? carPointToAxle(joint, Metres(x)) : drivenHere ? 'typical' : null;
     const choice = which === 'front' ? chassis.front : chassis.rear;
     const spec = axleSpec(choice, which, car, diffOutput);
     const share = which === 'front' ? body.frontShare : 1 - body.frontShare;
@@ -390,8 +392,8 @@ export function carChassis(
     const typical = typicalCorner(spec);
     const corner: CornerSpec = {
       ...typical,
-      sprungKg: (body.massKg * share) / 2 - UNSPRUNG_KG,
-      unsprungKg: UNSPRUNG_KG,
+      sprungKg: Kilograms((body.massKg * share) / 2 - UNSPRUNG_KG),
+      unsprungKg: Kilograms(UNSPRUNG_KG),
       tyre: car.tyre.id,
       tyreRadiusM: wheel.outerRadiusM,
       tyreSize: parseTyreSize(which === 'rear' ? (car.tyre.sizeRear ?? car.tyre.size) : car.tyre.size),

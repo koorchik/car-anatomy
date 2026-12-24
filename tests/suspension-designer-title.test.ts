@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { Millimetres } from '../src/shared/units.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
@@ -70,7 +71,7 @@ describe('the suspension designer in the TitleBlock', () => {
     expect(figure('Скідпед')).toBe(row('skidpad'));
     expect(row('understeer')).toContain(figure('Недостатня'));
     // A design the diagnoses call dangerous says so in the line.
-    const odd = editChassis(chassisPreset('corvair-swing-axle')!.design(), { barMmR: 20, tyreWidthMmF: 225 });
+    const odd = editChassis(chassisPreset('corvair-swing-axle')!.design(), { barMmR: Millimetres(20), tyreWidthMmF: Millimetres(225) });
     expect(titleBlockHtml(titleOf(odd))).toMatch(/data-tone="bad"[^>]*><small>Небезпечно:<\/small> [1-9]/);
   });
 

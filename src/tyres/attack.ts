@@ -9,7 +9,9 @@
 // All laps are flying ones, as every lap of simulateLap: the first begins at speed on cold tyres. What the model leaves
 // out: the way out of the pits, wind, temperature across the tread, the driver, who here always finds the limit.
 
-import { G, type Celsius, type Joules, type MetresPerS, type Millimetres, type Newtons, type SquareMetres, type Watts } from '../shared/units.ts';
+import {
+  G, type Celsius, type Joules, type MetresPerS, type MetresPerS2, type Millimetres, type Newtons, type SquareMetres, type Watts,
+} from '../shared/units.ts';
 import { lapSlipPower } from '../suspension/lap-slip.ts';
 import { newWheelGrip } from '../suspension/lap-wheels.ts';
 import { gripModel, wheelLoads, type GripChassis } from '../suspension/lap.ts';
@@ -163,7 +165,7 @@ export class AttackRun {
     const shares = evenShares(n, 1);
     for (let i = 0; i < n; i++) {
       const v = trace.v[i]! as MetresPerS;
-      wheelLoads(own, v, trace.ax[i]!, trace.ay[i]!, G + trace.av[i]!, loads);
+      wheelLoads(own, v, trace.ax[i]! as MetresPerS2, trace.ay[i]! as MetresPerS2, G + trace.av[i]!, loads);
       for (let w = 0; w < WHEELS; w++) {
         held[w] = this.shareOf(w);
         if (!record) continue;

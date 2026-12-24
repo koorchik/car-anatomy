@@ -17,6 +17,7 @@ import { CIRCLE_RUN, k2CarOf, K2Run, LAUNCH_RUN, type CircleRun, type LaunchRun 
 import { drivelineDrive } from '../drivetrain/driveline.ts';
 import { electricBodyOf, electricDriveOf } from '../drivetrain/electric.ts';
 import { buildEngine } from '../engine/kinematics.ts';
+import { Kilograms, Millimetres } from '../shared/units.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { figuresDesign, recordFigures, type CarFigures } from '../suspension-designer/page-cars.ts';
@@ -47,7 +48,7 @@ function gearedRun(donor: GearedDonor, d: DrivelineDesign, r: K2Request, stepS?:
   const { driveline, massKg, frontShare, cgHeightM } = designCar(d);
   const car = withFigures(donor.car, { massKg, frontShare, cgHeightM });
   const drive = { ...drivelineDrive({ car, driveline, gearbox: donor.gearbox, map: donor.map }), tyre: donor.tyre };
-  const chassis = buildChassis(catalogueChassis({ ...chassisDesignOf(donor), massKg, frontShare, cgHeightMm: cgHeightM * 1000 }));
+  const chassis = buildChassis(catalogueChassis({ ...chassisDesignOf(donor), massKg: Kilograms(massKg), frontShare, cgHeightMm: Millimetres(cgHeightM * 1000) }));
   const engine = synthConfig(buildEngine(carEngineSpec(donor.car.engine)!)).sim;
   const protocol: LaunchRun | CircleRun = r.run?.kind === 'circle' ? { ...CIRCLE_RUN, ...r.run } : { ...LAUNCH_RUN, ...(r.run as Partial<LaunchRun> | undefined) };
   // The clutch beside the centre gears is shut to pull away and open to turn, as the quick figures have it.

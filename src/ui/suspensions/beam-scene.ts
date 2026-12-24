@@ -7,7 +7,7 @@
 // The beam's place moves only its shear centre (beam-page.ts, beamAt), so dragging it costs a model and no chassis.
 
 import { t } from '../../i18n/t.ts';
-import { DEG_PER_RAD } from '../../shared/units.ts';
+import { DEG_PER_RAD, Metres } from '../../shared/units.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { axleFrame } from '../../scene/suspension/axle-model.ts';
 import { TwistBeamModel } from '../../scene/suspension/twist-beam-model.ts';
@@ -208,7 +208,7 @@ export class BeamScene {
     this.frameData.travel[1] = zR;
     model.update(this.frameData);
     try {
-      axle.solve(this.state, zL, zR);
+      axle.solve(this.state, Metres(zL), Metres(zR));
     } catch {
       return;
     }

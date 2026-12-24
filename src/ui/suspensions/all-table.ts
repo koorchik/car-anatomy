@@ -6,7 +6,7 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
-import { DEG_PER_RAD } from '../../shared/units.ts';
+import { DEG_PER_RAD, Metres } from '../../shared/units.ts';
 import { carName, solidSpec, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { beamSpec } from '../../suspension-designer/beam-page.ts';
 import { axleOf } from '../../suspension-designer/design.ts';
@@ -40,9 +40,9 @@ function beamCard(page: SuspensionPage): { glyph: string; camberDeg: number; rcM
   const L = newBeamSample();
   const R = newBeamSample();
   // Both wheels 25 mm up: the camber gained in heave.
-  axle.measureAt(0.025, 0.025, 'left', L);
+  axle.measureAt(Metres(0.025), Metres(0.025), 'left', L);
   const camberDeg = L.camber * DEG_PER_RAD;
-  const rest = axle.measureAt(0, 0, 'left', L);
+  const rest = axle.measureAt(Metres(0), Metres(0), 'left', L);
   axle.measure(rest, 'right', R);
   const a = axleOf(design, end);
   const wheel = (s: typeof L) => ({ y: s.wheelY, z: s.wheelZ, camber: s.camber, cy: s.contactY, cz: s.contactZ });
@@ -86,8 +86,8 @@ function cardOf(page: SuspensionPage): CatalogueCardData {
   const axle = new Axle(corner.axle);
   const pose = new Float64Array(POSE_SIZE);
   const s = newCornerSample();
-  axle.tablePose(0, pose);
-  axle.measure(pose, 0, 0, s);
+  axle.tablePose(Metres(0), pose);
+  axle.measure(pose, Metres(0), Metres(0), s);
   const tyre = tyreVertical(corner.tyre);
   const radius = corner.tyreRadiusM ?? tyre.freeRadiusM;
   const glyph = frontViewSvg(

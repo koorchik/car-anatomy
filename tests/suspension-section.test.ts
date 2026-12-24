@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { G, RAD_PER_DEG } from '../src/shared/units.ts';
+import { Degrees, G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
 import { parseRoute } from '../src/shell/routes.ts';
@@ -105,10 +105,10 @@ describe('the lasers', () => {
       // Toe-in turns the front of the left wheel inboard, to −x.
       return { camber: Math.acos(Math.min(1, cos)) / RAD_PER_DEG, toe: Math.atan2(-dx, dz) / RAD_PER_DEG };
     };
-    const set = angles({ camberDeg: -2, toeDeg: 0.4 });
+    const set = angles({ camberDeg: Degrees(-2), toeDeg: Degrees(0.4) });
     expect(set.camber).toBeCloseTo(2, 2);
     expect(set.toe).toBeCloseTo(0.4, 2);
-    const other = angles({ camberDeg: -0.5, toeDeg: -0.2 });
+    const other = angles({ camberDeg: Degrees(-0.5), toeDeg: Degrees(-0.2) });
     expect(other.camber).toBeCloseTo(0.5, 2);
     expect(other.toe).toBeCloseTo(-0.2, 2);
   });

@@ -2,6 +2,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { finiteNumber, oneOf, quantityIn, quantityInText } from '../src/shared/parse.ts';
 import type { Engine } from '../src/engine/kinematics.ts';
+import { morphPivot } from '../src/suspension-designer/pivot-morph.ts';
+import type { AxleParams } from '../src/suspension-designer/design.ts';
+import { wheelCentreZM } from '../src/suspension-designer/geometry.ts';
+import { carPointToAxle } from '../src/suspension/car-chassis.ts';
+import { coilForce, dampingFromZeta } from '../src/suspension/forces.ts';
+import type { Axle, CornerSample } from '../src/suspension/kinematics.ts';
+import type { AxlePoint, BumpStopSpec, Rod } from '../src/suspension/spec.ts';
 import { carFrameToCg, cgToCarFrame, type CarPoint, type CarRecord, type CgPoint } from '../src/vehicle/car.ts';
 import { containsBox, containsPoint, engineBoxInCar, engineCoreBox, engineToCar, wheelCentre } from '../src/vehicle/packaging.ts';
 import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
@@ -10,12 +17,12 @@ import { mfForces, newMfForces, newTyreForces, stepTyre, type LongitudinalTyre, 
 import {
   absoluteToGauge, BarAbsolute, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius, celsiusToKelvin, CrankDegrees, CrankRadPerS, CrankRpm,
   crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, HP_PER_KW, hpToKw, KelvinAbsolute,
-  KG_PER_LB, KGF_N, KMH_PER_MPH, KMH_PER_MPS, KW_PER_HP, M_PER_FT, M_PER_IN, M_PER_SCENE, MPS_PER_MPH, N_PER_LBF, PA_PER_ATM, SCENE_PER_M, SCENE_PER_MM,
-  KelvinDifference, kelvinToCelsius, Kilograms, Kilopascals, Kilowatts, KmPerH, kmhToMps, kpaToBar, kwToHp, kwToW, Litres, LitresPerMin, MetresPerS, MetresPerS2,
-  MetricHp, Metres, Milliseconds, Millimetres, mm2ToM2, mmToM, mmToScene, mps2ToGravities, mpsToKmh, msToS, mToMm, Newtons, NewtonMetres, NewtonsPerMetre,
-  NewtonsPerMm, nPerMmToNPerM, nPerMToNPerMm, Pascals, paToBar, perMinToPerS, perSToPerMin, RAD_PER_DEG, RAD_S_PER_RPM, Radians, radToDeg, radSToRpm, RadPerS,
-  Rpm, RPM_PER_RAD_S, rpmToRadS, SceneUnits, sceneToM, sceneToMm, Seconds, SlipRatio, SquareMillimetres, sToMs, Watts, WheelRadPerS, wToKw,
-  type Along, type Bar, type Inches, type Joules, type Of, type Plain, type Quantity,
+  KelvinDifference, kelvinToCelsius, KG_PER_LB, KGF_N, Kilograms, Kilopascals, Kilowatts, KMH_PER_MPH, KMH_PER_MPS, kmhToMps, KmPerH, kpaToBar, KW_PER_HP,
+  kwToHp, kwToW, Litres, LitresPerMin, M_PER_FT, M_PER_IN, M_PER_SCENE, Metres, MetresPerS, MetresPerS2, MetricHp, Millimetres, Milliseconds, mm2ToM2, mmToM,
+  mmToScene, MPS_PER_MPH, mps2ToGravities, mpsToKmh, msToS, mToMm, N_PER_LBF, NewtonMetres, Newtons, NewtonsPerMetre, NewtonsPerMm, nPerMmToNPerM,
+  nPerMToNPerMm, PA_PER_ATM, Pascals, paToBar, perMinToPerS, perSToPerMin, RAD_PER_DEG, RAD_S_PER_RPM, Radians, RadPerS, radSToRpm, radToDeg, Rpm,
+  RPM_PER_RAD_S, rpmToRadS, SCENE_PER_M, SCENE_PER_MM, sceneToM, sceneToMm, SceneUnits, Seconds, SlipRatio, SquareMillimetres, sToMs, Watts, WheelRadPerS,
+  wToKw, type Along, type Bar, type Hertz, type Inches, type Joules, type Of, type Plain, type Quantity,
 } from '../src/shared/units.ts';
 
 /**
@@ -193,6 +200,45 @@ export function refusedTyre(
   roadLoadN(roadLoadCoeffs({} as CarRecord), kmh, angle);
   // @ts-expect-error newtons per radian of slip angle for newtons per metre of a spring
   nPerMToNPerMm(newMfForces().ky);
+}
+
+/** What a suspension takes, refused as above. Never called. */
+export function refusedSuspension(
+  axle: Axle, out: CornerSample, design: AxleParams, stop: BumpStopSpec, inAxle: AxlePoint, inCar: CarPoint, inCg: CgPoint,
+  m: Metres, mm: Millimetres, angle: Radians, sweep: Degrees, soft: NewtonsPerMm, hz: Hertz, w: WheelRadPerS, kg: Kilograms,
+): void {
+  const rod = (_: Pick<Rod, 'body'>): void => {};
+  // Goes: a hardpoint, a point of the car taken to its axle, travel in metres, a rate converted.
+  rod({ body: inAxle });
+  rod({ body: carPointToAxle(inCar, m) });
+  axle.sample('left', m, m, out);
+  coilForce(nPerMmToNPerM(design.thirdSpringNmm), m, m);
+  // @ts-expect-error a point of the car measured from its front axle, not from this one
+  rod({ body: inCar });
+  // @ts-expect-error nor is one from the centre of mass
+  rod({ body: inCg });
+  // @ts-expect-error a hardpoint of an axle is no point of the car
+  carPointToAxle(inAxle, m);
+  // @ts-expect-error travel in millimetres
+  axle.sample('left', mm, m, out);
+  // @ts-expect-error a rate in N/mm where the force law takes N/m
+  coilForce(soft, m, m);
+  // @ts-expect-error the gain of camber per metre of travel for the camber
+  angle = out.camberGain;
+  // @ts-expect-error a design's millimetres for the axle's metres
+  stop = { ...stop, gapM: design.trackMm };
+  // @ts-expect-error a design's camber is in degrees, a sample's in radians
+  out.camber = design.camberDeg;
+  // @ts-expect-error and its arms do not take metres
+  design = { ...design, lowerArmMm: m };
+  // @ts-expect-error a tyre is not drawn from a rim in millimetres
+  wheelCentreZM({ ...design, rimIn: mm });
+  // @ts-expect-error a sweep in radians
+  morphPivot(angle);
+  morphPivot(sweep);
+  // @ts-expect-error a wheel's turning for the body's frequency
+  dampingFromZeta(0.3, w, kg, 1);
+  dampingFromZeta(0.3, hz, kg, 1);
 }
 
 /**

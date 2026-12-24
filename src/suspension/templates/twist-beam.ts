@@ -16,7 +16,7 @@
 // No drawing of a real car is behind these numbers: every point here is typical geometry, an estimate
 // (docs/suspension-model.md has the table).
 
-import { RAD_PER_DEG } from '../../shared/units.ts';
+import { Degrees, Metres, MetresPerS, NewtonMetresPerRad, NewtonSecondsPerMetre, NewtonsPerMetre, RAD_PER_DEG } from '../../shared/units.ts';
 import type { AxleSpec, TwistBeamLinkage, Vec3 } from '../spec.ts';
 import { dist } from '../vec.ts';
 import { BEAM_STATE_SIZE, TwistBeamSolver } from '../solve-twist-beam.ts';
@@ -26,20 +26,20 @@ export interface TwistBeamIntent {
   /** Where the beam joins the arms: 0 at the bushes, 1 at the wheels. */
   beamPos: number;
   /** Height of the beam's shear centre above the line from the bush to the wheel centre, m. */
-  shearCentreDzM: number;
+  shearCentreDzM: Metres;
   /** The bush: how far ahead of the wheel centre, how far from the car's centre line, how high above the road at
    *  design, m. */
-  armM: number;
-  pivotYM: number;
-  pivotZM: number;
+  armM: Metres;
+  pivotYM: Metres;
+  pivotZM: Metres;
   /** Track and wheel centre height above the road at design, m. */
-  trackM: number;
-  wheelCentreZM: number;
+  trackM: Metres;
+  wheelCentreZM: Metres;
   /** Static camber and toe built into the stub axle, degrees: a twist beam has no adjuster. */
-  camberDeg: number;
-  toeDeg: number;
+  camberDeg: Degrees;
+  toeDeg: Degrees;
   /** Torque per radian of twist of one arm relative to the other, N·m/rad. */
-  torsionNmPerRad: number;
+  torsionNmPerRad: NewtonMetresPerRad;
 }
 
 /**
@@ -52,22 +52,22 @@ export interface TwistBeamIntent {
  */
 export const TWIST_BEAM_TYPICAL: TwistBeamIntent = {
   beamPos: 0.35,
-  shearCentreDzM: 0,
-  armM: 0.45,
-  pivotYM: 0.6,
-  pivotZM: 0.3,
-  trackM: 1.4,
-  wheelCentreZM: 0.3,
-  camberDeg: 0,
-  toeDeg: 0,
-  torsionNmPerRad: 2000,
+  shearCentreDzM: Metres(0),
+  armM: Metres(0.45),
+  pivotYM: Metres(0.6),
+  pivotZM: Metres(0.3),
+  trackM: Metres(1.4),
+  wheelCentreZM: Metres(0.3),
+  camberDeg: Degrees(0),
+  toeDeg: Degrees(0),
+  torsionNmPerRad: NewtonMetresPerRad(2000),
 };
 
 /** Wheel travel from design to the bump stop, m, as on the other templates. @source suspension/travel-range */
 export const TWIST_BEAM_BUMP_STOP_TRAVEL_M = 0.08;
 /** Travel range of each wheel, m: to a pressed bump stop and to damper top-out. Typical, an estimate.
  *  @source suspension/travel-range */
-export const TWIST_BEAM_TRAVEL = { bumpM: 0.12, droopM: 0.1 } as const;
+export const TWIST_BEAM_TRAVEL = { bumpM: Metres(0.12), droopM: Metres(0.1) } as const;
 /** Spring on a pad on the arm beside the stub axle (de.wikipedia, Verbundlenkerachse), this far inboard of the wheel
  *  centre, and its length at design; the damper beside it. Typical, estimates. @source suspension/twist-beam-typical */
 const SPRING_INBOARD_M = 0.15;
@@ -131,20 +131,20 @@ export function twistBeamAxle(intent: TwistBeamIntent): AxleSpec<TwistBeamLinkag
     linkage,
     wheelCentre: W,
     spinAxis,
-    spring: { kind: 'coil', rate: 30000, progressive: null, body: top, wheel: seat },
+    spring: { kind: 'coil', rate: NewtonsPerMetre(30000), progressive: null, body: top, wheel: seat },
     damper: {
       kind: 'passive',
       body: damperTop,
       wheel: damperLow,
-      compression: 0,
-      rebound: 0,
+      compression: NewtonSecondsPerMetre(0),
+      rebound: NewtonSecondsPerMetre(0),
       // As on the other corners: knee at 0.1 m/s, an estimate.
-      kneeMs: 0.1,
+      kneeMs: MetresPerS(0.1),
       highRatio: 0.5,
-      strokeM: 0.25,
+      strokeM: Metres(0.25),
     },
     // The macpherson corner's illustrative stop; the gap is set below.
-    bumpStop: { gapM: 0, lengthM: 0.06, rate: 81000 },
+    bumpStop: { gapM: Metres(0), lengthM: Metres(0.06), rate: NewtonsPerMetre(81000) },
     driven: false,
     diff: 'none',
     halfshaft: null,
@@ -171,12 +171,12 @@ export function twistBeamAxle(intent: TwistBeamIntent): AxleSpec<TwistBeamLinkag
     }
   }
 
-  spec.bumpStop.gapM = DAMPER_LENGTH_M - damperLengthAt(spec, TWIST_BEAM_BUMP_STOP_TRAVEL_M);
+  spec.bumpStop.gapM = Metres(DAMPER_LENGTH_M - damperLengthAt(spec, Metres(TWIST_BEAM_BUMP_STOP_TRAVEL_M)));
   return spec;
 }
 
 /** Length of the damper of a twist beam with both wheels at `travel`. */
-export function damperLengthAt(spec: AxleSpec<TwistBeamLinkage>, travel: number): number {
+export function damperLengthAt(spec: AxleSpec<TwistBeamLinkage>, travel: Metres): Metres {
   const d = spec.damper;
   if (d.wheel === 'strut') throw new Error('A twist beam has no strut');
   const solver = new TwistBeamSolver(spec);
@@ -186,5 +186,5 @@ export function damperLengthAt(spec: AxleSpec<TwistBeamLinkage>, travel: number)
   solver.pose(state, 'left', pose);
   const p = [0, 0, 0];
   solver.point(pose, d.wheel, p);
-  return dist(d.body, [p[0]!, p[1]!, p[2]!]);
+  return Metres(dist(d.body, [p[0]!, p[1]!, p[2]!]));
 }

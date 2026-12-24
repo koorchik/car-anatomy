@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { Metres } from '../src/shared/units.ts';
 import { choiceDesign, pageCorner, solidSpec, type PageCar, type SuspensionPage } from '../src/suspension-designer/page-cars.ts';
 import { beamSpec } from '../src/suspension-designer/beam-page.ts';
 import { newBeamSample, TwistBeamAxle } from '../src/suspension/beam-kinematics.ts';
@@ -56,7 +57,7 @@ function beamShown(page: SuspensionPage, car: PageCar | null) {
   const axle = new TwistBeamAxle(spec);
   const s = newBeamSample();
   const states = [[0, 0], [0.04, 0], [0.04, 0.04], [0.08, -0.04]].map(([zL, zR]) => {
-    axle.measureAt(zL!, zR!, 'left', s);
+    axle.measureAt(Metres(zL!), Metres(zR!), 'left', s);
     return { travel: [zL, zR], twistDeg: r((s.beamTwist * 180) / Math.PI, 3), camberDeg: r((s.camber * 180) / Math.PI, 3), toeDeg: r((s.toe * 180) / Math.PI, 3), rcMm: r(s.rcHeight * 1000, 1) };
   });
   return {

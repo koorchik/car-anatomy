@@ -2,6 +2,7 @@
 // Watt's linkage, on four triangulated links or on leaf springs, and a de Dion tube on Watt's linkage. The two wheels'
 // travels are separate, so the bushes of a binding set redden in roll.
 
+import { Degrees } from '../../src/shared/units.ts';
 import { solidAxle, SOLID_TYPICAL } from '../../src/suspension/templates/solid-axle.ts';
 import { SolidAxleModel } from '../../src/scene/suspension/solid-axle-model.ts';
 import { axleFrame } from '../../src/scene/suspension/axle-model.ts';
@@ -36,7 +37,7 @@ export default defineModel({
     const upper = values.kind === 'triangulated' ? intent.upperAngleDeg : (values.upper as number);
     const model = new SolidAxleModel({
       which: 'rear',
-      spec: solidAxle({ ...intent, upperAngleDeg: upper }),
+      spec: solidAxle({ ...intent, upperAngleDeg: Degrees(upper) }),
       wheel: { rimRadiusM: 0.2159, rimWidthM: 0.19, tyreWidthM: 0.225 },
     });
     const frame = axleFrame();

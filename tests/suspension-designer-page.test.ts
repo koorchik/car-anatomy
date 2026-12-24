@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { SpecChassisModel, drawsAxle } from '../src/scene/suspension/spec-chassis-model.ts';
-import { G, RAD_PER_DEG } from '../src/shared/units.ts';
+import { Degrees, G, Kilograms, Metres, MetresPerS2, Millimetres, NewtonsPerMm, RAD_PER_DEG } from '../src/shared/units.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { linearSlope } from '../src/suspension/steady-turn.ts';
 import { evaluateSteering } from '../src/suspension/evaluate-steering.ts';
@@ -79,7 +79,7 @@ describe('the curves of the graphs', () => {
     expect(turn.steeringWheel.filter(Number.isFinite).at(-1)!).toBeGreaterThan(turn.neutral);
     // The headline gradient is the slope over the linear range (steady-turn.ts); the steady turn the graph draws has it.
     const steer = (g: number): number => {
-      const s = perf.turnAt(g * G);
+      const s = perf.turnAt(MetresPerS2(g * G));
       return s.slipDiff + s.rollSteerDiff;
     };
     expect(linearSlope((a) => steer(a / G)) / perf.understeerPerG).toBeCloseTo(1, 6);
@@ -108,15 +108,15 @@ describe('the address', () => {
 describe('the 3D', () => {
   it('rebuilds for a new geometry or a visibly thicker coil, and not for a damper or a mass on its own springs', () => {
     // Springs of their own, so the mass does not move the rate (a typical spring follows it).
-    const base = editChassis(DEFAULT_CHASSIS, { springNmmF: 32, springNmmR: 60 } as Partial<ChassisDesign>);
+    const base = editChassis(DEFAULT_CHASSIS, { springNmmF: NewtonsPerMm(32), springNmmR: NewtonsPerMm(60) } as Partial<ChassisDesign>);
     const key = modelKey(base);
     const same = (patch: Partial<ChassisDesign>): boolean => modelKey(editChassis(base, patch)) === key;
     expect(same({ [axleKey('damper', 'F')]: 'track' } as Partial<ChassisDesign>)).toBe(true);
-    expect(same({ massKg: base.massKg + 100 })).toBe(true);
-    expect(same({ wheelbaseMm: base.wheelbaseMm + 100 })).toBe(false);
+    expect(same({ massKg: Kilograms(base.massKg + 100) })).toBe(true);
+    expect(same({ wheelbaseMm: Millimetres(base.wheelbaseMm + 100) })).toBe(false);
     expect(same({ layoutR: 'twist-beam' } as Partial<ChassisDesign>)).toBe(false);
     // The coil's wire is drawn from the rate (d ∝ k^¼): twice the rate is a wire 19% thicker.
-    expect(same({ springNmmR: 120 } as Partial<ChassisDesign>)).toBe(false);
+    expect(same({ springNmmR: NewtonsPerMm(120) } as Partial<ChassisDesign>)).toBe(false);
   });
 });
 
@@ -170,7 +170,7 @@ describe('from a suspension page into the designer', () => {
   it('carries the spring, a damping ratio, camber and toe onto the axle shown, and says what stayed behind', () => {
     const corner = designCorner(DEFAULT_CHASSIS, 'F');
     const factory = factorySetup(corner);
-    const setup = { ...factory, springNmm: factory.springNmm + 10, damper: 0.45, camberDeg: -1.5, toeDeg: 0.1, rideHeightM: -0.02 };
+    const setup = { ...factory, springNmm: NewtonsPerMm(factory.springNmm + 10), damper: 0.45, camberDeg: Degrees(-1.5), toeDeg: Degrees(0.1), rideHeightM: Metres(-0.02) };
     const carried = designWithSetup(DEFAULT_CHASSIS, 'F', setup, factory);
     const d = carried.design;
     expect(d.springNmmF).toBeCloseTo(setup.springNmm, 6);
@@ -190,7 +190,7 @@ describe('from a suspension page into the designer', () => {
     const corner = designCorner(DEFAULT_CHASSIS, 'F');
     const factory = factorySetup(corner);
     const spring = factory.springNmm * 1.4;
-    const carried = designWithSetup(DEFAULT_CHASSIS, 'F', { ...factory, springNmm: spring, damper: DAMPER_PRESETS.sport }, factory).design;
+    const carried = designWithSetup(DEFAULT_CHASSIS, 'F', { ...factory, springNmm: NewtonsPerMm(spring), damper: DAMPER_PRESETS.sport }, factory).design;
     const preset = editChassis(DEFAULT_CHASSIS, { springNmmF: spring, damperF: 'sport' } as Partial<ChassisDesign>);
     const zeta = (d: ChassisDesign): number => evaluateChassis(chassisToSpec(d)).axles[0].body.zeta;
     expect(zeta(carried) / zeta(preset)).toBeCloseTo(1, 2);

@@ -7,7 +7,7 @@ import { cornersOf, hotLaps } from '../src/brakes/runs/laps.ts';
 import type { HeatRecord, LapFigures } from '../src/brakes/runs/heat-record.ts';
 import { PEDAL_MAX } from '../src/brakes/pedal.ts';
 import { DUCT_FACTOR } from '../src/brakes/thermal.ts';
-import { Kg, Ms2, S } from '../src/brakes/units.ts';
+import { Ms2, S } from '../src/brakes/units.ts';
 import { brakeSpecOf, heatLapOf, heatRunOf, lapCarOf, replanOf, type HeatRequest } from '../src/data/brake-heat.ts';
 import { carById } from '../src/data/cars.ts';
 import { testTrack } from '../src/lubrication/scenario.ts';
@@ -147,7 +147,7 @@ describe('hot laps', () => {
     const planned = heatRunOf(asked).finish();
     const trace = heatLapOf(GT4, 'semi');
     const car = lapCarOf(GT4, 'semi');
-    const given = hotLaps(car, brakeSpecOf(GT4), Object.assign(() => trace, { massKg: Kg(car.grip.massKg) }), { laps: LAPS, pace: 1 }, asked.heat).finish();
+    const given = hotLaps(car, brakeSpecOf(GT4), Object.assign(() => trace, { massKg: car.grip.massKg }), { laps: LAPS, pace: 1 }, asked.heat).finish();
     expect(planned.samples).toBe(given.samples);
     expect(Array.from(planned.data)).toEqual(Array.from(given.data));
     expect(planned.result).toEqual(given.result);

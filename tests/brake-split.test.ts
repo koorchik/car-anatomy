@@ -16,7 +16,7 @@ import { Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
-import { G, Newtons, RAD_PER_DEG } from '../src/shared/units.ts';
+import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { BRAKING_OVER_CORNERING } from '../src/vehicle/tyre-data.ts';
@@ -67,7 +67,7 @@ describe('the moment of a split road', () => {
     // The street tyre holds more than that along the road (BRAKING_OVER_CORNERING, and its peak over the car's own μ).
     const tyres = chassisTyres(chassis);
     const weight = chassis.corners.reduce((sum, c) => sum + c.staticN, 0);
-    const mu = chassis.corners.reduce((sum, c, w) => sum + longitudinalPeakN(tyres[w < RL ? 0 : 1].set, Newtons(c.staticN)), 0) / weight;
+    const mu = chassis.corners.reduce((sum, c, w) => sum + longitudinalPeakN(tyres[w < RL ? 0 : 1].set, c.staticN), 0) / weight;
     expect(mu).toBeGreaterThan(BRAKING_OVER_CORNERING.street);
     const r = split({});
     let most = 0;

@@ -8,7 +8,7 @@
 // wheels' steer per output, which the linkage's exact solves give. Loads are static (the car's weight on its front
 // axle, shared equally by the two wheels): the load transfer in a bend and on the brakes is left out of these moments.
 
-import { G } from '../shared/units.ts';
+import { G, Metres, NewtonMetres, Radians } from '../shared/units.ts';
 import type { AxleSpec, ChassisSpec, SolidAxleLinkage } from './spec.ts';
 import {
   ackermannShare, CornerSteering, GEAR_EFFICIENCY, gearInputFor, gearOutput, gearOutputRate, LINK_ARMS_AHEAD, linkTravel,
@@ -41,29 +41,29 @@ export interface SteeringPerformance {
   /** Both wheels at the lock of a left turn (the one that turns more, the left on ordinary arms, at the chassis' lock angle). */
   lock: SteerSample;
   /** Diameter of the circle the middle of the outer front tyre runs on at the lock, m (turning-circle.ts). */
-  turningCircleM: number;
+  turningCircleM: Metres;
   /** Share of full Ackermann at the lock. */
   ackermann: number;
   /** How far the steer lifts the front of the body at the lock, m (the mean of the two wheels' drops). */
-  noseLiftM: number;
+  noseLiftM: Metres;
   /** Camber of the outer wheel at the lock, rad. */
-  outerCamberLock: number;
+  outerCamberLock: Radians;
   /** Torque at the steering wheel in a steady bend of STEER_LEVEL_G: without assist and as the driver feels it, N·m. */
-  manualTorqueNm: number;
-  torqueNm: number;
+  manualTorqueNm: NewtonMetres;
+  torqueNm: NewtonMetres;
   /** Torque at the steering wheel turning at the lock on the spot: without assist and as the driver feels it, N·m. */
-  parkingManualNm: number;
-  parkingTorqueNm: number;
+  parkingManualNm: NewtonMetres;
+  parkingTorqueNm: NewtonMetres;
   /** Braking on ice under the left wheels: the moment the brakes put on the steering (positive toward the grippy side)
    *  and the torque the driver holds against it, N·m. */
-  splitMuKingpinNm: number;
-  splitMuTorqueNm: number;
+  splitMuKingpinNm: NewtonMetres;
+  splitMuTorqueNm: NewtonMetres;
   /** Moment about one steering axis from the drive force at STEER_LEVEL_G on the kingpin offset at the hub, N·m; NaN on
    *  an undriven front. */
-  spindleNm: number;
+  spindleNm: NewtonMetres;
   /** A steered solid axle's turn of the wheels from its drag link when the axle rises AXLE_STEER_HEAVE_M with the
    *  steering wheel held, rad, positive left; NaN on an independent axle. */
-  axleSteer: number;
+  axleSteer: Radians;
 }
 
 /** The steering's kinematics, kept for the next evaluation of the same front axle. */
@@ -73,16 +73,16 @@ export interface Kinematics {
   rate: number;
   /** Caster, kingpin inclination, mechanical trail, scrub radius and kingpin offset at the hub of the left wheel at
    *  design. */
-  caster: number;
-  kpi: number;
-  trail: number;
-  scrub: number;
-  kingpinOffset: number;
-  axisTrackM: number;
+  caster: Radians;
+  kpi: Radians;
+  trail: Metres;
+  scrub: Metres;
+  kingpinOffset: Metres;
+  axisTrackM: Metres;
   /** Contact patches either side of the centre line at design, m. */
-  halfTrackM: number;
+  halfTrackM: Metres;
   locks: Map<number, { lock: SteerSample; rateAtLock: number; liftRate: number }>;
-  axleSteer: number;
+  axleSteer: Radians;
 }
 
 /** @source suspension/numerics */
@@ -126,10 +126,10 @@ export function kinematicsOf(spec: ChassisSpec): Kinematics {
         steering,
         rate: steering.ratePerPitman(),
         ...a,
-        axisTrackM: 2 * (axle.wheelCentre[1] - a.scrub),
-        halfTrackM: axle.wheelCentre[1],
+        axisTrackM: Metres(2 * (axle.wheelCentre[1] - a.scrub)),
+        halfTrackM: Metres(axle.wheelCentre[1]),
         locks: new Map(),
-        axleSteer: steering.heaveSteer(AXLE_STEER_HEAVE_M),
+        axleSteer: steering.heaveSteer(Metres(AXLE_STEER_HEAVE_M)),
       };
     }
     if (link.kind !== 'links') throw new Error(`A ${axle.layout} front axle is not steered`);
@@ -146,7 +146,7 @@ export function kinematicsOf(spec: ChassisSpec): Kinematics {
       axisTrackM: steering.axisTrackM,
       halfTrackM: d.contactY,
       locks: new Map(),
-      axleSteer: NaN,
+      axleSteer: Radians(NaN),
     };
   });
 }
@@ -154,11 +154,11 @@ export function kinematicsOf(spec: ChassisSpec): Kinematics {
 function lockOf(k: Kinematics, innerRad: number): { lock: SteerSample; rateAtLock: number; liftRate: number } {
   let hit = k.locks.get(innerRad);
   if (hit) return hit;
-  const lock = k.steering.lock(innerRad);
+  const lock = k.steering.lock(Radians(innerRad));
   // One-sided, toward the centre: past the lock the linkage may not reach.
   const h = LOCK_STEP;
   const a = lock;
-  const b = k.steering.at(lock.travel - h);
+  const b = k.steering.at(Radians(lock.travel - h));
   const steer = (s: SteerSample): number => (s.left + s.right) / 2;
   const lift = (s: SteerSample): number => (s.dropLeft + s.dropRight) / 2;
   const dSteer = steer(a) - steer(b);
@@ -176,8 +176,8 @@ export function evaluateSteering(spec: ChassisSpec): SteeringPerformance | null 
   const gear = st.gear;
   const beam = k.steering instanceof SteeredBeam;
   // The linkage's input for a steering-wheel angle: the pitman angle on a solid axle, the rack or centre link otherwise.
-  const input = (theta: number): number => (beam ? gearOutput(gear, theta) : linkTravel(gear, theta));
-  const inputRate = (theta: number): number => (beam ? gearOutputRate(gear, theta) : linkTravelRate(gear, theta));
+  const input = (theta: number): number => (beam ? gearOutput(gear, Radians(theta)) : linkTravel(gear, Radians(theta)));
+  const inputRate = (theta: number): number => (beam ? gearOutputRate(gear, Radians(theta)) : linkTravelRate(gear, theta));
   const { lock, rateAtLock, liftRate } = lockOf(k, st.lockInnerRad);
   const thetaLock = gearInputFor(input, lock.travel);
   const ratioCentre = 1 / (k.rate * inputRate(0));
@@ -215,15 +215,15 @@ export function evaluateSteering(spec: ChassisSpec): SteeringPerformance | null 
     lock,
     turningCircleM: turningCircleM(lock.left, lock.right, L, k.halfTrackM),
     ackermann: ackermannShare(lock.left, lock.right, L, k.axisTrackM),
-    noseLiftM: (lock.dropLeft + lock.dropRight) / 2,
+    noseLiftM: Metres((lock.dropLeft + lock.dropRight) / 2),
     outerCamberLock: lock.camberRight,
-    manualTorqueNm,
-    torqueNm: driverTorque(st.assist, manualTorqueNm),
-    parkingManualNm,
-    parkingTorqueNm: driverTorque(st.assist, parkingManualNm),
-    splitMuKingpinNm: split.kingpinNm,
-    splitMuTorqueNm: driverTorque(st.assist, splitManual),
-    spindleNm,
+    manualTorqueNm: NewtonMetres(manualTorqueNm),
+    torqueNm: NewtonMetres(driverTorque(st.assist, manualTorqueNm)),
+    parkingManualNm: NewtonMetres(parkingManualNm),
+    parkingTorqueNm: NewtonMetres(driverTorque(st.assist, parkingManualNm)),
+    splitMuKingpinNm: NewtonMetres(split.kingpinNm),
+    splitMuTorqueNm: NewtonMetres(driverTorque(st.assist, splitManual)),
+    spindleNm: NewtonMetres(spindleNm),
     axleSteer: k.axleSteer,
   };
 }

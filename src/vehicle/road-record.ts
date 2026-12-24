@@ -300,7 +300,7 @@ export class RoadRecorder {
       stride: this.stride,
       data: this.data.slice(0, this.samples * this.stride),
       gears: this.load.control.spec.gears.map((g) => g.name),
-      axleX: [Metres(chassis.axleX[0]), Metres(chassis.axleX[1])],
+      axleX: [chassis.axleX[0], chassis.axleX[1]],
       radius: [...this.chassis.spec.radius],
       stop: this.stop,
       overturned: this.overturned,

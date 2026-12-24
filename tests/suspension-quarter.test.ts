@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { G, Newtons } from '../src/shared/units.ts';
+import { BarGauge, G, Hertz, Kilograms, Metres, MetresPerS, Newtons, NewtonSecondsPerMetre, NewtonsPerMm } from '../src/shared/units.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
 import { factorySetup, resolveCorner, type ResolvedCorner } from '../src/suspension/setup.ts';
 import { FLAT_ROAD, QuarterSim } from '../src/suspension/quarter.ts';
@@ -42,7 +42,7 @@ function run(rc: ResolvedCorner, events: RoadEvent[], speedMs: number, seconds: 
 
 describe('quarter car at rest', () => {
   it('stands on the tyre with the whole corner weight at the static travel and stays there', () => {
-    for (const setup of [factory, { ...factory, rideHeightM: -0.04, springNmm: 15, pressureBar: 1.6 }, { ...factory, rideHeightM: 0.03, damper: 'track' as const }]) {
+    for (const setup of [factory, { ...factory, rideHeightM: Metres(-0.04), springNmm: NewtonsPerMm(15), pressureBar: BarGauge(1.6) }, { ...factory, rideHeightM: Metres(0.03), damper: 'track' as const }]) {
       const rc = resolveCorner(corner, setup);
       const sim = new QuarterSim(rc, FLAT_ROAD, 0);
       const o = sim.observe();
@@ -86,7 +86,7 @@ describe('free decay', () => {
     // A linear damper (same both ways, no knee) of about ζ 0.2, linear spring; 30 mm off rest, then let go.
     const mr = base.atRest.mrDamper;
     const cw = 4 * Math.PI * 0.2 * base.bodyHz * corner.sprungKg;
-    const rc: ResolvedCorner = { ...base, damper: { ...base.damper, compression: cw / mr ** 2, rebound: cw / mr ** 2, highRatio: 1 } };
+    const rc: ResolvedCorner = { ...base, damper: { ...base.damper, compression: NewtonSecondsPerMetre(cw / mr ** 2), rebound: NewtonSecondsPerMetre(cw / mr ** 2), highRatio: 1 } };
     const sim = new QuarterSim(rc, FLAT_ROAD, 0);
     sim.reset(0);
     const z0 = rc.bodyStaticM;
@@ -196,7 +196,7 @@ function linearDamper(rc: ResolvedCorner, zeta: number, ct = rc.tyre.ct): Resolv
   const cw = 4 * Math.PI * zeta * rc.bodyHz * rc.sprungKg;
   return {
     ...rc,
-    damper: { ...rc.damper, compression: cw / mr ** 2, rebound: cw / mr ** 2, highRatio: 1 },
+    damper: { ...rc.damper, compression: NewtonSecondsPerMetre(cw / mr ** 2), rebound: NewtonSecondsPerMetre(cw / mr ** 2), highRatio: 1 },
     tyre: { ...rc.tyre, ct },
   };
 }
@@ -214,7 +214,7 @@ describe('the shaker', () => {
   /** Frequency of the body's displacement peak on the analytic curve, by golden section. */
   function bodyPeakHz(lin: QuarterLinear): number {
     const g = newQuarterGains();
-    const disp = (hz: number): number => quarterGains(lin, hz, g).bodyAcc / (2 * Math.PI * hz) ** 2;
+    const disp = (hz: number): number => quarterGains(lin, Hertz(hz), g).bodyAcc / (2 * Math.PI * hz) ** 2;
     let lo = 0.5;
     let hi = 3;
     const r = (Math.sqrt(5) - 1) / 2;
@@ -250,7 +250,7 @@ describe('the shaker', () => {
     const g = newQuarterGains();
     expect(points.length).toBe(freqs.length);
     for (const p of points) {
-      quarterGains(lin, p.hz, g);
+      quarterGains(lin, Hertz(p.hz), g);
       expect(p.leftPost).toBe(false);
       expect(Math.abs(p.bodyAcc / g.bodyAcc - 1), `body at ${p.hz.toFixed(2)} Hz`).toBeLessThan(0.03);
       expect(Math.abs(p.tyreForce / g.tyreForce - 1), `tyre at ${p.hz.toFixed(2)} Hz`).toBeLessThan(0.03);
@@ -277,7 +277,7 @@ describe('the shaker', () => {
   it('has the invariant point: body motion m_u/m_s of the post\'s at √(k_t/m_u), whatever the damper', () => {
     const spread = (ct: number, tolerance: number): number => {
       const ratios = [0.1, 0.3, 0.7].map((zeta) => {
-        const rc = linearDamper(base, zeta, ct);
+        const rc = linearDamper(base, zeta, NewtonSecondsPerMetre(ct));
         const inv = invariantPoints(lineariseQuarter(rc));
         const [p] = new SteppedSine(rc, { freqsHz: [inv.bodyHz], velocityMs: 0.01 }).run();
         const ratio = p!.bodyAcc / (2 * Math.PI * inv.bodyHz) ** 2 / inv.bodyGain;
@@ -340,14 +340,14 @@ describe('rough road', () => {
 
   it('gives a car standing still no ride instead of NaN, and the same ride backwards', () => {
     const lin = lineariseQuarter(base);
-    const opts = { patchM: base.tyre.patchM, tyre: tyreAt('street', Newtons(lin.staticN)) };
-    const still = roughRoadEstimate(lin, { roadClass: 'C', speedMs: 0 }, opts);
+    const opts = { patchM: base.tyre.patchM, tyre: tyreAt('street', lin.staticN) };
+    const still = roughRoadEstimate(lin, { roadClass: 'C', speedMs: MetresPerS(0) }, opts);
     for (const v of [still.comfortAw, still.bodyAccRms, still.dlc, still.travelRmsM, still.airShare]) expect(v).toBe(0);
     expect(still.availableGrip).toBe(1);
-    expect(roughRoadEstimate(lin, { roadClass: 'C', speedMs: -15 }, opts).comfortAw).toBe(
+    expect(roughRoadEstimate(lin, { roadClass: 'C', speedMs: MetresPerS(-15) }, opts).comfortAw).toBe(
       roughRoadEstimate(lin, EVALUATE_ROADS.rough, opts).comfortAw,
     );
-    expect(() => roughRoadEstimate(lin, { roadClass: 'E' as RoadClass, speedMs: 15 }, opts)).toThrow();
+    expect(() => roughRoadEstimate(lin, { roadClass: 'E' as RoadClass, speedMs: MetresPerS(15) }, opts)).toThrow();
   });
 
   it('pulls the damper two ways: comfort wants it soft, grip firm', () => {
@@ -357,7 +357,7 @@ describe('rough road', () => {
       const rows = zetas.map((zeta) => {
         const rc = resolveCorner(corner, { ...factory, damper: zeta });
         const lin = lineariseQuarter(rc);
-        return { zeta, e: roughRoadEstimate(lin, road, { patchM: rc.tyre.patchM, tyre: tyreAt('street', Newtons(lin.staticN)) }) };
+        return { zeta, e: roughRoadEstimate(lin, road, { patchM: rc.tyre.patchM, tyre: tyreAt('street', lin.staticN) }) };
       });
       const best = (f: (r: (typeof rows)[number]) => number): number => rows.reduce((b, r) => (f(r) < f(b) ? r : b)).zeta;
       const plain = best((r) => r.e.bodyAccRms);
@@ -382,7 +382,7 @@ describe('rough road', () => {
   });
 
   it('pays for a heavier wheel in grip far more than in comfort', () => {
-    const results = [30, 40, 50, 60].map((unsprungKg) => evaluateQuarter(resolveCorner({ ...corner, unsprungKg }, factory)).smooth);
+    const results = [30, 40, 50, 60].map((unsprungKg) => evaluateQuarter(resolveCorner({ ...corner, unsprungKg: Kilograms(unsprungKg) }, factory)).smooth);
     for (let i = 1; i < results.length; i++) expect(results[i]!.dlc).toBeGreaterThan(results[i - 1]!.dlc);
     const change = (f: (e: (typeof results)[number]) => number): number => f(results[3]!) / f(results[0]!) - 1;
     // The plain RMS is the body bounce, which the wheel hardly touches (the research's 'comfort almost the same').

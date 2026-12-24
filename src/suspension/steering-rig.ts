@@ -16,7 +16,7 @@
 // road wheels to the right with positive scrub (where the car already goes) and to the left with negative scrub, against
 // the yaw: the steering wheel pulls toward that side.
 
-import { G } from '../shared/units.ts';
+import { G, Metres, Radians } from '../shared/units.ts';
 import type { ChassisSpec } from './spec.ts';
 import { evaluateSteering, ICE_MU, kinematicsOf, type Kinematics, type SteeringPerformance } from './evaluate-steering.ts';
 import { ackermannInner, GEAR_EFFICIENCY, gearOutput, linkTravel, SteeredBeam, type CornerSteering, type SteerSample } from './steering.ts';
@@ -113,7 +113,7 @@ export class SteeringRig {
    *  rack's or the centre link's travel toward a left turn (m) otherwise. */
   input(theta: number): number {
     const gear = this.spec.steering!.gear;
-    return this.beam ? gearOutput(gear, theta) : linkTravel(gear, theta);
+    return this.beam ? gearOutput(gear, Radians(theta)) : linkTravel(gear, Radians(theta));
   }
 
   /** The rack travel of the left corner of an independent axle in its own frame (along +y), m: what the corner's 3D
@@ -125,7 +125,7 @@ export class SteeringRig {
   /** Both wheels at steering-wheel angle `theta` (held within the locks), the axle at rest. */
   at(theta: number): SteerSample {
     const th = this.clamp(theta);
-    return this.beam ? this.beam.at(this.input(th)) : this.corner!.at(this.input(th));
+    return this.beam ? this.beam.at(Radians(this.input(th))) : this.corner!.at(this.input(th));
   }
 
   /** A steered solid axle at heave `heaveM` (both wheels up) with the steering wheel at `theta`: the axle's state for
@@ -136,11 +136,11 @@ export class SteeringRig {
     if (!b) return null;
     const state = this.rest!.slice();
     try {
-      if (heaveM !== 0) b.axle.solve(state, heaveM, heaveM);
+      if (heaveM !== 0) b.axle.solve(state, Metres(heaveM), Metres(heaveM));
     } catch {
       return null;
     }
-    const right = b.knuckleTurn(state, this.input(this.clamp(theta)));
+    const right = b.knuckleTurn(state, Radians(this.input(this.clamp(theta))));
     if (!Number.isFinite(right)) return null;
     const left = b.leftTurn(right);
     return { state, turn: [left, right], steer: [b.wheel(0, left).steer, b.wheel(1, right).steer] };
@@ -205,7 +205,7 @@ export class SteeringRig {
     for (let i = 0; i < n; i++) {
       const h = -RIG_HEAVE_M + (2 * RIG_HEAVE_M * i) / (n - 1);
       try {
-        const s = this.beam.heaveSteer(h);
+        const s = this.beam.heaveSteer(Metres(h));
         if (!Number.isFinite(s)) continue;
         heave.push(h);
         steer.push(s);

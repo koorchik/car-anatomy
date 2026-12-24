@@ -3,6 +3,7 @@
 // damping.
 
 import { describe, expect, it } from 'vitest';
+import { Kilograms, MetresPerS } from '../src/shared/units.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
 import { factorySetup, resolveCorner, type CornerSetup, type ResolvedCorner } from '../src/suspension/setup.ts';
 import { lineariseQuarter, roughRoadEstimate } from '../src/suspension/evaluate.ts';
@@ -57,7 +58,7 @@ describe('the rough road', () => {
   it('sweeps the damping with the coefficients the setup itself would give', () => {
     const rc = at('comfort');
     const lin = lineariseQuarter(rc);
-    const road = { roadClass: 'B' as const, speedMs: 25 };
+    const road = { roadClass: 'B' as const, speedMs: MetresPerS(25) };
     const opts = { patchM: rc.tyre.patchM, tyre: roughTyre(rc) };
     for (const zeta of [0.1, 0.5, 0.9]) {
       const direct = roughRoadEstimate(lineariseQuarter(at(zeta)), road, opts);
@@ -133,7 +134,7 @@ describe('the stand', () => {
   });
 
   it('moves the invariant point up and, on the chart, down with a lighter wheel', () => {
-    const [lightRc, heavyRc] = [30, 50].map((kg) => resolveCorner({ ...corner, unsprungKg: kg }, factory));
+    const [lightRc, heavyRc] = [30, 50].map((kg) => resolveCorner({ ...corner, unsprungKg: Kilograms(kg) }, factory));
     const light = invariantCheck(lightRc!, false);
     const heavy = invariantCheck(heavyRc!, false);
     expect(light.hz).toBeGreaterThan(heavy.hz);

@@ -16,25 +16,25 @@
 // own reading stands up to 0.4°/g higher: its skidpad speeds up all the way, which unloads the front axle and gives
 // the driven wheels work (a ramp five times slower takes most of the difference away). No DOM, no text.
 
-import { G, type Newtons, type Radians, type SlipRatio } from '../shared/units.ts';
+import { G, type Kilograms, type Metres, type MetresPerS2, type Newtons, type Radians, type SlipRatio } from '../shared/units.ts';
 import type { Compliance } from './free-car.ts';
 import { LINEAR_RANGE_G } from './skidpad.ts';
 import { mfForces, newMfForces, type Tyre, type TyreSide } from '../vehicle/tyre.ts';
 
 /** What a steady turn needs of the car. Pairs are [front, rear] or [left (inner), right (outer)]. */
 export interface TurnCar {
-  massKg: number;
-  wheelbaseM: number;
+  massKg: Kilograms;
+  wheelbaseM: Metres;
   /** Each axle's share of the side force: its static share of the weight. */
   share: readonly [number, number];
   /** Front and rear. */
   tyres: readonly [Tyre, Tyre];
   /** Wheel loads of axle k at lateral acceleration a, N; without the lateral transfer when asked. */
-  loads(k: 0 | 1, a: number, withTransfer: boolean): readonly [number, number];
+  loads(k: 0 | 1, a: MetresPerS2, withTransfer: boolean): readonly [Newtons, Newtons];
   /** The tyres' inclinations of axle k at a, rad; those at rest when not `rolled`. */
-  inclinations(k: 0 | 1, a: number, rolled: boolean): readonly [number, number];
+  inclinations(k: 0 | 1, a: MetresPerS2, rolled: boolean): readonly [Radians, Radians];
   /** Static load of one wheel of each axle, N. */
-  staticN: readonly [number, number];
+  staticN: readonly [Newtons, Newtons];
   compliance: Compliance | null;
 }
 
@@ -78,8 +78,8 @@ const slope = [0, 0];
  * more to give loses its slope, and that is its peak.
  */
 function axleSlip(car: TurnCar, k: 0 | 1, a: number, f: number, terms: TurnTerms, fresh: boolean): number {
-  const fz = car.loads(k, a, terms.transfer);
-  const gamma = car.inclinations(k, a, terms.camber);
+  const fz = car.loads(k, a as MetresPerS2, terms.transfer);
+  const gamma = car.inclinations(k, a as MetresPerS2, terms.camber);
   const cm = terms.compliance ? car.compliance : null;
   // Positive compliance is toward understeer: out of the turn in front, into it at the rear.
   const c = cm ? (k === 0 ? 1 : -1) * cm.steerPerN[k] : 0;
@@ -97,9 +97,9 @@ function axleSlip(car: TurnCar, k: 0 | 1, a: number, f: number, terms: TurnTerms
         force[i] = slope[i] = 0;
         continue;
       }
-      mfForces(set, SIDES[i], 0 as SlipRatio, -(slip[i]! + DS) as Radians, gamma[i] as Radians, fz[i] as Newtons, 1, o);
+      mfForces(set, SIDES[i], 0 as SlipRatio, -(slip[i]! + DS) as Radians, gamma[i], fz[i], 1, o);
       const ahead = o.fy;
-      mfForces(set, SIDES[i], 0 as SlipRatio, -slip[i]! as Radians, gamma[i] as Radians, fz[i] as Newtons, 1, o);
+      mfForces(set, SIDES[i], 0 as SlipRatio, -slip[i]! as Radians, gamma[i], fz[i], 1, o);
       force[i] = o.fy;
       slope[i] = (ahead - o.fy) / DS;
       mz += o.mz;
@@ -134,7 +134,7 @@ const ALIGNING_STEPS = 3;
 
 /** The understeer angle x_f − x_r of a steady left turn at a, rad (positive: understeer), without the steer on roll.
  *  @source suspension/understeer */
-export function understeerAngle(car: TurnCar, a: number, terms: TurnTerms = ALL_TURN_TERMS): number {
+export function understeerAngle(car: TurnCar, a: MetresPerS2, terms: TurnTerms = ALL_TURN_TERMS): Radians {
   let out = 0;
   let shift = 0;
   const solve = (k: 0 | 1, f: number, n: number): number => {
@@ -146,7 +146,7 @@ export function understeerAngle(car: TurnCar, a: number, terms: TurnTerms = ALL_
     out = solve(0, car.massKg * a * car.share[0] - shift, n) - solve(1, car.massKg * a * car.share[1] + shift, n);
     shift = (moment[0]! + moment[1]!) / car.wheelbaseM;
   }
-  return out;
+  return out as Radians;
 }
 
 /** Where the straight line of least squares over an interval is read from two points: at √(3/5) of its half either side

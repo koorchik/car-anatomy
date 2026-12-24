@@ -8,7 +8,7 @@
 // arm's pivots move with it, so the arm keeps its slope. Metres; no text, no DOM.
 
 import { outerDiameterM, ROLLING_SHARE } from '../../vehicle/tyre-size.ts';
-import { Inches, Millimetres } from '../../shared/units.ts';
+import { Inches, Metres, Millimetres } from '../../shared/units.ts';
 
 /** The tyre the typical heights are drawn for: the designer's default car stands on it (225/45 R17).
  *  @source suspension/heights-on-tyre */
@@ -19,21 +19,21 @@ export const RIM_CLEARANCE_M = 0.025;
 
 /** A tyre as the hardpoints see it: the height of the wheel centre, m, and the rim. */
 export interface WheelStand {
-  wheelCentreZM: number;
-  rimIn: number;
+  wheelCentreZM: Metres;
+  rimIn: Inches;
 }
 
 export const TYPICAL_STAND: WheelStand = {
-  wheelCentreZM: (ROLLING_SHARE * outerDiameterM({ ...TYPICAL_TYRE, speed: '' })) / 2,
+  wheelCentreZM: Metres((ROLLING_SHARE * outerDiameterM({ ...TYPICAL_TYRE, speed: '' })) / 2),
   rimIn: TYPICAL_TYRE.rimIn,
 };
 
 /** Heights above the road of a wishbone's (or a five-link's) hardpoints, m. */
 export interface LinkHeights {
-  lowerPivotZM: number;
-  lowerBallZM: number;
-  upperBallZM: number;
-  tieRodZM: number;
+  lowerPivotZM: Metres;
+  lowerBallZM: Metres;
+  upperBallZM: Metres;
+  tieRodZM: Metres;
 }
 
 /** Metres in whole micrometres, written as the designer's millimetres over a thousand: a design and a chassis made
@@ -50,10 +50,10 @@ export function heightsOn(h: LinkHeights, from: WheelStand, to: WheelStand): Lin
   // Whole micrometres inside the room, so a design's own limits (constraints.ts) leave them alone.
   const lowerIn = lower < to.wheelCentreZM - room ? Math.ceil((to.wheelCentreZM - room) * 1e6) / 1e3 / 1000 : lower;
   return {
-    lowerPivotZM: um(h.lowerPivotZM + up + (lowerIn - lower)),
-    lowerBallZM: lowerIn,
-    upperBallZM: upper > to.wheelCentreZM + room ? Math.floor((to.wheelCentreZM + room) * 1e6) / 1e3 / 1000 : upper,
-    tieRodZM: um(h.tieRodZM + up),
+    lowerPivotZM: Metres(um(h.lowerPivotZM + up + (lowerIn - lower))),
+    lowerBallZM: Metres(lowerIn),
+    upperBallZM: Metres(upper > to.wheelCentreZM + room ? Math.floor((to.wheelCentreZM + room) * 1e6) / 1e3 / 1000 : upper),
+    tieRodZM: Metres(um(h.tieRodZM + up)),
   };
 }
 

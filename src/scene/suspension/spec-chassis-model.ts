@@ -9,6 +9,7 @@
 // Frames as in ChassisModel: the origin on the road under the centre of mass (CG frame, ISO 8855), scene = (y, z, x)·10.
 
 import * as THREE from 'three';
+import { Kilograms } from '../../shared/units.ts';
 import { tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
@@ -103,7 +104,7 @@ export class SpecChassisModel implements SceneModel<null> {
       } else if (drawsAxle(axleSpec.axle)) {
         const corner: CornerSpec = {
           axle: axleSpec.axle as AxleSpec,
-          sprungKg: input.sprungKg[which],
+          sprungKg: Kilograms(input.sprungKg[which]),
           unsprungKg: axleSpec.unsprungKg,
           tyre: spec.tyre,
           tyreRadiusM: axleSpec.tyreRadiusM,

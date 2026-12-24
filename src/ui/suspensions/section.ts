@@ -23,7 +23,7 @@ import { CornerModel, cornerFrame, cornerGeometryKey } from '../../scene/suspens
 import { SUSPENSION_REGISTERED } from '../../scene/suspension/parts.ts';
 import { rigFrame, rigTravelRange } from '../../scene/suspension/rig-frame.ts';
 import type { Stage } from '../../scene/stage.ts';
-import { DEG_PER_RAD } from '../../shared/units.ts';
+import { DEG_PER_RAD, Degrees, Metres } from '../../shared/units.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { narrowStage } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
@@ -251,7 +251,7 @@ export class SuspensionSection implements Section {
     this.thirdSpring = new ThirdSpringPanel(this.$('susp-panel'));
     this.thirdSpring.setCorner(this.pageCorner);
     this.travelScene = new TravelScene((id) => this.$(id), {
-      lower: (on) => this.setupPanel.edit({ rideHeightM: on ? -LOWER_M : 0 }),
+      lower: (on) => this.setupPanel.edit({ rideHeightM: Metres(on ? -LOWER_M : 0) }),
       tie: (dz) => {
         this.tieDzM = dz;
         this.dirty = true;
@@ -422,7 +422,7 @@ export class SuspensionSection implements Section {
   private setSweep(deg: number): void {
     if (!this.sweep || deg === this.sweep.deg) return;
     this.sweep.deg = deg;
-    this.pageCorner = morphCorner(this.sweep.design, this.end, deg);
+    this.pageCorner = morphCorner(this.sweep.design, this.end, Degrees(deg));
     this.setupPanel.setFactory(factorySetup(this.pageCorner));
     this.road.setCorner(this.pageCorner);
     this.shaker.setCorner(this.pageCorner);
@@ -435,7 +435,7 @@ export class SuspensionSection implements Section {
       this.travelScene.setSweep(null);
       return;
     }
-    const [row] = rollCentreBySweep(this.sweep.design, this.end, [this.sweep.deg]);
+    const [row] = rollCentreBySweep(this.sweep.design, this.end, [Degrees(this.sweep.deg)]);
     this.travelScene.setSweep(this.sweep.deg, row!.rcMm, row!.pivotMm);
   }
 
@@ -1310,20 +1310,20 @@ export class SuspensionSection implements Section {
     const mm = t('{value} мм', { value: signed(q * 1000, 0) });
     this.$('susp-travel-value').textContent = mm;
     this.$('susp-r-travel').textContent = mm;
-    let camber = axle.value('camber', q);
-    let toe = axle.value('toe', q);
+    let camber = axle.value('camber', Metres(q));
+    let toe = axle.value('toe', Metres(q));
     if (this.rack !== 0 && this.scene === 'travel') {
       // The steering turns the wheel off the table's rack-0 values: the numbers say what the lasers show.
-      axle.tablePose(q, this.rackPose);
+      axle.tablePose(Metres(q), this.rackPose);
       if (axle.solver.solve(this.rackPose, q, this.rack, 30).ok) {
-        axle.measure(this.rackPose, q, this.rack, this.rackSample);
+        axle.measure(this.rackPose, Metres(q), Metres(this.rack), this.rackSample);
         camber = this.rackSample.camber;
         toe = this.rackSample.toe;
       }
     }
     this.$('susp-r-camber').textContent = `${signed(camber * DEG_PER_RAD, 2)}°`;
     this.$('susp-r-toe').textContent = `${signed(toe * DEG_PER_RAD, 2)}°`;
-    this.$('susp-r-spring-len').textContent = t('{value} мм', { value: plain(axle.value('springLen', q) * 1000, 0) });
+    this.$('susp-r-spring-len').textContent = t('{value} мм', { value: plain(axle.value('springLen', Metres(q)) * 1000, 0) });
     this.$('susp-r-spring').textContent = t('{value} кН', { value: plain(this.frameData.springN / 1000, 2) });
   }
 }

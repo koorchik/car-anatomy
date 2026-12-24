@@ -2,7 +2,7 @@
 // rear axle has struts. The designer builds it at the rear, with a plain knuckle only.
 
 import { describe, expect, it } from 'vitest';
-import { RAD_PER_DEG } from '../src/shared/units.ts';
+import { Degrees, Metres, RAD_PER_DEG } from '../src/shared/units.ts';
 import { axleOf } from '../src/suspension-designer/design.ts';
 import { resolveChassis } from '../src/suspension-designer/constraints.ts';
 import { catalogueChassis, catalogueEntry } from '../src/suspension-designer/catalogue.ts';
@@ -16,8 +16,8 @@ import { pageCar, suspensionPage } from '../src/data/suspensions.ts';
 import { pageCorner } from '../src/suspension-designer/page-cars.ts';
 
 describe('rear strut', () => {
-  const front = macphersonJtekt({ wheelCentreZM: 0.33 });
-  const rear = macphersonJtekt({ wheelCentreZM: 0.33, steered: false });
+  const front = macphersonJtekt({ wheelCentreZM: Metres(0.33) });
+  const rear = macphersonJtekt({ wheelCentreZM: Metres(0.33), steered: false });
 
   it('turns the tie rod into a toe link fixed to the body, mirrored behind the axle', () => {
     const rod = rear.linkage.rods[0]!;
@@ -43,7 +43,7 @@ describe('rear strut', () => {
   });
 
   it('refuses a split steering axis', () => {
-    expect(() => macphersonJtekt({ wheelCentreZM: 0.33, steered: false, knuckle: 'dual-axis' })).toThrow();
+    expect(() => macphersonJtekt({ wheelCentreZM: Metres(0.33), steered: false, knuckle: 'dual-axis' })).toThrow();
   });
 
   it('travels through bump and droop, toeing in as the wheel rises where the steered strut toes out', () => {
@@ -53,7 +53,7 @@ describe('rear strut', () => {
       const res = axle.solver.solve(pose, travel, 0, 40);
       expect(res.ok, `${travel} m`).toBe(true);
       const s = newCornerSample();
-      axle.measure(pose, travel, 0, s);
+      axle.measure(pose, Metres(travel), Metres(0), s);
       return s.toe;
     };
     for (const travel of [-0.08, -0.04, 0, 0.04, 0.08]) expect(Math.abs(toe(rear, travel))).toBeLessThan(2 * RAD_PER_DEG);
@@ -84,18 +84,18 @@ describe('rear strut', () => {
     const page = suspensionPage('macpherson')!;
     const corner = pageCorner(page, pageCar(page, 'porsche-718-cayman-gt4')!);
     expect(corner.axle.linkage.rods.map((r) => r.id)).toEqual(['toe-link']);
-    const at = (s: { toeDeg?: number; camberDeg?: number }): { toe: number; camber: number; toeSet: boolean } => {
+    const at = (s: { toeDeg?: Degrees; camberDeg?: Degrees }): { toe: number; camber: number; toeSet: boolean } => {
       const r = resolveCorner(corner, { ...factorySetup(corner), ...s });
       const pose = CornerSolver.identity();
       expect(r.axle.solver.solve(pose, r.staticTravelM, 0, 40).ok).toBe(true);
       const m = newCornerSample();
-      r.axle.measure(pose, r.staticTravelM, 0, m);
+      r.axle.measure(pose, r.staticTravelM, Metres(0), m);
       return { toe: m.toe / RAD_PER_DEG, camber: m.camber / RAD_PER_DEG, toeSet: r.toeSet };
     };
-    const toe = at({ toeDeg: 0.25 });
+    const toe = at({ toeDeg: Degrees(0.25) });
     expect(toe.toeSet).toBe(true);
     expect(toe.toe).toBeCloseTo(0.25, 6);
-    const both = at({ camberDeg: -1.8, toeDeg: 0.1 });
+    const both = at({ camberDeg: Degrees(-1.8), toeDeg: Degrees(0.1) });
     expect(both.camber).toBeCloseTo(-1.8, 6);
     expect(both.toe).toBeCloseTo(0.1, 6);
   });

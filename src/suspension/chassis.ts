@@ -9,7 +9,9 @@
 // about it by the parallel-axis theorem. NHTSA measures the whole car, so this is how the body equations get theirs
 // (suspensions plan, the data types).
 
-import { G, Kilograms } from '../shared/units.ts';
+import {
+  G, Kilograms, Metres, NewtonMetresPerRad, type KilogramSquareMetres, type Newtons, type NewtonSecondsPerMetre, type NewtonsPerMetre, type Radians,
+} from '../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec, ChassisAxleSpec, ChassisSpec, SprungBody, SwayBarSpec } from './spec.ts';
 import { ChassisAxle, newWheelSample, type WheelSample } from './chassis-axle.ts';
 import { bumpStopForce, coilCompression, gasSpringFor, swayBarTorsionRate, type DamperCoeffs, type GasSpring } from './forces.ts';
@@ -25,64 +27,64 @@ export interface ChassisCorner {
   axle: 0 | 1;
   side: 'left' | 'right';
   /** Wheel centre at design relative to the whole car's centre of mass, m (y negative on the right). */
-  x: number;
-  y: number;
-  unsprungKg: number;
+  x: Metres;
+  y: Metres;
+  unsprungKg: Kilograms;
   /** Tyre load and the load the suspension carries at rest, N. */
-  staticN: number;
-  sprungN: number;
+  staticN: Newtons;
+  sprungN: Newtons;
   /** Wheel centre height at design (the axle's) and at rest on the tyre's static deflection, m. */
-  designWheelZM: number;
-  restWheelZM: number;
+  designWheelZM: Metres;
+  restWheelZM: Metres;
   spring: {
-    rate: number;
-    rate2: number;
-    fromM: number;
+    rate: NewtonsPerMetre;
+    rate2: NewtonsPerMetre;
+    fromM: Metres;
     /** Free length that holds the car at design height, m, and the force along the spring at rest, N. */
-    freeM: number;
-    staticN: number;
+    freeM: Metres;
+    staticN: Newtons;
     /** An air spring or hydropneumatic strut built for this static load at its design length (forces.ts); null for a
      *  coil, a torsion bar or a leaf. Read through springForce. */
     gas: GasSpring | null;
   };
   damper: DamperCoeffs;
   /** Damper length where the bump stop touches and where the damper tops out, m. */
-  bumpStop: { contactM: number; lengthM: number; rate: number };
-  topOutM: number;
-  tyre: { kt: number; ct: number; freeRadiusM: number };
+  bumpStop: { contactM: Metres; lengthM: Metres; rate: NewtonsPerMetre };
+  topOutM: Metres;
+  tyre: { kt: NewtonsPerMetre; ct: NewtonSecondsPerMetre; freeRadiusM: Metres };
 }
 
 export interface Chassis {
   spec: ChassisSpec;
   axles: readonly [ChassisAxle, ChassisAxle];
   corners: readonly [ChassisCorner, ChassisCorner, ChassisCorner, ChassisCorner];
-  massKg: number;
+  massKg: Kilograms;
   frontShare: number;
   /** Whole car's centre of mass height, m, and distances from it to the front and rear axles, m. */
-  cgHeightM: number;
-  a: number;
-  b: number;
-  wheelbaseM: number;
+  cgHeightM: Metres;
+  a: Metres;
+  b: Metres;
+  wheelbaseM: Metres;
   /** Axle x positions in the CG frame: [a, −b]. */
-  axleX: readonly [number, number];
+  axleX: readonly [Metres, Metres];
   /** Tracks at design (between the contact points), m. */
-  tracks: readonly [number, number];
+  tracks: readonly [Metres, Metres];
   inertia: BodyInertia;
   sprung: SprungBody;
   /** Torsional rate of each axle's anti-roll bar (N·m/rad, 0 without one) and its arm, m. */
-  bars: readonly [{ rate: number; armM: number }, { rate: number; armM: number }];
+  bars: readonly [{ rate: NewtonMetresPerRad; armM: Metres }, { rate: NewtonMetresPerRad; armM: Metres }];
   /** Torsional rate of a twist beam (N·m/rad, 0 on other axles). */
-  beamTorsion: readonly [number, number];
+  beamTorsion: readonly [NewtonMetresPerRad, NewtonMetresPerRad];
   /** Third spring of each axle at the wheels, linearised at design: each wheel gets thirdRate·(q_L + q_R) of support,
    *  N/m (k₃·mr₃², 0 without one). It adds 2·thirdRate per wheel in heave and nothing in roll. */
-  thirdRates: readonly [number, number];
+  thirdRates: readonly [NewtonsPerMetre, NewtonsPerMetre];
   /** Each axle's share of the lateral force in a steady turn (the front's is b/L, the static front share). */
   lateralShare: readonly [number, number];
   /** The body at rest relative to design: heave of the sprung centre of mass, pitch (nose down positive), and the
    *  wheel centres' heights above the road. Every corner sits at travel 0. */
-  rest: { z: number; pitch: number; wheelZ: readonly [number, number, number, number] };
+  rest: { z: Metres; pitch: Radians; wheelZ: readonly [Metres, Metres, Metres, Metres] };
   /** Each corner's elastic support at rest (springs and stops through their motion ratios), N: the sprung load. */
-  restSupportN: readonly [number, number, number, number];
+  restSupportN: readonly [Newtons, Newtons, Newtons, Newtons];
 }
 
 function damperOf(axle: ChassisAxleSpec): DamperCoeffs {
@@ -93,7 +95,7 @@ function damperOf(axle: ChassisAxleSpec): DamperCoeffs {
 /** How buildChassis makes its axles. `windowM` builds their tables only that far around design (ChassisAxle): enough
  *  for everything read at rest, not for running the car. `axle` makes (or reuses) each axle instead. */
 export interface BuildChassisOptions {
-  windowM?: number;
+  windowM?: Metres;
   axle?: (axle: AxleSpec<AnyAxleLinkage>, bar: SwayBarSpec | null) => ChassisAxle;
 }
 
@@ -115,7 +117,7 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
   const axleSpecs = [spec.front, spec.rear] as const;
   const makeAxle = options.axle ?? ((axle, bar) => new ChassisAxle(axle, bar, { windowM: options.windowM }));
   const axles = [makeAxle(spec.front.axle, spec.front.swayBar), makeAxle(spec.rear.axle, spec.rear.swayBar)] as const;
-  const axleX = [a, -b] as const;
+  const axleX = [a as Metres, -b as Metres] as const;
 
   // Design samples of each axle.
   const sL = newWheelSample();
@@ -148,8 +150,8 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
     // F_L·mr_L + F_R·mrX_R = load_L and F_L·mrX_L + F_R·mr_R = load_R.
     const stopAt = (s: WheelSample, i: number): number => {
       const st = stops[i]!;
-      if (s.damperLen < st.contactM) return bumpStopForce(st.contactM - s.damperLen, bump.rate, bump.lengthM);
-      if (s.damperLen > st.topOutM) return -bumpStopForce(s.damperLen - st.topOutM, bump.rate, bump.lengthM);
+      if (s.damperLen < st.contactM) return bumpStopForce((st.contactM - s.damperLen) as Metres, bump.rate, bump.lengthM);
+      if (s.damperLen > st.topOutM) return -bumpStopForce((s.damperLen - st.topOutM) as Metres, bump.rate, bump.lengthM);
       return 0;
     };
     const fStop = [stopAt(sL, 0), stopAt(sR, 1)];
@@ -167,32 +169,32 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
       corners.push({
         axle: k,
         side: i === 0 ? 'left' : 'right',
-        x: axleX[k] + s.wheelX,
-        y: s.wheelY,
+        x: (axleX[k] + s.wheelX) as Metres,
+        y: s.wheelY as Metres,
         unsprungKg: mu,
-        staticN,
-        sprungN,
-        designWheelZM: s.wheelZ,
-        restWheelZM,
+        staticN: staticN as Newtons,
+        sprungN: sprungN as Newtons,
+        designWheelZM: s.wheelZ as Metres,
+        restWheelZM: restWheelZM as Metres,
         spring: {
           rate,
           rate2,
-          fromM,
-          freeM: s.springLen + coilCompression(f, rate, rate2, fromM),
-          staticN: f,
-          gas: spring.kind === 'air' || spring.kind === 'hydro' ? gasSpringFor(spring.kind, f, rate, s.springLen) : null,
+          fromM: fromM as Metres,
+          freeM: (s.springLen + coilCompression(f as Newtons, rate, rate2, fromM)) as Metres,
+          staticN: f as Newtons,
+          gas: spring.kind === 'air' || spring.kind === 'hydro' ? gasSpringFor(spring.kind, f as Newtons, rate, s.springLen as Metres) : null,
         },
         damper: damperOf(as),
-        bumpStop: { contactM: stops[i]!.contactM, lengthM: bump.lengthM, rate: bump.rate },
-        topOutM: stops[i]!.topOutM,
-        tyre: { kt, ct: tyreData.ctNsm, freeRadiusM },
+        bumpStop: { contactM: stops[i]!.contactM as Metres, lengthM: bump.lengthM, rate: bump.rate },
+        topOutM: stops[i]!.topOutM as Metres,
+        tyre: { kt: kt as NewtonsPerMetre, ct: tyreData.ctNsm as NewtonSecondsPerMetre, freeRadiusM: freeRadiusM as Metres },
       });
       restSupport.push(sprungN);
     }
   }
 
   // The sprung body: the whole car minus four point masses at the wheel centres at rest.
-  const inertia = bodyInertia(body, Kilograms(m));
+  const inertia = bodyInertia(body, m);
   const mu = corners.reduce((s, c) => s + c.unsprungKg, 0);
   const ms = m - mu;
   const cgX = -corners.reduce((s, c) => s + c.unsprungKg * c.x, 0) / ms;
@@ -207,7 +209,7 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
     izz -= c.unsprungKg * (c.x ** 2 + c.y ** 2);
   }
   if (!(ixx > 0 && iyy > 0 && izz > 0)) throw new Error('The unsprung corners take more inertia than the whole car has');
-  const sprung: SprungBody = { massKg: ms, cgHeightM: hs, cgX, ixx, iyy, izz };
+  const sprung: SprungBody = { massKg: ms as Kilograms, cgHeightM: hs as Metres, cgX: cgX as Metres, ixx: ixx as KilogramSquareMetres, iyy: iyy as KilogramSquareMetres, izz: izz as KilogramSquareMetres };
 
   // At rest every corner sits at travel 0: the body over each corner is where its wheel centre's rest height puts it.
   const zc = corners.map((c) => c.restWheelZM - c.designWheelZM);
@@ -216,9 +218,9 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
   const pitch = (zr - zf) / L;
   const z = zf + (a - cgX) * pitch;
 
-  const bar = (as: ChassisAxleSpec): { rate: number; armM: number } =>
-    as.swayBar ? { rate: swayBarTorsionRate(as.swayBar.diameterM, as.swayBar.wallM, as.swayBar.spanM), armM: as.swayBar.armM } : { rate: 0, armM: 1 };
-  const torsion = (as: ChassisAxleSpec): number => (as.axle.linkage.kind === 'twist-beam' ? as.axle.linkage.torsionNmPerRad : 0);
+  const bar = (as: ChassisAxleSpec): { rate: NewtonMetresPerRad; armM: Metres } =>
+    as.swayBar ? { rate: swayBarTorsionRate(as.swayBar.diameterM, as.swayBar.wallM, as.swayBar.spanM), armM: as.swayBar.armM } : { rate: NewtonMetresPerRad(0), armM: Metres(1) };
+  const torsion = (as: ChassisAxleSpec): NewtonMetresPerRad => (as.axle.linkage.kind === 'twist-beam' ? as.axle.linkage.torsionNmPerRad : NewtonMetresPerRad(0));
   const third = (as: ChassisAxleSpec, k: 0 | 1): number => {
     const t = as.axle.thirdSpring;
     if (!t || as.axle.linkage.kind !== 'links') return 0;
@@ -234,18 +236,18 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
     massKg: m,
     frontShare: fs,
     cgHeightM: h,
-    a,
-    b,
+    a: a as Metres,
+    b: b as Metres,
     wheelbaseM: L,
     axleX,
-    tracks: [tracks[0]!, tracks[1]!],
+    tracks: [tracks[0]! as Metres, tracks[1]! as Metres],
     inertia,
     sprung,
     bars: [bar(spec.front), bar(spec.rear)],
     beamTorsion: [torsion(spec.front), torsion(spec.rear)],
-    thirdRates: [third(spec.front, 0), third(spec.rear, 1)],
+    thirdRates: [third(spec.front, 0) as NewtonsPerMetre, third(spec.rear, 1) as NewtonsPerMetre],
     lateralShare: [fs, 1 - fs],
-    rest: { z, pitch, wheelZ: [corners[0]!.restWheelZM, corners[1]!.restWheelZM, corners[2]!.restWheelZM, corners[3]!.restWheelZM] },
-    restSupportN: [restSupport[0]!, restSupport[1]!, restSupport[2]!, restSupport[3]!],
+    rest: { z: z as Metres, pitch: pitch as Radians, wheelZ: [corners[0]!.restWheelZM, corners[1]!.restWheelZM, corners[2]!.restWheelZM, corners[3]!.restWheelZM] },
+    restSupportN: [restSupport[0]! as Newtons, restSupport[1]! as Newtons, restSupport[2]! as Newtons, restSupport[3]! as Newtons],
   };
 }

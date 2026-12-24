@@ -3,6 +3,7 @@
 // typical geometry (src/suspension/templates/), the masses the research's worked examples (docs/research/suspensions.md,
 // 3.3 and 13.2), the bars and unsprung masses the typical chassis' sizes; every number is an estimate.
 
+import { Kilograms, Metres, Millimetres, NewtonsPerMm, type Plain } from '../shared/units.ts';
 import { jtektKingpinOffsetM, SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { multilinkDefaults } from '../suspension/templates/multilink.ts';
 import { wishboneDefaults } from '../suspension/templates/double-wishbone.ts';
@@ -15,7 +16,7 @@ import { TYPICAL_TYRE } from '../suspension/templates/tyre-height.ts';
 import { TYPICAL_FINAL_DRIVE } from '../suspension/templates/typical-chassis.ts';
 import { designOf, type AxleEnd, type AxleParams, type CarParams, type ChassisDesign, type DesignLayout } from './design.ts';
 
-const mm = (m: number): number => Math.round(m * 1e6) / 1e3;
+const mm = (m: Metres): Millimetres => Millimetres(Math.round(m * 1e6) / 1e3);
 
 /** The steering gear a front layout brings; nothing at the rear, which is not steered. Leaving a live axle keeps its
  *  box: a box with a centre link and an idler arm steers an independent axle too. */
@@ -27,7 +28,7 @@ export function layoutDefaults(layout: DesignLayout, end: AxleEnd): Partial<Axle
   switch (layout) {
     case 'macpherson': {
       const split = SPLIT_KNUCKLE_DEFAULTS['dual-axis'];
-      return { knuckle: 'plain', kingpinOffsetMm: mm(split.kingpinOffsetM), kpiDeg: split.kpiDeg, diffOutputYMm: 250, diffOutputDzMm: 0, unsprungKg: 40 };
+      return { knuckle: 'plain', kingpinOffsetMm: mm(split.kingpinOffsetM), kpiDeg: split.kpiDeg, diffOutputYMm: Millimetres(250), diffOutputDzMm: Millimetres(0), unsprungKg: Kilograms(40) };
     }
     case 'double-wishbone':
     case 'multilink':
@@ -35,7 +36,7 @@ export function layoutDefaults(layout: DesignLayout, end: AxleEnd): Partial<Axle
       const it = layout === 'multilink' ? multilinkDefaults(axle) : wishboneDefaults(axle);
       const rocker = pushrodDefaults(axle);
       return {
-        ...(layout === 'pushrod' ? { rockerRatio: rocker.rockerRatio, rockerProgressionDeg: rocker.progressionDeg, thirdSpringNmm: 0 } : {}),
+        ...(layout === 'pushrod' ? { rockerRatio: rocker.rockerRatio, rockerProgressionDeg: rocker.progressionDeg, thirdSpringNmm: NewtonsPerMm(0) } : {}),
         lowerArmMm: mm(it.lowerArmM),
         upperArmMm: mm(it.upperArmM),
         upperAngleDeg: it.upperAngleDeg,
@@ -47,10 +48,10 @@ export function layoutDefaults(layout: DesignLayout, end: AxleEnd): Partial<Axle
         casterDeg: it.casterDeg,
         scrubMm: mm(it.scrubM),
         tieRodZMm: mm(it.tieRodZM),
-        tieRodDzMm: 0,
+        tieRodDzMm: Millimetres(0),
         diffOutputYMm: mm(it.diffOutputYM),
-        diffOutputDzMm: 0,
-        unsprungKg: 40,
+        diffOutputDzMm: Millimetres(0),
+        unsprungKg: Kilograms(40),
       };
     }
     case 'trailing-arm':
@@ -61,11 +62,11 @@ export function layoutDefaults(layout: DesignLayout, end: AxleEnd): Partial<Axle
         sweepDeg: it.sweepDeg,
         pivotArmMm: mm(it.armM),
         pivotYMm: mm(it.pivotYM),
-        pivotDzMm: mm(it.pivotZM - it.wheelCentreZM),
+        pivotDzMm: mm(Metres(it.pivotZM - it.wheelCentreZM)),
         pivotSvDeg: it.svAngleDeg,
         diffOutputYMm: mm(it.diffOutputYM),
-        diffOutputDzMm: 0,
-        unsprungKg: 40,
+        diffOutputDzMm: Millimetres(0),
+        unsprungKg: Kilograms(40),
       };
     }
     case 'twist-beam': {
@@ -74,10 +75,10 @@ export function layoutDefaults(layout: DesignLayout, end: AxleEnd): Partial<Axle
         beamPos: it.beamPos,
         shearDzMm: mm(it.shearCentreDzM),
         beamArmMm: mm(it.armM),
-        beamBushInMm: mm(it.trackM / 2 - it.pivotYM),
-        beamBushDzMm: mm(it.pivotZM - it.wheelCentreZM),
+        beamBushInMm: mm(Metres(it.trackM / 2 - it.pivotYM)),
+        beamBushDzMm: mm(Metres(it.pivotZM - it.wheelCentreZM)),
         beamTorsionNmRad: it.torsionNmPerRad,
-        unsprungKg: 40,
+        unsprungKg: Kilograms(40),
       };
     }
     case 'live-axle':
@@ -92,10 +93,10 @@ export function layoutDefaults(layout: DesignLayout, end: AxleEnd): Partial<Axle
         upperLinkAngleDeg: it.upperAngleDeg,
         lateralZMm: mm(it.lateralZM),
         diffOutputYMm: mm(it.diffOutputYM),
-        diffOutputDzMm: 0,
+        diffOutputDzMm: Millimetres(0),
         // Half an axle housing with its differential (or half a de Dion tube) on top of the wheel: the typical chassis'
         // 60 kg, an estimate.
-        unsprungKg: layout === 'live-axle' ? 60 : 50,
+        unsprungKg: Kilograms(layout === 'live-axle' ? 60 : 50),
         // A steered live axle has a box and a pitman arm (decision 20).
         ...steeredBy('recirculating-ball', end),
       };
@@ -107,12 +108,12 @@ export function layoutDefaults(layout: DesignLayout, end: AxleEnd): Partial<Axle
  *  @source suspension/typical-chassis */
 function baseAxle(end: AxleEnd): AxleParams {
   const front = end === 'F';
-  return {
+  const typical: Plain<AxleParams> = {
     layout: front ? 'macpherson' : 'multilink',
     trackMm: front ? 1550 : 1540,
     knuckle: 'plain',
     strutDamper: 'conventional',
-    kingpinOffsetMm: mm(jtektKingpinOffsetM() / 2),
+    kingpinOffsetMm: mm(Metres(jtektKingpinOffsetM() / 2)),
     kpiDeg: front ? 9.5 : 6,
     casterDeg: front ? 5.5 : 0,
     scrubMm: front ? 0 : 20,
@@ -182,6 +183,7 @@ function baseAxle(end: AxleEnd): AxleParams {
     lockDeg: null,
     dragLinkDeg: 0,
   };
+  return typical as AxleParams;
 }
 
 /** An axle of `layout` with every parameter typical. */
@@ -194,9 +196,9 @@ export function typicalAxle(layout: DesignLayout, end: AxleEnd): AxleParams {
 const typicalBrakeFront = (c: Pick<CarParams, 'frontShare' | 'cgHeightMm' | 'wheelbaseMm'>): number =>
   Math.round(brakeFrontShare(c.frontShare, c.cgHeightMm / 1000, c.wheelbaseMm / 1000) * 1000) / 1000;
 
-/** A car of the given figures on the default ones, its brakes shared by its own axle loads. */
-export function carParams(own: Partial<CarParams>): CarParams {
-  const car = { ...DEFAULT_CAR, ...own };
+/** A car of the given figures, written in plain numbers, on the default ones, its brakes shared by its own axle loads. */
+export function carParams(own: Partial<Plain<CarParams>>): CarParams {
+  const car = { ...DEFAULT_CAR, ...own } as CarParams;
   return own.brakeFront === undefined ? { ...car, brakeFront: typicalBrakeFront(car) } : car;
 }
 
@@ -205,12 +207,12 @@ export function carParams(own: Partial<CarParams>): CarParams {
  *  @source suspension/typical-chassis */
 export const DEFAULT_CAR: CarParams = {
   car: null,
-  massKg: 1400,
+  massKg: Kilograms(1400),
   frontShare: 0.6,
-  cgHeightMm: 550,
-  wheelbaseMm: 2650,
+  cgHeightMm: Millimetres(550),
+  wheelbaseMm: Millimetres(2650),
   drive: 'fwd',
-  brakeFront: typicalBrakeFront({ frontShare: 0.6, cgHeightMm: 550, wheelbaseMm: 2650 }),
+  brakeFront: typicalBrakeFront({ frontShare: 0.6, cgHeightMm: Millimetres(550), wheelbaseMm: Millimetres(2650) }),
   driveFront: 0.5,
   finalDrive: TYPICAL_FINAL_DRIVE,
   tyre: 'street',

@@ -6,7 +6,7 @@ import { DEFAULT_BATTERY_C, DEFAULT_SOC, type BlendMode, type BlendScheme, type 
 import { BlendRun } from '../brakes/runs/blend.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import type { HeatOptions } from '../brakes/thermal.ts';
-import { Kg, Ms, Pa, type Celsius, type Kmh, type S } from '../brakes/units.ts';
+import { Ms, Pa, type Celsius, type Kmh, type S } from '../brakes/units.ts';
 import { roadShare } from '../brakes/grip.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
@@ -68,7 +68,7 @@ export function blendRunOf(r: BlendRequest): BlendRun {
     chassis,
     brakes: scheme === 'by-wire' ? byWire(spec) : spec,
     car: {
-      massKg: Kg(chassis.massKg),
+      massKg: chassis.massKg,
       motors: {
         ...drive.control,
         front: front && { ...front, radius: on(FL) },

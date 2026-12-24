@@ -14,7 +14,7 @@
 // which a suspension's side view acts on the body in ChassisSim, so the pitch and the transfer it gives are those of a
 // linkage with that instant centre.
 
-import { G } from '../shared/units.ts';
+import { G, Metres, MetresPerS, MetresPerS2, NewtonMetres, Newtons, Radians, type Milliseconds } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { ChassisAxle, newWheelSample, type WheelSample } from './chassis-axle.ts';
 import type { ChassisSim } from './chassis-sim.ts';
@@ -26,10 +26,10 @@ import { brakesOnKnuckle } from './wheel-forces.ts';
 /** What the scene shows at one moment. Per corner FL, FR, RL, RR; forces in N, angles in rad. */
 export interface PitchState {
   /** Longitudinal acceleration, m/s². */
-  ax: number;
-  z: number;
-  roll: number;
-  pitch: number;
+  ax: MetresPerS2;
+  z: Metres;
+  roll: Radians;
+  pitch: Radians;
   travel: Float64Array;
   /** Tyre loads, and the force along the road in each patch. */
   fz: Float64Array;
@@ -40,11 +40,11 @@ export interface PitchState {
   elastic: Float64Array;
   unsprung: Float64Array;
   /** The front axle's load over its static load (positive in braking). */
-  transferN: number;
+  transferN: Newtons;
   /** Torque in the propshaft of a rear-driven car with its engine in front (Σ F_drive·r / i), N·m; 0 otherwise, and 0
    *  when the caller says the car has no propshaft (its engine by the driven axle). Where it reacts: on the axle's beam
    *  when the differential sits on a live axle, inside the body when it sits on the body. */
-  shaftNm: number;
+  shaftNm: NewtonMetres;
   shaftOnAxle: boolean;
   /** The tyres could not make these forces: they stand at their limits. */
   impossible: boolean;
@@ -53,8 +53,8 @@ export interface PitchState {
 const f4 = (): Float64Array => new Float64Array(4);
 
 export const newPitchState = (): PitchState => ({
-  ax: 0, z: 0, roll: 0, pitch: 0, travel: f4(), fz: f4(), fx: f4(), links: f4(), elastic: f4(), unsprung: f4(),
-  transferN: 0, shaftNm: 0, shaftOnAxle: false, impossible: false,
+  ax: MetresPerS2(0), z: Metres(0), roll: Radians(0), pitch: Radians(0), travel: f4(), fz: f4(), fx: f4(), links: f4(), elastic: f4(), unsprung: f4(),
+  transferN: Newtons(0), shaftNm: NewtonMetres(0), shaftOnAxle: false, impossible: false,
 });
 
 export function copyPitchState(from: PitchState, to: PitchState): PitchState {
@@ -73,17 +73,17 @@ export function copyPitchState(from: PitchState, to: PitchState): PitchState {
 /** Moves `out` towards `to` by the share `w` (0 stays, 1 arrives): the scene eases the body between steady states. */
 export function easePitchState(out: PitchState, to: PitchState, w: number): PitchState {
   const l = (a: number, b: number): number => a + (b - a) * w;
-  out.ax = l(out.ax, to.ax);
-  out.z = l(out.z, to.z);
-  out.roll = l(out.roll, to.roll);
-  out.pitch = l(out.pitch, to.pitch);
+  out.ax = l(out.ax, to.ax) as MetresPerS2;
+  out.z = l(out.z, to.z) as Metres;
+  out.roll = l(out.roll, to.roll) as Radians;
+  out.pitch = l(out.pitch, to.pitch) as Radians;
   for (const k of ['travel', 'fz', 'fx', 'links', 'elastic', 'unsprung'] as const) {
     const a = out[k];
     const b = to[k];
     for (let i = 0; i < 4; i++) a[i] = l(a[i]!, b[i]!);
   }
-  out.transferN = l(out.transferN, to.transferN);
-  out.shaftNm = l(out.shaftNm, to.shaftNm);
+  out.transferN = l(out.transferN, to.transferN) as Newtons;
+  out.shaftNm = l(out.shaftNm, to.shaftNm) as NewtonMetres;
   out.shaftOnAxle = to.shaftOnAxle;
   out.impossible = to.impossible;
   return out;
@@ -105,14 +105,14 @@ function shaftOf(chassis: Chassis, driveN: ArrayLike<number>, propshaft: boolean
  *  only a live axle's differential turns its torque into wheel loads, which the core keeps to front-engined cars. */
 export function steadyPitch(
   chassis: Chassis,
-  ax: number,
+  ax: MetresPerS2,
   sim: ChassisSim = new PrescribedSim(chassis),
   out: PitchState = newPitchState(),
   propshaft = true,
 ): PitchState | null {
   let s;
   try {
-    s = settleAt(chassis, { ax, v: 0 }, sim);
+    s = settleAt(chassis, { ax, v: MetresPerS(0) }, sim);
   } catch {
     return null;
   }
@@ -131,7 +131,7 @@ export function steadyPitch(
   }
   out.transferN = s.longitudinalTransfer;
   const shaft = shaftOf(chassis, o.driveN, propshaft);
-  out.shaftNm = shaft.nm;
+  out.shaftNm = shaft.nm as NewtonMetres;
   out.shaftOnAxle = shaft.onAxle;
   out.impossible = s.impossible;
   return out;
@@ -139,10 +139,10 @@ export function steadyPitch(
 
 /** The textbook longitudinal load transfer to the front axle, m·(−a_x)·h/L, N (positive in braking).
  *  @source suspension/anti-geometry */
-export const textbookTransfer = (chassis: Chassis, ax: number): number => (-chassis.massKg * ax * chassis.cgHeightM) / chassis.wheelbaseM;
+export const textbookTransfer = (chassis: Chassis, ax: MetresPerS2): Newtons => ((-chassis.massKg * ax * chassis.cgHeightM) / chassis.wheelbaseM) as Newtons;
 
 /** The rear wheels' loads, left less right, N: what the propshaft's reaction does on a live axle. */
-export const rearSplitN = (s: PitchState): number => s.fz[2]! - s.fz[3]!;
+export const rearSplitN = (s: PitchState): Newtons => (s.fz[2]! - s.fz[3]!) as Newtons;
 
 /** How far the scene goes looking for the tyres' limits, m/s². @source suspension/anti-geometry */
 const LIMIT_SEARCH = { brake: 1.6 * G, drive: 1.2 * G };
@@ -152,9 +152,9 @@ const LIMIT_SEARCH = { brake: 1.6 * G, drive: 1.2 * G };
  * on the first impossible (or unsettled) state; 0.005 g fine.
  * @source suspension/anti-geometry
  */
-export function pitchLimits(chassis: Chassis, sim: ChassisSim = new PrescribedSim(chassis)): { brake: number; drive: number } {
+export function pitchLimits(chassis: Chassis, sim: ChassisSim = new PrescribedSim(chassis)): { brake: MetresPerS2; drive: MetresPerS2 } {
   const ok = (ax: number): boolean => {
-    const s = steadyPitch(chassis, ax, sim);
+    const s = steadyPitch(chassis, ax as MetresPerS2, sim);
     return !!s && !s.impossible;
   };
   const search = (sign: -1 | 1, far: number): number => {
@@ -168,25 +168,25 @@ export function pitchLimits(chassis: Chassis, sim: ChassisSim = new PrescribedSi
     }
     return sign * lo;
   };
-  return { brake: search(-1, LIMIT_SEARCH.brake), drive: search(1, LIMIT_SEARCH.drive) };
+  return { brake: search(-1, LIMIT_SEARCH.brake) as MetresPerS2, drive: search(1, LIMIT_SEARCH.drive) as MetresPerS2 };
 }
 
 /** An axle's side view at its travels, in its own frame (x forward from the axle line, z up from the road at design). */
 export interface SideView {
   /** The knuckle's (or the axle's) point at the contact patch and the wheel centre, m. */
-  patchX: number;
-  patchZ: number;
-  wheelX: number;
-  wheelZ: number;
+  patchX: Metres;
+  patchZ: Metres;
+  wheelX: Metres;
+  wheelZ: Metres;
   /** Their heave slopes: both wheels of the axle together, own plus cross, as anti.ts takes them. */
   slopeKP: number;
   slopeWC: number;
   /** The side-view instant centre: where the normals to the two points' paths meet; NaN when they are parallel. */
-  icX: number;
-  icZ: number;
+  icX: Metres;
+  icZ: Metres;
 }
 
-export const newSideView = (): SideView => ({ patchX: 0, patchZ: 0, wheelX: 0, wheelZ: 0, slopeKP: 0, slopeWC: 0, icX: NaN, icZ: NaN });
+export const newSideView = (): SideView => ({ patchX: Metres(0), patchZ: Metres(0), wheelX: Metres(0), wheelZ: Metres(0), slopeKP: 0, slopeWC: 0, icX: NaN as Metres, icZ: NaN as Metres });
 
 const SIDE_L = newWheelSample();
 const SIDE_R = newWheelSample();
@@ -199,26 +199,26 @@ const SIDE_R = newWheelSample();
  * the second).
  * @source suspension/anti-geometry
  */
-export function sideView(chassis: Chassis, k: 0 | 1, qL: number, qR: number, out: SideView = newSideView()): SideView {
+export function sideView(chassis: Chassis, k: 0 | 1, qL: Metres, qR: Metres, out: SideView = newSideView()): SideView {
   const L = SIDE_L;
   chassis.axles[k].sample(qL, qR, L, SIDE_R);
-  out.patchX = L.contactX;
-  out.patchZ = L.contactZ;
-  out.wheelX = L.wheelX;
-  out.wheelZ = L.wheelZ;
+  out.patchX = L.contactX as Metres;
+  out.patchZ = L.contactZ as Metres;
+  out.wheelX = L.wheelX as Metres;
+  out.wheelZ = L.wheelZ as Metres;
   const kp = L.tanThetaKP + L.tanThetaKPCross;
   const wc = L.tanThetaWC + L.tanThetaWCCross;
   out.slopeKP = kp;
   out.slopeWC = wc;
   const d = wc - kp;
   if (Math.abs(d) < 1e-6) {
-    out.icX = NaN;
-    out.icZ = NaN;
+    out.icX = NaN as Metres;
+    out.icZ = NaN as Metres;
     return out;
   }
   const s = (out.wheelZ - out.patchZ + (out.wheelX - out.patchX) * wc) / d;
-  out.icX = out.patchX + s;
-  out.icZ = out.patchZ - s * kp;
+  out.icX = (out.patchX + s) as Metres;
+  out.icZ = (out.patchZ - s * kp) as Metres;
   return out;
 }
 
@@ -267,15 +267,15 @@ export const PITCH_SWEEP_POINTS = 41;
  */
 export class PitchSweep {
   readonly chassis: Chassis;
-  readonly ax: number[] = [];
-  readonly pitch: number[] = [];
-  readonly transfer: number[] = [];
+  readonly ax: MetresPerS2[] = [];
+  readonly pitch: Radians[] = [];
+  readonly transfer: Newtons[] = [];
   private readonly sim: ChassisSim;
   private readonly grid: number[];
   private readonly state = newPitchState();
   private next = 0;
 
-  constructor(chassis: Chassis, limits: { brake: number; drive: number }) {
+  constructor(chassis: Chassis, limits: { brake: MetresPerS2; drive: MetresPerS2 }) {
     this.chassis = chassis;
     this.sim = new PrescribedSim(chassis);
     const n = PITCH_SWEEP_POINTS;
@@ -287,13 +287,13 @@ export class PitchSweep {
   }
 
   /** Builds more points for up to `budgetMs` of wall time (one at least); returns whether the sweep is complete. */
-  advance(budgetMs: number): boolean {
+  advance(budgetMs: Milliseconds): boolean {
     const until = performance.now() + budgetMs;
     while (!this.done) {
       const ax = this.grid[this.next++]!;
-      const s = steadyPitch(this.chassis, ax, this.sim, this.state);
+      const s = steadyPitch(this.chassis, ax as MetresPerS2, this.sim, this.state);
       if (s) {
-        this.ax.push(ax);
+        this.ax.push(ax as MetresPerS2);
         this.pitch.push(s.pitch);
         this.transfer.push(s.transferN);
       }

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { SolidAxleModel } from '../src/scene/suspension/solid-axle-model.ts';
 import { DAMAGE } from '../src/scene/palette.ts';
 import { axleFrame } from '../src/scene/suspension/axle-model.ts';
+import { Degrees } from '../src/shared/units.ts';
 import { solidAxle, SOLID_TYPICAL, type SolidAxleIntent } from '../src/suspension/templates/solid-axle.ts';
 
 const WHEEL = { rimRadiusM: 0.2159, rimWidthM: 0.19, tyreWidthM: 0.225 };
@@ -66,7 +67,7 @@ describe('solid axle in 3D', () => {
     const frame = axleFrame();
     frame.travel[0] = 0.04;
     frame.travel[1] = -0.04;
-    const bound = model({ ...SOLID_TYPICAL.panhard, upperAngleDeg: 0 });
+    const bound = model({ ...SOLID_TYPICAL.panhard, upperAngleDeg: Degrees(0) });
     bound.update(frame);
     expect(reddest(bound)).toBeGreaterThan(5);
     const free = model(SOLID_TYPICAL.triangulated);
@@ -77,7 +78,7 @@ describe('solid axle in 3D', () => {
   });
 
   it('keeps a failed bush glowing while the axle moves', () => {
-    const m = model({ ...SOLID_TYPICAL.panhard, upperAngleDeg: 0 });
+    const m = model({ ...SOLID_TYPICAL.panhard, upperAngleDeg: Degrees(0) });
     const frame = axleFrame();
     m.setFailure('susp.bush');
     frame.travel[0] = 0.04;

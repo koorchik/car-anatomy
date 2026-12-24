@@ -7,7 +7,9 @@ import { CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { brakeTorques } from '../src/drivetrain/car-load.ts';
-import { BarGauge, Inches, Metres, MetresPerS, Millimetres, Newtons, Radians, Seconds, SlipRatio, WheelRadPerS } from '../src/shared/units.ts';
+import {
+  BarGauge, Degrees, Inches, Kilograms, Metres, MetresPerS, Millimetres, Newtons, NewtonsPerMm, Radians, Seconds, SlipRatio, WheelRadPerS,
+} from '../src/shared/units.ts';
 import { BrakeTurnRun, BRAKE_FLOORED } from '../src/suspension/brake-turn.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
@@ -69,12 +71,12 @@ describe('the size of a tyre', () => {
 
   it('works on the balance: wider rear tyres steady the car, wider front ones sharpen it', () => {
     const at = (patch: Parameters<typeof editChassis>[1]) => estimate(editChassis(DEFAULT_CHASSIS, patch)).understeerPerG;
-    expect(at({ tyreWidthMmR: 285 })).toBeGreaterThan(at({}));
-    expect(at({ tyreWidthMmF: 285 })).toBeLessThan(at({}));
+    expect(at({ tyreWidthMmR: Millimetres(285) })).toBeGreaterThan(at({}));
+    expect(at({ tyreWidthMmF: Millimetres(285) })).toBeLessThan(at({}));
   });
 
   it('a heavier car on the same tyres holds less', () => {
-    const at = (massKg: number) => estimate(editChassis(DEFAULT_CHASSIS, { massKg }));
+    const at = (massKg: number) => estimate(editChassis(DEFAULT_CHASSIS, { massKg: Kilograms(massKg) }));
     for (const [light, heavy] of [[900, 1400], [1400, 2000], [2000, 3000]] as const) {
       expect(at(heavy).skidpadAcc).toBeLessThan(at(light).skidpadAcc);
       expect(at(heavy).brakingM).toBeGreaterThan(at(light).brakingM);
@@ -85,7 +87,7 @@ describe('the size of a tyre', () => {
     for (const tyre of KINDS) {
       let last = Infinity;
       for (const massKg of [800, 1400, 2200, 3500]) {
-        const p = estimate(editChassis(DEFAULT_CHASSIS, { tyre, massKg, tyreWidthMmF: 135, tyreWidthMmR: 135 }));
+        const p = estimate(editChassis(DEFAULT_CHASSIS, { tyre, massKg: Kilograms(massKg), tyreWidthMmF: Millimetres(135), tyreWidthMmR: Millimetres(135) }));
         expect(p.skidpadAcc, `${tyre} ${massKg} kg`).toBeLessThan(last);
         expect(p.skidpadAcc, `${tyre} ${massKg} kg`).toBeGreaterThan(0.6 * TYRE_MU[tyre] * G);
         expect(Number.isFinite(p.understeerPerG), `${tyre} ${massKg} kg`).toBe(true);
@@ -267,7 +269,7 @@ describe('the camber of ordinary cars', () => {
       if (c.design.tyre !== 'street') continue;
       expect(diagnoseChassis(c.design, estimate(c.design)).map((x) => x.id), c.link.car).not.toContain('shoulder');
     }
-    const soft = editChassis(DEFAULT_CHASSIS, { springNmmF: 12, springNmmR: 12, barMmF: 0, barMmR: 0, camberDegF: 0, camberDegR: 0 });
+    const soft = editChassis(DEFAULT_CHASSIS, { springNmmF: NewtonsPerMm(12), springNmmR: NewtonsPerMm(12), barMmF: Millimetres(0), barMmR: Millimetres(0), camberDegF: Degrees(0), camberDegR: Degrees(0) });
     expect(diagnoseChassis(soft, estimate(soft)).map((x) => x.id)).toContain('shoulder');
   });
 

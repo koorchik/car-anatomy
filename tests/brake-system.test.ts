@@ -15,7 +15,7 @@ import { serveRuns, type RunAnswer } from '../src/brakes/runs/serve.ts';
 import type { BrakeSpec, DiscMaterial } from '../src/brakes/spec.ts';
 import { BrakeSystem, HEAT_STEP, type PressureUnit } from '../src/brakes/system.ts';
 import { DISC_LIMITS, DUCT_FACTOR } from '../src/brakes/thermal.ts';
-import { Celsius, Kg, Kmh, M, M3, Ms, Ms2, N, S } from '../src/brakes/units.ts';
+import { Celsius, Kmh, M3, Ms, Ms2, N, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { RL, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { importsOf } from './import-graph.ts';
@@ -217,7 +217,7 @@ describe('ten stops', () => {
     const at = sampleHeat(it.finish(), 1.5, newHeatMoment());
     const [front, rear] = [0, RL].map((w) => at.torqueNm[w]! / radius[w === 0 ? 0 : 1]);
     // The tyre gives a loaded axle a little less than its share, and the air lifts a little off the front.
-    const ideal = idealFrontShare({ massKg: Kg(grip.massKg), frontShare: grip.frontShare, cgHeightM: M(grip.cgHeightM), wheelbaseM: M(grip.wheelbaseM) }, at.decel / 9.81);
+    const ideal = idealFrontShare({ massKg: grip.massKg, frontShare: grip.frontShare, cgHeightM: grip.cgHeightM, wheelbaseM: grip.wheelbaseM }, at.decel / 9.81);
     expect(Math.abs(front! / (front! + rear!) - ideal)).toBeLessThan(0.02);
   });
 

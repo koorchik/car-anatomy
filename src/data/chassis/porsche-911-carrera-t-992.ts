@@ -7,6 +7,7 @@
 // to kerb) is our reading of the US sheet. The hardpoints are not published: the corners are typical geometry
 // (src/suspension/car-chassis.ts).
 
+import { Metres } from '../../shared/units.ts';
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/chassis.ts';
@@ -18,7 +19,7 @@ export const PORSCHE_911_CARRERA_T_992: ChassisCar = {
   car: 'porsche-911-carrera-t-992',
   front: { layout: 'macpherson', knuckle: 'plain' },
   rear: { layout: 'multilink' },
-  turning: { kind: 'kerb-diameter', m: TURNING_CIRCLE_M },
+  turning: { kind: 'kerb-diameter', m: Metres(TURNING_CIRCLE_M) },
   antiRollBars: { front: true, rear: true },
   ...statedOf(STATED, 'porsche-911-carrera-t-992'),
 };

@@ -161,7 +161,7 @@ describe.each(IDS)('%s', (id) => {
     // Each shaft reaches its wheel within the joints' limits at design.
     const axle = new Axle(chassis[driven].corner.axle);
     const s = newCornerSample();
-    axle.measureAt(0, s);
+    axle.measureAt(Metres(0), s);
     expect(s.cvInner).toBeLessThan((chassis[driven].corner.axle.halfshaft!.innerMaxDeg * Math.PI) / 180);
   });
 
@@ -170,7 +170,7 @@ describe.each(IDS)('%s', (id) => {
     const outer = lock.outerRad;
     // Both wheels together turn the car in the maker's circle.
     const published = middleDiameterM(CHASSIS_CARS[id]!.turning, chassis.front.wheel.tyreWidthM);
-    expect(turningCircleM(lock.innerRad, outer, car.body.wheelbaseM, car.body.trackFrontM / 2)).toBeCloseTo(published, 2);
+    expect(turningCircleM(lock.innerRad, outer, car.body.wheelbaseM, Metres(car.body.trackFrontM / 2))).toBeCloseTo(published, 2);
     // Within the 25–35° of road cars, and the left wheel in by that much at the lock's rack.
     expect((outer * 180) / Math.PI).toBeGreaterThan(25);
     expect((outer * 180) / Math.PI).toBeLessThan(35);
@@ -178,7 +178,7 @@ describe.each(IDS)('%s', (id) => {
     const pose = CornerSolver.identity();
     expect(a.solver.solve(pose, 0, -lock.rackM, 40).ok).toBe(true);
     const s = newCornerSample();
-    a.measure(pose, 0, -lock.rackM, s);
+    a.measure(pose, Metres(0), Metres(-lock.rackM), s);
     expect(s.toe).toBeCloseTo(outer, 6);
     expect(lock.rackM).toBeGreaterThan(0.02);
     expect(lock.rackM).toBeLessThan(0.1);

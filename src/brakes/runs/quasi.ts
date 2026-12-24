@@ -21,7 +21,7 @@
 //
 // No DOM, no t().
 
-import { G, type Newtons, type Radians, type SlipRatio } from '../../shared/units.ts';
+import { G, type Kilograms, type MetresPerS2, type Radians, type SlipRatio } from '../../shared/units.ts';
 import { axleUsage, newAxleUsage, type GripChassis } from '../../suspension/lap.ts';
 import { peakSlip } from '../../suspension/braking-peak.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
@@ -53,7 +53,7 @@ export interface HeatCar {
 export function withLoad(car: HeatCar, load: Kg): HeatCar {
   const { grip } = car;
   const more = (grip.massKg + load) / grip.massKg;
-  return { ...car, grip: { ...grip, massKg: grip.massKg + load, frontShare: grip.frontShare / more, transferPerAy: [grip.transferPerAy[0] * more, grip.transferPerAy[1] * more] } };
+  return { ...car, grip: { ...grip, massKg: (grip.massKg + load) as Kilograms, frontShare: grip.frontShare / more, transferPerAy: [grip.transferPerAy[0] * more, grip.transferPerAy[1] * more] } };
 }
 
 /** What a step asks: the state the car is in and what the driver wants of it. */
@@ -278,14 +278,14 @@ export class QuasiBraking {
   private limits(ask: Readonly<BrakingAsk>, ax: number, hold: number): void {
     const { grip, overrun } = this.car;
     const { usage, peak, cap, engine } = this;
-    axleUsage(grip, ask.v, ax, ask.ay, ask.normal, usage);
+    axleUsage(grip, ask.v, ax as MetresPerS2, ask.ay, ask.normal, usage);
     for (let k = 0; k < 2; k++) {
       const { set } = grip.tyres[k as 0 | 1];
       const near = usage.fz[2 * k]!;
       const far = usage.fz[2 * k + 1]!;
       // An axle that the braking has lifted holds nothing and is asked for nothing.
-      const across = near + far > 0 ? usage.fy[k]! / (lateralPeakN(set, near as Newtons) + lateralPeakN(set, far as Newtons)) : 0;
-      peak[k] = (longitudinalPeakN(set, near as Newtons) + longitudinalPeakN(set, far as Newtons)) * Math.sqrt(Math.max(0, 1 - across * across));
+      const across = near + far > 0 ? usage.fy[k]! / (lateralPeakN(set, near) + lateralPeakN(set, far)) : 0;
+      peak[k] = (longitudinalPeakN(set, near) + longitudinalPeakN(set, far)) * Math.sqrt(Math.max(0, 1 - across * across));
       // On ice a low gear asks more of its tyres than they have; the rest of the hold is lost in their sliding.
       engine[k] = Math.min(peak[k]!, hold * (overrun?.shares[k] ?? 0));
       cap[k] = peak[k]! - engine[k]!;

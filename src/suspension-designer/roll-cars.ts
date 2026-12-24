@@ -8,7 +8,7 @@
 // 0.55 m, the JTEKT strut in front with a 20 mm bar, the typical twist beam at the rear with no bar of its own beside the
 // beam's torsion (stage P6a draws it); every number an estimate.
 
-import { KGF_N, KilogramSquareMetres } from '../shared/units.ts';
+import { KGF_N, KilogramSquareMetres, Millimetres } from '../shared/units.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { buildChassis } from '../suspension/chassis.ts';
 import { ChassisAxle } from '../suspension/chassis-axle.ts';
@@ -127,7 +127,7 @@ export function withBars(design: ChassisDesign, front: BarChoice, rear: BarChoic
   const f = barMmOf(design, 'F', front);
   const r = barMmOf(design, 'R', rear);
   if (f === axleOf(design, 'F').barMm && r === axleOf(design, 'R').barMm) return design;
-  return withAxle(withAxle(design, 'F', { barMm: f }), 'R', { barMm: r });
+  return withAxle(withAxle(design, 'F', { barMm: Millimetres(f) }), 'R', { barMm: Millimetres(r) });
 }
 
 /** NHTSA rows of the scene's cars that NHTSA measured (body-estimate.ts): the 190 of 1987 is the W201. */

@@ -8,6 +8,7 @@
 // are zero, and then these are its own formulas. There is no table yet: the stage that animates the beam decides
 // whether it needs one.
 
+import type { Metres, Radians, RadiansPerMetre } from '../shared/units.ts';
 import type { AxleSpec, TwistBeamLinkage, Vec3 } from './spec.ts';
 import type { Side } from './kinematics.ts';
 import { POSE_SIZE, type SolveResult } from './solve.ts';
@@ -16,19 +17,19 @@ import { TwistBeamSolver } from './solve-twist-beam.ts';
 /** One wheel of a beam axle at one pair of travels. Angles in radians, lengths in metres. */
 export interface BeamSample {
   /** Travel of this wheel and of the other one. */
-  travel: number;
-  otherTravel: number;
-  camber: number;
-  toe: number;
+  travel: Metres;
+  otherTravel: Metres;
+  camber: Radians;
+  toe: Radians;
   /** Contact point (the lowest point of the tilted wheel circle of the design loaded radius), body frame. */
-  contactX: number;
-  contactY: number;
-  contactZ: number;
-  wheelX: number;
-  wheelY: number;
-  wheelZ: number;
-  springLen: number;
-  damperLen: number;
+  contactX: Metres;
+  contactY: Metres;
+  contactZ: Metres;
+  wheelX: Metres;
+  wheelY: Metres;
+  wheelZ: Metres;
+  springLen: Metres;
+  damperLen: Metres;
   /** Per metre of this wheel's travel, the other wheel held. */
   mrSpring: number;
   mrDamper: number;
@@ -38,8 +39,8 @@ export interface BeamSample {
   /** The arm's own point at the contact patch (it turns with the arm, unlike the wheel's lowest point): what outboard
    *  brakes react through. */
   tanThetaKP: number;
-  camberGain: number;
-  bumpSteer: number;
+  camberGain: RadiansPerMetre;
+  bumpSteer: RadiansPerMetre;
   /** The same per metre of the other wheel's travel, this wheel held. */
   mrSpringCross: number;
   mrDamperCross: number;
@@ -47,14 +48,14 @@ export interface BeamSample {
   tanThetaCPCross: number;
   tanThetaWCCross: number;
   tanThetaKPCross: number;
-  camberGainCross: number;
-  bumpSteerCross: number;
+  camberGainCross: RadiansPerMetre;
+  bumpSteerCross: RadiansPerMetre;
   /** Roll centre of opposite travels at this state, above the road under the wheel: y_C·(tanβ − tanβ_cross). */
-  rcHeight: number;
+  rcHeight: Metres;
   /** Twist of the beam, positive when the left wheel is up (the same number on both sides), and its slope per metre of
    *  this wheel's travel. The beam's torsion pushes this wheel toward bump with −k·τ·dτ/dq. */
-  beamTwist: number;
-  twistRate: number;
+  beamTwist: Radians;
+  twistRate: RadiansPerMetre;
 }
 
 const FIELDS = [
@@ -69,7 +70,8 @@ const MIRRORED = ['contactY', 'wheelY', 'tanBeta', 'tanBetaCross'] as const;
 
 export const newBeamSample = (): BeamSample => {
   const s = {} as BeamSample;
-  for (const f of FIELDS) s[f] = 0;
+  // Nothing is nothing in every unit.
+  for (const f of FIELDS) s[f] = 0 as never;
   return s;
 };
 
@@ -90,7 +92,7 @@ export class TwistBeamAxle {
   readonly spec: AxleSpec<TwistBeamLinkage>;
   readonly solver: TwistBeamSolver;
   /** Loaded radius at design: the contact point is this far below the wheel centre in the wheel plane. */
-  readonly radius: number;
+  readonly radius: Metres;
   private readonly springWheel: Vec3;
   private readonly damperWheel: Vec3;
   /** Sign of the determinant at design: a solve that lands on another sign is on another branch. */
@@ -109,7 +111,7 @@ export class TwistBeamAxle {
   constructor(spec: AxleSpec<TwistBeamLinkage>) {
     this.spec = spec;
     this.solver = new TwistBeamSolver(spec);
-    this.radius = spec.wheelCentre[2];
+    this.radius = spec.wheelCentre[2] as Metres;
     const { spring, damper } = spec;
     if (spring.wheel === 'strut' || damper.wheel === 'strut') throw new Error('A twist beam has no strut');
     this.springWheel = spring.wheel;
@@ -121,7 +123,7 @@ export class TwistBeamAxle {
   }
 
   /** Angles for travels `zL`, `zR` into `state`, warm-started from it; throws off the design branch. */
-  solve(state: Float64Array, zL: number, zR: number): SolveResult {
+  solve(state: Float64Array, zL: Metres, zR: Metres): SolveResult {
     const res = this.solver.solve(state, zL, zR, 30);
     const at = `${(zL * 1000).toFixed(0)} / ${(zR * 1000).toFixed(0)} mm of travel`;
     if (!res.ok) throw new Error(`The twist beam does not solve at ${at}`);
@@ -130,7 +132,7 @@ export class TwistBeamAxle {
   }
 
   /** Solves from rest and measures `side`; returns the state. */
-  measureAt(zL: number, zR: number, side: Side, out: BeamSample): Float64Array {
+  measureAt(zL: Metres, zR: Metres, side: Side, out: BeamSample): Float64Array {
     const state = TwistBeamSolver.rest();
     this.solve(state, zL, zR);
     this.measure(state, side, out);
@@ -147,20 +149,20 @@ export class TwistBeamAxle {
     const Wx = c0[0] + pose[0]!;
     const Wy = c0[1] + pose[1]!;
     const Wz = c0[2] + pose[2]!;
-    out.travel = Wz - c0[2];
+    out.travel = (Wz - c0[2]) as Metres;
     // The other wheel's height, by the mirror symmetry of the axle: this side's arm at the opposite roll.
-    out.otherTravel = solver.travelAt(state[0]!, side === 'left' ? -state[1]! : state[1]!);
-    out.wheelX = Wx;
-    out.wheelY = Wy;
-    out.wheelZ = Wz;
+    out.otherTravel = solver.travelAt(state[0]!, side === 'left' ? -state[1]! : state[1]!) as Metres;
+    out.wheelX = Wx as Metres;
+    out.wheelY = Wy as Metres;
+    out.wheelZ = Wz as Metres;
 
     const s = this.s;
     solver.direction(pose, this.spec.spinAxis, s);
     const sx = s[0]!;
     const sy = s[1]!;
     const sz = s[2]!;
-    out.camber = -Math.atan2(sz, Math.hypot(sx, sy));
-    out.toe = Math.atan2(sx, sy);
+    out.camber = -Math.atan2(sz, Math.hypot(sx, sy)) as Radians;
+    out.toe = Math.atan2(sx, sy) as Radians;
     let ux = -sx * sz;
     let uy = -sy * sz;
     let uz = 1 - sz * sz;
@@ -169,14 +171,14 @@ export class TwistBeamAxle {
     uy /= un;
     uz /= un;
     const r = this.radius;
-    out.contactX = Wx - r * ux;
-    out.contactY = Wy - r * uy;
-    out.contactZ = Wz - r * uz;
+    out.contactX = (Wx - r * ux) as Metres;
+    out.contactY = (Wy - r * uy) as Metres;
+    out.contactZ = (Wz - r * uz) as Metres;
 
     const spring = this.length(pose, this.spec.spring.body, this.springWheel);
     const damper = this.length(pose, this.spec.damper.body, this.damperWheel);
-    out.springLen = spring;
-    out.damperLen = damper;
+    out.springLen = spring as Metres;
+    out.damperLen = damper as Metres;
 
     const k = this.slopes;
     this.along(pose, this.own, un, k);
@@ -184,8 +186,8 @@ export class TwistBeamAxle {
     out.tanThetaCP = k.tanThetaCP;
     out.tanThetaWC = k.tanThetaWC;
     out.tanThetaKP = k.tanThetaKP;
-    out.camberGain = k.camberGain;
-    out.bumpSteer = k.bumpSteer;
+    out.camberGain = k.camberGain as RadiansPerMetre;
+    out.bumpSteer = k.bumpSteer as RadiansPerMetre;
     out.mrSpring = k.mrSpring;
     out.mrDamper = k.mrDamper;
     this.along(pose, this.other, un, k);
@@ -193,17 +195,17 @@ export class TwistBeamAxle {
     out.tanThetaCPCross = k.tanThetaCP;
     out.tanThetaWCCross = k.tanThetaWC;
     out.tanThetaKPCross = k.tanThetaKP;
-    out.camberGainCross = k.camberGain;
-    out.bumpSteerCross = k.bumpSteer;
+    out.camberGainCross = k.camberGain as RadiansPerMetre;
+    out.bumpSteerCross = k.bumpSteer as RadiansPerMetre;
     out.mrSpringCross = k.mrSpring;
     out.mrDamperCross = k.mrDamper;
-    out.rcHeight = out.contactY * (out.tanBeta - out.tanBetaCross);
+    out.rcHeight = (out.contactY * (out.tanBeta - out.tanBetaCross)) as Metres;
 
-    out.beamTwist = solver.twist(state);
+    out.beamTwist = solver.twist(state) as Radians;
     solver.rollRates(state, this.rates);
-    out.twistRate = solver.twistPerRoll(state) * this.rates[side === 'left' ? 0 : 1]!;
+    out.twistRate = (solver.twistPerRoll(state) * this.rates[side === 'left' ? 0 : 1]!) as RadiansPerMetre;
 
-    if (side === 'right') for (const f of MIRRORED) out[f] = -out[f];
+    if (side === 'right') for (const f of MIRRORED) out[f] = -out[f] as never;
   }
 
   /** Length of a spring or damper between a body point and an arm point. */
@@ -264,9 +266,9 @@ export class TwistBeamAxle {
   }
 
   /** Roll centre at design ride height, m above the road. */
-  rollCentre(): number {
+  rollCentre(): Metres {
     const s = newBeamSample();
-    this.measureAt(0, 0, 'left', s);
+    this.measureAt(0 as Metres, 0 as Metres, 'left', s);
     return s.rcHeight;
   }
 }

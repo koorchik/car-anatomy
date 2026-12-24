@@ -6,7 +6,7 @@
 // levelling a gas spring sinks like a coil but stiffens as it goes. All along the element's own axis; a corner converts
 // through its motion ratio.
 
-import { G } from '../shared/units.ts';
+import { G, Metres, type Hertz, type Kilograms, type Newtons, type NewtonsPerMetre } from '../shared/units.ts';
 import { gasSpringFor, gasSpringForce, gasSpringRate, levelGasSpring, type GasKind } from './forces.ts';
 
 export type SpringType = 'coil' | GasKind;
@@ -15,37 +15,37 @@ export const SPRING_TYPES = ['coil', 'air', 'hydro'] as const satisfies readonly
 /** A spring as built for its design load: the force and rate along it there and its length. */
 export interface SpringAtDesign {
   type: SpringType;
-  staticN: number;
-  rateNm: number;
-  lenM: number;
+  staticN: Newtons;
+  rateNm: NewtonsPerMetre;
+  lenM: Metres;
   /** Whether a gas spring's height is levelled (a coil never is). */
   levelled: boolean;
 }
 
 /** The spring under another static load: its rate along the element, N/m, and how far it sank from design, m. */
 export interface SpringUnderLoad {
-  rateNm: number;
-  sagM: number;
+  rateNm: NewtonsPerMetre;
+  sagM: Metres;
 }
 
 /** The rate and the sag of the spring when its static load becomes `staticN`. */
-export function springUnderLoad(s: SpringAtDesign, staticN: number): SpringUnderLoad {
-  if (s.type === 'coil') return { rateNm: s.rateNm, sagM: (staticN - s.staticN) / s.rateNm };
+export function springUnderLoad(s: SpringAtDesign, staticN: Newtons): SpringUnderLoad {
+  if (s.type === 'coil') return { rateNm: s.rateNm, sagM: ((staticN - s.staticN) / s.rateNm) as Metres };
   const g = gasSpringFor(s.type, s.staticN, s.rateNm, s.lenM);
-  if (s.levelled) return { rateNm: gasSpringRate(levelGasSpring(g, staticN), s.lenM), sagM: 0 };
+  if (s.levelled) return { rateNm: gasSpringRate(levelGasSpring(g, staticN), s.lenM), sagM: Metres(0) };
   // Sinks (or rises) until the gas carries the load: bisection on the length. The force falls with the length, so the
   // bracket widens until it holds the load: a light load lets the gas push the piston out far past the design length.
   let lo = s.lenM - s.lenM;
   let hi = s.lenM + s.lenM;
-  for (let i = 0; i < 60 && gasSpringForce(g, lo) <= staticN; i++) lo -= hi - lo;
-  for (let i = 0; i < 60 && gasSpringForce(g, hi) > staticN; i++) hi += hi - lo;
+  for (let i = 0; i < 60 && gasSpringForce(g, lo as Metres) <= staticN; i++) lo -= hi - lo;
+  for (let i = 0; i < 60 && gasSpringForce(g, hi as Metres) > staticN; i++) hi += hi - lo;
   for (let i = 0; i < 100; i++) {
     const mid = (lo + hi) / 2;
-    if (gasSpringForce(g, mid) > staticN) lo = mid;
+    if (gasSpringForce(g, mid as Metres) > staticN) lo = mid;
     else hi = mid;
   }
   const len = (lo + hi) / 2;
-  return { rateNm: gasSpringRate(g, len), sagM: s.lenM - len };
+  return { rateNm: gasSpringRate(g, len as Metres), sagM: (s.lenM - len) as Metres };
 }
 
 /**
@@ -53,8 +53,8 @@ export function springUnderLoad(s: SpringAtDesign, staticN: number): SpringUnder
  * `designKg` to `kg`: the springs scene's curve.
  * @source suspension/gas-spring
  */
-export function frequencyAtLoad(type: SpringType, levelled: boolean, designKg: number, designHz: number, kg: number, g: number = G): number {
+export function frequencyAtLoad(type: SpringType, levelled: boolean, designKg: Kilograms, designHz: Hertz, kg: Kilograms, g: number = G): Hertz {
   const rateNm = designKg * (2 * Math.PI * designHz) ** 2;
-  const s: SpringAtDesign = { type, staticN: designKg * g, rateNm, lenM: 0.3, levelled };
-  return Math.sqrt(springUnderLoad(s, kg * g).rateNm / kg) / (2 * Math.PI);
+  const s: SpringAtDesign = { type, staticN: (designKg * g) as Newtons, rateNm: rateNm as NewtonsPerMetre, lenM: Metres(0.3), levelled };
+  return (Math.sqrt(springUnderLoad(s, (kg * g) as Newtons).rateNm / kg) / (2 * Math.PI)) as Hertz;
 }
