@@ -469,8 +469,9 @@ export function setDecoupler(solver: DrivetrainSolver, ad: Pick<AwdDrive, 'centr
 
 /** What the control of the car's coupling works on (control/coupling.ts), as ids of the core. */
 export function couplingIds({ centre, front, rear }: Pick<AwdDrive, 'centre' | 'front' | 'rear'>): CouplingIds {
-  const ids: CouplingIds = { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR };
-  const [prefix, hung] = primaryAxle(centre) === 'front' ? [REAR, rear] : [FRONT, front];
+  const byFront = primaryAxle(centre) === 'front';
+  const [prefix, hung] = byFront ? [REAR, rear] : [FRONT, front];
+  const ids: CouplingIds = { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR, shafts: byFront ? { driven: FRONT_SHAFT, hung: REAR_SHAFT, primary: 'front' } : { driven: REAR_SHAFT, hung: FRONT_SHAFT, primary: 'rear' } };
   if (!hung.decoupler) return ids;
   return { ...ids, decoupler: { dog: prefix + (hung.decoupler === 'left' ? HUB_LOCK_LEFT : HUB_LOCK_RIGHT), drag: prefix + DECOUPLED_DRAG, hung: prefix === REAR ? 'rear' : 'front', ratio: hung.ratio } };
 }
