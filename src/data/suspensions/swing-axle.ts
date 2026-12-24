@@ -30,16 +30,16 @@
 //   the first, and the size stays unverified, as do the weight split and the centre of mass.
 
 import { t } from '../../i18n/t.ts';
-import { designCorner, figuresDesign, TYPICAL_REAR_ENGINE, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { designCorner, figuresDesign, TYPICAL_REAR_ENGINE, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/suspensions.ts';
 
-const CORVAIR: PageCar = {
+const CORVAIR = pageCar({
   link: suspensionCarLink('swing-axle', 'chevrolet-corvair')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'chevrolet-corvair',
     massKg: 1099 + DRIVER_KG,
     frontShare: 0.38,
@@ -61,11 +61,11 @@ const CORVAIR: PageCar = {
     t('За керівництвом Chevrolet 1961 року найлегше споряджене авто важить 2422 фунти (1099 кг), колія на обох осях 54 дюйми (1372 мм), а шини діагональні, 6.50-13. Висоти боковини такий розмір не каже, тож модель бере 95 % ширини, і це оцінка.'),
   ],
   ...statedOf(STATED, 'swing-axle/chevrolet-corvair'),
-};
+});
 
-const BEETLE: PageCar = {
+const BEETLE = pageCar({
   link: suspensionCarLink('swing-axle', 'vw-beetle')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'vw-beetle',
     massKg: 760 + DRIVER_KG,
     frontShare: 0.408,
@@ -89,11 +89,11 @@ const BEETLE: PageCar = {
   ],
   ...statedOf(STATED, 'swing-axle/vw-beetle'),
   frontStandIn: true,
-};
+});
 
-const TATRA_11: PageCar = {
+const TATRA_11 = pageCar({
   link: suspensionCarLink('swing-axle', 'tatra-11')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'tatra-11',
     massKg: 680 + DRIVER_KG,
     frontShare: 0.5,
@@ -115,7 +115,7 @@ const TATRA_11: PageCar = {
     t('Чеський журнал THauto пише, що з найлегшим кузовом авто важило 680 кг, а зазвичай 690–800 кг, і мало колію 1200 мм на обох осях. Розмірів шин там два, 4.00-18 і 710 × 90, але це різні зовнішні діаметри. Дизайн бере перший.'),
   ],
   ...statedOf(STATED, 'swing-axle/tatra-11'),
-};
+});
 
 export const SWING_AXLE_PAGE: SuspensionPage = {
   id: 'swing-axle',

@@ -12,16 +12,16 @@
 //   leading arm: the design's front axle is the typical strut, and the page shows the rear one.
 
 import { t } from '../../i18n/t.ts';
-import { designCorner, figuresDesign, TYPICAL_FWD_TRAILING, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { designCorner, figuresDesign, TYPICAL_FWD_TRAILING, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/suspensions.ts';
 
-const CITROEN_2CV: PageCar = {
+const CITROEN_2CV = pageCar({
   link: suspensionCarLink('trailing-arm', 'citroen-2cv')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'citroen-2cv',
     massKg: 560 + DRIVER_KG,
     frontShare: 0.591,
@@ -43,7 +43,7 @@ const CITROEN_2CV: PageCar = {
   ],
   ...statedOf(STATED, 'trailing-arm/citroen-2cv'),
   frontStandIn: true,
-};
+});
 
 export const TRAILING_ARM_PAGE: SuspensionPage = {
   id: 'trailing-arm',

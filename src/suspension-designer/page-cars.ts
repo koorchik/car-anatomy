@@ -144,6 +144,20 @@ export interface PageCar extends Stated {
   engineAt?: EngineMount['position'];
 }
 
+/**
+ * A page's car whose design is worked out when it is first read: resolving one takes milliseconds, the pages list a
+ * score of them, and the section's catalogue, which other pages count and name the cars from, needs none.
+ */
+export function pageCar({ design, ...car }: Omit<PageCar, 'design'> & { design: () => ChassisDesign }): PageCar {
+  let made: ChassisDesign | null = null;
+  return {
+    ...car,
+    get design() {
+      return (made ??= design());
+    },
+  };
+}
+
 /** Where a page car's engine sits: its record's mount, else what its page says; null when neither says. */
 export const enginePosition = (car: Pick<PageCar, 'link' | 'engineAt'>): EngineMount['position'] | null => CARS[car.link.car]?.mount.position ?? car.engineAt ?? null;
 

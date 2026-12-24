@@ -22,16 +22,16 @@
 
 import { CAR as CORVETTE_Z06 } from '../cars/chevrolet-corvette-z06-c8.ts';
 import { t } from '../../i18n/t.ts';
-import { figuresDesign, recordFigures, TYPICAL_RWD, designCorner, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { figuresDesign, recordFigures, TYPICAL_RWD, designCorner, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/suspensions.ts';
 
-const MX5_ND: PageCar = {
+const MX5_ND = pageCar({
   link: suspensionCarLink('double-wishbone', 'mazda-mx5-nd')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'mazda-mx5-nd',
     massKg: 990 + DRIVER_KG,
     frontShare: 0.5,
@@ -48,11 +48,11 @@ const MX5_ND: PageCar = {
     t('Car and Driver на передсерійному MX-5 Club 2016 року: 0,90 g на колі діаметром 300 футів (91 м), гальмування з 70 миль/год до зупинки за 158 футів (48 м).'),
   ],
   ...statedOf(STATED, 'double-wishbone/mazda-mx5-nd'),
-};
+});
 
-const GT3_992: PageCar = {
+const GT3_992 = pageCar({
   link: suspensionCarLink('double-wishbone', 'porsche-911-gt3-992')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'porsche-911-gt3-992',
     massKg: 1435 + DRIVER_KG,
     frontShare: 0.395,
@@ -69,21 +69,21 @@ const GT3_992: PageCar = {
     t('На оновленому 992.2 коротші відбійники додали 27 мм ходу спереду й 24 мм ззаду.'),
   ],
   ...statedOf(STATED, 'double-wishbone/porsche-911-gt3-992'),
-};
+});
 
-const CORVETTE: PageCar = {
+const CORVETTE = pageCar({
   link: suspensionCarLink('double-wishbone', 'chevrolet-corvette-z06-c8')!,
-  design: figuresDesign(recordFigures(CORVETTE_Z06, ['double-wishbone', 'double-wishbone'])),
+  design: () => figuresDesign(recordFigures(CORVETTE_Z06, ['double-wishbone', 'double-wishbone'])),
   facts: [
     t('Спереду й ззаду подвійні поперечні важелі різної довжини з кованого алюмінію.'),
     t('Ззаду гвинтові пружини на амортизаторах замість поперечної ресори, яку мали попередні Corvette. На Z06 адаптивні магнітні амортизатори стоять серійно.'),
   ],
   ...statedOf(STATED, 'double-wishbone/chevrolet-corvette-z06-c8'),
-};
+});
 
-const BRZ_ZD8: PageCar = {
+const BRZ_ZD8 = pageCar({
   link: suspensionCarLink('double-wishbone', 'subaru-brz-zd8')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'subaru-brz-zd8',
     massKg: 1270 + DRIVER_KG,
     frontShare: 0.53,
@@ -100,7 +100,7 @@ const BRZ_ZD8: PageCar = {
     t('Опозитний двигун лежить низько, і центр мас теж: 17,95 дюйма (456 мм) над дорогою, за специфікацією Subaru на американське авто 2025 року.'),
   ],
   ...statedOf(STATED, 'double-wishbone/subaru-brz-zd8'),
-};
+});
 
 export const DOUBLE_WISHBONE_PAGE: SuspensionPage = {
   id: 'double-wishbone',
