@@ -4312,6 +4312,9 @@ const WRITTEN: Record<string, WrittenPage> = {
         charger: 'twinturbo',
         boostBar: 1.3,
         turboSizeHp: 284,
+        // CSF, who sell a competing pair, give the factory coolers «up to 94% thermal efficiency». That is taken as their best
+        // point; an estimate of 0.85 at full flow reaches it at about a quarter of the flow (coolerEffectiveness).
+        intercooler: 0.85,
         lambda: 0.9,
         headerLength: 500,
         headerDia: 38.75,

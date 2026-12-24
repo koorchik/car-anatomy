@@ -3,7 +3,7 @@ import { engineById } from '../src/data/engines.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
 import { FUELS } from '../src/designer/fuels.ts';
-import { chargerEfficiency, compressorOutletK, evaluate, superchargerRatio } from '../src/designer/physics.ts';
+import { chargerEfficiency, compressorOutletK, evaluate, superchargerRatio, T_ATM } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine, intakeLift, mod, type Engine } from '../src/engine/kinematics.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
@@ -75,7 +75,10 @@ describe('air', () => {
     expect(roots.pressureRatio).toBeCloseTo(2, 6);
     expect(roots.compressorC).toBeCloseTo(compressorOutletK(2, chargerEfficiency('roots', 2)) - 273, 6);
     expect(roots.compressorC).toBeGreaterThan(st.compressorC + 20);
-    expect(st.chargeC).toBeCloseTo(52, -0.5);
+    // 0.7 is the share taken off at full boost and the rev limit; below it the cooler has less air to cool.
+    expect(flow(turbo, turbo.spec.redlineRpm, 1, 1).chargeC).toBeCloseTo(AMBIENT_C + 0.3 * (turboK - T_ATM), 1);
+    expect(st.chargeC).toBeLessThan(52);
+    expect(st.chargeC).toBeGreaterThan(44);
     expect(flow(design({}), 5000, 1).chargeC).toBe(AMBIENT_C);
   });
 

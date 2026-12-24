@@ -356,6 +356,24 @@ export const superchargerRatio = (kind: 'roots' | 'centrifugal', boostBar: numbe
   const speedShare = (rpm * 2 * strokeM) / 60 / 17;
   return 1 + boostBar * (kind === 'roots' ? clamp(speedShare / 0.28, 0, 1) : clamp(speedShare, 0, 1) ** 2);
 };
+/**
+ * How the number of transfer units of an intercooler, UA / (m cp), falls with the air it cools. In turbulent flow the
+ * charge side's transfer grows as m^0.8, which alone would leave m^-0.2; a cold side that does not follow the engine
+ * takes it towards m^-1. So a cooler is at its worst at full flow and takes more of the heat in the middle of the revs,
+ * where knock asks for it. The exponent is an estimate near the cautious end of those bounds: no measured curve found.
+ * @source engines/intercooler
+ */
+const COOLER_FLOW = 0.3;
+
+/**
+ * Share of the compressor's heat the intercooler takes off, 1 − e^(−NTU). rated is that share at full boost and the rev
+ * limit, flow the air of now over the air of then. @source engines/intercooler
+ */
+export function coolerEffectiveness(rated: number, flow: number): number {
+  if (rated <= 0) return 0;
+  return 1 - (1 - Math.min(rated, 0.99)) ** (clamp(flow, 0.05, 1.5) ** -COOLER_FLOW);
+}
+
 /** Taylor's limit: flow falls off sharply past an inlet Mach index of about 0.6 and cannot pass about 0.75/Z. @source engines/valve-flow */
 const choked = (z: number): number => Math.min(1 / (1 + (z / 0.9) ** 3.5), 0.78 / Math.max(z, 0.01));
 
@@ -772,7 +790,7 @@ export class Model {
       // Back pressure feeds back on the flow that causes it, so a small turbine chatters unless the steps shrink.
       const relax = Math.max(0.06, 0.55 / (1 + pass * 0.18));
       const t2 = compressorOutletK(pressureRatio, compressorEff);
-      const cooled = charger === 'none' ? T_ATM : t2 - d.intercooler * (t2 - T_ATM);
+      const cooled = charger === 'none' ? T_ATM : t2 - coolerEffectiveness(d.intercooler, (pressureRatio * op.throttle * rpm) / ((1 + d.boostBar) * d.rpmLimit)) * (t2 - T_ATM);
       const icDrop = charger !== 'none' && d.intercooler > 0 ? 3000 * clamp(pressureRatio - 1, 0, 2) : 0;
       const pIm = Math.max(5e3, (P_ATM * pressureRatio - icDrop) * op.throttle);
       const tIm = Math.max(240, cooled - fuel.chargeCooling - (d.directInjection && !fuel.diesel ? DIRECT_DENSER : 0));

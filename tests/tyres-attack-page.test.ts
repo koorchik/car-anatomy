@@ -73,6 +73,9 @@ beforeEach(() => {
   LocalWorker.messages = [];
 });
 
+// Whole laps are worked out here: seconds each on a busy machine.
+vi.setConfig({ testTimeout: 120_000 });
+
 describe('the address of the laps against the clock', () => {
   it('is a page of the tyres of its own', () => {
     expect(parseRoute('#/tyres/attack')).toMatchObject({ section: 'tyres', page: 'attack' });
