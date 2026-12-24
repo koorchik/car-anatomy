@@ -7,12 +7,14 @@ import { Kmh } from '../brakes/units.ts';
 import { awdSteadyTopSpeed } from '../drivetrain/awd-figures.ts';
 import { steadyTopSpeed } from '../drivetrain/runs.ts';
 import { vehicleSpec } from '../vehicle/car.ts';
+import type { TyreId } from '../vehicle/vehicle.ts';
 import { stopRunOf } from './brake-stops.ts';
 import { lapAwdDrive, lapCarDrive } from './car-drive.ts';
 import { carById } from './cars.ts';
 import { siteZeroTo100 } from './site-time.ts';
 
-export type SiteFigureRequest = { car: string; figure: 'zeroTo100' | 'vmax' } | { car: string; figure: 'stop'; fromKmh: number };
+/** A stop is on the car's own tyres unless the page that shows it stands on others. */
+export type SiteFigureRequest = { car: string; figure: 'zeroTo100' | 'vmax' } | { car: string; figure: 'stop'; fromKmh: number; tyre?: TyreId };
 
 /** Top speed on the level, km/h; null for a car whose gearbox the site does not have. */
 export function siteVmaxKmh(carId: string): number | null {
@@ -28,7 +30,7 @@ export function siteVmaxKmh(carId: string): number | null {
 /** Null where the site has no figure: a car that never gets there, or without the parts the model needs. */
 export function siteFigure(r: SiteFigureRequest): number | null {
   if (r.figure === 'stop') {
-    const { end, brakingM } = stopRunOf({ car: r.car, fromKmh: Kmh(r.fromKmh) }).finish().result;
+    const { end, brakingM } = stopRunOf({ car: r.car, tyre: r.tyre, fromKmh: Kmh(r.fromKmh) }).finish().result;
     // A car that spun or went over has no stopping distance.
     return end === 'stopped' ? brakingM : null;
   }

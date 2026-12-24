@@ -267,7 +267,8 @@ export class BrakePages implements SceneHost, DemoStage {
         // The visitor may have gone on to another page while the article came.
         if (this.page !== page) return;
         about.innerHTML = brakeArticleHtml(page, article, car);
-        fillSiteFigures(about, car);
+        // On the page's tyres, as its scenes and the page of stopping distances have it: one car, one figure.
+        fillSiteFigures(about, car, page.balance?.tyre);
         about.scrollTop = 0;
       },
       (error: unknown) => console.error(error),
