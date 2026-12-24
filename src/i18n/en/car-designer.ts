@@ -317,5 +317,6 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Кола на час на цих шинах': 'Timed laps on these tires',
   'Що дала остання зміна шин': 'What the last change of tires did',
   'Проти заводських шин': 'Against the factory tires',
+  'Проти заводських шин, усі зміни разом': 'Against the factory tires, all the changes together',
   'Тиск шин тут міняє лише їхню жорсткість: відгук на кермо й те, як авто сидить на них. Розгону, гальмування й кола він не міняє. Звичайний тиск типу — оцінка.': 'Tire pressure changes only their stiffness here: the response to the steering and how the car sits on them. It does not change acceleration, braking or the lap. The usual pressure of a type is an estimate.',
 };

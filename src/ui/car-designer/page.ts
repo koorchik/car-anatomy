@@ -384,7 +384,10 @@ export class CarDesignerPage {
   /** The chain of effects of the last change of the tyres; where something else changed last, of all that was done to the factory's. */
   private showTyreChain(p: CarPerformance): void {
     const moved = this.before && JSON.stringify(this.before.tyre) !== JSON.stringify(p.build.tyre) ? this.before : null;
-    this.panel.setTyreChain(tyreChain(p, moved ? moved.tyre : null), moved ? t('Що дала остання зміна шин') : t('Проти заводських шин'));
+    const chain = tyreChain(p, moved ? moved.tyre : null);
+    // The strip names one change; where there are several, its figures are of them all.
+    const several = new Set(chain?.changed.map((change) => change.of)).size > 1;
+    this.panel.setTyreChain(chain, moved ? t('Що дала остання зміна шин') : several ? t('Проти заводських шин, усі зміни разом') : t('Проти заводських шин'));
   }
 
   /** The card of the part that came: at once, its figures as soon as the build before it has its own; oil after that. */
