@@ -170,7 +170,7 @@ describe('the worker of the laps', () => {
   });
 
   it('works a list out in its order, one run at a time, and never more than half a lap in a turn of the loop', async () => {
-    const original = AttackRun.prototype.advance;
+    const original = Object.getOwnPropertyDescriptor(AttackRun.prototype, 'advance')!.value as (this: AttackRun, passes: number) => ReturnType<AttackRun['advance']>;
     let busy = false;
     let pieces = 0;
     const advance = vi.spyOn(AttackRun.prototype, 'advance').mockImplementation(function (this: AttackRun, passes: number) {
@@ -453,7 +453,7 @@ describe('coming to the laps and leaving them', () => {
 
   /** The page's own elements by their selectors, so that what it wrote can be read back. */
   const written = new Map<string, HTMLElement>();
-  const root = { ...element(), querySelector: (at: string) => written.get(at) ?? written.set(at, element()).get(at)! } as unknown as HTMLElement;
+  const root = Object.assign(element(), { querySelector: (at: string) => written.get(at) ?? written.set(at, element()).get(at)! });
 
   function context(): SectionContext {
     written.clear();

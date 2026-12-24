@@ -81,9 +81,6 @@ export const STOP_CARS: readonly string[] = BRAKE_RECORDS.map((r) => r.car);
 /** The tyres a car stands on until somebody changes them: those its page of the section opens on. */
 export const ownTyre = (car: string): TyreId => BRAKE_PAGES.find((p) => p.car === car)?.balance?.tyre ?? carBodyById(car)!.tyre.id;
 
-/** A type picked for a road that does not know it: every one loses the same share there. The street tyre stands for them all in the comparison of roads. */
-export const roadIgnoresTyre = ({ car, tyre, surface }: Pick<Lane, 'car' | 'tyre' | 'surface'>): boolean => surface !== 'dry' && tyre !== 'street' && tyre !== ownTyre(car);
-
 /** Every tyre a lane may have. */
 export const laneTyres = (car: string): readonly TyreId[] => tyresOf(ownTyre(car));
 

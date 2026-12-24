@@ -29,7 +29,7 @@ export const DEMO_FACTS = {
     idealGt4G: 1.05, idealGt3G: 1.25,
     kmh: 160, spinM: 87, spinDeg: 18,
     more: 0.7, straightM: 102,
-    wetG: 0.81,
+    wetG: 0.52,
   },
   circuit: {
     footN: 529, travelMm: 71,

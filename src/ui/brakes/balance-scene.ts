@@ -8,7 +8,7 @@
 
 import { Box3, Vector3 } from 'three';
 import { axleLoads, brakeForces, brakingState, criticalDecelG, idealDecelG, idealFrontShare, lockPoints, newBalanceState, type AxleForces, type BalanceState, type BrakeCar, type BrakeSplit, type LockPoints, type TyreGrip } from '../../brakes/balance.ts';
-import { tyreGrip } from '../../brakes/grip.ts';
+import { roadShare, tyreGrip } from '../../brakes/grip.ts';
 import { brakeCarOf, brakeTyresOf } from '../../data/brake-cars.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
@@ -25,7 +25,7 @@ import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import type { AxleTyres } from '../../vehicle/car-tyre.ts';
 import { G } from '../../vehicle/constants.ts';
-import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
+import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { BRAKING_OVER_CORNERING, TYRE_MU } from '../../vehicle/tyre-data.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
@@ -410,7 +410,7 @@ export class BalanceScene implements BrakeScene {
     this.car = loadedCar(this.made, setup);
     this.split = splitOf(setup);
     this.grip = tyreGrip(record, setup.tyre, setup.surface);
-    this.rollingMu = TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre] * SURFACE_MU[setup.surface];
+    this.rollingMu = TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre] * roadShare(setup.tyre, setup.surface);
     this.points = lockPoints(this.car, this.split, this.grip, FULL_PEDAL_G);
     this.tyres = brakeTyresOf(record, setup.tyre);
     this.peaks = [new PeakSlip(this.tyres[0].set), new PeakSlip(this.tyres[1].set)];
@@ -466,7 +466,7 @@ export class BalanceScene implements BrakeScene {
       this.card.show(false);
       return;
     }
-    const share = SURFACE_MU[setup.surface];
+    const share = roadShare(setup.tyre, setup.surface);
     flat.frame(model!, state, this.tyres, share, this.peaks, PITCH_PER_G, FULL_PEDAL_G);
     this.demandG = flat.pointG;
     this.pedal.show(flat.askedG / FULL_PEDAL_G);
@@ -491,7 +491,7 @@ export class BalanceScene implements BrakeScene {
   private fillOverlay(): void {
     const { state } = this;
     const f = this.model!.overlay;
-    const share = SURFACE_MU[this.setup.surface];
+    const share = roadShare(this.setup.tyre, this.setup.surface);
     for (let i = 0; i < 4; i++) {
       const front = i < 2;
       const load = (front ? state.frontLoadN : state.rearLoadN) / 2;

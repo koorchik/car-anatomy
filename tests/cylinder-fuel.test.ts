@@ -180,7 +180,7 @@ describe('a pre-chamber as it is drawn and named', () => {
     const run = ready(S14, { prechamber: true, lambda: 1.2 });
     const control = CONTROLS.find((c) => c.key === 'prechamber')!;
     expect(control.note(run)).toBe(caption);
-    expect(control.note({ ...run, setup: { ...run.setup, prechamber: false } } as Run)).toBeNull();
+    expect(control.note(ready(S14, { prechamber: false, lambda: 1.2 }))).toBeNull();
     expect(CYLINDER_DEMOS.find((d) => d.id === 'prechamber')!.steps[1]!.text).toContain(caption);
   });
 });

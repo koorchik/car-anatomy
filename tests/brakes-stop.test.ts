@@ -9,7 +9,9 @@ import { stopRunOf } from '../src/data/brake-stops.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
-import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { SURFACE_IDS, type SurfaceId } from '../src/vehicle/surface.ts';
+import type { TyreId } from '../src/vehicle/vehicle.ts';
+import { tyreNote } from '../src/ui/brakes/words.ts';
 import {
   allAlike, clampComparison, comparisonFromQuery, comparisonQuery, DEFAULT_COMPARISON, editLane, editShared, LANES, laneOf, lanesOf, laneTyres, measuredFor, optionsOf, PRESETS, presetOf, presetWalk, REACTION, REACTION_MARKS, requestOf, roughBrakingM, sharedTyres, SPEED, STOP_CARS, stopHref, withPreset,
   type Comparison, type Lane,
@@ -296,10 +298,19 @@ describe('what the page says', () => {
     expect(text(c)).toMatch(/На слизькому.*ЛуАЗ-969М/);
   });
 
-  it('that a road other than a dry one does not know the winter tyre yet', () => {
-    const winter = (surface: 'dry' | 'snow'): string => text(editShared(DEFAULT_COMPARISON, { surface, tyre: 'winter' }));
-    expect(winter('snow')).toMatch(/однакову частку сухого зчеплення/);
-    expect(winter('dry')).not.toMatch(/однакову частку/);
+  it('that on snow and on ice a winter tyre stops shorter than a road one, and a studded one shorter still', () => {
+    const metres = (tyre: TyreId, surface: SurfaceId): number => stopFor({ ...M3, tyre, surface }, 50).result.brakingM;
+    // The tyres are tested so: 0.34 of the weight held on snow against 0.15 (src/tyres/types.ts).
+    expect(metres('winter', 'snow')).toBeLessThan(0.6 * metres('street', 'snow'));
+    expect(metres('winter', 'ice')).toBeLessThan(0.75 * metres('street', 'ice'));
+    expect(metres('studded', 'ice')).toBeLessThan(0.7 * metres('winter', 'ice'));
+    // In the warmth it is the other way round, as the page of the tyres has it.
+    for (const surface of ['dry', 'wet'] as const) expect(metres('winter', surface)).toBeGreaterThan(metres('street', surface));
+  });
+
+  it('that a road other than a dry one asks for the type of tyre, under the choice of tyres', () => {
+    expect(tyreNote('winter', ['snow'])).toMatch(/зимові тримають на снігу вдвічі більше за літні/);
+    expect(tyreNote('winter', ['dry'])).not.toMatch(/на снігу/);
   });
 
   it('that on gravel an ABS makes the way longer, where there is one', () => {

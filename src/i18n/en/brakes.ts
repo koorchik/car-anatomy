@@ -84,8 +84,8 @@ export const BRAKES_EN: Record<string, string> = {
   'шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}':
     'a tire holds {n} of the load on it, and a locked one piles up a wedge of stones in front of itself and holds {locked}',
   'Шини': 'Tires',
-  'Вода, сніг, лід і гравій тут поки забирають у кожної шини однакову частку сухого зчеплення. Справжні зимові й шиповані спиняють на снігу та льоду раніше за літні, а слік пізніше.':
-    'Water, snow, ice and gravel still take the same share of the dry grip off every tire here. Real winter and studded tires stop sooner than summer ones on snow and ice, and a slick later.',
+  'Мокра дорога, сніг і лід забирають у кожного типу шин своє: зимові тримають на снігу вдвічі більше за літні. Числа взято з тестів, а де їх немає, це оцінка. На гравії всі типи тримають однаково.':
+    'A wet road, snow and ice take a share of their own off every type of tire: winter tires hold twice as much on snow as summer ones. The figures come from tests, or are an estimate where there are none. On gravel every type holds the same.',
   'на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні': 'μ {n} in the dry: what such tires hold under braking, by the site’s estimate',
   'Вантаж над задньою віссю': 'Load over the rear axle',
   'з ним ідеальна крива піднімається: задні колеса тримають більше': 'it lifts the ideal curve: the rear wheels hold more',

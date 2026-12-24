@@ -7,8 +7,8 @@ import type { StopRecord } from '../../../brakes/runs/stop-record.ts';
 import { tipsFromG } from '../../../data/brake-cars.ts';
 import { carBodyById } from '../../../data/car-bodies.ts';
 import { t } from '../../../i18n/t.ts';
-import { esc, everyTyreAlike, num } from '../words.ts';
-import { roadIgnoresTyre, tailLimitOf } from './comparison.ts';
+import { esc, num } from '../words.ts';
+import { tailLimitOf } from './comparison.ts';
 import { curveM, FOOT_N, heatEffect, isSlippery, roadLoadShare, speedAt, standings, totalM, type HeatEffect, type LaneResult } from './results.ts';
 import { carName } from './words.ts';
 
@@ -98,7 +98,6 @@ export function saysOf(results: readonly LaneResult[], colds: ReadonlyArray<Stop
         : t('На слизькому шини майже не тримають, тож багато роботи робить повітря: {car} віддає йому й опору кочення {p} % енергії руху.', words),
     );
   }
-  if (done.some((r) => roadIgnoresTyre(r.lane))) out.push(everyTyreAlike());
   if (done.some((r) => r.lane.surface === 'gravel' && r.lane.abs)) {
     out.push(t('На гравії ABS подовжує шлях: колесо, що котиться, не нагортає перед собою клину з камінців, а заблоковане нагортає, і той клин гальмує. Зате з ABS авто слухається керма.'));
   }

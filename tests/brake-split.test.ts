@@ -3,6 +3,7 @@
 // docs/research/brakes.md, 6.
 
 import { describe, expect, it } from 'vitest';
+import { roadShare } from '../src/brakes/grip.ts';
 import { electronicsOf } from '../src/brakes/abs.ts';
 import { askAtLeast, askAtMost, BrakeUnit, newBrakeDemand, newSensorReadings, type BrakeController, type BrakeDemand, type BrakeSense } from '../src/brakes/control.ts';
 import { Hydraulics } from '../src/brakes/hydraulics.ts';
@@ -18,7 +19,6 @@ import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
 import { G } from '../src/vehicle/constants.ts';
-import { SURFACE_MU } from '../src/vehicle/surface.ts';
 import { BRAKING_OVER_CORNERING } from '../src/vehicle/tyre-data.ts';
 import { longitudinalPeakN } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
@@ -60,7 +60,7 @@ describe('the moment of a split road', () => {
     const chassis = brakeChassis(E30, 'street');
     const track = M(chassis.corners[FL]!.y - chassis.corners[FR]!.y);
     // With μ = 1 half the car's weight brakes with 0.9 g more on one side.
-    const byHand = splitMomentNm(N(chassis.massKg * G), SURFACE_MU.ice, SURFACE_MU.dry, track);
+    const byHand = splitMomentNm(N(chassis.massKg * G), roadShare('street', 'ice'), 1, track);
     expect(byHand).toBeGreaterThan(3600);
     expect(byHand).toBeLessThan(4400);
     // The street tyre holds more than that along the road (BRAKING_OVER_CORNERING, and its peak over the car's own μ).
@@ -195,7 +195,7 @@ describe('select-low', () => {
 /** The E30's stop on the split road put together by hand. */
 const setup = (more: Partial<StopSetup>): StopSetup => {
   const { spec } = brakesOf(E30)!;
-  const { ice, dry } = SURFACE_MU;
+  const [ice, dry] = [roadShare('street', 'ice'), 1];
   return { chassis: brakeChassis(E30, 'street'), hydraulics: new Hydraulics(spec), brakes: new ColdBrakes(spec), fromMs: Ms(100 / 3.6), surfaceMu: [ice, dry, ice, dry], ...more };
 };
 
@@ -272,7 +272,7 @@ describe('the frame', () => {
     const hands = new CounterSteer(car, FAST);
     const foot = new Array<number>(WHEELS).fill(100 * BAR);
     const dt = S(STOP_STEP_S);
-    car.sim.surfaceMu.set([SURFACE_MU.ice, SURFACE_MU.dry, SURFACE_MU.ice, SURFACE_MU.dry]);
+    car.sim.surfaceMu.set([roadShare('street', 'ice'), 1, roadShare('street', 'ice'), 1]);
     car.place(0, 0, 0, 25, 0);
     a.reset(readSensors(car, sensors));
     const go = (check: boolean): void => {

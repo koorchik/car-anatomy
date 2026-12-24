@@ -41,11 +41,11 @@ export const valveName = (id: ValveKind): string =>
 
 export const axleName = (end: AxleEnd): string => (end === 'front' ? t('передня вісь') : t('задня вісь'));
 
-/** Water, snow, ice and gravel take one share of the dry grip off every type here (SURFACE_MU), until the section goes by the type (stage T5d of the tyres). */
-export const everyTyreAlike = (): string => t('Вода, сніг, лід і гравій тут поки забирають у кожної шини однакову частку сухого зчеплення. Справжні зимові й шиповані спиняють на снігу та льоду раніше за літні, а слік пізніше.');
+/** Under a choice of tyres on a road that is not dry (roadShare). */
+export const roadByTyre = (): string => t('Мокра дорога, сніг і лід забирають у кожного типу шин своє: зимові тримають на снігу вдвічі більше за літні. Числа взято з тестів, а де їх немає, це оцінка. На гравії всі типи тримають однаково.');
 
-/** Under the choice of tyres: what they hold, and what the road they are on does not know of them. */
+/** Under the choice of tyres: what they hold on a dry road, and that every other one asks for their type. */
 export function tyreNote(tyre: TyreId, surfaces: readonly SurfaceId[]): string {
   const dry = t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: num(TYRE_MU[tyre] * BRAKING_OVER_CORNERING[tyre], 2) });
-  return surfaces.some((s) => s !== 'dry') ? `${dry}. ${everyTyreAlike()}` : dry;
+  return surfaces.some((s) => s !== 'dry') ? `${dry}. ${roadByTyre()}` : dry;
 }

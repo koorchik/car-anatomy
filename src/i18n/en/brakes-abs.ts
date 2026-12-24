@@ -61,7 +61,7 @@ export const BRAKES_ABS_EN: Dictionary = {
   'зблизька видно авто без ABS, а з ABS — у смузі над кнопками':
     'the close-up is the car without ABS; the one with it is in the strip above the buttons',
   'праве колесо; авто їде праворуч': 'the right wheel; the car goes to the right',
-  'зчеплення {n} % від сухого асфальту': 'grip {n}% of dry asphalt',
+  'на такій дорозі ці шини тримають {n} % від сухого': 'on such a road these tires hold {n}% of what they hold on a dry one',
   'поділка {n} м, від дотику до педалі': '{n} m a division, from touching the pedal',
   'Колесо котиться': 'The wheel rolls',
   'Його мітки лягають точно на мітки дороги.': 'Its marks land exactly on the marks of the road.',

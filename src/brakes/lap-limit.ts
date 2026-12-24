@@ -109,7 +109,6 @@ export class WorstBrakes {
 
   private put(heat: ReadonlyArray<readonly number[]>): void {
     this.probe.heat.forEach((h, w) => h.restore(heat[w]!));
-    // The vapour follows the fluid.
-    this.probe.water = this.probe.water;
+    this.probe.boil();
   }
 }
