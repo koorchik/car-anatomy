@@ -260,7 +260,7 @@ export class StopRun {
       this.data = more;
     }
     const { car, unit, foot, brakeJ, tyreJ } = this;
-    writeStopRow(this.data, at, car, { sensedSpeed: unit.controllers.length > 0 ? unit.sense.speed : 0, pedalN: this.pedal, pressure: unit.modulator.pressure, driver: foot.pressure, valve: unit.modulator.valve, brakeJ, tyreJ });
+    writeStopRow(this.data, at, car, { sensedSpeed: unit.controllers.length > 0 ? unit.sense.speed : (0 as Ms), pedalN: this.pedal as N, pressure: unit.modulator.pressure, driver: foot.pressure, valve: unit.modulator.valve, brakeJ, tyreJ });
     this.samples++;
   }
 

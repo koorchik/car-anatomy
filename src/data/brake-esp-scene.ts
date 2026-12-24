@@ -9,7 +9,7 @@ import type { PortionedRun } from '../brakes/runs/serve.ts';
 import { SineDwellRun } from '../brakes/runs/sine-dwell.ts';
 import { fitUnit, type FittedUnit } from '../brakes/runs/unit-on-car.ts';
 import { StabilityControl } from '../brakes/esp.ts';
-import { Ms } from '../brakes/units.ts';
+import { M, Ms, Nm } from '../brakes/units.ts';
 import { ElectricK2Run } from '../drive-layout/k2-electric.ts';
 import { K2Run } from '../drive-layout/k2-runs.ts';
 import { MooseRun } from '../suspension/moose.ts';
@@ -52,7 +52,7 @@ function mooseRun(q: Extract<EspSceneRequest, { event: 'moose' }>): PortionedRun
   const tape = tapeOn(run.car, unit, steadyCornering(chassis).characteristicMs, () => run.car.x > -SHOWN_BEFORE_M);
   const finish = (): EspRecord => {
     const end = run.finish();
-    return tape.record({ event: 'moose', end, failX: run.failX, track: run.track, slip: tape.slip }, true);
+    return tape.record({ event: 'moose', end, failX: M(run.failX), track: run.track, slip: tape.slip }, true);
   };
   return { advance: (ms) => run.advance(ms), finish };
 }
@@ -72,11 +72,11 @@ function worked(run: { advance(): boolean }, budgetMs: number): boolean {
 function gasRun({ car, spec, surface, place, traction }: Extract<EspSceneRequest, { event: 'gas' }>): PortionedRun<EspRecord> {
   const sides = place === 'side' ? ([surface, 'dry', surface, 'dry'] as const) : surface;
   const characteristic = steadyCornering(brakeChassis(car)).characteristicMs;
-  const ran = (body: FreeCar, run: { advance(): boolean }, tape: EspTape): PortionedRun<EspRecord> => ({
+  const ran = (body: FreeCar, run: { advance(): boolean; readonly steady?: boolean }, tape: EspTape): PortionedRun<EspRecord> => ({
     advance: (ms) => worked(run, ms),
     finish() {
       while (!worked(run, 1000));
-      return tape.record({ event: 'gas', speed: Ms(Math.hypot(body.u, body.v)), slip: tape.slip });
+      return tape.record({ event: 'gas', speed: Ms(Math.hypot(body.u, body.v)), slip: tape.slip, steady: run.steady ?? true });
     },
   });
   if (startsOnMotors(car)) {
@@ -85,7 +85,7 @@ function gasRun({ car, spec, surface, place, traction }: Extract<EspSceneRequest
     control.holdsSlip = traction;
     const tape = new EspTape(chassis.car, {
       characteristic, modulator: null, esp: null, begins: () => !Number.isNaN(run.t),
-      engine: () => [(control.front?.nm ?? 0) + (control.rear?.nm ?? 0), !!(control.front?.limiting || control.rear?.limiting)],
+      engine: () => [Nm((control.front?.nm ?? 0) + (control.rear?.nm ?? 0)), !!(control.front?.limiting || control.rear?.limiting)],
     });
     return ran(chassis.car, run, tape);
   }

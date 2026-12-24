@@ -11,7 +11,7 @@ import type { FreeCar } from '../../suspension/free-car.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { BrakeUnit, newBrakeDemand, newSensorReadings, type BrakeController, type BrakeSense, type Modulator } from '../control.ts';
 import { NO_WHEEL, StabilityControl } from '../esp.ts';
-import type { Ms, Rad, S } from '../units.ts';
+import type { Ms, N, Nm, Rad, S } from '../units.ts';
 import { espAt, ESP_STRIDE, type EspRecord, type EspResult } from './esp-record.ts';
 import { readSensors, unitCarOf } from './free-car-unit.ts';
 import { STOP_STRIDE, stopCarAt } from './stop-record.ts';
@@ -32,7 +32,7 @@ export interface TapeSources {
   /** The car's own stability control, or null. */
   esp: StabilityControl | null;
   /** What the engine or the motors give, N·m, and whether the electronics hold it back. */
-  engine?: () => readonly [nm: number, held: boolean];
+  engine?: () => readonly [nm: Nm, held: boolean];
   /** The tape waits for this; from the start without. */
   begins?: () => boolean;
 }
@@ -130,7 +130,7 @@ export class EspTape {
     }
     const { modulator } = from;
     writeStopRow(this.data, at, car, {
-      sensedSpeed: 0, pedalN: 0, pressure: modulator?.pressure ?? NOTHING, driver: NOTHING, valve: modulator?.valve ?? NOTHING, brakeJ: this.brakeJ, tyreJ: this.tyreJ,
+      sensedSpeed: 0 as Ms, pedalN: 0 as N, pressure: modulator?.pressure ?? NOTHING, driver: NOTHING, valve: modulator?.valve ?? NOTHING, brakeJ: this.brakeJ, tyreJ: this.tyreJ,
     });
     const o = this.samples * ESP_STRIDE;
     this.extra[o + espAt('wanted')] = wants.wanted;

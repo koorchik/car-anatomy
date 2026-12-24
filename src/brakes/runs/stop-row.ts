@@ -5,6 +5,7 @@
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { inclinationOf, lateralPeakN, longitudinalPeakN } from '../../vehicle/tyre.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
+import type { Ms, N, Nm } from '../units.ts';
 import { STOP_CAR, STOP_WHEEL, stopCarAt, stopWheelAt, type StopCarChannel, type StopWheelChannel } from './stop-record.ts';
 
 /** Slower than this a recorded slip is read at it, m/s. @source brakes/numerics */
@@ -13,8 +14,8 @@ const SLOWEST_MS = 0.5;
 /** What the row says of the brakes; the rest is the car's. Arrays in the order of wheel-bus.ts. */
 export interface RowBrakes {
   /** The speed the unit reckons with, m/s, and the foot, N. */
-  sensedSpeed: number;
-  pedalN: number;
+  sensedSpeed: Ms;
+  pedalN: N;
   /** Pressure at the wheel and the foot's alone, Pa; VALVE; heat into the brake and the sliding tyre so far, J. */
   pressure: ArrayLike<number>;
   driver: ArrayLike<number>;
@@ -27,9 +28,9 @@ const CAR = Object.fromEntries(STOP_CAR.map((c) => [c, stopCarAt(c)])) as Record
 const WHEEL = Object.fromEntries(STOP_WHEEL.map((c) => [c, stopWheelAt(c, 0)])) as Record<StopWheelChannel, number>;
 
 /** Torque the brake of a wheel holds it with, N·m: all it can while the wheel turns, what the road asks once it stands. */
-export function heldTorque({ bus }: Pick<FreeCar, 'bus'>, w: number): number {
+export function heldTorque({ bus }: Pick<FreeCar, 'bus'>, w: number): Nm {
   const most = bus.brakeNm[w]!;
-  return bus.omega[w] !== 0 ? most : Math.min(most, Math.abs(bus.fx[w]! * bus.rEff[w]!));
+  return (bus.omega[w] !== 0 ? most : Math.min(most, Math.abs(bus.fx[w]! * bus.rEff[w]!))) as Nm;
 }
 
 export function writeStopRow(data: Float32Array, at: number, car: FreeCar, brakes: Readonly<RowBrakes>): void {
