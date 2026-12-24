@@ -21,7 +21,7 @@ import { contactPatch, type ContactPatch } from '../../vehicle/tyre-patch.ts';
 import { loadRatio, sizedVertical } from '../../vehicle/tyre-rating.ts';
 import { decodeSidewall, isInchSize, type SidewallCode } from '../../vehicle/tyre-sidewall.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
-import { Chart, type Series } from './tyre-charts.ts';
+import { Chart, type Series } from '../widgets/line-chart.ts';
 import { tyreArticleHtml } from './tyre-article.ts';
 
 const DEG = Math.PI / 180;

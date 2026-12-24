@@ -8,7 +8,7 @@
 
 import type { BuildStorage } from './store.ts';
 
-export type UnitKind = 'engine' | 'gearbox' | 'driveline' | 'suspension';
+export type UnitKind = 'engine' | 'gearbox' | 'driveline' | 'suspension' | 'brakes';
 
 /** The visitor's own last design of each designer. */
 export const OWN_DESIGN_KEYS: Record<UnitKind, string> = {
@@ -16,6 +16,7 @@ export const OWN_DESIGN_KEYS: Record<UnitKind, string> = {
   gearbox: 'car-anatomy.gearbox-design',
   driveline: 'car-anatomy.driveline-design',
   suspension: 'car-anatomy.chassis-design',
+  brakes: 'car-anatomy.brake-design',
 };
 
 const carKey = (kind: UnitKind): string => `${OWN_DESIGN_KEYS[kind]}.for-car`;

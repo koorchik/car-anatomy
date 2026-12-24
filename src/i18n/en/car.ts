@@ -211,7 +211,11 @@ export const CAR_EN: Record<string, string> = {
   'Даних про гальма цього авто на сайті ще немає. Які бувають гальма, показує розділ «Гальма».': 'The site has no figures for this car’s brakes yet. The Brakes section shows the kinds there are.',
   'Гальмівна скоба колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Диски намальовано за розмірами цього авто, скоби — за їхнім видом і поршнями, а решта форми типова.':
     'The caliper squeezes the rotor, which turns with the wheel, between its pads, and the friction turns the car’s motion into heat. The rotors are drawn to this car’s sizes and the calipers to their kind and pistons; the rest of the shape is typical.',
+  'Гальмівна скоба колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Диски намальовано за розмірами збірки, скоби — за їхнім видом і поршнями, а решта форми типова.':
+    'The caliper squeezes the rotor, which turns with the wheel, between its pads, and the friction turns the car’s motion into heat. The rotors are drawn to the build’s sizes and the calipers to their kind and pistons; the rest of the shape is typical.',
   'У колеса такого розміру власні гальма цього авто не вміщаються, тому тут намальовано типові.': 'This car’s own brakes do not fit inside wheels of this size, so typical ones are drawn here.',
+  'У колеса такого розміру гальма збірки не вміщаються, тому тут намальовано типові.': "The build's brakes do not fit inside wheels of this size, so typical ones are drawn here.",
+  'У збірці є барабани. В авто їх поки не намальовано: на їхньому місці типові диски.': 'The build has drums. They are not drawn in the car yet: typical discs stand in their place.',
   'дискові, нерухомі скоби': 'disc, fixed calipers',
   'дискові, плаваючі скоби': 'disc, floating calipers',
   'Передні диски': 'Front rotors',
@@ -294,6 +298,8 @@ export const CAR_EN: Record<string, string> = {
   'Сторінка двигуна цього авто.': 'This car’s engine page.',
   'Сторінка коробки цього авто.': 'This car’s transmission page.',
   'Сторінка підвіски цього авто.': 'This car’s suspension page.',
+  'Сторінка підвіски цього авто, передня вісь.': 'This car’s suspension page, the front axle.',
+  'Сторінка підвіски цього авто, задня вісь.': 'This car’s suspension page, the rear axle.',
   'Сцена «Кермо» на сторінці підвіски цього авто.': 'The “Steering” scene on this car’s suspension page.',
   'Сцена «Шина» на сторінці підвіски цього авто.': 'The “Tire” scene on this car’s suspension page.',
   'Торкнись ще раз, щоб наблизити систему й відкрити її картку.': 'Tap again to zoom in on the system and open its card.',

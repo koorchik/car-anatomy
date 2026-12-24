@@ -28,13 +28,15 @@ import type { PistonAnchors } from '../../scene/systems/anchors.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { SectionContext } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
-import { RAD_PER_DEG, RPM_PER_RAD_S, type Degrees, type Rpm } from '../../shared/units.ts';
+import { RAD_PER_DEG, radToDeg, RPM_PER_RAD_S, type Degrees, type Radians, type Rpm } from '../../shared/units.ts';
 import { LIFT } from '../../vehicle/lift.ts';
 import { partCards, systemCards } from '../car/cards.ts';
+import { bringModelParts } from '../car/model-parts.ts';
 import { overviewFrameScale } from '../car/frame.ts';
 import type { LiftDrive, TurnedAngles } from '../car/lift-drive.ts';
 import { discRpm, drives, gasPush, isLive, Pace, type HowLive, type LiveReading, type PushShape } from './live.ts';
-import { FIRE_ROOM, stepBox, showStep } from './places.ts';
+import { HOW_PARTS } from './part-words.ts';
+import { FIRE_ROOM, litKeys, stepBox, showStep } from './places.ts';
 import type { HowFire } from './fire.ts';
 import type { HowRoad } from './road.ts';
 import { isRoadStep, type RoadChoice } from './road-steps.ts';
@@ -44,7 +46,7 @@ import { buildGuest, disposeGuest, GearedCar, ghostLift, nextFrame, type Guest }
 /** From the front left and a little above, as in the overview: the last step's direction. */
 const HOME = HOW_STEPS[HOW_STEPS.length - 1]!.from;
 /** How far back the camera stands: the whole car, and a part with a little room round it (Stage.fitScale). */
-const FIT = { whole: 0.82, wholePhone: 0.95, part: 1.12 } as const;
+const FIT = { whole: 0.82, wholePhone: 0.76, part: 1.12 } as const;
 /** The first picture is the whole car for this long, then the camera flies into the step's part, more slowly than between two steps. */
 const OPENING = { waitS: 0.7, flightS: 1.6 } as const;
 /** How quickly the engine comes up to speed or runs down on screen, a share a second. */
@@ -142,6 +144,7 @@ export class HowScene {
     this.live = live;
     registerParts(BODY_PARTS);
     registerParts(CAR_PARTS);
+    bringModelParts();
     this.model = new CarAssembly(carInputs(HOW_CAR));
     this.neutral = poseAt(this.model.gearboxModel.box, 'N', 0);
     this.turned = { theta: 0, wheels: new Float64Array(4), angles: this.neutral.angles };
@@ -203,19 +206,21 @@ export class HowScene {
     }
     this.exchange(guest);
     this.lightUp(this.step!);
-    this.nameParts(null);
     return true;
   }
 
   /**
-   * What the parts answer a click with: those of the system in focus with their own cards, the rest with their system's,
-   * in the overview's words for the car shown. The 911's coolers lie over its engine, not at a radiator in the nose.
+   * What the parts answer a click with: the ones the route speaks of in its own words (part-words.ts), what else is lit or
+   * in the system in focus with its own card, the rest with their system's, in the overview's words for the car shown. The
+   * 911's coolers lie over its engine, not at a radiator in the nose. A part of lightUp: another view and another screen
+   * lay the light on again, and what is lit may differ.
    */
   private nameParts(focus: HowStep['system']): void {
     const { shown } = this;
     let cards = this.partWords.get(shown);
     if (!cards) this.partWords.set(shown, (cards = partCards(systemCards(shown.car, shown))));
-    shown.setCards(cards, focus);
+    shown.setCards(cards, focus, litKeys(shown));
+    Object.assign(shown.parts, HOW_PARTS);
   }
 
   /** Changes the car on the stage: a guest in, or (null) the route's own back. The one that leaves is freed, unless it is the route's. */
@@ -415,7 +420,6 @@ export class HowScene {
     this.lightUp(step);
     void this.driveFor(step);
     void this.lightFire();
-    this.nameParts(step.system);
     // Only the last step, the whole car, turns slowly on show.
     stage.setOrbit(!step.system);
     if (this.opening === null) this.look(durationS);
@@ -470,6 +474,7 @@ export class HowScene {
     // The lift counts whole: on the way back from the road it is not up, and so not drawn, yet.
     this.light = showStep(this.shown, step, this.phone, (raised(step) ? this.rigShown.meshCount : 0) + (inside ? FIRE_ROOM : 0));
     this.standOnRoad();
+    this.nameParts(step.system);
   }
 
   /** A new layout framed the whole car again (Stage.resize): back to the step's part. */
@@ -627,6 +632,8 @@ export class HowScene {
     shown.engine = (snap?.rpm ?? 0) as Rpm;
     shown.disc = v ? discRpm(snap!.rpm, v.clutchSlip) : (0 as Rpm);
     const [held, other] = this.lifted?.driven ?? [0, 0];
+    shown.crank = this.turned.theta as Degrees;
+    shown.wheel = radToDeg(this.turned.wheels[other]! as Radians);
     shown.held = (v ? v.wheelOmega[held]! * RPM_PER_RAD_S : 0) as Rpm;
     shown.other = (v ? v.wheelOmega[other]! * RPM_PER_RAD_S : 0) as Rpm;
   }

@@ -91,18 +91,21 @@ function listOf(types: readonly TyreId[]): string | null {
   return same(types, typesOf(types[0])) ? types[0]! : types.join();
 }
 
+/** The car the page opens on when its own key `c=` names none: the one the visitor came from (`car=`), else the first. */
+const openingCar = (query: Readonly<Record<string, string>>): string => COMPARE_CARS.find((car) => car.id === query.car)?.id ?? FIRST_CAR;
+
 export const stateOf = (query: Readonly<Record<string, string>>): CompareState =>
   allowed({
     ...decode(query.y),
-    car: COMPARE_CARS.some((car) => car.id === query.c) ? query.c! : FIRST_CAR,
+    car: COMPARE_CARS.find((car) => car.id === query.c)?.id ?? openingCar(query),
     types: typesOf(query.t),
     surface: ROAD_SURFACE_IDS.find((id) => id === query.g) ?? DEFAULT_STATE.surface,
     differ: DIFFERS.find((id) => id === query.x) ?? DEFAULT_STATE.differ,
   });
 
-/** The page's own keys of the address; undefined takes a key out. */
-export const queryOf = (state: CompareState): Record<'c' | 't' | 'g' | 'x' | 'y', string | undefined> => ({
-  c: state.car === FIRST_CAR ? undefined : state.car,
+/** The page's own keys of an address with `now` in it (the car the visitor came from); undefined takes a key out. */
+export const queryOf = (state: CompareState, now: Readonly<Record<string, string>> = {}): Record<'c' | 't' | 'g' | 'x' | 'y', string | undefined> => ({
+  c: state.car === openingCar(now) ? undefined : state.car,
   t: listOf(state.types) ?? undefined,
   g: state.surface === DEFAULT_STATE.surface ? undefined : state.surface,
   x: state.differ === DEFAULT_STATE.differ ? undefined : state.differ,

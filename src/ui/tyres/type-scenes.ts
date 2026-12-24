@@ -1,0 +1,15 @@
+// The scenes of a type's page that are built: a row each, in the order of the page's tabs.
+
+import type { TyreSceneId } from '../../data/tyres.ts';
+import { t } from '../../i18n/t.ts';
+import { PatchScene } from './patch-scene.ts';
+import type { TypeScene } from './type-scene.ts';
+
+export interface TypeSceneModule {
+  readonly id: TyreSceneId;
+  label(): string;
+  make(): TypeScene;
+}
+
+export const TYPE_SCENES: readonly TypeSceneModule[] = [{ id: 'patch', label: () => t('Пляма'), make: () => new PatchScene() }];
+export const typeSceneModule = (id: TyreSceneId): TypeSceneModule | undefined => TYPE_SCENES.find((scene) => scene.id === id);

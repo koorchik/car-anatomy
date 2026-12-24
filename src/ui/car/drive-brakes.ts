@@ -5,12 +5,15 @@
 // load's own (vehicle-frame.ts, brakes); the page computes nothing.
 
 import type { Drive } from '../../audio/drive.ts';
+import { encodeBrakes } from '../../brake-designer/codec.ts';
+import type { BrakeDesign } from '../../brake-designer/design.ts';
 import type { LiveBrakesFrame } from '../../brakes/live.ts';
 import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, OPEN_BRAKE_PAGES } from '../../data/brake-links.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { scaleColour } from '../../scene/brakes/heat-material.ts';
 import type { CarAssembly } from '../../scene/car/assembly.ts';
+import type { RouteTarget } from '../../shell/router.ts';
 import type { SectionContext, StatusCard } from '../../shell/section.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
@@ -74,6 +77,13 @@ export function fadeText(cause: FadeCause, fade: number, counted: number): strin
 const discLine = (b: LiveBrakesFrame, left: number, right: number): string =>
   t('Зараз: ліворуч {l} °C, праворуч {r} °C, а на самій поверхні {fl} і {fr} °C.', { l: num(b.discC[left]!), r: num(b.discC[right]!), fl: num(b.faceC[left]!), fr: num(b.faceC[right]!) });
 
+/** Where the heat of these brakes is taken apart: the car's own on their page, a build's in the brake designer; null for brakes with neither. */
+export function heatScene(car: string, design: BrakeDesign | null): RouteTarget | null {
+  if (design) return { section: 'brakes', page: 'designer', path: [encodeBrakes(design)], query: { s: 'heat', car } };
+  const page = BRAKE_PAGE_IDS.find((id) => BRAKE_PAGE_CAR[id] === car && OPEN_BRAKE_PAGES.includes(id));
+  return page ? { section: 'brakes', page: 'catalogue', path: [page], query: { s: 'heat', car } } : null;
+}
+
 const columnHtml = (): string => `<div class="brake-head"><h3>${t('Гальма')}</h3><span data-brake="foot"></span></div>
     <div class="brake-wheels" role="img" data-brake="wheels">${WHEELS_SHOWN.map(([, key, name]) => `<span class="brake-wheel" title="${name()}"><i data-brake="${key}-hue"></i><b data-brake="${key}"></b></span>`).join('')}</div>
     <p class="brake-line" data-brake="fluid"></p>
@@ -125,8 +135,8 @@ export class DriveBrakes {
     this.card.el.append(this.cardBody);
   }
 
-  /** The car on the crank, by its id, and whether its load has brakes of its own; null puts everything away. */
-  setCar(car: string | null, own: boolean): void {
+  /** The car on the crank, by its id, whether its load has brakes of its own, and the build's design of them, if they are not the car's; null puts everything away. */
+  setCar(car: string | null, own: boolean, design: BrakeDesign | null = null): void {
     this.car = own ? car : null;
     this.now = null;
     this.fading = false;
@@ -137,10 +147,10 @@ export class DriveBrakes {
     this.column.hidden = !this.car;
     this.card.show(false);
     if (!this.car) return;
-    const page = BRAKE_PAGE_IDS.find((id) => BRAKE_PAGE_CAR[id] === this.car && OPEN_BRAKE_PAGES.includes(id));
     const link = this.cardBody.querySelector('a')!;
-    link.hidden = !page;
-    if (page) link.href = this.ctx.router.href({ section: 'brakes', page: 'catalogue', path: [page], query: { s: 'heat', car: this.car } });
+    const scene = heatScene(this.car, design);
+    link.hidden = !scene;
+    if (scene) link.href = this.ctx.router.href(scene);
     this.drawCold();
     this.resend();
   }
