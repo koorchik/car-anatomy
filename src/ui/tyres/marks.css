@@ -1,0 +1,162 @@
+/* The articles of a type's page: the measured figures, the spread of the brands, and «What is written on a tyre» with
+ * its sidewall. Only tokens here. */
+
+.ty-measured {
+  margin: 0;
+  padding-left: var(--s-4);
+}
+
+.ty-measured li {
+  margin-bottom: var(--s-2);
+}
+
+.ty-measured small,
+.ty-spread small {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+.ty-spread + p {
+  margin-top: var(--s-3);
+}
+
+#typ-links {
+  margin-top: var(--s-4);
+}
+
+#typ-marks {
+  margin-top: var(--s-5);
+  border-top: 1px solid var(--rule);
+}
+
+#typ-marks-title {
+  scroll-margin-top: calc(var(--ty-head, 0px) + var(--s-4));
+  outline: none;
+}
+
+/* The drawing stays over its list while that is read, so that a mark opened is seen lit. */
+#typ-sidewall {
+  position: sticky;
+  /* Over the panel's own padding, so that nothing shows above it. */
+  top: var(--ty-head, calc(-1 * var(--s-4)));
+  z-index: 1;
+  padding: var(--s-2) 0;
+  background: var(--petrol);
+}
+
+.ty-sidewall {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-2);
+  background: var(--petrol-deep);
+}
+
+.ty-wall-tread {
+  fill: none;
+  stroke: var(--petrol-lit);
+  stroke-width: 14;
+  stroke-dasharray: 11 3;
+}
+
+.ty-wall {
+  fill: var(--petrol);
+  stroke: var(--petrol-lit);
+}
+
+.ty-wall-rim {
+  fill: var(--petrol-deep);
+  stroke: var(--bone-dim);
+  stroke-width: 3;
+}
+
+.ty-sidewall text {
+  font-family: var(--display);
+  font-weight: 700;
+  fill: var(--bone-dim);
+}
+
+.ty-mark-big {
+  font-size: 25px;
+}
+
+.ty-mark-big.long {
+  font-size: 19px;
+}
+
+.ty-mark-small {
+  font-size: 12.5px;
+}
+
+g.ty-mark text {
+  font-size: 16px;
+}
+
+.ty-mark {
+  cursor: pointer;
+}
+
+g.ty-mark path {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 1.6;
+}
+
+/* The strokes of the snowflake alone are too thin to hit. */
+g.ty-mark {
+  pointer-events: bounding-box;
+}
+
+.ty-mark:hover,
+.ty-sidewall text .ty-mark:hover,
+g.ty-mark:hover text {
+  fill: var(--bone);
+}
+
+.ty-sidewall text .ty-mark.on,
+g.ty-mark.on text {
+  fill: var(--ignition);
+}
+
+g.ty-mark.on path {
+  stroke: var(--ignition);
+}
+
+.ty-code input {
+  width: 100%;
+  min-height: 36px;
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+  background: var(--petrol-deep);
+  color: var(--bone);
+  font: inherit;
+}
+
+.ty-mark-entry {
+  /* Under the drawing: its height is 200 of its 340 across, and the panel's column is about that wide. */
+  scroll-margin-top: calc(var(--ty-head, 0px) + 230px);
+  border-bottom: 1px solid var(--rule);
+}
+
+.ty-mark-entry summary {
+  min-height: 36px;
+  padding: var(--s-2) 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ty-label tr.ty-here th,
+.ty-label tr.ty-here td {
+  font-weight: 700;
+  color: var(--ignition);
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  /* A phone scrolls the whole panel under its head and tabs. */
+  #typ-marks {
+    --ty-head: 78px;
+  }
+}

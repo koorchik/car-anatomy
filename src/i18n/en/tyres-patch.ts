@@ -1,5 +1,5 @@
-// English of a type of tyre close by (src/ui/tyres/type-page.ts): the page, the scene of the patch (patch-*.ts), its parts
-// (src/scene/tyres/patch-parts.ts) and the short articles of the types. The words of the cut tyre and of some of the
+// English of a type of tyre close by (src/ui/tyres/type-page.ts): the page, the scene of the patch (patch-*.ts) and its parts
+// (src/scene/tyres/patch-parts.ts); the articles are tyres-types.ts. The words of the cut tyre and of some of the
 // curves are the suspensions' scene's (suspension-tyre.ts), which the page registers too.
 export const TYRES_PATCH_EN: Record<string, string> = {
   // The page.
@@ -112,16 +112,8 @@ export const TYRES_PATCH_EN: Record<string, string> = {
   'Колесо': 'Wheel',
   'Диск, на якому сидить шина. Його діаметр тут як в авто, а ширину взято частиною ширини шини, це оцінка для малюнка.': 'The rim the tire sits on. Its diameter is the car’s, and its width is taken as a share of the tire’s width, an estimate for the picture.',
 
-  // The types.
-  'Швидка літня шина: м’якша суміш, ніж у звичайної, широкі суцільні ребра протектора посередині й чотири канавки для води. Вона вже тепла на звичайній дорозі, тому тримає з перших метрів, а на снігу й на льоду майже безпорадна.': 'A fast summer tire: a softer compound than an ordinary one, wide solid ribs in the middle of the tread and four grooves for water. An ordinary road already has it warm enough, so it holds from the first meters, but on snow and ice it is all but helpless.',
-  'Напівслік: шина для треку, на якій дозволено приїхати на трек дорогою. Канавок мало, блоки великі, тож протектор менше гнеться й тримає більше. Платить вона за це холодом і водою: поки гума не прогрілась, вона тримає помітно гірше, ніж уміє.': 'A semi-slick: a track tire that may be driven to the track on the road. It has few grooves and large blocks, so the tread bends less and holds more. It pays for that in cold and water: until the rubber has warmed up it holds noticeably less than it can.',
-  'Слік: протектор без жодної канавки. Уся пляма працює на сухому, блокам нема куди гнутися. На мокрому воді нема куди дітися, тож шина спливає раніше за будь-яку з канавками, а холодна тримає гірше. Це шина лише для треку.': 'A slick: a tread without a single groove. The whole patch works in the dry, and there are no blocks to bend. In the wet the water has nowhere to go, so the tire floats up earlier than any with grooves, and a cold one holds less. It is a tire for the track only.',
-  'Шина старого зразка: вузькі суцільні ребра, висока боковина й гума минулих десятиліть. Тримає менше за сучасну, а наскільки саме, це наша оцінка: відкритих тестів таких шин ми не знайшли. Каркас у них часто діагональний, його можна поставити внизу «Налаштувати».': 'A tire of the old kind: narrow solid ribs, a tall sidewall and rubber of decades past. It holds less than a modern one, and by how much is our estimate: we found no open tests of such tires. Their carcass is often bias-ply, which you can choose at the bottom of “Setup”.',
-  'з вторинного джерела': 'from a secondary source',
-  'оцінка': 'estimate',
-  'Тертя на сухому': 'Friction in the dry',
-  'Протектор працює': 'The tread works at',
-  'Новий протектор': 'New tread',
-  'Протектор, що відводить воду': 'Tread that drains water',
-  'Тип, а не марка: у межах одного типу шини різних виробників різняться між собою не менше, ніж сусідні типи.': 'A type, not a brand: within one type the tires of different makers differ no less than neighboring types do.',
+  // The ways on from the page.
+  'Що написано на шині': 'What is written on a tire',
+  'Поруч з іншими типами в одному повороті': 'Beside the other types in one bend',
+  'Як вона гальмує': 'How it brakes',
 };
