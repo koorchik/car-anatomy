@@ -44,11 +44,12 @@ export function shareOf(d: BrakeDesign): number {
   return forceShare(brakesToSpec(d), { front: M(front), rear: M(rear) });
 }
 
-/** The design with rear pistons that give the front axle a share of the force: the torque goes with the square of the bore. */
+/** The design with rear pistons, or a drum's cylinder, that give the front axle a share of the force: the torque goes with the square of the bore. */
 export function withFrontShare(d: BrakeDesign, share: number): BrakeDesign {
   const now = shareOf(d);
-  const bore = d.boreMmR * Math.sqrt((((1 - share) / share) * now) / (1 - now));
-  return editBrakes(d, { boreMmR: Math.round(bore * 100) / 100 });
+  const key = d.brakeR === 'drum' ? 'cylinderMmR' : 'boreMmR';
+  const bore = d[key] * Math.sqrt((((1 - share) / share) * now) / (1 - now));
+  return editBrakes(d, { [key]: Math.round(bore * 100) / 100 });
 }
 
 /** GT4 on drums all round, as large as a wide shoe makes sense in: what a modern car would do on the brakes of the fifties. */

@@ -66,6 +66,11 @@ export class FlatOut {
     });
   }
 
+  /** The car has been built anew under the event: its marks go on it, until the new stop comes. */
+  redraw(model: BalanceModel): void {
+    if (this.on && this.record) model.setRun(new SkidTrails(this.record, model.wheelsFromCg));
+  }
+
   stop(model: BalanceModel | null): void {
     if (this.on) model?.setRun(null);
     this.on = false;

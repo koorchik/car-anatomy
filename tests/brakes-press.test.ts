@@ -4,6 +4,10 @@
 
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { paramRange } from '../src/brake-designer/constraints.ts';
+import type { BrakeDesign } from '../src/brake-designer/design.ts';
+import { editBrakes } from '../src/brake-designer/edit.ts';
+import { brakesToSpec } from '../src/brake-designer/to-spec.ts';
 import { fixedSplitLimit } from '../src/brakes/balance.ts';
 import { Hydraulics, newHydraulicState, noFaults } from '../src/brakes/hydraulics.ts';
 import { FMVSS_135, newPedalState, PedalChain, TEST_PEDAL, type PedalCar } from '../src/brakes/press.ts';
@@ -20,9 +24,10 @@ import { FOOT_SCALE, NEAR, PressModel, ROAD_SCALE } from '../src/scene/brakes/pr
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { PHONE_DRAWS } from '../src/scene/car/road-look.ts';
 import { chainLabels, type ChainLabel } from '../src/ui/brakes/press-chain.ts';
-import { BREAKS, choosesPedal, clampPress, factoryPress, pressFromQuery, pressQuery, pressRanges, pressSpec, writeFaults, type PressSetup } from '../src/ui/brakes/press-setup.ts';
+import { BREAKS, clampPress, factoryPress, pressFromQuery, pressQuery, writeFaults, type PressSetup } from '../src/ui/brakes/press-setup.ts';
 import { pressEstimates } from '../src/ui/brakes/record-facts.ts';
 import { sceneModule } from '../src/ui/brakes/scenes.ts';
+import { BY_WIRE_OPTION, brakesB, editOnPage, pageOptions, withOption } from '../src/ui/brakes/page-brakes.ts';
 import { factorySetup, setupFromQuery, setupQuery } from '../src/ui/brakes/setup.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
 import { G } from '../src/vehicle/constants.ts';
@@ -39,32 +44,37 @@ const CASES: readonly PageCase[] = BRAKE_PAGE_IDS.map((id) => {
   const body = carBodyById(page.car)!;
   const own = brakesOf(page.car)!.spec;
   const radii = tyreRadiiM(body);
-  return { id, own, car: { ...brakeCarOf(body), radii: { front: M(radii.front), rear: M(radii.rear) }, mu: tyreGrip(body, page.balance!.tyre, 'dry').mu }, factory: factoryPress(own) };
+  return { id, own, car: { ...brakeCarOf(body), radii: { front: M(radii.front), rear: M(radii.rear) }, mu: tyreGrip(body, page.balance!.tyre, 'dry').mu }, factory: factoryPress(page.car) };
 });
+/** A brake of the page's car with one thing changed on its panel. */
+const made = ({ factory }: PageCase, key: keyof BrakeDesign, value: BrakeDesign[keyof BrakeDesign]): BrakeDesign => editOnPage(factory.brakes, key, value);
+const wired = ({ factory: { brakes } }: PageCase): BrakeDesign => withOption(brakes, pageOptions(brakes.car).find((o) => o.id === BY_WIRE_OPTION)!);
 const of = (id: BrakePageId): PageCase => CASES.find((c) => c.id === id)!;
 
 /** What the scene works out for a setup under a foot. */
-function pressed({ own, car, factory }: PageCase, change: Partial<PressSetup>, foot: number) {
+function pressed({ car, factory }: PageCase, change: Partial<PressSetup>, foot: number) {
   const setup = { ...factory, ...change };
-  const spec = pressSpec(own, setup);
+  const spec = brakesToSpec(setup.brakes);
   const chain = new PedalChain(spec, car);
   const faults = writeFaults(setup, noFaults());
   return { setup, spec, chain, faults, state: chain.solve(N(foot), faults, newPedalState()) };
 }
 
 /** Every setup that breaks or changes one thing, for the car's own ways of being built. */
-function changes({ own, factory }: PageCase): Array<Partial<PressSetup>> {
-  const { pistonFrontMm, pistonRearMm } = pressRanges(own);
+function changes(page: PageCase): Array<Partial<PressSetup>> {
+  const { own, factory } = page;
+  const { brakes } = factory;
   const other = own.circuits === 'diagonal' ? ('front-rear' as const) : ('diagonal' as const);
+  const rear = brakes.brakeR === 'drum' ? ('cylinderMmR' as const) : ('boreMmR' as const);
   return [
     { boosterFailed: true },
     { broken: 'first' },
     { broken: 'second' },
-    { circuits: other, broken: 'first' },
-    { airCm3: 8, ...(choosesPedal(own) ? { boosterFailed: true } : {}) },
-    { pistonFrontMm: pistonFrontMm.max },
-    { pistonRearMm: pistonRearMm.min },
-    ...(choosesPedal(own) ? [{ pedal: factory.pedal === 'wire' ? ('fluid' as const) : ('wire' as const) }] : []),
+    { brakes: made(page, 'circuits', other), broken: 'first' },
+    { airCm3: 8 },
+    { brakes: made(page, brakes.brakeF === 'drum' ? 'cylinderMmF' : 'boreMmF', paramRange(brakes, brakes.brakeF === 'drum' ? 'cylinderMmF' : 'boreMmF').max) },
+    { brakes: made(page, rear, paramRange(brakes, rear).min) },
+    ...(own.regen ? [{ brakes: wired(page) }] : []),
   ];
 }
 
@@ -100,9 +110,10 @@ describe.each(CASES)('the chain of $id', (page) => {
   it('leaves nothing at the wheels of a broken circuit, and the others what they had', () => {
     const whole = pressed(page, {}, 120).state;
     for (const circuits of ['front-rear', 'diagonal'] as const) {
-      const sound = pressed(page, { circuits }, 120).state;
+      const brakes = made(page, 'circuits', circuits);
+      const sound = pressed(page, { brakes }, 120).state;
       for (const broken of ['first', 'second'] as const) {
-        const { state } = pressed(page, { circuits, broken }, 120);
+        const { state } = pressed(page, { brakes, broken }, 120);
         const first = circuits === 'front-rear' ? [FL, FR] : [FL, RR];
         for (const w of [FL, FR, RL, RR]) {
           const lost = first.includes(w) === (broken === 'first');
@@ -122,7 +133,7 @@ describe.each(CASES)('the chain of $id', (page) => {
     for (const change of changes(page)) expect(figures(change), JSON.stringify(change)).not.toEqual(figures({}));
     // How the circuits go shows only once one of them is lost.
     const other = page.own.circuits === 'diagonal' ? 'front-rear' : 'diagonal';
-    expect(figures({ circuits: other, broken: 'second' })).not.toEqual(figures({ broken: 'second' }));
+    expect(figures({ brakes: made(page, 'circuits', other), broken: 'second' })).not.toEqual(figures({ broken: 'second' }));
   });
 
   it('slows by no more than the brakes ask, nor than the tyres hold', () => {
@@ -162,16 +173,17 @@ describe.each(CASES)('the chain of $id', (page) => {
   });
 
   it('finds that first lock whatever pistons the visitor takes and whatever is lost', () => {
-    const { own, factory, car } = page;
-    const ranges = pressRanges(own);
+    const { factory, car } = page;
+    const { brakes } = factory;
+    const [front, rear] = [brakes.brakeF === 'drum' ? 'cylinderMmF' : 'boreMmF', brakes.brakeR === 'drum' ? 'cylinderMmR' : 'boreMmR'] as const;
     const between = ({ min, max }: { min: number; max: number }): number[] => [0, 0.25, 0.5, 0.75, 1].map((k) => min + (max - min) * k);
     const state = newPedalState();
-    for (const pistonFrontMm of between(ranges.pistonFrontMm))
-      for (const pistonRearMm of between(ranges.pistonRearMm))
-        for (const change of [{}, { boosterFailed: true }, { broken: 'first' as const }, { circuits: 'diagonal' as const, broken: 'second' as const }]) {
-          const setup = { ...factory, pistonFrontMm, pistonRearMm, ...change };
+    for (const frontMm of between(paramRange(brakes, front)))
+      for (const rearMm of between(paramRange(brakes, rear)))
+        for (const { circuits = brakes.circuits, ...change } of [{}, { boosterFailed: true }, { broken: 'first' as const }, { circuits: 'diagonal' as const, broken: 'second' as const }]) {
+          const setup = { ...factory, brakes: editBrakes(brakes, { [front]: frontMm, [rear]: rearMm, circuits }), ...change };
           // Any of the cars, as if it had no ABS.
-          const chain = new PedalChain({ ...pressSpec(own, setup), abs: false }, car);
+          const chain = new PedalChain({ ...brakesToSpec(setup.brakes), abs: false }, car);
           const faults = writeFaults(setup, noFaults());
           const best = chain.hardest(TEST_PEDAL, faults);
           /** What the axles' wheels ask of their tyres under a foot: force over load. */
@@ -226,8 +238,8 @@ describe('what the scene tells', () => {
   it('the front circuit of the LuAZ takes almost everything with it, a crossed one half', () => {
     const whole = asks('drum', {}, 200);
     expect(asks('drum', { broken: 'first' }, 200) / whole).toBeLessThan(0.2);
-    expect(asks('drum', { circuits: 'diagonal', broken: 'first' }, 200)).toBeGreaterThan(asks('drum', { broken: 'first' }, 200));
-    const { state } = pressed(of('floating'), { circuits: 'diagonal', broken: 'first' }, 200);
+    expect(asks('drum', { brakes: made(of('drum'), 'circuits', 'diagonal'), broken: 'first' }, 200)).toBeGreaterThan(asks('drum', { broken: 'first' }, 200));
+    const { state } = pressed(of('floating'), { brakes: made(of('floating'), 'circuits', 'diagonal'), broken: 'first' }, 200);
     expect(state.askedG / asks('floating', {}, 200)).toBeCloseTo(0.5, 9);
   });
 
@@ -263,10 +275,11 @@ describe('what the scene tells', () => {
 
   it('the pump of a by-wire pedal feels no air, and a failed one leaves the foot alone', () => {
     const page = of('blended');
-    expect(page.factory.pedal).toBe('wire');
-    const wire = pressed(page, {}, 100);
-    expect(pressed(page, { airCm3: 10 }, 100).state.line.pedalTravelM).toBe(wire.state.line.pedalTravelM);
-    const failed = pressed(page, { boosterFailed: true }, 100);
+    const brakes = wired(page);
+    expect(page.factory.brakes.booster).not.toBe('by-wire');
+    const wire = pressed(page, { brakes }, 100);
+    expect(pressed(page, { brakes, airCm3: 10 }, 100).state.line.pedalTravelM).toBe(wire.state.line.pedalTravelM);
+    const failed = pressed(page, { brakes, boosterFailed: true }, 100);
     const plain = new Hydraulics({ ...wire.spec, booster: { kind: 'none' } }).solve(N(100), newHydraulicState());
     expect([...failed.state.line.pressure]).toEqual([...plain.pressure]);
     expect(failed.state.askedG).toBeGreaterThan(0);
@@ -280,28 +293,26 @@ describe('what the scene tells', () => {
 describe('what the visitor sets', () => {
   it.each(CASES)('of $id comes back from the address, beside what another scene put there', (page) => {
     expect(pressQuery(page.factory, page.factory, undefined)).toEqual({ b: null });
-    const balance = factorySetup(page.car, brakePage(page.id)!.balance!);
-    const theirs = { ...balance, bootKg: 100 };
+    const balance = factorySetup(page.factory.brakes.car, brakePage(page.id)!.balance!);
     for (const change of changes(page)) {
       const setup = { ...page.factory, ...change };
-      const both = pressQuery(setup, page.factory, setupQuery(theirs, balance).b ?? undefined).b!;
-      expect(pressFromQuery({ b: both }, page.factory, page.own)).toEqual(setup);
+      const theirs = { ...balance, brakes: setup.brakes, bootKg: 100 };
+      const b = brakesB(setup.brakes, undefined) ?? undefined;
+      const both = pressQuery(setup, page.factory, setupQuery(theirs, balance, b).b ?? undefined).b!;
+      expect(pressFromQuery({ b: both }, page.factory)).toEqual(setup);
       expect(setupFromQuery({ b: both }, balance)).toEqual(theirs);
       // The other scene writes its own fields back and keeps these.
-      expect(pressFromQuery({ b: setupQuery(balance, balance, both).b! }, page.factory, page.own)).toEqual(setup);
+      expect(pressFromQuery({ b: setupQuery(balance, balance, both).b! }, page.factory)).toEqual(setup);
     }
   });
 
-  it.each(CASES)('of $id takes nothing impossible from a link, and offers only what can be built', ({ own, factory }) => {
-    expect(pressFromQuery({ b: 'not-a-code' }, factory, own)).toEqual(factory);
-    const ranges = pressRanges(own);
-    const wild = clampPress({ pedal: 'thought', boosterFailed: 'yes', broken: 'all', circuits: 7, airCm3: -3, pistonFrontMm: 1e9, pistonRearMm: Number.NaN }, factory, own);
-    expect(wild).toEqual({ ...factory, pistonFrontMm: ranges.pistonFrontMm.max });
-    // Only where motors brake too is there a pedal to choose.
-    expect(clampPress({ pedal: 'wire' }, factory, own).pedal).toBe(choosesPedal(own) ? 'wire' : 'fluid');
-    expect(ranges.pistonFrontMm.min).toBeLessThan(factory.pistonFrontMm);
-    expect(ranges.pistonRearMm.max).toBeGreaterThan(factory.pistonRearMm);
+  it.each(CASES)('of $id takes nothing impossible from a link', ({ factory }) => {
+    expect(pressFromQuery({ b: 'not-a-code' }, factory)).toEqual(factory);
+    const wild = clampPress({ boosterFailed: 'yes', broken: 'all', airCm3: -3, brakes: { circuits: 7, boreMmF: Number.NaN } }, factory);
+    expect(wild).toEqual(factory);
     expect(BREAKS).toContain(factory.broken);
+    // What is not there cannot fail.
+    expect(clampPress({ boosterFailed: true, brakes: { booster: 'none' } }, factory).boosterFailed).toBe(false);
   });
 });
 
@@ -315,7 +326,7 @@ describe('the picture', () => {
   });
 
   it.each(CASES)('of $id has a place for every label, an arrow as long as its force, and keeps a phone’s draws', (page) => {
-    for (const change of choosesPedal(page.own) ? [{}, { pedal: 'fluid' as const }] : [{}]) {
+    for (const change of page.own.regen ? [{}, { brakes: wired(page) }] : [{}]) {
       const p = pressed(page, change, 180);
       const model = new PressModel(p.spec);
       const frame = { state: p.state, footN: N(180), faults: p.faults, time: S(0) };

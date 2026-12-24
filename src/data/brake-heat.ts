@@ -36,6 +36,8 @@ export interface HeatRequest {
   car: string;
   /** One of the car's `options` (BrakeOption.id); by default the brakes of the record itself, on the GT4 its ceramic discs. */
   option?: string | null;
+  /** Brakes of a panel in place of the car's: `option` is then not read, and `change` is made on these. */
+  spec?: BrakeSpec;
   tyre?: TyreId;
   surface?: SurfaceId;
   run: ({ kind: 'stops' } & Partial<StopsProtocol>) | ({ kind: 'descent' } & Partial<DescentProtocol>) | ({ kind: 'laps' } & Partial<LapsProtocol>);
@@ -156,7 +158,7 @@ export function stopsFrom(id: string, again: HeatCar | null = null): Ms {
 /** The run of a request, to be advanced. The same request gives the same bits. */
 export function heatRunOf(request: HeatRequest): HeatRun {
   const { car: id, option, tyre, surface, run, heat, change, rearLoadKg = 0 } = request;
-  const spec = changedBrakes(brakeSpecOf(id, option), change);
+  const spec = changedBrakes(request.spec ?? brakeSpecOf(id, option), change);
   const loaded = (car: HeatCar): HeatCar => (rearLoadKg > 0 ? withLoad(car, Kg(rearLoadKg)) : car);
   if (run.kind === 'laps') return lapsRun(loaded(lapCarOf(id, tyre)), spec, heatLapOf(id, tyre), run, heat);
   const car = loaded(heatCarOf(id, tyre, surface));
