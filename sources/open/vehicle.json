@@ -46,7 +46,7 @@
   "src/vehicle/lap-trace-follow.ts": 1,
   "src/vehicle/lap-trace-load.ts": 5,
   "src/vehicle/lap.ts": 5,
-  "src/vehicle/launch-driver.ts": 16,
+  "src/vehicle/launch-driver.ts": 18,
   "src/vehicle/lift.ts": 1,
   "src/vehicle/mass.ts": 1,
   "src/vehicle/packaging.ts": 2,
