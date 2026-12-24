@@ -65,6 +65,11 @@ export const BRAKE_CATALOGUE: SectionCatalogue = {
   keep: ['s', 'g', 't'],
   table: async () => ({
     intro: t('Чим гальмо притискає колодки, кожне на справжньому авто. Числа — розрахунок моделі, а не дані виробників.'),
+    banner: {
+      href: '#/brakes/designer',
+      title: t('Сконструюй свої гальма'),
+      text: t('Обери диски, поршні й головний циліндр справжньому авто, а тоді зупини його й порівняй із заводськими.'),
+    },
     cards: BRAKE_PAGES.map((page) => {
       const car = carBodyById(page.car)!;
       return {
