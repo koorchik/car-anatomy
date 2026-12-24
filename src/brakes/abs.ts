@@ -6,7 +6,10 @@
 //          most a car on road tyres does itself: the wheel is on its way to locking. 450 bar/s on the first application,
 //          where the pedal has overshot most, 250 bar/s afterwards, until the wheel gains speed for certain or its slip
 //          is gone. Held at the first sign of recovery instead, the wheel slides past the peak for longer and the tyre
-//          takes a tenth more of the heat, for a stop that is no more than 1 % shorter;
+//          takes a tenth more of the heat, for a stop that is no more than 1 % shorter. Under FULL_FLOW_PA the fluid
+//          leaves the slower the less there is, by the root of its pressure, as through any orifice. On ice a wheel
+//          locks at a few bar, and at the rate of a dry road every dump would empty its brake and the next build would
+//          overshoot, all four wheels in step;
 //   hold   while the wheel comes back; one that stops coming back, still deep in the slide, is dumped again (on ice a
 //          wheel has little force to turn it);
 //   build  once the slip is under the peak: at 300 bar/s to 95 % of the pressure at which the wheel broke away, then
@@ -32,6 +35,9 @@
 // ice has next to nothing to add, and the one beside it must not be let go early.
 // At a crawl the low peak would be of no use: the tyre takes up its slip so much later than the wheel (SLOW_TYRE_S) that
 // every stroke of the valves passes it, and the wheel would be let go all the time. There the dry peak comes back.
+// Not so on ice. The carcass gives way in proportion to the force, so a tyre that ice lets hold a twentieth of the load
+// has its whole slip after a twentieth of the bend and hardly lags, and at the dry peak it would slide the whole stop.
+// Below SLIPPERY_SHARE of the dry grip the lag therefore counts less, in proportion to the share.
 //
 // EBD, below that: nothing but the rear axle held back when it slips more than the front one, so the rear tyres are
 // used as much as the front ones and never lock first. It compares the two axles and needs no speed. Beside an anti-lock
@@ -55,6 +61,8 @@ export const RELEASE_DECEL_G = 1.2;
 export const FIRST_DUMP_PA_S = 450 * PA_PER_BAR;
 /** @source brakes/abs-thresholds */
 export const DUMP_PA_S = 250 * PA_PER_BAR;
+/** Under this pressure a dump slows down, Pa: Δp ∝ q² of an orifice [ours: from 10 to 40 bar the way on ice and snow is much the same]. @source brakes/abs-low-pressure */
+export const FULL_FLOW_PA = 20 * PA_PER_BAR;
 /** @source brakes/abs-thresholds */
 export const RETURN_PA_S = 300 * PA_PER_BAR;
 /** @source brakes/abs-thresholds */
@@ -68,11 +76,13 @@ export const PROBE_PA_S2 = 1500 * PA_PER_BAR;
 /** Share of the peak slip the tyre itself must have taken up before a wheel counts as breaking away [ours]. @source brakes/abs-thresholds */
 const TAKEN_SHARE = 0.5;
 /** The least share of the dry peak slip the unit goes down to, and how late the share follows the deceleration, s [ours]. @source brakes/abs-thresholds */
-const LEAST_SHARE = 0.2;
+const LEAST_SHARE = 0.05;
 /** @source brakes/abs-thresholds */
 export const LEARNS_S = 0.2;
 /** The peak is the dry one again where a tyre takes this long to take up its slip, s: its relaxation length over the speed [ours]. @source brakes/abs-thresholds */
 const SLOW_TYRE_S = 0.1;
+/** On a road that gives less than this share of the dry grip the tyre's lag counts in proportion to the share [ours: from 0.2 on up some tyres on snow and ice at 30 km/h need a longer way again]. @source brakes/abs-thresholds */
+const SLIPPERY_SHARE = 0.15;
 /** A wheel that gains speed by this much, g, has turned back for certain, and the dump ends [ours]. @source brakes/abs-thresholds */
 const RECOVERS_G = 2;
 /** Below this speed the anti-lock lets the wheels lock, m/s: the slip has no meaning there [estimate]. @source brakes/abs-thresholds */
@@ -145,13 +155,14 @@ export class AntiLockControl implements BrakeController {
 
   /** The slip at which the unit takes a wheel's tyre to hold the most on this road at this speed. */
   private peakNow(w: number, ground: number): number {
-    const lag = this.relax[w]! / (SLOW_TYRE_S * Math.max(ABS_MIN_MS, ground));
-    const slow = Math.min(1, lag ** 3);
     const left = w - (w % 2);
     const a = this.stood[left]!;
     const b = this.stood[left + 1]!;
     const better = a + b > 0 ? (2 * Math.max(a, b)) / (a + b) : 1;
     const share = Math.min(1, Math.max(LEAST_SHARE, this.road * better));
+    const bends = Math.min(1, share / SLIPPERY_SHARE);
+    const lag = (bends * this.relax[w]!) / (SLOW_TYRE_S * Math.max(ABS_MIN_MS, ground));
+    const slow = Math.min(1, lag ** 3);
     return (share + (1 - share) * slow) * this.peak[w]!;
   }
 
@@ -179,7 +190,7 @@ export class AntiLockControl implements BrakeController {
         } else if (this.phase[w] === PHASE.build) this.build(w, asked, dt);
         break;
       case PHASE.dump:
-        this.cap[w] = Math.max(0, this.cap[w]! - (this.first[w] ? FIRST_DUMP_PA_S : DUMP_PA_S) * dt);
+        this.cap[w] = Math.max(0, this.cap[w]! - (this.first[w] ? FIRST_DUMP_PA_S : DUMP_PA_S) * Math.sqrt(Math.min(1, sense.pressure[w]! / FULL_FLOW_PA)) * dt);
         if (!deep || accel > RECOVERS_G * G) this.phase[w] = PHASE.hold;
         break;
       default:

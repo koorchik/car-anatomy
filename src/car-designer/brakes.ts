@@ -13,7 +13,7 @@ import { overrunOf } from '../brakes/runs/overrun.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import { M } from '../brakes/units.ts';
 import { discRoomMm, drumRoomMm, factoryBrakes, rimOfTyre } from '../brake-designer/defaults.ts';
-import { axleOf, ENDS, type BrakeDesign } from '../brake-designer/design.ts';
+import { axleOf, ENDS, type AxleEnd, type BrakeDesign } from '../brake-designer/design.ts';
 import type { BrakeDonor } from '../brake-designer/donor.ts';
 import { discKg, evaluateSteps, type BrakePerformance } from '../brake-designer/evaluate.ts';
 import { brakesToSpec } from '../brake-designer/to-spec.ts';
@@ -34,6 +34,27 @@ export const brakesOfBuild = (b: Pick<CarBuild, 'donor' | 'brakes'>): BrakeDesig
 
 /** The brakes the live drive works through: the build's design, or its donor's record; null where the site has only typical ones. */
 export const knownSpec = (b: Pick<CarBuild, 'donor' | 'brakes'>): BrakeSpec | null => (b.brakes ? brakesToSpec(b.brakes.design) : (brakesOf(b.donor)?.spec ?? null));
+
+/** The disc or the drum of an axle across, mm. */
+const acrossMm = (d: BrakeDesign, end: AxleEnd): number => (d[`brake${end}`] === 'disc' ? d[`outerMm${end}`] : 2 * d[`drumMm${end}`]);
+
+/** An axle whose brakes were made smaller for the rims of another car. */
+export interface RefittedAxle {
+  readonly end: AxleEnd;
+  readonly kind: BrakeDesign['brakeF'];
+  readonly wasMm: number;
+  readonly nowMm: number;
+}
+
+/**
+ * What a change of the donor did to the brakes that stayed in the build: the axles where the new rims took some of the
+ * size. Null where no brakes moved.
+ */
+export function brakesMoved(was: Pick<CarBuild, 'donor' | 'brakes'>, now: Pick<CarBuild, 'donor' | 'brakes'>): readonly RefittedAxle[] | null {
+  if (was.donor === now.donor || !was.brakes || !now.brakes) return null;
+  const [a, b] = [was.brakes.design, now.brakes.design];
+  return ENDS.map((end) => ({ end, kind: b[`brake${end}`], wasMm: acrossMm(a, end), nowMm: acrossMm(b, end) })).filter((x) => Math.round(x.wasMm) !== Math.round(x.nowMm));
+}
 
 /** What the discs or drums of each axle weigh more than the donor's, kg, both wheels together [the hats are estimates]. */
 export function brakesChange(b: Pick<CarBuild, 'donor' | 'brakes'>): { readonly frontKg: number; readonly rearKg: number } {

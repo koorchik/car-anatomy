@@ -41,7 +41,8 @@ function baked(mesh: THREE.InstancedMesh): THREE.BufferGeometry {
 /** The instanced parts want a material to be built with; nothing is ever drawn with this one. */
 const UNSEEN = new THREE.MeshBasicMaterial();
 
-function painted(parts: ReadonlyArray<readonly [color: string, geometry: THREE.BufferGeometry]>): THREE.BufferGeometry {
+/** Parts fused into one mesh, each with its colour on its vertices. */
+export function painted(parts: ReadonlyArray<readonly [color: string, geometry: THREE.BufferGeometry]>): THREE.BufferGeometry {
   const c = new THREE.Color();
   const out = mergeGeometries(
     parts.map(([color, geometry]) => {
