@@ -71,15 +71,15 @@ export const BRAKE_ON = 0.02;
 const OPEN_SHARE = 1e-3;
 /** The halfshaft's dog goes in with less slip than this between its halves, rad/s of the wheel [estimate: a small dog's teeth]. */
 export const DECOUPLER_IN_SLIP = 2;
-/** A slippery road is let go of once the whole drive is less than this share of what the driven axle has shown to hold [estimate]. */
+/** A slippery road is let go of once the whole drive is less than this share of what the driven axle has shown to hold [estimate]. @source drivetrains/coupling-memory */
 export const LET_GO_SHARE = 0.8;
-/** The driven shaft counts as spinning its tyres only while it carries more than this share of the whole drive [estimate: below the grip of ice on any hill a car climbs]. */
+/** The driven shaft counts as spinning its tyres only while it carries more than this share of the whole drive [estimate: below the grip of ice on any hill a car climbs]. @source drivetrains/coupling-memory */
 const SWING_SHARE = 0.1;
-/** On such a road the plates hold this many times what has to cross them, so that they do not slip [estimate]. */
+/** On such a road the plates hold this many times what has to cross them, so that they do not slip [estimate]. @source drivetrains/coupling-memory */
 const CLAMP_MARGIN = 1.2;
-/** The control reads the shafts' torques as means over this long, s: past the driveline's own swinging, some 3 Hz [estimate]. */
+/** The control reads the shafts' torques as means over this long, s: past the driveline's own swinging, some 3 Hz [estimate]. @source drivetrains/coupling-memory */
 const TORQUE_MEAN_S = 0.3;
-/** Lag of the plates as nobody needs the axle any more, s: letting go has time, unlike closing [estimate]. */
+/** Lag of the plates as nobody needs the axle any more, s: letting go has time, unlike closing [estimate]. @source drivetrains/coupling-memory */
 export const RELEASE_LAG_S = 0.2;
 export { DECOUPLE_ESTIMATE, LET_GO_ESTIMATE } from '../decouple-estimates.ts';
 
