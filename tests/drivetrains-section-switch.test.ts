@@ -3,6 +3,7 @@
 // places on `from === null` alone came from the menu without its body class, its panels and its keys, with the 3D
 // stage's hints over the race. The DOM here is a stand-in that answers everything; the pictures are not drawn.
 
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseRoute } from '../src/shell/routes.ts';
 import type { SectionContext } from '../src/shell/section.ts';
@@ -113,5 +114,16 @@ describe('coming to the comparison', () => {
     section.enter(parseRoute('#/drivetrains?c=bmw-m3-e30'), here);
     expect(shell.frames).toBe(1);
     expect(there()).toBe(true);
+  });
+});
+
+describe("the dash's height on the body", () => {
+  // dashPx() writes the height itself. Asked for the value to borrow with, it wrote before what stood there was read, so
+  // the page gave its own height back on leaving, and the car's overview after it stood over an empty band.
+  it('is borrowed with a value that writes nothing', () => {
+    const files = readdirSync('src/ui', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts'));
+    const borrowing = files.flatMap((f) => readFileSync(`src/ui/${f}`, 'utf8').split('\n').filter((line) => line.includes('this.borrow(') && line.includes("'--dash-h'")).map((line) => ({ f, line })));
+    expect(borrowing.length).toBeGreaterThanOrEqual(5);
+    expect(borrowing.filter(({ line }) => line.includes('dashPx(')).map(({ f }) => f)).toEqual([]);
   });
 });
