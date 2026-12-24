@@ -273,7 +273,8 @@ describe('the hump', () => {
     expect(drawnEnd(false)).toBeGreaterThan(0.02);
     // The picture has room for all of both ways.
     const [, top, , height] = /viewBox="([^"]+)"/.exec(roadControlsHtml('spring', choice, false))![1]!.split(' ').map(Number);
-    for (const way of Object.values(road.reading.swing!)) {
+    const { body, wheel } = road.reading.swing!;
+    for (const way of [body, wheel]) {
       const ys = swingPath(way).slice(1).split('L').map((point) => Number(point.split(' ')[1]));
       expect(Math.min(...ys)).toBeGreaterThan(top!);
       expect(Math.max(...ys)).toBeLessThan(top! + height!);
