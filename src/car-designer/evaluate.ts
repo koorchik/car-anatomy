@@ -630,8 +630,9 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
     return resolveGearboxDesign({ ...twin, clampN: clampToHold(twin, nm) });
   };
   if (kind === 'ideal') gearboxDesign = holding(gearboxDesign);
+  // The donor's own line follows from the design, unless the build gave its axles a size each.
   const run = (d: GearboxDesign): GearboxPerformance =>
-    remember(gearboxes, JSON.stringify([d, designEngine?.key ?? null, ...(build.driveline ? [line] : [])]), () => evaluateGearbox(d, designEngine, line));
+    remember(gearboxes, JSON.stringify([d, designEngine?.key ?? null, ...(build.driveline || line?.tyres ? [line] : [])]), () => evaluateGearbox(d, designEngine, line));
   // The core of a driveline, and its masses, are a heavy part of their own.
   if (line) {
     lineModel(gearboxDesign, line, designEngine);
