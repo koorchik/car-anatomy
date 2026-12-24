@@ -358,6 +358,9 @@ export const HEAT_WAY = { vanes: '#62c6ec', air: '#bfe6ff', light: '#ff7d9c', hu
 /** The curves of the scene 'Heat' over time: the disc through and on its face, the pedal and the braking, and a remembered set beside them. */
 export const HEAT_CURVE = { bulk: '#ff7a1a', surface: '#ffd2a1', pedal: '#ff7d9c', decel: '#62c6ec', remembered: '#b8c4cf' } as const;
 
+/** The discs of the two axles beside each other in one chart: the front ones take the most of the heat. */
+export const DISC_AXLE = { front: HEAT_CURVE.bulk, rear: '#62c6ec' } as const;
+
 /**
  * Temperature paint, as track mechanics put it on a disc (AP Racing, docs/research/brakes.md, 4): each dab turns once
  * at its temperature and never back.
@@ -374,6 +377,13 @@ export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0', grav
 /** The ways of two cars over a split road (src/scene/brakes/split-model.ts) and on its plan: this stop's, and the one it is laid beside. */
 export const SPLIT_TRACE = { now: '#ff7a1a', other: '#f4e9c8' } as const;
 
+/**
+ * Standing water under a tyre (src/scene/tyres/water-model.ts), in its chart and over it: the film on the road, the wedge
+ * that carries the tread, the foam and the drops; `dry` is the part of the patch that still stands on the road, the green
+ * of the tread that sticks.
+ */
+export const ROAD_WATER = { film: '#3d8fc4', wedge: '#4fc3ff', foam: '#e6f6ff', dry: '#43c46b' } as const;
+
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';
 
@@ -388,6 +398,12 @@ export const GRIP_LIMIT = '#ece6d6';
  * before, so that the three are told apart in greys and by an eye that mixes red and green.
  */
 export const TYRE_HEAT = { cold: '#2448b8', working: '#178a4e', overheated: '#ff8248' } as const;
+
+/** The scene «Rubber»: where a tread block rests on the road, and the water between it and ice. */
+export const RUBBER_SCENE = { touch: '#ffd23d', water: '#3f9fe0' } as const;
+
+/** The ghosts of the laps against the clock, on the road, in the strip of laps and in the words: the seats in order. */
+export const TYRE_GHOST: readonly string[] = ['#f2c14e', '#62c6ec', '#c98bff'];
 
 /**
  * Who slows the car in the brakes' scene 'Regeneration', in its column, its chart, its arrows and its balls of energy: the

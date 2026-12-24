@@ -21,7 +21,7 @@ const mm = (m: number): number => Math.round(m * 1e6) / 1e3;
  *  box: a box with a centre link and an idler arm steers an independent axle too. */
 const steeredBy = (gear: AxleParams['steeringGear'], end: AxleEnd): Partial<AxleParams> => (end === 'F' ? { steeringGear: gear } : {});
 
-/** The typical values of a layout's own parameters on one end of the car. */
+/** The typical values of a layout's own parameters on one end of the car. @source suspension/typical-chassis */
 export function layoutDefaults(layout: DesignLayout, end: AxleEnd): Partial<AxleParams> {
   const axle = end === 'F' ? 'front' : 'rear';
   switch (layout) {
@@ -103,7 +103,8 @@ export function layoutDefaults(layout: DesignLayout, end: AxleEnd): Partial<Axle
   }
 }
 
-/** Every axle parameter at a typical value, before the layout's own (layoutDefaults). */
+/** Every axle parameter at a typical value, before the layout's own (layoutDefaults).
+ *  @source suspension/typical-chassis */
 function baseAxle(end: AxleEnd): AxleParams {
   const front = end === 'F';
   return {
@@ -124,6 +125,7 @@ function baseAxle(end: AxleEnd): AxleParams {
     svAngleDeg: front ? 5 : 6,
     tieRodZMm: front ? 290 : 220,
     tieRodDzMm: 0,
+    steerArmAhead: false,
     sweepDeg: 15,
     pivotArmMm: 350,
     pivotYMm: 200,
@@ -199,7 +201,8 @@ export function carParams(own: Partial<CarParams>): CarParams {
 }
 
 /** The default design: a typical compact front-wheel-drive car on a strut and a multilink, the research's worked
- *  example in mass and centre of mass (1400 kg, 60 % in front, 0.55 m); estimates throughout. */
+ *  example in mass and centre of mass (1400 kg, 60 % in front, 0.55 m); estimates throughout.
+ *  @source suspension/typical-chassis */
 export const DEFAULT_CAR: CarParams = {
   car: null,
   massKg: 1400,

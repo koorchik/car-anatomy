@@ -30,7 +30,7 @@ export function homeOverlaysHtml(): string {
  */
 export function homeHelpHtml(): string {
   const none = (): void => {};
-  const bindings = shellBindings({ close: none, view: none, currentView: () => 'xray', help: none });
+  const bindings = shellBindings({ close: none, view: none, nextView: none, help: none });
   return `<p class="keys-help-lead">${t('Ці клавіші працюють на сторінках розділів, де є модель.')}</p>${helpHtml(keyHelp([SHELL_KEYS], () => bindings))}`;
 }
 

@@ -15,7 +15,7 @@ const DEG = Math.PI / 180;
 
 /** Typical steered axle, estimates: kingpin inclination and caster, scrub radius at the road, kingpin ball joints
  *  above and below the hub, steering arm behind the kingpin and its height relative to the hub, the drag link's end
- *  on the right knuckle above the hub, and the pitman arm. */
+ *  on the right knuckle above the hub, and the pitman arm. @source suspension/steered-beam-typical */
 export const STEERED_BEAM_TYPICAL = {
   kpiDeg: 8,
   casterDeg: 4,
@@ -39,7 +39,7 @@ export interface SteeredBeamIntent {
   wheelbaseM: number;
 }
 
-/** The steering of a solid front axle (a spec from solidAxle with `front`). */
+/** The steering of a solid front axle (a spec from solidAxle with `front`). @source suspension/steered-beam-typical */
 export function steeredBeam(spec: AxleSpec<SolidAxleLinkage>, intent: SteeredBeamIntent): SteeredBeamSpec {
   const it = STEERED_BEAM_TYPICAL;
   if (!(Math.abs(intent.dragLinkDeg) <= 45)) throw new Error(`A drag link at ${intent.dragLinkDeg}° does not steer the axle`);

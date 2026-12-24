@@ -37,23 +37,26 @@ export type SynchroPhase = (typeof SYNCHRO_PHASES)[number];
  * Where the sleeve meets each part on its way, as shares of SynchroDef.travel [estimate, drawn to the sequence of
  * research §4.1]: the struts' stop on the ring, the chamfers of the ring, past the ring's teeth, the dog ring's
  * chamfers. Home is 1.
+ * @source gearboxes/synchro-phases
  */
 export const SLEEVE_AT = { struts: 0.2, chamfers: 0.32, passed: 0.5, dogs: 0.62 } as const;
-/** The struts turn the ring half a pitch in this time, s [estimate, gearbox plan]. */
+/** The struts turn the ring half a pitch in this time, s [estimate, gearbox plan]. @source gearboxes/synchro-phases */
 export const PRESYNC_S = 0.01;
-/** Sleeve and fork, kg [estimate, gearbox plan]: what the force accelerates once the ring lets the sleeve go. */
+/** Sleeve and fork, kg [estimate, gearbox plan]: what the force accelerates once the ring lets the sleeve go. @source gearboxes/synchro-phases */
 export const SLEEVE_MASS_KG = 0.4;
-/** Share of the sleeve force the struts press the ring on the cone with during presync [estimate]. */
+/** Share of the sleeve force the struts press the ring on the cone with during presync [estimate]. @source gearboxes/synchro-phases */
 export const STRUT_SHARE = 0.1;
 /**
  * Share of the cone torque the gear still gets while the sleeve crunches over the dog teeth [estimate]: the ring is
  * turned aside and no longer pressed, only the knocks of the teeth pull the gear round.
+ * @source gearboxes/driver-synchro
  */
 export const CRUNCH_SHARE = 0.3;
 /**
  * Spin loss of cold oil over warm oil [estimate of the gearbox plan, «up to three times»: a gear oil is many times
  * thicker near 0 °C than at its working temperature, but the loss grows slower than the viscosity, since churning and
  * the films do not scale alike].
+ * @source gearboxes/spin-loss-manual
  */
 export const COLD_OIL_DRAG = 3;
 
@@ -62,6 +65,7 @@ export const COLD_OIL_DRAG = 3;
  * a 120° roof) with the cone friction of the Chalmers thesis's nominal, 0.09 (research §4.3), rather than the
  * calculator's 0.10. With it the 120° roof blocks with a margin of 1.39 and the inequality breaks between a 110° and a
  * 100° roof, as the plan's demonstration has it; with 0.10 the 100° roof would still hold, by 4 %.
+ * @source gearboxes/synchro-example
  */
 export const LAB_SYNCHRO: SynchroDef = { ...ESTIMATED_SYNCHRO, muCone: 0.09 };
 
@@ -118,12 +122,13 @@ export interface SynchroLabRun {
   doneS: number;
 }
 
-/** Frames per second of simulated time the lab records: a 10 ms presync gets 200 of them. */
+/** Frames per second of simulated time the lab records: a 10 ms presync gets 200 of them. @source gearboxes/numerics */
 export const LAB_RATE = 20000;
-/** Substeps per frame. */
+/** Substeps per frame. @source gearboxes/numerics */
 const SUB = 5;
-/** The run stops this long after the sleeve is home, s, or at the latest at MAX_S. */
+/** The run stops this long after the sleeve is home, s, or at the latest at MAX_S. @source gearboxes/numerics */
 const TAIL_S = 0.02;
+/** @source gearboxes/numerics */
 const MAX_S = 3;
 
 /** The input side's inertia with the clutch open and the output held, kg·m² (as the designer's evaluate.ts). */
@@ -144,7 +149,7 @@ export function looseGearRatio(box: Gearbox, gear: string): { ratio: number; def
   return side > 0 ? { ratio: 1 / side, def: element.synchro } : null;
 }
 
-/** Plays one engagement: see the head of the file. Deterministic, so the lab and the tests read the same run. */
+/** Plays one engagement: see the head of the file. Deterministic, so the lab and the tests read the same run. @source gearboxes/synchro-phases */
 export function runSynchroLab(c: SynchroLabCase): SynchroLabRun {
   const { def, forceN, inputInertia: J, ratio } = c;
   const travelM = def.travel / 1000;
@@ -317,16 +322,24 @@ export const labFrame = (run: SynchroLabRun, t: number): number => Math.max(0, M
  * A driver notices that the lever does not go in only after a reaction time, s [estimate: a simple reaction time]; an
  * ordinary synchronisation with the clutch open is over before that, so it runs at the nominal force the designer's
  * analytic shift time assumes.
+ * @source gearboxes/driver-synchro
  */
 export const NOTICE_S = 0.25;
-/** A lever that does not go in is then pushed harder: from the nominal force to twice it in this time, s [estimate]. */
+/**
+ * A lever that does not go in is then pushed harder: from the nominal force to twice it in this time, s [estimate].
+ * @source gearboxes/driver-synchro
+ */
 export const PUSH_HARDER_S = 0.3;
 /**
  * The sleeve is forced through the ring at this many times the nominal force [estimate, scaled from Chalmers' truck
  * model: nominal 1000 N, clash at 3000–4000 N, research §4.3].
+ * @source gearboxes/driver-synchro
  */
 export const FORCE_THROUGH = 3.5;
-/** A driver who hears the crunch takes the lever back to neutral after this long, s [estimate; research §18.3: 50–100 ms crunches]. */
+/**
+ * A driver who hears the crunch takes the lever back to neutral after this long, s [estimate; research §18.3: 50–100 ms crunches].
+ * @source gearboxes/driver-synchro
+ */
 export const GIVE_UP_S = 0.25;
 
 /** What the gears sound like on this step (gear-voice.ts reads it). */
@@ -346,12 +359,14 @@ export interface GearSound {
   lashJ?: number;
 }
 
+/** @source gearboxes/numerics */
 export const DRIVER_SYNCHRO_SIZE = 5;
 const DRIVER_PHASES = ['free', 'blocking', 'crunch'] as const;
 
 /**
  * The synchroniser of the gear the lever pushes toward, as the driver meets it. step() gives the solver's command for
  * the sleeve, N, or −1 when the driver gives up; locked() closes the engagement.
+ * @source gearboxes/driver-synchro
  */
 export class DriverSynchro {
   phase: (typeof DRIVER_PHASES)[number] = 'free';

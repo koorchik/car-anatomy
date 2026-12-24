@@ -130,6 +130,8 @@ export interface CornerModelOptions {
   bodyPieces?: boolean;
   /** Draw the end of the rack inboard of a steered tie rod. An axle draws the whole rack. Default true. */
   rackEnd?: boolean;
+  /** The arc a box's centre link takes the steered rod's inner joint on (CornerSolver's linkArcM), m; 0: a rack's line. */
+  linkArcM?: number;
   /** Another wheel than the corner's own tyre size (or its tyre file's, when it names none); the free radius is the
    *  corner's tyreRadiusM either way. */
   wheel?: { rimRadiusM: number; rimWidthM: number; tyreWidthM: number };
@@ -245,6 +247,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
   /** The steered rod, its rack, and where the rack's housing ends. */
   private readonly steerRod: RodView | null;
   private readonly rack: THREE.Group | null;
+  private readonly linkArcM: number;
   private readonly rackBar: THREE.Mesh | null;
   private readonly rackBoot: Bellows | null;
   private readonly rackHousingEnd: number;
@@ -309,7 +312,9 @@ export class CornerModel implements SceneModel<CornerFrame> {
   constructor(resolved: ResolvedCorner, profile: RoadProfile | null = null, options: CornerModelOptions = {}) {
     this.resolved = resolved;
     this.space = options.partSpace;
+    this.linkArcM = options.linkArcM ?? 0;
     this.axle = resolved.axle;
+    this.axle.solver.linkArcM = this.linkArcM;
     this.statics = new KnuckleStatics(this.axle);
     this.view.profile = profile;
     const spec = resolved.corner.axle;
@@ -723,6 +728,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
     if (cornerGeometryKey(resolved) !== cornerGeometryKey(this.resolved)) throw new Error('A corner of another geometry needs a new CornerModel');
     this.resolved = resolved;
     this.axle = resolved.axle;
+    this.axle.solver.linkArcM = this.linkArcM;
     this.statics = new KnuckleStatics(this.axle);
     const meanR = this.damper.size.springMeanR / 10;
     this.springWire = springWireM(resolved.spring.rate, meanR) * 10;
@@ -863,6 +869,11 @@ export class CornerModel implements SceneModel<CornerFrame> {
     for (const [o, order] of this.orders) o.renderOrder = order + base;
   }
 
+  /** What the tyre is drawn with, whole and in the X-ray. */
+  tyreMaterials(): readonly THREE.MeshStandardMaterial[] {
+    return [this.materials.tyre, this.materials.tyreGlass];
+  }
+
   /** Named points in the model's frame, scene units: for joining this corner to an axle or a car. */
   anchors(): Record<string, THREE.Vector3> {
     const toModel = (v: THREE.Vector3): THREE.Vector3 => v.clone().add(this.body.position);
@@ -954,7 +965,10 @@ export class CornerModel implements SceneModel<CornerFrame> {
     for (const rod of this.linkSet.rods) {
       rod.knuckleEnd.copy(rod.knuckle0).applyMatrix4(K);
       rod.bodyEnd.copy(rod.body0);
-      if (rod.tie) rod.bodyEnd.x += f.rack * 10;
+      if (rod.tie) {
+        rod.bodyEnd.x += f.rack * 10;
+        rod.bodyEnd.z += axle.solver.rackX(f.rack) * 10;
+      }
     }
     this.linkSet.update(e);
 

@@ -8,6 +8,8 @@
 // (src/suspension/car-chassis.ts).
 
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/chassis.ts';
 
 /** 36.8 ft in metres. */
 const TURNING_CIRCLE_M = 36.8 * 0.3048;
@@ -18,9 +20,5 @@ export const PORSCHE_911_CARRERA_T_992: ChassisCar = {
   rear: { layout: 'multilink' },
   turning: { kind: 'kerb-diameter', m: TURNING_CIRCLE_M },
   antiRollBars: { front: true, rear: true },
-  sources: [
-    'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
-    'https://newsroom.porsche.com/en_AU/2023/products/porsche-911-carrera-t-product-highlights-32961.html',
-  ],
-  unverified: ['turning.kind'],
+  ...statedOf(STATED, 'porsche-911-carrera-t-992'),
 };

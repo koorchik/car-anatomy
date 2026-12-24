@@ -68,30 +68,32 @@ export interface DctTuning {
   lateS: number;
 }
 
-/** The shift actuator's push on a sleeve, N [estimate: a hydraulic piston at 20 bar on about 3 cm²]. */
+/** The shift actuator's push on a sleeve, N [estimate: a hydraulic piston at 20 bar on about 3 cm²]. @source gearboxes/shift-force */
 export const DCT_SLEEVE_N = 600;
 
+/** @source gearboxes/shift-timing */
 export const DCT_TUNING: DctTuning = { fillS: 0.05, torqueS: 0.1, inertiaS: 0.2, downInertiaS: 0.2, reduce: true, release: 'zero', lateS: 0.08 };
 
-/** The sleeve's way out of its dog teeth, s [estimate, as control/manual.ts's half of 0.2 s]. */
+/** The sleeve's way out of its dog teeth, s [estimate, as control/manual.ts's half of 0.2 s]. @source gearboxes/shift-timing */
 export const SLEEVE_OUT_S = 0.1;
-/** The oncoming clamp rises to full after the lock over this time, s [estimate]. */
+/** The oncoming clamp rises to full after the lock over this time, s [estimate]. @source gearboxes/shift-timing */
 const FINISH_S = 0.08;
-/** The torque phase of a downshift, after the engine has reached the new speed, s [estimate]. */
+/** The torque phase of a downshift, after the engine has reached the new speed, s [estimate]. @source gearboxes/shift-timing */
 const DOWN_TORQUE_S = 0.06;
-/** The oncoming clamp aims this much past the torque it takes over [estimate]. */
+/** The oncoming clamp aims this much past the torque it takes over [estimate]. @source gearboxes/shift-timing */
 const TORQUE_MARGIN = 0.15;
+/** @source gearboxes/shift-timing */
 const SCHEDULE_GAIN = 4;
-/** The most of the engine's torque the box cuts in a swap [estimate]. */
+/** The most of the engine's torque the box cuts in a swap [estimate]. @source gearboxes/shift-timing */
 export const MAX_CUT_SHARE = 0.7;
-/** A shift that has not ended after this long is finished at once [a guard]. */
+/** A shift that has not ended after this long is finished at once [a guard]. @source gearboxes/shift-timing */
 const SHIFT_TIMEOUT_S = 2;
 
 export const DCT_PHASES = ['engaged', 'select', 'fill', 'torque', 'inertia', 'down-inertia', 'down-torque', 'finish'] as const;
 export type DctPhase = (typeof DCT_PHASES)[number];
 
 const RELEASES: ReadonlyArray<DctTuning['release']> = ['zero', 'early', 'late'];
-/** Numbers in a snapshot of the control. */
+/** Numbers in a snapshot of the control. @source gearboxes/numerics */
 export const DCT_CONTROL_SIZE = 25;
 
 export class DctControl {
@@ -291,6 +293,7 @@ export class DctControl {
     }
   }
 
+  /** @source gearboxes/shift-phases */
   private stepSwap(s: DrivetrainSolver, engineNm: number, dt: number): number {
     const t = this.tuning;
     const up = this.target > this.from;

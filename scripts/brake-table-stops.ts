@@ -1,12 +1,13 @@
 // The stops of the brakes' table (scripts/brake-table.ts): distances against road tests, the anti-lock on every surface
 // against locked wheels and the ideal one, and what it costs the unit not to know the car's speed.
 
+import { roadShare } from '../src/brakes/grip.ts';
 import { brakeShare, type StopResult } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, type StopRun } from '../src/brakes/runs/stop.ts';
 import { Kmh, Ms } from '../src/brakes/units.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
-import { SURFACE_IDS, SURFACE_MU, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
+import { SURFACE_IDS, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 import { WHEELS } from '../src/vehicle/wheel-bus.ts';
 
@@ -58,7 +59,7 @@ function surfaces(fromKmh: Kmh): void {
   for (const [car, tyre] of CARS) {
     for (const surface of SURFACE_IDS) {
       const locked = stopRunOf({ car, tyre, surface, fromKmh, electronics: false }).finish().result;
-      const mu = new Array<number>(WHEELS).fill(SURFACE_MU[surface]);
+      const mu = new Array<number>(WHEELS).fill(roadShare(tyre, surface));
       const ideal = idealStopM({ chassis: brakeChassis(car, tyre), fromMs: Ms(fromKmh / 3.6), surfaceMu: mu, plough: new Array<number>(WHEELS).fill(SURFACE_PLOUGH[surface]) });
       const at = `${car.padEnd(24)} ${surface.padEnd(6)}`;
       if (!brakesOf(car)!.spec.abs) {

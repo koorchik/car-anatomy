@@ -34,7 +34,8 @@ export interface PushrodIntent extends WishboneIntent {
   thirdWheelRateNm: number;
 }
 
-/** Defaults: the double wishbone's, with a rocker of ratio 1 and no third spring. Typical, not a car's. */
+/** Defaults: the double wishbone's, with a rocker of ratio 1 and no third spring. Typical, not a car's.
+ *  @source suspension/pushrod-typical */
 export function pushrodDefaults(axle: 'front' | 'rear'): PushrodIntent {
   return {
     ...wishboneDefaults(axle),
@@ -48,7 +49,8 @@ export function pushrodDefaults(axle: 'front' | 'rear'): PushrodIntent {
   };
 }
 
-/** Rocker, rod and coilover of a pushrod corner on the double wishbone `base` (its lower arm carries the rod). */
+/** Rocker, rod and coilover of a pushrod corner on the double wishbone `base` (its lower arm carries the rod).
+ *  @source suspension/pushrod-typical */
 export function pushrodRocker(base: AxleSpec, it: PushrodIntent): { rocker: RockerSpec; rodOuter: Vec3; body: Vec3; third: Vec3 } {
   const lower = base.linkage.wishbones.find((w) => w.id === 'lower-arm');
   if (!lower) throw new Error('A pushrod needs the lower arm of a double wishbone');

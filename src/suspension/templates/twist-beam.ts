@@ -47,6 +47,7 @@ export interface TwistBeamIntent {
  * inside the research's 90–120 mm for a rear axle. The torsional stiffness is illustrative, as no maker figure was
  * found: the beam twists 2.94 rad per radian of axle roll here, so it adds 2000·2.94² ≈ 1.7·10⁴ N·m/rad (300 N·m/°)
  * of roll stiffness, about 70 % of what the template's 30 kN/m springs give in roll (2.5·10⁴ N·m/rad).
+ * @source suspension/twist-beam-typical
  */
 export const TWIST_BEAM_TYPICAL: TwistBeamIntent = {
   beamPos: 0.35,
@@ -61,15 +62,19 @@ export const TWIST_BEAM_TYPICAL: TwistBeamIntent = {
   torsionNmPerRad: 2000,
 };
 
-/** Wheel travel from design to the bump stop, m, as on the other templates. */
+/** Wheel travel from design to the bump stop, m, as on the other templates. @source suspension/travel-range */
 export const TWIST_BEAM_BUMP_STOP_TRAVEL_M = 0.08;
-/** Travel range of each wheel, m: to a pressed bump stop and to damper top-out. Typical, an estimate. */
+/** Travel range of each wheel, m: to a pressed bump stop and to damper top-out. Typical, an estimate.
+ *  @source suspension/travel-range */
 export const TWIST_BEAM_TRAVEL = { bumpM: 0.12, droopM: 0.1 } as const;
 /** Spring on a pad on the arm beside the stub axle (de.wikipedia, Verbundlenkerachse), this far inboard of the wheel
- *  centre, and its length at design; the damper beside it. Typical, estimates. */
+ *  centre, and its length at design; the damper beside it. Typical, estimates. @source suspension/twist-beam-typical */
 const SPRING_INBOARD_M = 0.15;
+/** @source suspension/twist-beam-typical */
 const SPRING_LENGTH_M = 0.3;
+/** @source suspension/twist-beam-typical */
 const DAMPER_INBOARD_M = 0.07;
+/** @source suspension/twist-beam-typical */
 const DAMPER_LENGTH_M = 0.4;
 
 const DEG = Math.PI / 180;
@@ -80,7 +85,8 @@ export function shearCentreOf(intent: TwistBeamIntent): Vec3 {
   return [armM * (1 - beamPos), 0, pivotZM + beamPos * (wheelCentreZM - pivotZM) + shearCentreDzM];
 }
 
-/** A twist-beam axle from its intent. Spring and damper coefficients are left for the axle, as on the corners. */
+/** A twist-beam axle from its intent. Spring and damper coefficients are left for the axle, as on the corners.
+ *  @source suspension/twist-beam-typical */
 export function twistBeamAxle(intent: TwistBeamIntent): AxleSpec<TwistBeamLinkage> {
   const keys = [
     'beamPos', 'shearCentreDzM', 'armM', 'pivotYM', 'pivotZM', 'trackM', 'wheelCentreZM', 'camberDeg', 'toeDeg',

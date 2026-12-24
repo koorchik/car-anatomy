@@ -14,12 +14,13 @@ import { LaunchPose, type PoseCar } from './launch-pose.ts';
 import type { OverlayFrame } from './overlay-frame.ts';
 
 const RAD = Math.PI / 30;
-/** Slower than this at its end the car stands, m/s; faster than this a wheel turns, rad/s. */
+/** Slower than this at its end the car stands, m/s; faster than this a wheel turns, rad/s. @source drivetrains/numerics */
 const STANDS_MS = 0.05;
 const TURNS_RAD = 1;
 
-/** The push is averaged over this long, s, in this many samples. */
+/** The push is averaged over this long, s, in this many samples. @source drivetrains/numerics */
 const PUSH_S = 0.4;
+/** @source drivetrains/numerics */
 const PUSH_SAMPLES = 24;
 
 /** What the ramp and the drive push the car with, N. */

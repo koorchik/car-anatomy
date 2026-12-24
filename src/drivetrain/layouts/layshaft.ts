@@ -74,29 +74,34 @@ export interface LayshaftDesc {
   gateForward?: 'back' | 'front';
 }
 
-/** Spacing along the shafts, mm (layout estimates for the 3D, not data). */
+/** Spacing along the shafts, mm (layout estimates for the 3D, not data). @source gearboxes/layout-spacing */
 const FRONT_WALL = 12;
-/** Synchro cone and dog ring between a gear face and its sleeve. */
+/** Synchro cone and dog ring between a gear face and its sleeve. @source gearboxes/layout-spacing */
 const CONE = 9;
+/** @source gearboxes/layout-spacing */
 const GAP = 4;
 
 /**
  * Shafts and sleeves for the dynamics [estimate, layout rules rather than data]: steel shafts of 0.4 times the centre
  * distance in diameter (30 mm at 76 mm) along the gear stack, the input reaching 150 mm further to the clutch splines;
  * each hub with its sleeve a steel ring from the shaft out to 0.55 times the centre distance. Gears add their own.
+ * @source gearboxes/shaft-stiffness
  */
 const SHAFT_SHARE = 0.4;
+/** @source gearboxes/shaft-stiffness */
 const INPUT_REACH = 150;
+/** @source gearboxes/shaft-stiffness */
 const SLEEVE_SHARE = 0.55;
+/** @source gearboxes/steel */
 const STEEL = 7850;
-/** Polar inertia of a steel ring of width w between radii r1 < r2, all in mm, kg·m². */
+/** Polar inertia of a steel ring of width w between radii r1 < r2, all in mm, kg·m². @source gearboxes/rotor-inertia */
 const ringInertia = (w: number, r1: number, r2: number): number => (STEEL * Math.PI * (w / 1000) * ((r2 / 1000) ** 4 - (r1 / 1000) ** 4)) / 2;
 
 export const speedGearId = (speed: number | 'R'): string => (speed === 'R' ? 'main-R' : `main-${speed}`);
 export const elementId = (speed: number | 'R'): string => `sync-${speed}`;
 export const stateName = (speed: number | 'R'): string => String(speed);
 
-/** Expands a layshaft description into the core's GearboxSpec. Throws on a description that cannot be built. */
+/** Expands a layshaft description into the core's GearboxSpec. Throws on a description that cannot be built. @source gearboxes/countershaft */
 export function layshaftSpec(desc: LayshaftDesc): GearboxSpec {
   const a = desc.centreMm;
   const alpha = desc.pressureAngle;

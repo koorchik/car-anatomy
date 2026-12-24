@@ -10,7 +10,7 @@ import { DISC_LIMITS, DUCT_FACTOR, forcedConvection, heatBody, HeatedBrake, type
 import { Celsius, Kg, M, M3, Ms, N, Pa, RadS, S, W } from '../src/brakes/units.ts';
 import { heatRunOf } from '../src/data/brake-heat.ts';
 import { BRAKE_RECORDS, brakesOf } from '../src/data/brake-records.ts';
-import { BRAKE_RAMP_S } from '../src/suspension/brake-turn.ts';
+import { BRAKE_RAMP_S } from '../src/suspension/braking-peak.ts';
 import { FL } from '../src/vehicle/wheel-bus.ts';
 import { importsOf } from './import-graph.ts';
 
@@ -271,6 +271,15 @@ describe('the drum', () => {
     expect(brake.surface).toBeGreaterThan(brake.air);
     expect(brake.flows.vanes + brake.flows.inner).toBe(0);
     expect(brake.flows.outer).toBeGreaterThan(0);
+  });
+
+  it('is closed, so ducts cool it no faster', () => {
+    const cooled = (options: HeatOptions): number => {
+      const brake = new HeatedBrake(LUAZ.front, { start: Celsius(200), ...options });
+      for (let i = 0; i < 2000; i++) brake.step(W(0), AT_100, DT);
+      return brake.bulk;
+    };
+    expect(cooled({ airflow: DUCT_FACTOR })).toBe(cooled({}));
   });
 });
 

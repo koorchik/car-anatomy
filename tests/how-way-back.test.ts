@@ -43,7 +43,7 @@ function browser(hash: string) {
 }
 
 /** The menu's pages of every section, and deeper ones. */
-const PAGES = [...SECTIONS.flatMap((s) => s.pages!.map((p) => p.href)), '#/engines/i4/civic-type-r-k20c1', '#/gearboxes/manual-rwd?m=drive', '#/suspensions/macpherson?s=tyre', '#/car/bmw-m3-e30?focus=gearbox'];
+const PAGES = [...SECTIONS.flatMap((s) => s.pages!.map((p) => p.href)), '#/engines/i4/civic-type-r-k20c1', '#/gearboxes/manual-rwd?m=drive', '#/tyres/street?s=patch', '#/car/bmw-m3-e30?focus=gearbox'];
 const AWAY = PAGES.filter((hash) => parseRoute(hash).page !== 'how');
 const hrefs = (html: string): string[] => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]!.replaceAll('&amp;', '&'));
 
@@ -254,7 +254,7 @@ describe('«Other ways» on the cards', () => {
 
 describe('the ways on from the last step', () => {
   it('are the car to drive, the builder and the engine to start, the first the main one, each with the way back', () => {
-    expect(onward().map((o) => o.label)).toEqual(['Проїхатися цим авто', 'Зібрати своє авто', 'Завести двигун']);
+    expect(onward().map((o) => o.label)).toEqual(['Проїхатися цим авто', 'Зібрати авто', 'Завести двигун']);
     const [drive, build, engine] = onward().map((o) => parseRoute(o.href));
     expect(drive).toMatchObject({ section: 'car', path: [HOW_CAR] });
     expect(carMode(drive!)).toBe('drive');

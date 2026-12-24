@@ -12,25 +12,29 @@ import { PA_PER_BAR, type CrankDegrees, type KelvinAbsolute, type Kilograms, typ
 import type { Injection, Operating } from './cylinder.ts';
 import type { CycleRecord } from './cycle.ts';
 
-/** From liquid to vapour, and from vapour to burnt gas: mixing, not chemistry, holds the second [both fitted]. */
+/** From liquid to vapour, and from vapour to burnt gas: mixing, not chemistry, holds the second [both fitted]. @source combustion/diesel-lags */
 export const VAPORISING_S = 0.1e-3 as Seconds;
+/** @source combustion/diesel-lags */
 export const BURNING_S = 0.45e-3 as Seconds;
-/** What the main injection waits for in the hot gas a pilot has left: 0.17 to 0.25 ms from 1000 to 4000 rpm (Polito, read off). */
+/** What the main injection waits for in the hot gas a pilot has left: 0.17 to 0.25 ms from 1000 to 4000 rpm (Polito, read off). @source combustion/after-pilot */
 export const AFTER_PILOT_S = 0.2e-3 as Seconds;
-/** Share of the fuel's heat that reaches the gas where the spray has air enough; under the smoke limit mixedShare() takes more [estimate]. */
+/** Share of the fuel's heat that reaches the gas where the spray has air enough; under the smoke limit mixedShare() takes more [estimate]. @source combustion/burnt-heat-share */
 export const DIESEL_EFFICIENCY = 0.97;
 /**
  * Air the fire takes over what its fuel needs; the rest stays aside until the exhaust opens [fitted: from 1 to 1.5 the
  * three angles of the F1A come nearer by about 1°, past 1.5 nothing changes but the fire's own temperature].
+ * @source combustion/diesel-lags
  */
 export const FIRE_LAMBDA = 1.5;
 
+/** @source combustion/gas-constant */
 const GAS_CONSTANT = 8.314;
-/** The correlation has no answer below this pressure, bar: there the fuel does not light. */
+/** The correlation has no answer below this pressure, bar: there the fuel does not light. @source combustion/ignition-delay */
 const LEAST_BAR = 12.4;
 
-/** Slower than this or on colder air the delay correlation was never measured. */
+/** Slower than this or on colder air the delay correlation was never measured. @source combustion/cold-start-limits */
 export const LEAST_RPM = 500;
+/** @source combustion/cold-start-limits */
 export const LEAST_AIR_K = 280;
 
 export type ColdStart = 'slow' | 'cold';
@@ -54,7 +58,7 @@ export function refuseColdStart(o: Operating): void {
   throw new RangeError(`A diesel's cold start is outside the model: ${what}, where the ignition delay was not measured`);
 }
 
-/** Hardenberg and Hase's delay at a steady state of the charge, crank degrees. Infinite where the pressure is too low. */
+/** Hardenberg and Hase's delay at a steady state of the charge, crank degrees. Infinite where the pressure is too low. @source combustion/ignition-delay */
 export function ignitionDelay(cetane: number, pistonSpeed: MetresPerS, t: KelvinAbsolute, p: Pascals): CrankDegrees {
   const over = p / PA_PER_BAR - LEAST_BAR;
   if (!(over > 0)) return Infinity as CrankDegrees;
@@ -97,7 +101,7 @@ interface Shot {
   vapour: number;
 }
 
-/** The fuel of one cycle on its way from the injector to the fire. */
+/** The fuel of one cycle on its way from the injector to the fire. @source combustion/diesel-lags */
 export class Spray {
   /** Of the whole cycle, and what of it has been injected, vaporised and burnt so far. */
   total = 0 as Kilograms;
@@ -231,7 +235,7 @@ export function firstBurnRate(r: CycleRecord): number {
   return lit === null ? 0 : burnRate(r, (Math.ceil(lit / r.step) + r.samples) % r.samples);
 }
 
-/** burnRate's highest value and where, −360 to 360. */
+/** burnRate's highest value and where, −360 to 360. @source combustion/numerics */
 export function peakBurnRate(r: CycleRecord): { rate: number; angle: CrankDegrees } {
   let best = 0;
   for (let i = 1; i < r.samples; i++) if (burnRate(r, i) > burnRate(r, best)) best = i;
@@ -248,12 +252,13 @@ export function steepestRise(r: CycleRecord): number {
   return best;
 }
 
-/** The compressed air's and the fire's heat ratio, near enough to take the piston's own work out of a rise [estimate]. */
+/** The compressed air's and the fire's heat ratio, near enough to take the piston's own work out of a rise [estimate]. @source combustion/fire-rise */
 const RISE_GAMMA = 1.33;
 
 /**
  * The steepest rise that the fire alone gives, Pa per crank degree, and where: what the pressure gains over a gas that only
  * the piston squeezes and lets go. steepestRise mixes the two, and under boost the piston's part hides the fire's.
+ * @source combustion/fire-rise
  */
 export function fireRise(r: CycleRecord): { rate: number; angle: CrankDegrees } {
   let rate = 0;

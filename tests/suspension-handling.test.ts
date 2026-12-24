@@ -267,8 +267,8 @@ describe('the handling scene', () => {
       roll: {
         chassis: rwd,
         axles: [
-          { which: 'front', corner: corner('F'), antiRollBar: true },
-          { which: 'rear', corner: corner('R'), antiRollBar: true },
+          { which: 'front', corner: corner('F'), barMm: 22 },
+          { which: 'rear', corner: corner('R'), barMm: 16 },
         ],
       },
       circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M },
@@ -310,7 +310,7 @@ describe('the handling scene', () => {
     const { steadyRoll } = await import('../src/suspension/roll.ts');
     for (const page of SUSPENSION_PAGES) {
       // A solid-axle page (stage P6b) offers its axle's rig and the roll scene, a twist-beam page (stage P6a) its beam's
-      // travel, the roll and the tyre scenes, not this one.
+      // travel and the roll scene, not this one.
       if (page.solid || page.beam) continue;
       for (const choice of [null, ...page.cars]) {
         const shown = sceneCarOf(page, choice, handlingBaseDesign(page));
@@ -325,8 +325,8 @@ describe('the handling scene', () => {
           roll: {
             chassis,
             axles: [
-              { which: 'front', corner: corner('F'), antiRollBar: true },
-              { which: 'rear', corner: corner('R'), antiRollBar: true },
+              { which: 'front', corner: corner('F'), barMm: 22 },
+              { which: 'rear', corner: corner('R'), barMm: 16 },
             ],
           },
           circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M },
@@ -540,8 +540,8 @@ describe('the ghost (stage P12b)', () => {
     const roll = {
       chassis: rwd,
       axles: [
-        { which: 'front' as const, corner: corner('F'), antiRollBar: true },
-        { which: 'rear' as const, corner: corner('R'), antiRollBar: true },
+        { which: 'front' as const, corner: corner('F'), barMm: 22 },
+        { which: 'rear' as const, corner: corner('R'), barMm: 16 },
       ] as const,
     };
     const model = new HandlingModel({ roll, circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M } });

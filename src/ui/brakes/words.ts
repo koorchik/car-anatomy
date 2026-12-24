@@ -3,8 +3,9 @@
 import type { AxleEnd } from '../../brakes/balance.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../../vehicle/tyre-data.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
-import type { ValveKind } from './setup.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
 
 /** One a number of digits: toLocaleString makes a formatter at every call, and the dash writes ten numbers a frame. */
 const formats: Intl.NumberFormat[] = [];
@@ -30,11 +31,13 @@ export const surfaceName = (id: SurfaceId): string =>
     gravel: () => t('Гравій'),
   })[id]();
 
-export const valveName = (id: ValveKind): string =>
-  ({
-    none: () => t('Без регулятора'),
-    limiter: () => t('Регулятор'),
-    ebd: () => t('EBD'),
-  })[id]();
-
 export const axleName = (end: AxleEnd): string => (end === 'front' ? t('передня вісь') : t('задня вісь'));
+
+/** Under a choice of tyres on a road that is not dry (roadShare). */
+export const roadByTyre = (): string => t('Мокра дорога, сніг і лід забирають у кожного типу шин своє: зимові тримають на снігу вдвічі більше за літні. Числа взято з тестів, а де їх немає, це оцінка. На гравії всі типи тримають однаково.');
+
+/** Under the choice of tyres: what they hold on a dry road, and that every other one asks for their type. */
+export function tyreNote(tyre: TyreId, surfaces: readonly SurfaceId[]): string {
+  const dry = t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: num(TYRE_MU[tyre] * BRAKING_OVER_CORNERING[tyre], 2) });
+  return surfaces.some((s) => s !== 'dry') ? `${dry}. ${roadByTyre()}` : dry;
+}

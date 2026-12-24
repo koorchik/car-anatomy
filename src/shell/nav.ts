@@ -30,6 +30,8 @@ export interface NavExtras {
   stepLabel(): string | null;
   /** 'Change parameters', a designer's main button on a phone; null on a page whose panel holds none. */
   change?(): PageAction | null;
+  /** A demonstration's card is open: the TitleBlock folds to the page's name (demo-room.ts). */
+  folded?(): boolean;
 }
 
 const NO_EXTRAS: NavExtras = { actions: () => [], step: () => false, stepLabel: () => null };
@@ -238,6 +240,11 @@ export class ShellNav {
     );
   }
 
+  /** A section's catalogue the loader has already brought, so that its first page is drawn once and whole. */
+  bring(section: SectionId, catalogue: SectionCatalogue): void {
+    this.catalogues.set(section, catalogue);
+  }
+
   /** Whether the page shown keeps the visitor who takes the way back over its name, to ask first (TitleState.wayBack). */
   holdsBack(): boolean {
     return (this.entry && this.states.get(this.entry.id)?.wayBack?.()) ?? false;
@@ -288,7 +295,7 @@ export class ShellNav {
     if (!entry || !route) return;
     const catalogue = this.catalogue;
     const state = this.states.get(entry.id) ?? null;
-    this.block.render(state ? this.model(state) : null);
+    this.block.render(state ? this.model(state) : null, this.extras.folded?.() ?? false);
     const button = this.el.topButton;
     // A section on the shared regions has 'All …' in its ItemNav; another one keeps the top bar's.
     button.hidden = !catalogue || state !== null;

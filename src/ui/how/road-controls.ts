@@ -44,21 +44,25 @@ const bar = (name: string, label: string): string =>
   `<div class="how-bar"><span>${label}</span><span class="how-bar-line"><i data-road="${name}-bar"></i></span><b data-road="${name}"></b></div>`;
 const key = (colour: string, text: string): string => `<span class="how-key"><i style="--key: ${colour}"></i>${text}</span>`;
 
-/** Half the height the swing's picture has room for: the wheel leaves it for a moment without its damper [our choice]. */
-const SWING_ROOM = Metres(0.07);
-/** The picture's own units: its width, and up and down from the middle. */
-const SWING = { width: 300, half: 50 } as const;
+/** How far over and under its rest the swing's picture has room for: the wheel without its damper fills it [our choice]. */
+const SWING_ROOM = { up: Metres(0.076), down: Metres(0.046) } as const;
+/** The picture's own units: its width, and its height to a metre. */
+const SWING = { width: 300, metre: 1000 } as const;
+const SWING_BOX = `0 ${-SWING_ROOM.up * SWING.metre} ${SWING.width} ${(SWING_ROOM.up + SWING_ROOM.down) * SWING.metre}`;
 const LEVEL = `M0 0H${SWING.width}`;
 
-/** The two ways of the hump's run from its start to its end, faint, and bright up to the moment shown; level before a run. */
+/**
+ * The two ways of the hump's run from its start to its end, faint, and bright up to the moment shown, over the line of
+ * their rest, by which the eye sees that the body still rocks; level before a run.
+ */
 const swingHtml = (): string => {
   const ways = `<path data-way="wheel" stroke="${LIGHT_TRACE.wheel}" d="${LEVEL}"/><path data-way="body" stroke="${LIGHT_TRACE.body}" d="${LEVEL}"/>`;
-  return `<div class="how-swing" data-road="swing" role="img" aria-label="${t('Як рухаються кузов і колесо за весь заїзд')}">${['all', 'made'].map((part) => `<svg data-part="${part}" viewBox="0 ${-SWING.half} ${SWING.width} ${2 * SWING.half}" preserveAspectRatio="none" aria-hidden="true">${ways}</svg>`).join('')}</div>`;
+  return `<div class="how-swing" data-road="swing" role="img" aria-label="${t('Як рухаються кузов і колесо за весь заїзд')}">${['all', 'made'].map((part) => `<svg data-part="${part}" viewBox="${SWING_BOX}" preserveAspectRatio="none" aria-hidden="true">${part === 'all' ? `<path class="how-rest" d="${LEVEL}"/>` : ''}${ways}</svg>`).join('')}</div>`;
 };
 
 /** A way as the path of the swing's picture, up being up. */
 export const swingPath = (way: readonly Metres[]): string =>
-  `M${way.map((y, i) => `${((i * SWING.width) / (way.length - 1)).toFixed(1)} ${((-y * SWING.half) / SWING_ROOM).toFixed(1)}`).join('L')}`;
+  `M${way.map((y, i) => `${((i * SWING.width) / (way.length - 1)).toFixed(1)} ${(-y * SWING.metre).toFixed(1)}`).join('L')}`;
 
 /** The controls of a step and the room for its figures. */
 export function roadControlsHtml(step: RoadStepId, c: RoadChoice, sound: boolean): string {

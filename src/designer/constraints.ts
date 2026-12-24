@@ -18,19 +18,21 @@ export interface Range {
   maxWhy?: string;
 }
 
+/** @source engines/rod-ratio */
 export const PISTON_SKIRT = 0.34;
+/** @source engines/rod-ratio */
 export const PISTON_CROWN = 0.42;
-/** Radial clearance kept between the skirt and the counterweight at bottom dead centre, mm. */
+/** Radial clearance kept between the skirt and the counterweight at bottom dead centre, mm. @source engines/rod-ratio */
 const SKIRT_CLEARANCE = 4;
 
-/** Shortest rod that lets the piston skirt clear a counterweight of minimum size. */
+/** Shortest rod that lets the piston skirt clear a counterweight of minimum size. @source engines/rod-ratio */
 export const minRodLength = (bore: number, stroke: number): number => {
   const r = stroke / 2;
   const minimumWeight = r + bore * 0.12;
   return Math.ceil(r + PISTON_SKIRT * bore + minimumWeight + SKIRT_CLEARANCE);
 };
 
-/** Largest counterweight radius that clears the skirt, in mm. Used when drawing the crank. */
+/** Largest counterweight radius that clears the skirt, in mm. Used when drawing the crank. @source engines/rod-ratio */
 export const safeCounterweight = (bore: number, stroke: number, rodLength: number): number => {
   const r = stroke / 2;
   const roomy = r + bore * 0.3;
@@ -41,13 +43,14 @@ export const safeCounterweight = (bore: number, stroke: number, rodLength: numbe
 /** Crank centre to deck, mm. Mirrors kinematics: rod, throw, crown and head gasket. */
 const deckHeight = (d: Design): number => d.rodLength + d.stroke / 2 + d.stroke * PISTON_CROWN + 2;
 
-/** V angle below which the two heads would hit each other. */
+/** V angle below which the two heads would hit each other. @source engines/head-packing */
 const minVeeAngle = (d: Design): number => {
   const headHalf = d.bore * 0.6;
   const ratio = Math.min(0.98, (headHalf * 1.15) / deckHeight(d));
   return Math.ceil((2 * Math.asin(ratio)) / DEG);
 };
 
+/** @source engines/head-packing */
 const valveShares = (d: Design): { intake: number; exhaust: number; sum: number } => {
   // Fractions of the bore a valve head may take. They come from packing the circles in a pent-roof.
   switch (d.valvesPerCyl) {
@@ -66,6 +69,7 @@ const valveShares = (d: Design): { intake: number; exhaust: number; sum: number 
 /**
  * Compression of a rotary whose flanks follow the housing exactly, with no recess: the geometry's own limit. The smallest
  * chamber between the epitrochoid and the envelope of its rotor, per e² of rotor width, against the 3√3·R·e it sweeps.
+ * @source engines/rotary-geometry
  */
 export const idealRotaryCompression = (rotorR: number, rotorE: number): number => {
   const k = rotorR / rotorE;
@@ -74,9 +78,10 @@ export const idealRotaryCompression = (rotorR: number, rotorE: number): number =
   return 1 + (3 * Math.sqrt(3) * k) / least;
 };
 
-/** The flame needs a recess in the flank to pass the housing's waist: at least a third of the smallest chamber [estimate]. */
+/** The flame needs a recess in the flank to pass the housing's waist: at least a third of the smallest chamber [estimate]. @source engines/rotary-geometry */
 const maxRotaryCompression = (rotorR: number, rotorE: number): number => Math.floor((1 + (idealRotaryCompression(rotorR, rotorE) - 1) * 0.75) * 10) / 10;
 
+/** @source engines/design-bounds */
 const CYLINDER_CHOICES: Record<DesignLayout, number[]> = {
   inline: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12],
   vee: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16],
@@ -99,6 +104,7 @@ export type NumericKey =
   | 'mufflerOpen' | 'rasp' | 'pops' | 'turboWhine' | 'oilL'
   | 'intakePhaseRange' | 'exhaustPhaseRange' | 'switchRpm' | 'lowLift' | 'lowDuration';
 
+/** @source engines/design-bounds */
 export function paramRange(d: Design, key: NumericKey): Range {
   switch (key) {
     case 'veeAngle': {
@@ -214,6 +220,7 @@ export function paramRange(d: Design, key: NumericKey): Range {
 
 const clamp = (v: number, lo: number, hi: number): number => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
 
+/** @source engines/design-bounds */
 const ALLOWED = {
   layout: Object.keys(CYLINDER_CHOICES),
   pistonMaterial: ['cast', 'forged', 'light'],
@@ -255,7 +262,7 @@ const ORDERED_KEYS: NumericKey[] = [
   'intakePhaseRange', 'exhaustPhaseRange', 'switchRpm', 'lowLift', 'lowDuration',
 ];
 
-/** Brings any design, however it arose, to a state that can be built. Pure and idempotent. */
+/** Brings any design, however it arose, to a state that can be built. Pure and idempotent. @source engines/design-bounds */
 export function resolveDesign(input: Design): Design {
   const d: Design = { ...input };
   // Designs arrive in links, so nothing about them can be taken on trust.
@@ -301,7 +308,7 @@ export function resolveDesign(input: Design): Design {
 
 const finiteList = (list: unknown, length: number): list is number[] => Array.isArray(list) && list.length === length && list.every((v) => Number.isFinite(v));
 
-/** Tables tied to the cylinder count, kept only when they still describe this engine. */
+/** Tables tied to the cylinder count, kept only when they still describe this engine. @source engines/design-bounds */
 function resolveExhaustTables(d: Design): void {
   const rotary = d.layout === 'rotary';
   if (rotary || !finiteList(d.headerLengths, d.cylinders)) d.headerLengths = null;
@@ -321,7 +328,7 @@ function resolveExhaustTables(d: Design): void {
   else d.pans = d.pans.map((v) => clamp(v, -1, 1));
 }
 
-/** What a catalogue engine carries so it stays itself. Links can hold anything, so all of it is checked. */
+/** What a catalogue engine carries so it stays itself. Links can hold anything, so all of it is checked. @source engines/design-bounds */
 function resolveIdentity(d: Design): void {
   if (d.numbering !== 'sequential' || d.cylinders % 2 === 1) d.numbering = 'alternating';
   d.veeMirror = d.veeMirror === true;
@@ -343,7 +350,7 @@ function resolveIdentity(d: Design): void {
   }
 }
 
-/** Figures from a link: power must be a number, the rest may be missing. */
+/** Figures from a link: power must be a number, the rest may be missing. @source engines/design-bounds */
 function resolvePublished(p: unknown): PublishedFigures | null {
   if (!p || typeof p !== 'object') return null;
   const raw = p as Record<string, unknown>;

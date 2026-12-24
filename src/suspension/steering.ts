@@ -11,10 +11,11 @@
 //   - Rack: the tie rods' inner joints move with the rack along y (CornerSolver's `rack`).
 //   - Box on an independent axle (decision 20's front axle with a pitman arm, a centre link and an idler arm): the
 //     pitman and idler arms are equal and parallel, so the centre link is the coupler of a parallelogram. It moves
-//     across the car by `pitmanArmM·sin φ` and toward the arms' pivots by pitmanArmM·(1 − cos φ) (about 15 mm at 25°
-//     on a 140 mm arm, which turns the inner wheel more than a degree at the lock), and the tie rods' inner joints
-//     with it (CornerSolver's `linkArcM`). The arms point back from their pivots to the link (LINK_ARMS_AHEAD), a
-//     choice of the model: which way a given car's arms point is not in its published data.
+//     across the car by `pitmanArmM·sin φ` and toward the arms' pivots by pitmanArmM·(1 − cos φ) (about 9 mm at 25°
+//     on a 100 mm arm, which the wheels' angles at the lock feel), and the tie rods' inner joints
+//     with it (CornerSolver's `linkArcM`). The arms point back from their pivots to the link (LINK_ARMS_AHEAD), as
+//     Chevrolet draws them on the Corvair, a choice of the model for any other car. The linkage may stand behind the
+//     wheels or ahead of them (LINKAGE_AHEAD in templates/double-wishbone.ts).
 //   - Box on a steered solid axle (SteeredBeam): the pitman arm swings across the car on the body, a drag link runs
 //     from it to the steering arm of the right knuckle, and a tie rod joins the two knuckles. The knuckles turn about
 //     their kingpins in the axle, which the solid axle solver places (solid-kinematics.ts); the drag link's length then
@@ -61,8 +62,8 @@ export interface SteeringGear {
   variable: number;
 }
 
-/** +1: the pitman and idler arms' pivots are ahead of the centre link, so it moves forward as they swing (a model
- *  choice, see the header); −1 would put them behind it. */
+/** +1: the pitman and idler arms' pivots are ahead of the centre link, so it moves forward as they swing (as in
+ *  the Corvair's shop manual of 1961, and a model choice elsewhere, see the header); −1 would put them behind it. */
 export const LINK_ARMS_AHEAD = 1;
 
 /** Steering-wheel angle over which a variable ratio reaches its end gain, rad (half a turn; a model choice). */
@@ -71,6 +72,7 @@ export const VARIABLE_RAMP_RAD = Math.PI;
 /**
  * Forward efficiency of each gear (driver to wheels), the share of the work at the steering wheel that reaches the
  * kingpins. Estimates of the model, not a maker's figures (docs/suspension-model.md).
+ * @source suspension/gear-efficiency
  */
 export const GEAR_EFFICIENCY: Record<SteeringGearKind, number> = { rack: 0.9, 'recirculating-ball': 0.85, 'worm-roller': 0.75 };
 
@@ -113,7 +115,8 @@ export function linkTravelRate(gear: SteeringGear, theta: number): number {
   return Math.abs(out) >= Math.PI / 2 ? 0 : gear.pitmanArmM * Math.cos(out) * rate;
 }
 
-/** The steering-wheel angle that gives `out` of `fn` (monotonic in θ), rad; bisection to a microradian. */
+/** The steering-wheel angle that gives `out` of `fn` (monotonic in θ), rad; bisection to a microradian.
+ *  @source suspension/steering-mechanism */
 export function gearInputFor(fn: (theta: number) => number, out: number, maxTheta = 8 * Math.PI): number {
   let lo = 0;
   let hi = maxTheta;
@@ -208,13 +211,14 @@ export interface SteerSample {
   dropRight: number;
 }
 
-/** Largest step of the rack between two solves of a sweep, m. */
+/** Largest step of the rack between two solves of a sweep, m. @source suspension/numerics */
 const RACK_STEP_M = 0.01;
 
 /**
  * Steering of an independent front axle: the left corner solved at the rack travels that both wheels need (the right
  * wheel at rack r is the left corner at −r). Solves are exact, walked out from straight ahead with a first-order
  * predictor and kept, so a sweep to the lock and back pays for each travel once.
+ * @source suspension/steering-mechanism
  */
 export class CornerSteering {
   readonly axle: Axle;
@@ -339,6 +343,7 @@ const steerOf = (s: SteerSample): number => Math.max(s.left, s.right);
  * Where `steerOf` of a linkage's sample reaches `lockRad` (to 10⁻⁶ rad), walking out from straight ahead, `first`
  * and then in `step`s of its input to `max`, and closing in by secant steps. Where the linkage stops short or turns
  * back, the walk halves its step until it closes in on that point and returns the last sample it reached there.
+ * @source suspension/steering-mechanism
  */
 function findLock(at: (x: number) => SteerSample, lockRad: number, step: number, max: number, first = step): SteerSample {
   let lo = 0;
@@ -396,7 +401,7 @@ function findLock(at: (x: number) => SteerSample, lockRad: number, step: number,
   return Math.abs(steerOf(loSample) - lockRad) < Math.abs(steerOf(hiSample) - lockRad) ? loSample : hiSample;
 }
 
-/** pose ← pose + v·Δ (translation, rotation, and the split knuckle's turn). */
+/** pose ← pose + v·Δ (translation, rotation, and the split knuckle's turn). @source suspension/steering-mechanism */
 function predict(pose: Float64Array, v: Float64Array, delta: number, split: boolean): void {
   pose[0] += v[0] * delta;
   pose[1] += v[1] * delta;
@@ -434,7 +439,7 @@ export function rotateAbout(p: Vec3, a: Vec3, u: Vec3, t: number): Vec3 {
   return add(a, add(add(scale(r, c), scale(cross(u, r), s)), scale(u, dot(u, r) * (1 - c))));
 }
 
-/** A solid axle with its knuckles, tie rod, drag link and pitman arm. */
+/** A solid axle with its knuckles, tie rod, drag link and pitman arm. @source suspension/steering-mechanism */
 export class SteeredBeam {
   readonly axle: SolidAxle;
   readonly beam: SteeredBeamSpec;

@@ -13,7 +13,7 @@ import type { Route } from '../../../shell/routes.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
 import { IntoCar } from '../../widgets/into-car.ts';
-import { tyresOf } from '../setup.ts';
+import { tyresOf } from '../tyre-list.ts';
 
 export const DESIGNER_SCENES = ['heat', 'balance', 'stop'] as const;
 export type DesignerSceneId = (typeof DESIGNER_SCENES)[number];

@@ -108,6 +108,7 @@ export function nlerpInto(
 /**
  * Solves the n×n system A·x = b in place by Gaussian elimination with partial pivoting. `a` is row-major n×n and is
  * destroyed, `b` becomes x. Returns the sign of det A (0 when singular).
+ * @source suspension/corner-solver
  */
 export function solveLinear(a: Float64Array, b: Float64Array, n: number): number {
   let sign = 1;
@@ -155,6 +156,7 @@ export function solveLinear(a: Float64Array, b: Float64Array, n: number): number
  * of `a` are rotated in pairs until they are mutually orthogonal, and the rotations, gathered in V, give a·V = U·Σ.
  * Exact to rounding for the small matrices of a linkage (at most a few dozen entries). Returns the singular values in
  * descending order and V (n×n, row-major; column j belongs to s[j]). With m < n the last n − m values are 0.
+ * @source suspension/corner-solver
  */
 export function svd(a: ArrayLike<number>, m: number, n: number): { s: Float64Array; v: Float64Array } {
   const u = Float64Array.from({ length: m * n }, (_, i) => a[i]);

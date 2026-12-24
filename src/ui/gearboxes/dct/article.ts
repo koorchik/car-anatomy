@@ -6,6 +6,7 @@ import type { GearboxPage, GearboxRecord } from '../../../drivetrain/catalogue.t
 import { dctFinalRatio, dctRatios, dctReverseRatio, reverseSide, type DctDesc } from '../../../drivetrain/layouts/dct.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { allSources } from '../../../shared/stated.ts';
 import { numberedSources } from '../../source-links.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -63,11 +64,11 @@ export function dctArticleHtml(f: DctFacts): string {
     reverse: p.reverse === null ? '' : t(', задній {r}', { r: num(p.reverse, 2) }),
     final: p.finalDrive === undefined ? '' : t(', головна {f}', { f: num(p.finalDrive, 2) }),
   })}</p>`;
-  const unverified = record.unverified.includes('ratios')
+  const unverified = record.unverified.includes('published.ratios')
     ? `<p class="verify"><b>${t('Передаточні числа не звірено з першоджерелом.')}</b></p>`
     : '';
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';
-  const sources = `<p class="note small">${t('Джерела: {links}', { links: numberedSources(record.sources) })}</p>`;
+  const sources = `<p class="note small">${t('Джерела: {links}', { links: numberedSources(allSources(record)) })}</p>`;
   const general = a
     ? `<h2 class="layout-general">${t('Про цю компоновку загалом')}</h2>
       <p class="lead">${escapeHtml(a.lead)}</p>

@@ -33,9 +33,10 @@ export interface IdealGearboxOptions {
   efficiency: number;
 }
 
-/** Engine speed at which a slipping clutch holds the engine while the car moves off. */
+/** Engine speed at which a slipping clutch holds the engine while the car moves off. @source vehicle/ideal-gearbox */
 const LAUNCH_SHARE = 0.55;
 
+/** @source vehicle/ideal-gearbox */
 export function idealGearbox(o: IdealGearboxOptions): Powertrain {
   const top = (o.redlineRpm * 2 * Math.PI * o.tyreRadiusM) / 60 / o.topSpeedMs;
   const ratios = Array.from({ length: o.gears }, (_, k) => top * o.spread ** ((o.gears - 1 - k) / Math.max(1, o.gears - 1)));
@@ -75,7 +76,7 @@ export function idealGearbox(o: IdealGearboxOptions): Powertrain {
   };
 }
 
-/** Speed where full power just matches drag, m/s: what top gear is geared for. */
+/** Speed where full power just matches drag, m/s: what top gear is geared for. @source vehicle/top-speed */
 export function topSpeed(car: Pick<VehicleSpec, 'roadLoad'>, peakPowerW: number, efficiency: number): number {
   let lo = 1;
   let hi = 200;

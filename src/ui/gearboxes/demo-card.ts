@@ -115,8 +115,6 @@ export class CardBody {
   }
 }
 
-export { demoCardCover, demoCardRect } from '../widgets/demo-cover.ts';
-
 /** A step's result line under its words, in the card's place for it: empty and hidden until the step says something. */
 export function resultLine(extra: HTMLElement): HTMLElement {
   const el = document.createElement('p');

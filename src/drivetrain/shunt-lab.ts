@@ -5,7 +5,7 @@
 // 2–10 Hz). The same EngineSim, LoadedCrank and VehicleLoad as the car on the page, stepped on the main thread for a
 // few seconds of simulated time. Main thread, scripts and tests only.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
@@ -24,6 +24,7 @@ const RPM = 30 / Math.PI;
 /**
  * Where the demonstration presses the gas, and how far, 0…1 [estimate: a sharp press that the driven tyres still hold in
  * first. At 40 % the Civic's spin, and a spinning wheel swings at another frequency than the shunt].
+ * @source gearboxes/shunt-press
  */
 export const SHUNT_TIP = { rpm: 2000, pedal: 0.33 } as const;
 const DEG = 180 / Math.PI;
@@ -76,14 +77,15 @@ export interface ShuntRun {
   accelMin: number;
 }
 
-/** Knocks this close after the first make one clunk, s [estimate: the gaps of one driveline close within it]. */
+/** Knocks this close after the first make one clunk, s [estimate: the gaps of one driveline close within it]. @source gearboxes/shunt-press */
 const CLUNK_S = 0.03;
 
-/** Shorter samples than this are not kept: the charts need no more, s. */
+/** Shorter samples than this are not kept: the charts need no more, s. @source gearboxes/numerics */
 const SAMPLE_S = 0.004;
 
-/** The band the shunt is looked for in, Hz (LuK: 2–10 Hz; the tests allow 1.5–12), and the scan's step. */
+/** The band the shunt is looked for in, Hz (LuK: 2–10 Hz; the tests allow 1.5–12), and the scan's step. @source gearboxes/driveline-modes */
 const SHUNT_BAND: readonly [number, number] = [1.5, 15];
+/** @source gearboxes/numerics */
 const SCAN_HZ = 0.02;
 
 /**
@@ -121,6 +123,7 @@ export function swingHz(values: number[], dt: number, from = 0): number {
 /**
  * The car of `records` rolling in `o.gear` at `o.rpm` with the foot off for `coastS`, then the pedal at `o.pedal` at once
  * for `afterS`. The auto clutch stays closed; the car's own backlash is scaled by `o.lashScale`.
+ * @source gearboxes/shunt-press
  */
 export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOptions): ShuntRun {
   const cd: CarDrive = carDriveOf(records, { lashScale: o.lashScale });

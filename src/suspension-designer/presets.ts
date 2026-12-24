@@ -47,16 +47,17 @@ export const CATALOGUE_PRESETS: readonly ChassisPreset[] = CHASSIS_CATALOGUE.map
   id: entry.id,
   // A make and model reads the same in both languages.
   name: CARS[entry.id]!.name,
-  note: t('Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований, передатне число керма теж, де воно відоме, а решта керма типова.'),
+  note: t('Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований, передатне число й підсилювач керма та діаметри стабілізаторів теж, де їх називає документ, а решта керма типова.'),
   kind: 'catalogue',
   design: once(() => entry.design),
 }));
 
 /** The limousine's steering: on a five-link front the steering axis moves as the wheel steers, and the template's arms
  *  then turn the inner wheel less than the outer; arms turned further in and more lock give the long car a turning
- *  circle of its class, about 12.4 m. Estimates. */
+ *  circle of its class, about 12.4 m. Estimates. @source suspension/typical-chassis */
 const LIMOUSINE_STEERING = { ackermann: 1.5, lockDeg: 42 } as const;
 
+/** @source suspension/typical-chassis */
 export const TYPICAL_PRESETS: readonly ChassisPreset[] = [
   {
     id: 'comfort-sedan',
@@ -165,6 +166,7 @@ export const TYPICAL_PRESETS: readonly ChassisPreset[] = [
   },
 ];
 
+/** @source suspension/typical-chassis */
 export const ODD_PRESETS: readonly ChassisPreset[] = [
   {
     id: 'too-soft',
@@ -209,7 +211,7 @@ export const CHASSIS_PRESETS: readonly ChassisPreset[] = [...CATALOGUE_PRESETS, 
 /** A preset by id, or undefined. */
 export const chassisPreset = (id: string): ChassisPreset | undefined => CHASSIS_PRESETS.find((p) => p.id === id);
 
-/** mulberry32: a seeded random of 0..1, so a random design can be shared by its seed. */
+/** mulberry32: a seeded random of 0..1, so a random design can be shared by its seed. @source suspension/numerics */
 export function seededRandom(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -221,7 +223,8 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-/** A plausible-to-weird random design, resolved. `random` returns 0..1, so tests and links can seed it. */
+/** A plausible-to-weird random design, resolved. `random` returns 0..1, so tests and links can seed it.
+ *  @source suspension/typical-chassis */
 export function randomChassis(random: () => number = Math.random): ChassisDesign {
   const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
   const between = (a: number, b: number): number => a + (b - a) * random();

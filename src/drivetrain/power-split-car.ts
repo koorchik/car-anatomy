@@ -24,7 +24,7 @@ import { buildGearbox, type Gearbox } from './topology.ts';
 import type { HybridLoadSpec } from '../vehicle/hybrid-load.ts';
 
 const RPM = 30 / Math.PI;
-/** The control keeps the engine this far under its rev limiter, rpm. */
+/** The control keeps the engine this far under its rev limiter, rpm. @source gearboxes/hybrid-control */
 const LIMITER_MARGIN_RPM = 200;
 
 /** The records a power-split car is built from, found by the car's id in src/data/car-drive.ts. */
@@ -93,6 +93,7 @@ export function powerSplitDriveOf(records: PowerSplitRecords): PowerSplitDrive {
 /**
  * The engine's operating line: for each power, the lowest speed from `min` to `max` at which it is LINE_SHARE of the
  * full-load torque; past that share at `max`, the full load there. Powers rise with the speeds.
+ * @source gearboxes/hybrid-control
  */
 export function operatingLine(map: EngineTorqueMap, minOmega: number, maxOmega: number): { lineW: number[]; lineOmega: number[] } {
   const lineW: number[] = [];
@@ -118,7 +119,7 @@ function engineSideInertia(pd: PowerSplitDrive, core: DrivetrainCore): number {
   return j + core.inertia[memberIndex(core, 'disc-hub')]!;
 }
 
-/** The control's plain data for this car on this core. */
+/** The control's plain data for this car on this core. @source gearboxes/hybrid-control */
 export function thsSpec(pd: PowerSplitDrive, core: DrivetrainCore): ThsSpec {
   const { car, hybrid, map, kin } = pd;
   const minOmega = map.idleRpm / RPM;

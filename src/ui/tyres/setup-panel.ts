@@ -11,11 +11,12 @@ import { t } from '../../i18n/t.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { diameterChange, widthRange, type WidthReason } from '../../tyres/widths.ts';
 import { newTread, nominalPressure } from '../../tyres/shod.ts';
+import type { Celsius, Millimetres } from '../../shared/units.ts';
 import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
+import type { TyreDims } from '../../vehicle/tyre-rating.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import type { Control } from './chain-pick.ts';
 import { roadTemperature, sizeWith } from './lanes.ts';
-import { clampNote } from './says.ts';
 import { factorySizes, typesUsed, type CompareState } from './state.ts';
 import { DEFAULT_SETTINGS, PRESSURE, profileRange, TEMPERATURE, TREAD, WATER } from './state-code.ts';
 import { WIDTH_CHANGE } from '../../tyres/widths.ts';
@@ -54,6 +55,13 @@ export const roadSettingsHtml = (): string => (['temperature', 'surface', 'water
 
 export const tyreSettingsHtml = (): string => (['type', 'front', 'rear', 'profile', 'pressure', 'tread'] as const).map(settingHtml).join('\n    ');
 
+/** Why the road is not as cold or as warm as asked; empty when it is. */
+export function clampNote({ state, road }: { state: CompareState; road: Celsius }): string {
+  if (state.temperature === road) return '';
+  if (state.surface === 'wet') return t('Мокру дорогу рахуємо не холоднішою за {at}: далі це вже лід (оцінка).', { at: degrees(road) });
+  return state.surface === 'snow' ? t('Сніг не буває тепліший за 0 °C, тож дорога тут {at}.', { at: degrees(road) }) : t('Лід не буває тепліший за 0 °C, тож дорога тут {at}.', { at: degrees(road) });
+}
+
 /** Why a width goes no further, by the bound it stands at. */
 export const boundNote = (why: WidthReason): string =>
   ({
@@ -64,6 +72,17 @@ export const boundNote = (why: WidthReason): string =>
   })[why]();
 
 const percentOff = (share: number): string => (Math.abs(share) < 0.0005 ? t('Діаметр заводський') : t('Діаметр {n} %', { n: signed(100 * share, 1) }));
+
+/** What a slider of an axle's width says and how far it goes: the size, how its diameter compares, and why no further. */
+export function widthText(factory: TyreDims, change: Millimetres, profile = 0): { text: string; note: string; min: number; max: number } {
+  const { min, max, why } = widthRange(factory);
+  const size = sizeWith(factory, change, profile);
+  return {
+    text: size === factory ? t('{size}, заводська', { size: sizeText(size) }) : sizeText(size),
+    note: [percentOff(diameterChange(size, factory)) + '.', change === min ? boundNote(why.min) : change === max ? boundNote(why.max) : ''].filter(Boolean).join(' '),
+    min, max,
+  };
+}
 
 export interface SetupHandlers {
   /** A control moved: the setting it changes and which control it was. */
@@ -134,11 +153,8 @@ export class SetupPanel {
 
     const factory = factorySizes(state.car);
     const width = (key: 'front' | 'rear', axle: 0 | 1): void => {
-      const { min, max, why } = widthRange(factory[axle]);
-      const size = sizeWith(factory[axle], state[key], state.profile);
-      const at = state[key];
-      const text = size === factory[axle] ? t('{size}, заводська', { size: sizeText(size) }) : sizeText(size);
-      this.write(key, at, text, [percentOff(diameterChange(size, factory[axle])) + '.', at === min ? boundNote(why.min) : at === max ? boundNote(why.max) : ''].filter(Boolean).join(' '), { min, max });
+      const { text, note, min, max } = widthText(factory[axle], state[key], state.profile);
+      this.write(key, state[key], text, note, { min, max });
     };
     width('front', 0);
     width('rear', 1);

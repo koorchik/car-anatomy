@@ -39,8 +39,8 @@ import { t } from '../../i18n/t.ts';
 import { GEARBOX_PARTS } from '../../scene/gearbox/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
-import { narrowStage, phoneLayout } from '../../shell/phone.ts';
-import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { phoneLayout } from '../../shell/phone.ts';
+import type { DemoEntry, DemoStep as CardStep, PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { beforeStartWords } from '../../shell/time.ts';
 import { shoeOf, type Shoe } from '../../tyres/shoes.ts';
 import { drivenTyreRadiusM } from '../../vehicle/car.ts';
@@ -57,7 +57,7 @@ import { Tacho } from '../widgets/tacho.ts';
 import { gearboxArticleHtml } from './article.ts';
 import type { EngineWithGearbox } from '../../scene/gearbox/engine-with-gearbox.ts';
 import type { FrameState } from '../../scene/model-types.ts';
-import { CAR_DEMO_IDS, carDemoIds, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId } from './car-demos.ts';
+import { CAR_DEMO_IDS, carDemoIds, pullAwayDemo, shiftingDemo, usesCarDash, type CarDemo, type CarDemoId } from './car-demos.ts';
 import type { TraceChart } from './trace-chart.ts';
 import type { CarMode } from './car-mode.ts';
 import type { PageLab, PageLabModule } from './page-lab.ts';
@@ -66,7 +66,7 @@ import { designerDogKeys, GEARBOX_KEY_CONTEXTS, gearboxKeys } from './keys.ts';
 import { GEARBOX_PAGES_SHOWN } from './load.ts';
 import { dashHtml, panelHtml, resultsHtml, slowToolHtml, SLOW_RPM_DEFAULT, statusHtml, SVG_SOUND_OFF, SVG_SOUND_ON, toolsHtml } from './markup.ts';
 import { GEARBOX_FRAME, gearboxSubHtml, modeText, tableDriveModes, type GearboxMode } from './page-frame.ts';
-import { CardBody, demoCardRect, demoTitle, failedStep, loadingStep, resultLine, showResult } from './demo-card.ts';
+import { CardBody, demoTitle, failedStep, loadingStep, resultLine, showResult } from './demo-card.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { ShowNote, tableRevs } from './table-show.ts';
 import { tableLayout, type AnyTableDesc, type TableDesc, type TableLayout, type TableModel } from './table-layouts.ts';
@@ -93,31 +93,29 @@ const MARK = '#ffd27a';
 const ENGINE_SHAKE = 0.45;
 
 /** The view with the engine, fetched the first time a visitor turns it on: the engine model is the engine pages'. */
-const loadEngineView = (): Promise<typeof import('./engine-view.ts')> => withDictionaries(['engines'], () => import('./engine-view.ts'));
+const loadEngineView = (): Promise<typeof import('./engine-view.ts')> => withDictionaries(['engine-common'], () => import('./engine-view.ts'));
 
 /**
  * The designer (#/gearboxes/designer, stage K10): its page, model and presets, fetched the first time it is opened or a
  * panel "Set up" carries its box there. The loader starts it alongside the section for a designer address.
  */
 export const loadDesigner = (): Promise<typeof import('../gearbox-designer/page.ts')> =>
-  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'gearbox-dct', 'gearbox-sequential', 'presets', 'engine-records', 'gearbox-records'], () => import('../gearbox-designer/page.ts'));
+  withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'gearbox-dct', 'gearbox-sequential', 'engine-records', 'gearbox-records', 'driving', 'car-common'], () => import('../gearbox-designer/page.ts'));
 type DesignerModule = Awaited<ReturnType<typeof loadDesigner>>;
 
 /** The synchroniser's lab (stage K4, demonstration 4), fetched the first time it is opened. */
 const loadSynchroLab = (): Promise<typeof import('./synchro-lab.ts')> =>
-  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-synchro'], () => import('./synchro-lab.ts'));
+  withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-synchro'], () => import('./synchro-lab.ts'));
 /** The tooth lab (stage K8, demonstration 7), fetched the first time it is opened. */
 const loadTeethLab = (): Promise<typeof import('./teeth-lab.ts')> =>
-  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-teeth'], () => import('./teeth-lab.ts'));
+  withDictionaries(['engine-common', 'gearboxes', 'gearbox-teeth'], () => import('./teeth-lab.ts'));
 /** The labs that take the stage, by their address (`?demo=`). */
 const LABS: Record<string, () => Promise<PageLabModule>> = { synchro: loadSynchroLab, teeth: loadTeethLab };
 /** The article's figures of the tooth (stage K8), fetched when an article has them. */
-const loadTeethFigures = (): Promise<typeof import('./teeth-figures.ts')> => withDictionaries(['gearboxes', 'gearbox-teeth'], () => import('./teeth-figures.ts'));
-/** Narrower than this, px, the lab closes the article on a desktop: card, close-up and article do not fit side by side. */
-const LAB_BOTH_PANELS = 1280;
+const loadTeethFigures = (): Promise<typeof import('./teeth-figures.ts')> => withDictionaries(['gearbox-teeth'], () => import('./teeth-figures.ts'));
 
 /** The car mode, fetched with the catalogue's torque maps the first time a visitor gets in. */
-const loadCarMode = (): Promise<typeof import('./car-mode.ts')> => withDictionaries(['engines', 'gearboxes', 'presets', 'engine-records'], () => import('./car-mode.ts'));
+const loadCarMode = (): Promise<typeof import('./car-mode.ts')> => withDictionaries(['engine-common', 'gearboxes', 'engine-records', 'driving'], () => import('./car-mode.ts'));
 
 export type { GearboxMode };
 
@@ -178,7 +176,7 @@ export class GearboxSection implements Section {
    * chart and the result line in the card's place under the step's words; one asked for before the car was on the
    * crank, and its step.
    */
-  private carDemo: { id: CarDemoId; at: number; words: Array<{ title: string; text: string }>; result: string } | null = null;
+  private carDemo: { id: CarDemoId; at: number; words: CardStep[]; result: string } | null = null;
   private carChart: HTMLElement | null = null;
   private carResult: HTMLElement | null = null;
   /** The tyres the address asked for, until the car is on the crank. */
@@ -410,16 +408,12 @@ export class GearboxSection implements Section {
 
   layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    // The lab's card stands over the stage at its left on a desktop and on a phone held sideways: the close-up is
-    // framed beside it. On an upright phone the card is a sheet over the dash.
-    const card = this.lab && !narrowStage() ? demoCardRect() : null;
     return {
       right: narrow ? 360 : 400,
       // In the car the left panel holds the drive panel instead of the settings.
       left: narrow ? 300 : 340,
       dash: dashHeight(212, small),
       rightLabel: this.onDesigner ? t('Параметри') : t('Про коробку'),
-      ...(card && card.height > 0 ? { cover: { left: Math.round(card.right + 8) } } : {}),
     };
   }
 
@@ -564,7 +558,7 @@ export class GearboxSection implements Section {
         // The steps come from the car on the crank; until it is, the card says it is coming.
         get steps() {
           if (page.carDemo?.id === id) return page.carDemo.words;
-          return page.car?.on ? page.makeCarDemo(id).steps.map((s) => ({ title: s.title, text: s.text })) : [loadingStep()];
+          return (page.car?.on ? page.makeCarDemo(id).steps : [loadingStep()]).map((s) => ({ title: s.title, text: s.text, dash: usesCarDash(id) }));
         },
         run: (step, extra) => this.playCarDemo(id, step, extra),
         close: () => this.closeCarDemo(),
@@ -1206,9 +1200,8 @@ export class GearboxSection implements Section {
   // ---- Demonstration 4: the synchroniser's lab ----
 
   private labSlowdown: readonly number[] = [0.1];
-  /** The settings panel and the article were open when the lab came. */
+  /** The settings panel was open when the lab came. */
   private leftBeforeLab = false;
-  private rightBeforeLab = false;
 
   /** Plays step `at` of a lab (the card's Back, Again, Next): the first opens it, its chunk fetched the first time. */
   private playLab(id: string, at: number, extra: HTMLElement): void {
@@ -1268,16 +1261,11 @@ export class GearboxSection implements Section {
       this.ctx.slots.partCard.hidden = true;
       this.labSlowdown = module.LAB_SLOWDOWN;
       host.hidden = false;
-      // The close-up needs the middle of the stage beside the card: the settings make room on a desktop.
+      // The close-up needs the middle of the stage beside the card: the settings make room on a desktop, as the article
+      // has for any card (demo-room.ts).
       const { panels } = this.ctx;
       this.leftBeforeLab = panels.isOpen('left');
-      this.rightBeforeLab = panels.isOpen('right');
-      if (!phoneLayout()) {
-        panels.setOpen('left', false);
-        // Beside the card the close-up needs the room of a phone's screen at least: on a narrow desktop the article
-        // makes way too.
-        if (window.innerWidth < LAB_BOTH_PANELS) panels.setOpen('right', false);
-      }
+      if (!phoneLayout()) panels.setOpen('left', false);
       this.lab = lab;
       time.refresh();
       this.lab.go(this.labStep, false);
@@ -1311,9 +1299,9 @@ export class GearboxSection implements Section {
     this.buildModel(false);
     const { time, panels } = this.ctx;
     if (this.leftBeforeLab && this.mode === 'table') panels.setOpen('left', true);
-    if (this.rightBeforeLab) panels.setOpen('right', true);
-    panels.relayout();
     time.restore();
+    // Once the lab's slowdown has left the tool row, over which the box is framed: the row is lower without it.
+    panels.relayout();
   }
 
   // ---- Demonstrations 2 and 3, in the car ----
@@ -1356,7 +1344,7 @@ export class GearboxSection implements Section {
       gas: (value) => this.drive.setPedal(value),
       start: () => void this.pressThrottle(),
     });
-    this.carDemo = { id, at, words: demo.steps.map((s) => ({ title: s.title, text: s.text })), result: '' };
+    this.carDemo = { id, at, words: demo.steps.map((s) => ({ title: s.title, text: s.text, dash: usesCarDash(id) })), result: '' };
     // The card read a placeholder while the car came: now the demonstration's own steps.
     this.ctx.demos.follow(at);
     showResult(this.carResult, '');

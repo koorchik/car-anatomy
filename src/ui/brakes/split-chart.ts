@@ -4,7 +4,9 @@
 
 import { t } from '../../i18n/t.ts';
 import { carOutline, type PathCar, type PathPoint } from '../../scene/brakes/path-trace.ts';
-import { SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
+import { roadShare } from '../../brakes/grip.ts';
+import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
 import { esc, num, surfaceName } from './words.ts';
 
 export const PLAN = { w: 480, h: 164, top: 4, bottom: 18, left: 6, right: 8 } as const;
@@ -61,7 +63,7 @@ export class SplitChart {
   }
 
   /** The two ways over the road; `brakeAtM` is where the foot came down. */
-  show(now: readonly PathPoint[], other: readonly PathPoint[] | null, car: PathCar, sides: readonly [left: SurfaceId, right: SurfaceId], laneHalfM: number, brakeAtM: number): void {
+  show(now: readonly PathPoint[], other: readonly PathPoint[] | null, car: PathCar, tyre: TyreId, sides: readonly [left: SurfaceId, right: SurfaceId], laneHalfM: number, brakeAtM: number): void {
     const s = splitPlan(other ? [now, other] : [now], laneHalfM);
     this.scale = s;
     this.way = now;
@@ -77,7 +79,7 @@ export class SplitChart {
       <rect class="brk-sp-side ${sides[1]}" x="0" y="${r1(mid)}" width="${PLAN.w}" height="${r1(base - mid)}"/>
       ${edge(laneHalfM)}${edge(-laneHalfM)}<path class="brk-sp-line" d="M0 ${r1(mid)}H${PLAN.w}"/>
       ${ticks.map((m, i) => `<path class="brk-c-axis" d="M${r1(s.x(brakeAtM + m))} ${base}v4"/><text class="brk-c-num" x="${r1(s.x(brakeAtM + m))}" y="${PLAN.h - 2}" text-anchor="${i ? 'middle' : 'start'}">${i ? esc(t('{n} м', { n: num(m) })) : '0'}</text>`).join('')}`;
-    this.el('text').innerHTML = `<text class="brk-c-name" x="${PLAN.w - 6}" y="${PLAN.top + 11}" text-anchor="end">${esc(sideText(sides[0]))}</text><text class="brk-c-name" x="${PLAN.w - 6}" y="${base - 5}" text-anchor="end">${esc(sideText(sides[1]))}</text>`;
+    this.el('text').innerHTML = `<text class="brk-c-name" x="${PLAN.w - 6}" y="${PLAN.top + 11}" text-anchor="end">${esc(sideText(tyre, sides[0]))}</text><text class="brk-c-name" x="${PLAN.w - 6}" y="${base - 5}" text-anchor="end">${esc(sideText(tyre, sides[1]))}</text>`;
     const outline = carOutline(car);
     const shape = outline.map(([ahead, left], i) => `${i ? 'L' : 'M'}${r1(ahead * s.px)} ${r1(-left * s.px)}`).join('') + 'Z';
     const was = (way: readonly PathPoint[]): string => strobes(way).map((p) => `<path class="brk-sp-was" d="${shape}" transform="${this.place(p)}"/>`).join('');
@@ -123,4 +125,4 @@ export function strobes(way: readonly PathPoint[]): PathPoint[] {
   return out;
 }
 
-const sideText = (id: SurfaceId): string => t('{road}: тримає {n} %', { road: surfaceName(id), n: num(100 * SURFACE_MU[id]) });
+const sideText = (tyre: TyreId, id: SurfaceId): string => t('{road}: тримає {n} %', { road: surfaceName(id), n: num(100 * roadShare(tyre, id)) });

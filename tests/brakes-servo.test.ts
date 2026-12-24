@@ -3,6 +3,7 @@
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as THREE from 'three';
+import { paramRange } from '../src/brake-designer/constraints.ts';
 import { axleLoads } from '../src/brakes/balance.ts';
 import { C_STAR_MAX, discCStar, drumCStar, lockMu, parkingTorque, shoeTerms } from '../src/brakes/friction.ts';
 import { SERVO_KINDS, ServoBrakes, type ServoKind } from '../src/brakes/servo.ts';
@@ -23,16 +24,21 @@ import {
   arrowForce, clampServo, discPressure, GRAB, GRAB_PCT, muOf, pushOf, SERVO_RANGES, servoFactory, servoFromQuery, servoQuery, servoResult, servoRig, servoTorque, shoesOf, SHOWN_BAR,
   type ServoNumber, type ServoResult, type ServoSetup,
 } from '../src/ui/brakes/servo-setup.ts';
-import { factorySetup, readChanges, setupFromQuery, setupQuery, writeChanges } from '../src/ui/brakes/setup.ts';
+import { brakesB, editOnPage, pageBase } from '../src/ui/brakes/page-brakes.ts';
+import { readChanges, writeChanges } from '../src/ui/brakes/changes.ts';
+import { factorySetup, setupFromQuery, setupQuery } from '../src/ui/brakes/setup.ts';
 import { scenesHere } from '../src/ui/brakes/section.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
 
 const page = brakePage('drum')!;
 const body = carBodyById(page.car)!;
-const own = brakesOf(page.car)!.spec;
-const rig = servoRig(own, brakesOf('bmw-m3-e30')!.spec);
-const factory = servoFactory(rig);
+const OWN = brakesOf(page.car)!.spec;
+const made = pageBase(page.car);
+/** The ends of the panel's slider for the shoes' pivot. */
+const PIVOT = paramRange(made, 'pivotMmR');
+const rig = servoRig(made, brakesOf('bmw-m3-e30')!.spec);
+const factory = servoFactory(page.car, rig);
 const car = brakeCarOf(body);
 const radius = M(tyreRadiiM(body).rear);
 const tyreMu = tyreGrip(body, page.balance?.tyre ?? body.tyre.id, 'dry').mu;
@@ -70,7 +76,7 @@ describe('the chart of the self-servo scene', () => {
   });
 
   it('stops where a shoe locks itself, and draws nothing past it', () => {
-    const near = new ServoBrakes(shoesOf(rig.drum, SERVO_RANGES.pivotMm.min));
+    const near = new ServoBrakes(shoesOf(rig.drum, PIVOT.min));
     for (const forward of WAYS) {
       const lines = servoLines(near, forward);
       for (const kind of SERVO_KINDS) {
@@ -113,7 +119,7 @@ describe('the chart of the self-servo scene', () => {
 
 describe('a point of the scene', () => {
   it('has no number once a shoe holds itself, and says which one', () => {
-    const locking = { ...factory, mu: SERVO_RANGES.mu.max, pivotMm: SERVO_RANGES.pivotMm.min };
+    const locking = { ...factory, mu: SERVO_RANGES.mu.max, pivotMm: PIVOT.min };
     for (const back of [false, true]) {
       const { now, lockMu: lock } = resultOf({ ...locking, back });
       expect(now.locks).toBe(true);
@@ -136,7 +142,7 @@ describe('a point of the scene', () => {
   it('works out the parking brake as the core does', () => {
     for (const back of [false, true]) {
       const setup: ServoSetup = { ...factory, by: 'hand', back };
-      expect(servoTorque(rig, setup, pushOf(rig, setup))).toBeCloseTo(parkingTorque(own.parking, own.rear, setup.mu, !back, N(setup.handN)), 9);
+      expect(servoTorque(rig, setup, pushOf(rig, setup))).toBeCloseTo(parkingTorque(OWN.parking, OWN.rear, setup.mu, !back, N(setup.handN)), 9);
     }
   });
 
@@ -201,14 +207,24 @@ describe('the controls of the scene', () => {
   it('are none of them dead where they stand', () => {
     const pedal = { ...factory };
     const hand: ServoSetup = { ...factory, by: 'hand' };
-    for (const key of ['mu', 'bar', 'pivotMm'] as const) expect(shown(step(pedal, key)), key).not.toBe(shown(pedal));
-    for (const key of ['mu', 'handN', 'gradePct', 'pivotMm'] as const) expect(shown(step(hand, key)), key).not.toBe(shown(hand));
+    for (const key of ['mu', 'bar'] as const) expect(shown(step(pedal, key)), key).not.toBe(shown(pedal));
+    for (const key of ['mu', 'handN', 'gradePct'] as const) expect(shown(step(hand, key)), key).not.toBe(shown(hand));
     for (const setup of [pedal, hand]) {
       for (const kind of SERVO_KINDS) if (kind !== setup.kind) expect(shown({ ...setup, kind })).not.toBe(shown(setup));
       expect(shown({ ...setup, back: true })).not.toBe(shown(setup));
       expect(shown({ ...setup, grab: true })).not.toBe(shown(setup));
     }
     expect(shown(hand)).not.toBe(shown(pedal));
+  });
+
+  it('draw a disc in the drum’s place whatever the drum has, and the drum’s own shoes without it', () => {
+    const duplex = clampServo({ brakes: { shoesR: 'duplex' } }, factory);
+    expect([duplex.kind, clampServo({ ...duplex, disc: true }, factory).kind]).toEqual(['duplex', 'disc']);
+    expect(servoRig(duplex.brakes, brakesOf('bmw-m3-e30')!.spec).drum.layout).toBe('duplex');
+    // The cylinder stays where it is when the pivot moves.
+    const near = editOnPage(made, 'pivotMmR', PIVOT.min);
+    expect(near.armMmR - near.pivotMmR).toBeCloseTo(made.armMmR - made.pivotMmR, 6);
+    expect(servoRig(near, brakesOf('bmw-m3-e30')!.spec).drum).toEqual(shoesOf(rig.drum, PIVOT.min));
   });
 
   it('open on the car’s own layout, the cold lining and the force the arrows are sized by', () => {
@@ -221,25 +237,26 @@ describe('the controls of the scene', () => {
   });
 
   it('come back from the address, beside those of the page’s other scenes', () => {
-    const changed: ServoSetup = { ...factory, kind: 'duo-servo', back: true, by: 'hand', mu: 0.42, grab: true, gradePct: 31 };
-    const balance = factorySetup(car, page.balance!);
-    const other = setupQuery({ ...balance, bootKg: 100 }, balance).b!;
+    const brakes = editOnPage(made, 'shoesR', 'duo-servo');
+    const changed: ServoSetup = { ...factory, brakes, kind: 'duo-servo', back: true, by: 'hand', mu: 0.42, grab: true, gradePct: 31 };
+    const balance = factorySetup(page.car, page.balance!);
+    const other = setupQuery({ ...balance, bootKg: 100 }, balance, brakesB(brakes, undefined)!).b!;
     const b = servoQuery(other, changed, factory)!;
-    expect(servoFromQuery(b, factory)).toEqual(changed);
+    expect(servoFromQuery({ b }, factory)).toEqual(changed);
     expect(setupFromQuery({ b }, balance).bootKg).toBe(100);
     // The other scene writes its own again, and this one's stay.
-    expect(servoFromQuery(setupQuery({ ...balance, bootKg: 50 }, balance, b).b!, factory)).toEqual(changed);
+    expect(servoFromQuery({ b: setupQuery({ ...balance, bootKg: 50 }, balance, b).b! }, factory)).toEqual(changed);
     expect(servoQuery(b, factory, factory)).toBe(writeChanges(other, {}, {}, []));
     expect(servoQuery(undefined, factory, factory)).toBeNull();
     expect(readChanges(servoQuery(undefined, { ...factory, mu: 0.3 }, factory)!)).toEqual({ servo: { mu: 0.3 } });
   });
 
   it('take nothing impossible from a link', () => {
-    const asked = { kind: 'magnetic', back: 'yes', by: 7, mu: 40, grab: null, bar: -3, handN: NaN, gradePct: '20', pivotMm: 1 };
+    const asked = { kind: 'magnetic', brakes: { shoesR: 'magnetic' }, back: 'yes', by: 7, mu: 40, grab: null, bar: -3, handN: NaN, gradePct: '20', pivotMm: 1 };
     const got = clampServo(asked, factory);
-    expect(got).toEqual({ ...factory, mu: SERVO_RANGES.mu.max, bar: SERVO_RANGES.bar.min, pivotMm: SERVO_RANGES.pivotMm.min });
+    expect(got).toEqual({ ...factory, mu: SERVO_RANGES.mu.max, bar: SERVO_RANGES.bar.min });
     expect(clampServo({ ...got }, factory)).toEqual(got);
-    for (const b of ['', '%%%', 'bnVsbA', 'WzFd']) expect(servoFromQuery(b, factory)).toEqual(factory);
+    for (const b of ['', '%%%', 'bnVsbA', 'WzFd']) expect(servoFromQuery({ b }, factory)).toEqual(factory);
   });
 });
 

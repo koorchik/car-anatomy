@@ -3,7 +3,7 @@
 // plain data that crosses to the worker (k2-runs-worker.ts). Like car-drive.ts, the lookup lives with the data. Worker,
 // main thread, scripts and tests.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { laneDriveline, laneLocked, type K2Lane } from '../drive-layout/k2-lanes.ts';
 import { CIRCLE_RUN, k2CarOf, K2Run, LAUNCH_RUN, PEDAL_RUN, RAMP_RUN, TIGHT_TURN_RUN, type CircleRun, type K2Car, type K2RunKind, type K2RunSpec, type LaunchRun, type PedalRun, type RampRun, type TightTurnRun } from '../drive-layout/k2-runs.ts';
 import type { AwdDrive, AwdDriveOptions } from '../drivetrain/awd.ts';

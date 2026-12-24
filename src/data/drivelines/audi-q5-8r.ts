@@ -11,7 +11,9 @@
 // Both axles are open. The brakes' own lock (EDL) that Audi builds on them has no figures, so `brake` stays null.
 //
 // The final drives are the workshop manual's of the 0B5: in front a spur pair 35:31 and a bevel pair 33:8, 4.657 together,
-// kept here as one number, since the record knows one pair to an axle; at the rear 42:9.
+// one number here, since the record knows one pair to an axle; at the rear 42:9. In the drawing the spur pair stands at the
+// unit behind the box and drives the side shaft (`frontShaft.teeth`; Audi's press text has the shaft take "a slanted,
+// beveloid gear"), and the bevel pair is the gearbox's.
 //
 // Estimated: the way the side shaft runs, two points, 7.2° off the car's axis, between the unit behind the box and the pinion
 // behind the front axle; the inner joints on the wheels' line (the crown wheel stands behind the axle in the drawing); the
@@ -19,6 +21,7 @@
 // shaft's size; one wheel with its 235/65 R17 tyre of 1.4 kg·m².
 
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import { statedDriveline } from './link-stated.ts';
 
 export const AUDI_Q5_8R: Driveline = {
   car: 'audi-q5-8r',
@@ -57,23 +60,8 @@ export const AUDI_Q5_8R: Driveline = {
         [-0.54, 0.17, 0.325],
         [-0.12, 0.118, 0.335],
       ],
+      teeth: [31, 35],
     },
   },
-  sources: [
-    'https://www.audiblog.nl/2008/07/q5-in-detail',
-    'https://workshop-manuals.com/audi/q5_mk1/7_speed_dual_clutch_gearbox_0b5_s_tronic/technical_data/allocation_of_gearbox_to_engine/',
-    'https://www.audi-technology-portal.de/en/download?file=670',
-  ],
-  unverified: [
-    'front.finalDrive.kind',
-    'front.shaft',
-    'front.halfshaft',
-    'rear.finalDrive.kind',
-    'rear.shaft',
-    'rear.halfshaft',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-    'driveline.frontShaft',
-  ],
+  ...statedDriveline('audi-q5-8r'),
 };

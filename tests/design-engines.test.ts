@@ -12,6 +12,8 @@ import { DEFAULT_DESIGN, displacementL, type Design } from '../src/designer/desi
 import { diagnose } from '../src/designer/diagnostics.ts';
 import { LOUDNESS_TARGET_DB, measureTrim } from '../src/designer/loudness.ts';
 import { evaluate } from '../src/designer/physics.ts';
+import { BalanceForces, massesOf } from '../src/engine/balance-forces.ts';
+import { blockCamMm, buildEngine } from '../src/engine/kinematics.ts';
 import { HP_PER_KW, mapValue, peakTorque } from '../src/engine/torque-map.ts';
 import { DESIGN_ENGINE, engineSource } from '../src/gearbox-designer/engine-source.ts';
 import { reachable } from './import-graph.ts';
@@ -71,6 +73,21 @@ describe('MeMZ-969A against the plant\'s figures', () => {
     expect(d.lobeSeparation).toBe((180 + 60 - 20) / 2);
   });
 
+  it('has the balance shaft of the repair manual: in the hollow camshaft, against the crank, a weight at each end', () => {
+    const own = carEngineSpec(MEMZ_969A.id)!;
+    const e = buildEngine(own);
+    const { shafts } = new BalanceForces(e, massesOf(own));
+    expect(shafts.map((s) => [s.order, s.sense, s.weights.length])).toEqual([[1, -1, 2]]);
+    const [shaft] = shafts;
+    expect({ x: shaft!.x, y: shaft!.y }).toEqual(blockCamMm(e));
+    const [a, b] = shaft!.weights;
+    expect(a!.z).toBeCloseTo(-b!.z, 6);
+    // It takes out the couple the counterweights leave, which is what the manual has it for.
+    const bare = new BalanceForces(e, { ...massesOf(own), shafts: 0 });
+    expect(bare.residual().couple1 / bare.primary).toBeGreaterThan(0.05);
+    expect(new BalanceForces(e, massesOf(own)).residual().couple1 / bare.primary).toBeLessThan(1e-6);
+  });
+
   it('gives the 42 hp gross at 4200 rpm and the 74.5 N·m gross at 2700–2900 rpm within 2 %, the nominal 40 within 10 %', () => {
     expect(Math.abs(hp(4200) / 42 - 1)).toBeLessThan(0.02);
     for (const rpm of [2700, 2800, 2900]) expect(Math.abs(nm(rpm) / 74.5 - 1), `${rpm} rpm`).toBeLessThan(0.02);
@@ -91,7 +108,9 @@ describe('in English', () => {
   it('the link opens the designer on the same design under its Latin name', async () => {
     vi.resetModules();
     vi.stubGlobal('location', { search: '?lang=en' });
-    const en = await import('../src/data/design-engines.ts');
+    // As the site loads it: behind a chunk, before which the shell's words are registered.
+    const { withDictionaries } = await import('../src/i18n/dictionaries.ts');
+    const en = await withDictionaries([], () => import('../src/data/design-engines.ts'));
     const href = en.engineHref(MEMZ_969A.id);
     const d = decodeDesign(href.slice('#/designer/'.length))!;
     expect(d.name).toBe('MeMZ-969A');

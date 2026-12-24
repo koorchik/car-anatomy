@@ -61,7 +61,7 @@ export const SIDE_CLUTCH_RIGHT = 'side-clutch-right';
 export const STAGE_LEFT = 'stage-left';
 export const STAGE_RIGHT = 'stage-right';
 
-/** One superposition stage with the clutch half that turns with it, kg·m² [estimate, of the order of a side gear's]. */
+/** One superposition stage with the clutch half that turns with it, kg·m² [estimate, of the order of a side gear's]. @source drivetrains/awd-inertias */
 export const STAGE_INERTIA = 0.004;
 
 /**
@@ -97,7 +97,7 @@ export function checkTwinClutches(car: string, centre: DifferentialDef, front: V
   if (centre.kind !== 'locked') throw new Error(`${car}: a twin-clutch axle needs a through shaft from the other axle (THROUGH_SHAFT)`);
 }
 
-/** Adds the unit's stages and clutches to an axle's draft, between its case (or crown wheel) and its two sides. */
+/** Adds the unit's stages and clutches to an axle's draft, between its case (or crown wheel) and its two sides. @source drivetrains/twin-clutch, drivetrains/superposition */
 export function addVectoring(d: CoreDraft, unit: VectoringUnit, ids: { prefix: string; case: string; left: string; right: string }): void {
   checkVectoring(unit);
   const side = (clutch: string, stage: string, member: string): void => {

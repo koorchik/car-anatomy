@@ -1,6 +1,21 @@
 /* A type of tyre close by (src/ui/tyres/type-page.ts): the 3D stage stays, and the panel, the dash and the strip of
  * effects are the section's (tyres.css). Only tokens here. */
 
+/* Between two panels of a laptop the line of hints would lie over the section's tabs; the same is behind «?». */
+@media (max-width: 1439px) {
+  body.section-tyre .hint {
+    display: none;
+  }
+}
+
+/* Between two panels the tool row takes two lines, and the ruler would lie over its buttons; the dash gives the patch in
+ * millimetres (roomForBoth in room.ts opens both here). */
+@media (min-width: 1440px) and (max-width: 1599px) and (min-height: 861px) {
+  body.section-tyre .scale-bar {
+    display: none;
+  }
+}
+
 @media (min-width: 861px) and (min-height: 501px) {
   /* The strip of effects stands in the corner over the rim, two by two: the patch under it stays in sight. */
   body.section-tyre .status-card[data-card='tyre-chain'] .ty-chain {
@@ -153,11 +168,124 @@
     flex: 0 0 128px;
   }
 
-  .dash > .dash-col.typ-print-col {
+  /* One class more than the section's own rule for a chart: tyres.css is a shared chunk and may come after this file. */
+  .dash > .dash-col.ty-chart-col.typ-print-col {
     flex: 0 0 200px;
   }
 
   .dash > .dash-col.typ-print-col ~ .ty-chart-col {
     flex: 0 0 190px;
+  }
+}
+
+/* The scene «Water» (water-scene.ts): the car from above has a column of the dash; on a phone held upright it goes over
+ * the stage (.tyw-over). */
+.dash > .dash-col.tyw-way {
+  /* As wide as the way is long at the dash's height. */
+  flex: 0 1 440px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.tyw-way[hidden] {
+  display: none !important;
+}
+
+.tyw-way canvas {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tyw-way p {
+  /* Two lines, so that nothing jumps as the car lets go. */
+  min-height: 2.6em;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+
+.tyw-way.tyw-over {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--title-bottom, 90px) + var(--s-1));
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-2);
+  background: var(--tools-glass);
+  border-radius: var(--r-2);
+  pointer-events: none;
+}
+
+.tyw-over canvas {
+  height: 56px;
+}
+
+.tyw-over p {
+  flex: 0 0 118px;
+  min-height: 0;
+  font-size: 12.5px;
+}
+
+#tyw-chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.dash > .action-col#tyw-action {
+  flex: 0 0 210px;
+}
+
+#tyw-action .action-status,
+#tyw-figures td {
+  font-variant-numeric: tabular-nums;
+}
+
+#tyw-figures :is(td, th):nth-child(n + 3) {
+  color: var(--bone-dim);
+}
+
+/* The lines of the chart: this tyre, a new one, a worn one, and what a test measured. */
+.tyw-key .tyw-new::before,
+.tyw-key .tyw-worn::before {
+  width: 18px;
+  height: 0;
+  background: none;
+  border-top: 2px dashed var(--bone-dim);
+}
+
+.tyw-key .tyw-worn::before {
+  border-top-style: dotted;
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  /* The ruler would lie over the car; the figures give the patch in millimetres. */
+  body.section-tyre:has(.tyw-over:not([hidden])) #app .scale-bar {
+    display: none;
+  }
+
+  .tyw-key {
+    font-size: 12px;
+    gap: 0 var(--s-2);
+  }
+
+  .dash > .action-col#tyw-action {
+    flex: 0 0 128px;
+  }
+
+  .dash > .dash-col.tyw-way {
+    flex: 0 0 210px;
+  }
+
+  .dash > .dash-col.ty-chart-col.tyw-chart-col {
+    flex: 0 0 250px;
   }
 }

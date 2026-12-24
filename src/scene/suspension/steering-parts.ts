@@ -1,7 +1,7 @@
-// Cards of the steering's parts (the steering scene, stage P13): the steering wheel and its shaft, the assists, the
-// steering box with its pitman arm, and what a steered solid axle adds (its knuckles on the axle, the tie rod between
-// them, the drag link). The rack, the tie rods of an independent axle and the Panhard rod have their cards already
-// (parts.ts, solid-parts.ts). Keys carry `susp.`, as every suspension part's.
+// Cards of the steering's parts (the steering scene, stage P13): the steering wheel and its shaft, the assists, and what
+// a steered solid axle adds (its knuckles on the axle, the tie rod between them, the drag link). The rack, the box with
+// its arms and relay rod, the tie rods of an independent axle and the Panhard rod have their cards already (parts.ts,
+// solid-parts.ts). Keys carry `susp.`, as every suspension part's.
 
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
@@ -50,18 +50,6 @@ export const STEERING_PARTS: Record<string, PartInfo> = {
   'susp.sbw-actuator': {
     name: t('Привід рейки'),
     text: t('Електродвигун, який сам рухає рейку за командою від блока керування. Механічного зв’язку з кермом немає, тож передатне число може змінюватися як завгодно.'),
-  },
-  'susp.box-ball': {
-    name: t('Механізм з кульовою гайкою'),
-    text: t('Гвинт на рульовому валу крутиться в гайці, а між ними по канавках біжать кульки й повертаються трубкою назад. Гайка має зубці й повертає сектор вала сошки. Кульки замінюють тертя ковзання тертям кочення, тож механізм легкий і міцний.'),
-  },
-  'susp.box-worm': {
-    name: t('Механізм черв’як-ролик'),
-    text: t('Глобоїдний черв’як на рульовому валу котить ролик на валу сошки. Простий і дешевий, але тертя в ньому більше, ніж у кульовій гайці.'),
-  },
-  'susp.pitman-arm': {
-    name: t('Сошка'),
-    text: t('Важіль на валу рульового механізму. Механізм повертає її, і вона тягне за собою рульову тягу.'),
   },
   'susp.drag-link': {
     name: t('Поздовжня рульова тяга'),

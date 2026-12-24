@@ -3,10 +3,10 @@
 
 import { engineById, pageChoices } from '../../data/engines.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
-import { ASPIRATION_NAMES } from '../../data/engine-names.ts';
 import { articleHtml } from '../article.ts';
+import { TORQUE } from './chunks.ts';
 import { $ } from './dom.ts';
-import { catalogueEngineId, DEFAULT_ENGINE } from './routes.ts';
+import { engineHeading, routeEngine } from './first-text.ts';
 import type { EnginesSection } from './section.ts';
 import { phoneLayout } from '../../shell/phone.ts';
 
@@ -19,10 +19,7 @@ export class CataloguePage {
 
   /** The engine the address asks for. */
   resolveEngine(): Engine {
-    const wanted = catalogueEngineId(this.section.ctx.router.current);
-    // A variant that no longer exists falls back to its page rather than to another engine.
-    const spec = (wanted && (engineById(wanted) ?? engineById(wanted.split('/')[0]!))) || engineById(DEFAULT_ENGINE)!;
-    return buildEngine(spec);
+    return buildEngine(routeEngine(this.section.ctx.router.current));
   }
 
   /** How much bigger the largest engine of this page is. Size goes as the cube root of displacement, near enough to frame by. */
@@ -40,12 +37,21 @@ export class CataloguePage {
     s.features.systems.reset('warm');
     s.features.setDynoEngine(next, { kind: 'catalogue' });
     const spec = s.engine.spec;
-    const asp = spec.aspiration === 'na' ? '' : `, ${ASPIRATION_NAMES[spec.aspiration]}`;
-    s.setHeading(spec.title, `${spec.example}${asp}`);
+    const { title, sub } = engineHeading(spec);
+    s.setHeading(title, sub);
     $('article').innerHTML = articleHtml(s.engine);
     $('article').scrollTop = 0;
-    s.settings.setDesigner(`#/designer/from/${spec.id}`);
+    this.drawTorque(next);
+    s.settings.setEngine(spec.id, s.engine.isRotary);
     if (!keepRunning) s.visualTheta = 0;
+  }
+
+  /** The article's torque chart, once its code is here; the article may have changed by then, and its place with it. */
+  private drawTorque(engine: Engine): void {
+    const slot = $('article').querySelector('.torque-slot');
+    if (!slot) return;
+    if (TORQUE.value) TORQUE.value.drawTorque(slot, engine);
+    else void TORQUE.load().then((code) => slot.isConnected && code.drawTorque(slot, engine));
   }
 
   /** Another address in the catalogue. */

@@ -26,35 +26,41 @@ export { synthConfig, runnerOffsets, type ListenPosition, type SynthConfig, type
  * anywhere. The cabin's filter takes the engine's highs and the bay's mix has less exhaust, so the whine's share grows
  * there by itself: these gains keep it 20–25 dBA under on the pull in second in every car that whines
  * (tests/drivetrain-sound.test.ts 5), the largest share in the cabin, where the box reaches through the floor and the
- * tunnel. The M3 E46, whose cabin hears the least of its engine, bounds the cabin's from above; the E30 bounds the
- * bay's from below and the Civic keeps the two apart, so both sit within a tenth of a decibel of a bound.
+ * tunnel. The M3 E46, whose cabin hears the least of its engine, bounds the cabin's from above, half a decibel off; the
+ * boosted 911 Carrera T bounds the bay's from below and keeps the two apart.
+ * @source sound/gear-mix
  */
-export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.538, cabin: 0.73 };
+export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.548, cabin: 0.755 };
 /**
  * The box's own noises, its crunch, knocks and rattle, outside the car and in its cabin [estimates]. The housing that
  * whines gives them off as well, so from under the hood into the cabin they grow as much as the whine does.
+ * @source sound/gear-mix
  */
 const BOX_NOISE_AT = { outside: 0.6, cabin: (0.6 * GEAR_AT.cabin) / GEAR_AT.bay };
 /**
  * "Gearbox only": the engine falls silent and the gears are heard as in an electric car, where no engine masks them.
  * A linear gain over the whine's level by the exhaust, +20 dB: most of the margin the trim took away comes back, and
  * the whine stays a little under the level the engine had.
+ * @source sound/gear-mix
  */
 export const GEAR_ONLY_MAKEUP = 10;
 
-/** Exhaust gas in the primary pipe at load, some 950 K: √(1.35·287·T). Past the collector it has cooled to about 600 K. */
+/** Exhaust gas in the primary pipe at load, some 950 K: √(1.35·287·T). Past the collector it has cooled to about 600 K. @source sound/speed-of-sound */
 const PRIMARY_SOUND_SPEED = 600; // m/s
+/** @source sound/speed-of-sound */
 const HOT_SOUND_SPEED = 480; // m/s
-/** The port in the head belongs to the primary: a header's length is given from the flange, and the valve sits this far behind it [typical]. */
-const PORT_M = 0.09;
+/** The port in the head belongs to the primary: a header's length is given from the flange, and the valve sits this far behind it [typical]. @source sound/head-port */
+export const PORT_M = 0.09;
+/** @source sound/speed-of-sound */
 const COLD_SOUND_SPEED = 345; // m/s in intake air
 /**
  * A runner is open to the plenum at one end and all but shut by its valve at the other, so a wave comes back turned
  * over and the runner sounds at a quarter wave, c/4L. The part that comes back is an estimate.
+ * @source sound/quarter-wave
  */
 const RUNNER_END = -0.55;
 
-/** Cylinder volume over the chamber volume at a crank angle after firing TDC. */
+/** Cylinder volume over the chamber volume at a crank angle after firing TDC. @source sound/cylinder-volume */
 export function cylinderVolume(compression: number, rodRatio: number, angleDeg: number): number {
   const g = (angleDeg * Math.PI) / 180;
   const s = Math.sin(g);
@@ -85,6 +91,7 @@ interface Pulse {
   bright: number;
 }
 
+/** @source sound/cylinder-spread, sound/pipe, sound/pipe-losses */
 class CylinderVoice {
   readonly header: Pipe;
   readonly exhaust: Pulse = { t: 1e9, amp: 0, tau: 1, bright: 0 };
@@ -121,6 +128,7 @@ class CylinderVoice {
 /**
  * A turbine evens out the gas pulses, so the upper harmonics of the firing tone fall away first. My own
  * estimate, chosen by measurement: at 0.8 of full boost the top loses about 2 dB more than the bottom.
+ * @source sound/turbine-smoothing
  */
 const TURBINE_SMOOTHING_HZ = 300;
 
@@ -131,8 +139,10 @@ const TURBINE_SMOOTHING_HZ = 300;
  * ones every firing at idle stands alone and the engine ticks: recordings hardly beat at the firing rate. Any silencer
  * spreads the pulse, only a nearly open pipe does not. The strength is fitted globally to recordings
  * (docs/engine-sound-model.md).
+ * @source sound/silencer
  */
 const CHAMBERS_M = [0.21, 0.34, 0.47, 0.62, 0.8, 1.1, 1.5];
+/** @source sound/silencer */
 const SILENCER_DIFFUSION = 0.7;
 
 /**
@@ -140,26 +150,34 @@ const SILENCER_DIFFUSION = 0.7;
  * and empty more slowly than the cylinders fire, so the noise lasts from one pulse to the next. Peak of the spectrum at
  * St = 0.2·U/D, some hundreds of hertz for a tailpipe and lower at idle [estimate]. Corner and level are fitted to idle
  * recordings.
+ * @source sound/flow-noise
  */
 const FLOW_SMOOTHING_HZ = 12;
+/** @source sound/flow-noise */
 const FLOW_NOISE_HZ = 300;
 
 /**
  * The end of the pipe is much narrower than a bass wave is long, so the bass is mostly thrown back and the pipe rings
  * on it, while the top leaves. The bass note then lasts from one pulse to the next. More of it would smooth the idle of
  * a three further, but the quarter-wave modes would then boom at single speeds and clip [form; strength fitted].
+ * @source sound/pipe-end
  */
 const END_REFLECTION = -0.3;
+/** @source sound/pipe-end */
 const END_REFLECTION_LOW = -0.2;
+/** @source sound/pipe-end */
 const END_LOW_HZ = 200;
 
 /**
  * The road under the tailpipe. From a pipe 0.3 m up to an ear 1.5 m away and about 1.2 m high the wave off the road goes
  * 0.37 m further than the direct one and arrives 0.8 times as strong. It adds bass, which arrives in step; higher up a
  * rough road and a head that moves break the step, so only the bottom of it is kept [estimate, fitted to recordings].
+ * @source sound/road-reflection
  */
 const ROAD_DELAY_S = 0.0011;
+/** @source sound/road-reflection */
 const ROAD_REFLECTION = 0.8;
+/** @source sound/road-reflection */
 const ROAD_TOP_HZ = 800;
 
 class RoadReflection {
@@ -179,6 +197,7 @@ class RoadReflection {
   }
 }
 
+/** @source sound/exhaust-voicing, sound/pipe-losses */
 class GroupVoice {
   readonly chambers: AllPass[];
   readonly pipe: Pipe;
@@ -227,29 +246,36 @@ class GroupVoice {
  * The exhaust valve opens with the crank: its flow area grows as the square of the angle, so choked gas leaves as
  * t²·e^(-(t/T)³) with T ∝ rpm^(-2/3). At idle the pulse is several times longer than at speed, not a click. The time at
  * speed (blowdownTau) holds at this crank speed and above.
+ * @source sound/blowdown-law
  */
 const BLOWDOWN_RPM = 6000;
+/** @source sound/blowdown-law */
 const BLOWDOWN_LAST_S = 0.08;
 
 /**
  * Wave amplitudes are counted in this unit whatever the engine's loudness trim, so turning an engine down does not
  * change its tone. 1 is the peak a four with half-litre cylinders sends into its collector at full charge.
+ * @source sound/wave-bend
  */
 const WAVE_UNIT = 0.945;
-/** The trim at which an engine plays its waves as they are. */
+/** The trim at which an engine plays its waves as they are. @source sound/wave-bend */
 const TRIM_UNIT = 0.45;
-/** Shock and wall losses hold the largest waves back: the pressure half bends from about 1/WAVE_BEND [form; strength fitted to recordings]. */
+/** Shock and wall losses hold the largest waves back: the pressure half bends from about 1/WAVE_BEND [form; strength fitted to recordings]. @source sound/wave-bend */
 const WAVE_BEND = 1.5;
-/** Suction behind the pulse grows less than pressure, but a small wave is the same both ways: the slope is one through zero. */
+/** Suction behind the pulse grows less than pressure, but a small wave is the same both ways: the slope is one through zero. @source sound/wave-bend */
 const SMALL_SLOPE = 1.12;
+/** @source sound/wave-bend */
 const SUCTION_SLOPE = 0.7;
+/** @source sound/wave-bend */
 const SUCTION_BEND = 4.5;
 /**
  * A pressure wave travels faster where it is stronger, so its crest catches up with its front: that edge is the rasp of
- * a race exhaust. Seconds a unit of amplitude gains on the way: a crest a fifth of a bar high runs about a tenth faster
+ * a race exhaust. Seconds a unit of amplitude gains on the way: a crest a fifth of a bar high runs about a sixth faster
  * than sound, some 0.5 ms over two metres [estimate]. `rasp` sets the share of it.
+ * @source sound/wave-steepening
  */
 const STEEPEN_S = 0.0006;
+/** @source sound/wave-steepening */
 const STEEPEN_MAX_S = 0.0012;
 
 /**
@@ -260,17 +286,23 @@ const STEEPEN_MAX_S = 0.0012;
  * whole diesels: phones level the sound out, so the power is a fit, not a law. The level keeps the rise from no load
  * to full load under the hood near the 5-6 dB(A) published for petrol engines (SCOPE 24, Lamure). It knows nothing of
  * the engine's trim: a quiet turbo exhaust does not make the oil pump louder.
+ * @source sound/machine-noise
  */
 const MACHINE_HZ = 900;
+/** @source sound/machine-noise */
 const MACHINE_TOP_HZ = 3000;
+/** @source sound/machine-noise */
 const MACHINE_LEVEL = 0.045;
+/** @source sound/machine-noise */
 const MACHINE_SPEED_POWER = 0.5;
+/** @source sound/machine-noise */
 const VALVE_SWELL = 2;
+/** @source sound/machine-noise */
 const VALVE_SWELL_S = 0.005;
-/** The pressure rise that rings the block is no spike either: it lasts about half a millisecond [estimate]. */
+/** The pressure rise that rings the block is no spike either: it lasts about half a millisecond [estimate]. @source sound/block-modes */
 const COMBUSTION_KICK_S = 0.0005;
 
-/** Light gain matching on top of each engine's trim, so a 16-cylinder is not 12 dB above a single. */
+/** Light gain matching on top of each engine's trim, so a 16-cylinder is not 12 dB above a single. @source sound/engine-scale */
 const pulseScale = (count: number, cc: number): number => {
   const perCylinder = cc / count;
   return Math.pow(perCylinder / 500, 0.35) * Math.pow(4 / Math.max(1, count), 0.28);
@@ -280,37 +312,47 @@ const pulseScale = (count: number, cc: number): number => {
  * A turbine wheel carries a tip speed of some 480 m/s at most, so the shaft's top speed goes as one over the wheel, and
  * the wheel as the root of the power it is sized for: 60 mm and 2.6 kHz at 300 hp. Sources give shaft tones of 1.2 to
  * 4.5 kHz. With no boost the shaft still turns at about a quarter of that. [estimates]
+ * @source sound/turbo-whistle
  */
 export const turboWhistleHz = (hpPerTurbo: number, shaft: number): number =>
   Math.min(4500, 2600 * Math.sqrt(300 / Math.max(50, hpPerTurbo))) * (0.25 + 0.75 * shaft);
+/** @source sound/turbo-whistle */
 const TURBO_LEVEL = 0.1;
 
-/** Two rotors of three lobes push six pockets of air a turn, and the belt turns them 2.1 times as fast as the crank [typical]. */
+/** Two rotors of three lobes push six pockets of air a turn, and the belt turns them 2.1 times as fast as the crank [typical]. @source sound/blower-orders */
 export const ROOTS_ORDER = 12.6;
-/** A centrifugal wheel: the belt and the step-up gears turn it about nine times as fast as the crank, and its seven full blades each make a wave [typical]. */
+/** A centrifugal wheel: the belt and the step-up gears turn it about nine times as fast as the crank, and its seven full blades each make a wave [typical]. @source sound/blower-orders */
 export const IMPELLER_ORDER = 9;
+/** @source sound/blower-orders */
 export const IMPELLER_BLADES = 7;
 
-/** The butterfly closing faster than this under boost opens the blow-off valve, share of its travel per second. */
+/** The butterfly closing faster than this under boost opens the blow-off valve, share of its travel per second. @source sound/blow-off */
 const BLOWOFF_CLOSING = 2;
 
-/** Settling and dying away of the voices, s. */
+/** Settling and dying away of the voices, s. @source sound/numerics */
 const MIX_S = 0.023;
+/** @source sound/numerics */
 const GATE_SHUT_S = 0.001;
+/** @source sound/pops-and-knocks */
 const POP_S = 0.0107;
 /**
  * The output is turned down while its peaks pass this, and comes back slowly: a big engine's bass note then loses level
  * for as long as it lasts, where the soft clip alone would bend it into a buzz, or the trim would keep the engine quiet
  * at every speed because of one.
+ * @source sound/peak-limit
  */
 const PEAK_LIMIT = 0.9;
+/** @source sound/peak-limit */
 const PEAK_RISE_S = 0.0005;
+/** @source sound/peak-limit */
 const PEAK_FALL_S = 0.4;
+/** @source sound/blow-off */
 const BLOWOFF_S = 0.12;
+/** @source sound/blow-off */
 const BLOWOFF_PAUSE_S = 0.35;
-/** Knocks a second from an engine at the end of its strength. */
+/** Knocks a second from an engine at the end of its strength. @source sound/pops-and-knocks */
 const DISTRESS_RATE = 106;
-/** The noise sources were set at this rate. White noise spreads its power up to half the rate, so a band gets less of it at a higher one. */
+/** The noise sources were set at this rate. White noise spreads its power up to half the rate, so a band gets less of it at a higher one. @source sound/noise-rate */
 const NOISE_FS = 48000;
 
 const perSample = (seconds: number, fs: number): number => 1 - Math.exp(-1 / (seconds * fs));
@@ -318,6 +360,7 @@ const perSample = (seconds: number, fs: number): number => 1 - Math.exp(-1 / (se
 /** Crank degrees since an event. Both angles lie in the cycle, so this needs no division, 48 000 times a second a cylinder. */
 const since = (angle: number, event: number, cycle: number): number => (angle >= event ? angle - event : angle - event + cycle);
 
+/** @source sound/crank-events */
 export class EngineSynth {
   readonly sim: EngineSim;
   /**
@@ -431,6 +474,7 @@ export class EngineSynth {
   private readonly liveKey = new Float64Array(6).fill(Number.NaN);
   private liveOff: readonly number[] | null = null;
 
+  /** @source sound/intake-voicing, sound/pipe-losses, sound/block-modes, sound/turbo-whistle, sound/blow-off, sound/pops-and-knocks, sound/listening-mix */
   constructor(cfg: SynthConfig, fs: number) {
     this.fs = fs;
     this.cfg = cfg;
@@ -465,6 +509,7 @@ export class EngineSynth {
     this.applyConfig(cfg);
   }
 
+  /** @source sound/blowdown-size, sound/block-modes */
   private applyConfig(cfg: SynthConfig): void {
     const fs = this.fs;
     this.cfg = cfg;
@@ -523,7 +568,7 @@ export class EngineSynth {
     this.distress = Math.max(0, Math.min(1, value));
   }
 
-  /** The moment something lets go. */
+  /** The moment something lets go. @source sound/pops-and-knocks */
   bang(): void {
     this.popAmp = 1.6;
     this.popDelay = 1;
@@ -547,6 +592,7 @@ export class EngineSynth {
     this.fadeRate = 1 / (0.018 * this.fs);
   }
 
+  /** @source sound/listening-mix */
   setListen(pos: ListenPosition): void {
     const mix = {
       exhaust: [1.0, 0.16, 0.14, 0],
@@ -572,7 +618,13 @@ export class EngineSynth {
     this.targetGear = this.gearOnly ? GEAR_ONLY_MAKEUP : GEAR_AT[this.listenAt];
   }
 
-  /** Render one block. `left` and `right` must be the same length. */
+  /**
+   * Render one block. `left` and `right` must be the same length.
+   * @source sound/crank-events, sound/blowdown-law, sound/blowdown-size, sound/valve-events-live
+   * @source sound/wave-bend, sound/wave-steepening, sound/turbine-smoothing, sound/exhaust-voicing, sound/flow-noise
+   * @source sound/engine-scale, sound/intake-voicing, sound/block-modes, sound/machine-noise, sound/listening-mix
+   * @source sound/turbo-whistle, sound/blow-off, sound/blower-orders, sound/pops-and-knocks, sound/noise-rate
+   */
   process(left: Float32Array, right: Float32Array): void {
     const fs = this.fs;
     const dt = 1 / fs;
@@ -882,7 +934,7 @@ export class EngineSynth {
     }
   }
 
-  /** Opens the blow-off when the butterfly closes on boost. Once a step, by its speed, so the step's length does not matter. */
+  /** Opens the blow-off when the butterfly closes on boost. Once a step, by its speed, so the step's length does not matter. @source sound/blow-off */
   private watchThrottle(sim: EngineSim, seconds: number): void {
     const closing = (this.bovPrevThrottle - sim.throttle) / seconds;
     this.bovPrevThrottle = sim.throttle;
@@ -897,6 +949,7 @@ export class EngineSynth {
    * Live events and strengths from the valve controller. The blowdown follows the cylinder pressure when the
    * exhaust opens: the charge trapped (high cam over low, from the performance model) and how far it has
    * expanded by then, p ~ V^-1.3. Nothing here is a sound effect: only those physical quantities move.
+   * @source sound/valve-events-live
    */
   private updateLive(): void {
     const cfg = this.cfg;
@@ -944,6 +997,7 @@ export class EngineSynth {
     this.placeEvents();
   }
 
+  /** @source sound/blowdown-size */
   private triggerExhaust(v: CylinderVoice, firing: boolean, load: number, nRpm: number, boosted: number): void {
     const cfg = this.cfg;
     const noise = this.noise;

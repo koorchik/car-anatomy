@@ -9,7 +9,7 @@
 // pan from systems/sump.ts as the oil model does, so the audio thread never imports it.
 
 import { panShape } from '../systems/sump.ts';
-import { DEG, type Engine } from './kinematics.ts';
+import { blockCamMm, DEG, type Engine } from './kinematics.ts';
 import { systemsOf, type SystemsSpec } from './systems-spec.ts';
 
 export type Vec3 = readonly [number, number, number];
@@ -19,23 +19,23 @@ export interface Box3 {
   max: Vec3;
 }
 
-/** The 3D model's proportions in bores (piston-engine.ts). The crank as drawn reaches this far past zMin and zMax. */
+/** The 3D model's proportions in bores (piston-engine.ts). The crank as drawn reaches this far past zMin and zMax. @source engines/envelope */
 export const CRANK_END_BORES = 0.3;
-/** The crank pulley's outer face past kinematics' zMax: the crankshaft's front end, where a record's crankFront sits. */
+/** The crank pulley's outer face past kinematics' zMax: the crankshaft's front end, where a record's crankFront sits. @source engines/envelope */
 export const PULLEY_FACE_BORES = 0.7;
-/** The flywheel's back face past kinematics' zMin. */
+/** The flywheel's back face past kinematics' zMin. @source engines/envelope */
 export const FLYWHEEL_FACE_BORES = 0.55;
-/** Crankcase radius past the crank throw, in bores. */
+/** Crankcase radius past the crank throw, in bores. @source engines/envelope */
 export const CRANKCASE_BORES = 0.55;
-/** Half width of a head across its bank, in bores, before a VR's zig-zag spread. */
+/** Half width of a head across its bank, in bores, before a VR's zig-zag spread. @source engines/envelope */
 export const HEAD_HALF_WIDTH_BORES = 0.6;
-/** Head height above the deck, in bores: pushrod engines carry no cams up there. */
+/** Head height above the deck, in bores: pushrod engines carry no cams up there. @source engines/envelope */
 export const HEAD_BORES = { ohv: 0.72, overhead: 0.92 } as const;
-/** Cam cover on top of the head, in bores: taller over twin cams. */
+/** Cam cover on top of the head, in bores: taller over twin cams. @source engines/envelope */
 export const COVER_BORES = { dohc: 0.36, other: 0.32 } as const;
-/** Coil-on-plug packs on the cover of a spark-ignition engine, in bores. */
+/** Coil-on-plug packs on the cover of a spark-ignition engine, in bores. @source engines/envelope */
 export const COIL_BORES = 0.07;
-/** The timing cover's reach round each sprocket's centre, in bores: the sprocket and the room round it. */
+/** The timing cover's reach round each sprocket's centre, in bores: the sprocket and the room round it. @source engines/envelope */
 export const TIMING_COVER_BORES = 0.4;
 
 /**
@@ -43,14 +43,16 @@ export const TIMING_COVER_BORES = 0.4;
  * side and 1.28·(R + e) up and down with a 3 mm painted band on top, tension bolts 13 mm past the outer rotors' faces,
  * the eccentric shaft 55 mm past them at both ends (its front end carries the pulley and is the crank's front end),
  * and the flywheel of radius 1.1·R and 0.26·R thick centred 45 mm behind the rear rotor's face.
+ * @source engines/envelope
  */
 export const ROTARY = { halfWidthR: 1.32, tallRE: 1.28, bandMm: 3, boltsMm: 13, shaftEndMm: 55, flywheelR: 1.1, flywheelThickR: 0.26, flywheelMm: 45 } as const;
 
 /** systems/sump.ts works in scene units (1 = 100 mm) and kinematics.ts in millimetres. */
 const SCENE_MM = 100;
+/** @source engines/numerics */
 const MM_M = 0.001;
 
-/** Flywheel radius, mm, as the 3D model draws it: a heavier flywheel is larger, within what fits under the engine. */
+/** Flywheel radius, mm, as the 3D model draws it: a heavier flywheel is larger, within what fits under the engine. @source engines/envelope */
 export function flywheelRadiusMm(engine: Engine): number {
   const b = engine.spec.bore;
   const kg = engine.spec.tuning?.flywheelKg;
@@ -69,15 +71,6 @@ function bankTopMm(engine: Engine): number {
   const cover = (valvetrain === 'dohc' ? COVER_BORES.dohc : COVER_BORES.other) * b;
   const coils = fuel !== 'diesel' && (systems?.ignition ?? 'coil-on-plug') === 'coil-on-plug' ? COIL_BORES * b : 0;
   return engine.deck + head + cover + coils;
-}
-
-/** A pushrod engine's block cam, mm (piston-engine.ts): over the crank in a vee or a flat engine, beside it in a row. */
-function blockCamMm(engine: Engine): { x: number; y: number } | null {
-  if (engine.spec.valvetrain !== 'ohv') return null;
-  const b = engine.spec.bore;
-  if (engine.banks.length !== 2) return { x: -0.78 * b, y: engine.r + 0.42 * b };
-  const flat = Math.abs(engine.banks[0]!.alpha - engine.banks[1]!.alpha) > 150;
-  return { x: 0, y: engine.r + (flat ? 0.55 : 0.85) * b };
 }
 
 /** Collects points into a box, millimetres. */

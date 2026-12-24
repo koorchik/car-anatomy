@@ -19,22 +19,22 @@ import { formatRoute, parseRoute, type Route, type SectionId } from './routes.ts
  * code: it has no page to lead to.
  */
 export const OTHER_LINKS: readonly CarLink[] = [
-  { id: 'audi-q5-8r', engine: 'i4/audi-20-tfsi-155', gearbox: null, suspension: null, drive: 'awd' },
-  { id: 'audi-q5-fy', engine: 'i4/audi-20-tfsi-195', gearbox: null, suspension: null, drive: 'awd' },
-  { id: 'bmw-m3-e46', engine: 'i6/bmw-m3-e46-s54', gearbox: 'manual-rwd/bmw-m3-e46', suspension: null, drive: 'rwd' },
-  { id: 'chevrolet-camaro-ss-gen6', engine: 'v8-cross/camaro-ss-lt1', gearbox: null, suspension: null, drive: 'rwd' },
-  { id: 'chevrolet-corvette-z06-c8', engine: 'v8-flat/corvette-z06-c8-lt6', gearbox: null, suspension: null, drive: 'rwd' },
-  { id: 'ford-focus-rs-mk3', engine: 'i4/focus-rs-mk3-ecoboost-23', gearbox: null, suspension: null, drive: 'awd' },
-  { id: 'luaz-969m', engine: 'design:', gearbox: 'manual-transaxle/luaz-969m', suspension: null, drive: 'awd' },
-  { id: 'porsche-911-carrera-4-992', engine: 'b6/porsche-992-carrera-3-0', gearbox: null, suspension: null, drive: 'awd' },
-  { id: 'porsche-911-gt3-991-2', engine: 'b6', gearbox: null, suspension: null, drive: 'rwd' },
-  { id: 'porsche-cayman-s-981', engine: 'b6/porsche-cayman-981-3-4', gearbox: null, suspension: null, drive: 'rwd' },
-  { id: 'porsche-macan-95b', engine: 'i4/porsche-macan-20', gearbox: null, suspension: null, drive: 'awd' },
-  { id: 'subaru-forester-sj', engine: 'b4/subaru-fb25', gearbox: null, suspension: null, drive: 'awd' },
-  { id: 'toyota-gr-supra-a90', engine: 'i6/toyota-supra-b58', gearbox: null, suspension: null, drive: 'rwd' },
-  { id: 'toyota-gr-yaris', engine: 'i3', gearbox: null, suspension: null, drive: 'awd' },
-  { id: 'toyota-land-cruiser-100', engine: 'i6d/toyota-1hd-fte', gearbox: null, suspension: null, drive: 'awd' },
-  { id: 'toyota-prius-xw30', engine: 'i4/prius-2zr-fxe', gearbox: 'power-split', suspension: null, drive: 'fwd' },
+  { id: 'audi-q5-8r', engine: 'i4/audi-20-tfsi-155', gearbox: null, suspension: null, drive: 'awd', tyre: { id: 'street' } },
+  { id: 'audi-q5-fy', engine: 'i4/audi-20-tfsi-195', gearbox: null, suspension: null, drive: 'awd', tyre: { id: 'street' } },
+  { id: 'bmw-m3-e46', engine: 'i6/bmw-m3-e46-s54', gearbox: 'manual-rwd/bmw-m3-e46', suspension: null, drive: 'rwd', tyre: { id: 'street' } },
+  { id: 'chevrolet-camaro-ss-gen6', engine: 'v8-cross/camaro-ss-lt1', gearbox: null, suspension: null, drive: 'rwd', tyre: { id: 'street' } },
+  { id: 'chevrolet-corvette-z06-c8', engine: 'v8-flat/corvette-z06-c8-lt6', gearbox: null, suspension: null, drive: 'rwd', tyre: { id: 'street' } },
+  { id: 'ford-focus-rs-mk3', engine: 'i4/focus-rs-mk3-ecoboost-23', gearbox: null, suspension: null, drive: 'awd', tyre: { id: 'street' } },
+  { id: 'luaz-969m', engine: 'design:', gearbox: 'manual-transaxle/luaz-969m', suspension: null, drive: 'awd', tyre: { id: 'classic' } },
+  { id: 'porsche-911-carrera-4-992', engine: 'b6/porsche-992-carrera-3-0', gearbox: null, suspension: null, drive: 'awd', tyre: { id: 'street' } },
+  { id: 'porsche-911-gt3-991-2', engine: 'b6', gearbox: null, suspension: null, drive: 'rwd', tyre: { id: 'street' } },
+  { id: 'porsche-cayman-s-981', engine: 'b6/porsche-cayman-981-3-4', gearbox: null, suspension: null, drive: 'rwd', tyre: { id: 'street' } },
+  { id: 'porsche-macan-95b', engine: 'i4/porsche-macan-20', gearbox: null, suspension: null, drive: 'awd', tyre: { id: 'street' } },
+  { id: 'subaru-forester-sj', engine: 'b4/subaru-fb25', gearbox: null, suspension: null, drive: 'awd', tyre: { id: 'street' } },
+  { id: 'toyota-gr-supra-a90', engine: 'i6/toyota-supra-b58', gearbox: null, suspension: null, drive: 'rwd', tyre: { id: 'street' } },
+  { id: 'toyota-gr-yaris', engine: 'i3', gearbox: null, suspension: null, drive: 'awd', tyre: { id: 'street' } },
+  { id: 'toyota-land-cruiser-100', engine: 'i6d/toyota-1hd-fte', gearbox: null, suspension: null, drive: 'awd', tyre: { id: 'classic' } },
+  { id: 'toyota-prius-xw30', engine: 'i4/prius-2zr-fxe', gearbox: 'power-split', suspension: null, drive: 'fwd', tyre: { id: 'street' } },
 ];
 
 const LINKS: ReadonlyMap<string, CarLink> = new Map([...OVERVIEW_LINKS, ...OTHER_LINKS].map((car) => [car.id, car]));

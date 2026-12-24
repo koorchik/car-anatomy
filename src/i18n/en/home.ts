@@ -5,13 +5,8 @@ export const HOME_EN: Record<string, string> = {
   'Ці клавіші працюють на сторінках розділів, де є модель.': 'These keys work on the pages of the sections, where there is a model.',
 
   // The lead (src/home/home.ts)
-  'Інтерактивна база знань': 'An interactive knowledge base',
-  'Як влаштований автомобіль': 'How a car works',
-  'Каталог двигунів, коробок передач, приводів, підвісок, шин, гальм і цілих авто в 3D: покрути, запусти, послухай, поміряй. Переходь від типу до типу й порівнюй, а в конструкторах збери власне авто.':
-    'A catalog of engines, transmissions, drivetrains, suspensions, tires, brakes and whole cars in 3D: turn them, run them, listen and measure. Go from type to type and compare, then build your own car in the designers.',
   'Як працює авто: 10 кроків': 'How a car works: 10 steps',
   'Відкрити ціле авто': 'Open the whole car',
-  'Зібрати своє авто': 'Build your own car',
   'Двигун': 'Engine',
   'Коробка': 'Transmission',
   'Підвіска': 'Suspension',

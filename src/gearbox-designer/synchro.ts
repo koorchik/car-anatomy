@@ -13,6 +13,7 @@ import type { DesignVehicle } from './vehicle.ts';
 /**
  * Synchronising longer than this the driver feels in the lever as a wait, s [estimates]: on an upshift, which goes with
  * the lever's own half second, and on a downshift, where the driver expects to wait and can blip the throttle.
+ * @source gearboxes/slow-synchro
  */
 export const SLOW_SYNC_S = { up: 0.5, down: 1.5 } as const;
 
@@ -25,6 +26,7 @@ export const SLOW_SYNC_S = { up: 0.5, down: 1.5 } as const;
  *   6.5 W/mm² at the start [Acuner's test, cited by Stockinger, table 2.1; μ ≈ 0.1 our estimate];
  * - molybdenum: no figure found, a value between the two [estimate].
  * The work stays the brass one for all: carbon was run at 0.5-1.2 J/mm² there and wore out at 1.9.
+ * @source gearboxes/cone-limits
  */
 export const CONE_LIMITS: Readonly<Record<SynchroMaterial, { energyJPerMm2: number; powerWPerMm2: number }>> = {
   brass: CONE_TEST_LIMITS,

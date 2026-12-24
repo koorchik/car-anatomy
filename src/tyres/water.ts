@@ -27,7 +27,7 @@ const FITTED = { speed: kmhToMps(KmPerH(86)), bar: 2.3, widthMm: 225, waterMm: 3
  *  so the first drop changes nothing. */
 const LEAST_WATER = Millimetres(0.5);
 /** No tyre floats below this share of Horne's speed, however little tread it has [estimate]. */
-const LEAST_OF_HORNE = 0.6;
+export const LEAST_OF_HORNE = 0.6;
 
 /** Horne's speed: a smooth tyre on deep water, 6.36·√p km/h with p in kPa. */
 export const horneSpeed = (pressure: BarGauge): MetresPerS => kmhToMps((6.36 * Math.sqrt(barToKpa(pressure))) as KmPerH);

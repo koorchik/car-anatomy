@@ -252,7 +252,7 @@ export interface HeatOptions {
   air?: Celsius;
   /** All start at this temperature; the air's by default. */
   start?: Celsius;
-  /** Times the forced convection of the disc: DUCT_FACTOR for ducts. */
+  /** Times the forced convection of the disc: DUCT_FACTOR for ducts. A drum is closed, and they give it nothing. */
   airflow?: number;
   /** No heat leaves for the air: what the brake alone would take up. */
   insulated?: boolean;
@@ -332,7 +332,7 @@ export class HeatedBrake {
   constructor(brake: WheelBrake, options: HeatOptions = {}) {
     this.body = heatBody(brake);
     this.air = options.air ?? Celsius(20);
-    this.airflow = options.airflow ?? 1;
+    this.airflow = brake.kind === 'drum' ? 1 : (options.airflow ?? 1);
     this.insulated = options.insulated ?? false;
     this.vaneArea = options.blockedVanes ? 0 : this.body.vanes;
     const nodes = options.nodes ?? NODES;

@@ -43,32 +43,37 @@ export interface ToothLabSettings {
   phaseError: number;
 }
 
-/** The lab's pair where the controls leave it [lab choices: sizes that read on the stage]. */
+/** The lab's pair where the controls leave it [lab choices: sizes that read on the stage]. @source gearboxes/tooth-lab-choices */
 export const LAB_PAIR = { module: 4, wheelTeeth: 30, faceWidth: 24, pressureAngle: 20 } as const;
+/** @source gearboxes/tooth-lab-choices */
 export const LAB_DEFAULTS: ToothLabSettings = { teeth: 19, shift: 0, helix: 0, phaseError: 0 };
-/** Ranges of the controls. The wheel's −x stays clear of its own undercut over the whole shift range. */
+/** Ranges of the controls. The wheel's −x stays clear of its own undercut over the whole shift range. @source gearboxes/tooth-lab-choices */
 export const LAB_RANGES = { teeth: [8, 40], shift: [-0.5, 0.75], helix: [0, 35], phaseError: [0, 0.5] } as const;
 /**
  * Tooth thickness each lab gear gives up on its reference circle for backlash, in modules: as much as the 3D draws
  * (gear-mesh.ts VISIBLE_CLEARANCE), so the picture and the check agree and a phase error inside it does not bind.
+ * @source gearboxes/tooth-lab-choices
  */
 export const LAB_BACKLASH = 0.03;
 /**
  * A tooth whose tip is thinner than this, in modules, is called pointed [rule of thumb of gear design, ≥ 0.2–0.4·m;
  * to check against Niemann or ISO 21771]: positive shift thickens the root and thins the tip.
+ * @source gearboxes/tooth-lab-choices
  */
 export const POINTED_TIP = 0.2;
 /**
  * An undercut shallower than this, in modules, is not shown or named [lab choice]: 8 µm at module 4. The ISO rack
  * leaves a few micrometres on 15 and 16 teeth, which no drawing or contact would notice; 14 teeth already lose 15 µm.
+ * @source gearboxes/tooth-lab-choices
  */
 export const UNDERCUT_SHOWN = 0.002;
 /**
  * The cut teeth's ε_α under the formula's by more than this share is shown as lost contact [lab choice]: a form circle
  * a few micrometres above the base circle already costs a fraction of a millimetre of the line next to T1.
+ * @source gearboxes/tooth-lab-choices
  */
 export const LOST_SHARE = 0.02;
-/** Points deeper than this inside the mate, mm, count as interference: well above the outline's rounding. */
+/** Points deeper than this inside the mate, mm, count as interference: well above the outline's rounding. @source gearboxes/tooth-lab-choices */
 export const INTERFERENCE_MM = 0.01;
 
 /** The generated profile of one gear: half tooth angle against radius, root to tip. */
@@ -86,13 +91,14 @@ export interface GeneratedTooth {
   undercutMm: number;
 }
 
-/** Radii the generated profile is tabulated on. */
+/** Radii the generated profile is tabulated on. @source gearboxes/tooth-lab-choices */
 const PROFILE_SAMPLES = 240;
 
 /**
  * The rack tooth that cuts one tooth space, right half, in the rack's frame: X along the datum line from the middle
  * of the space, Y outward from the gear (the tooth points toward the gear, down to −h_f). Transverse section of a
  * helical gear: module m_t and angle α_t across, heights in m_n.
+ * @source gearboxes/tooth-generation
  */
 function rackHalf(g: GearGeometry): Array<[number, number]> {
   const m = g.module;
@@ -123,6 +129,7 @@ function rackHalf(g: GearGeometry): Array<[number, number]> {
 /**
  * The profile the rack cuts on this gear. `thinning` is the backlash allowance on the reference circle, mm, as
  * gearGeometry() takes it. The rack rolls on the reference circle: at rack travel u the gear has turned u/r.
+ * @source gearboxes/tooth-generation
  */
 export function generateTooth(g: GearGeometry, thinning = 0): GeneratedTooth {
   if (g.internal) throw new Error('the tooth lab cuts external gears only');
@@ -229,6 +236,7 @@ export function profileHalfAngle(g: GearGeometry, tooth: GeneratedTooth, rho: nu
 /**
  * The whole outline as x, y pairs in mm, tooth k centred at 2πk/z clockwise from +Y (as toothOutline()): the root
  * arc, one flank from root to tip, the tip arc, the other flank down. `steps` points per flank.
+ * @source gearboxes/tooth-generation
  */
 export function generatedOutline(g: GearGeometry, tooth: GeneratedTooth, steps = 40, thinning = 0): Float32Array {
   const pitchHalf = Math.PI / g.teeth;
@@ -300,7 +308,7 @@ export interface LabPair {
 
 const generated = new Map<string, GeneratedTooth>();
 
-/** The generated profile of a gear, cached by its shape: a slider dragged back and forth cuts each gear once. */
+/** The generated profile of a gear, cached by its shape: a slider dragged back and forth cuts each gear once. @source gearboxes/tooth-generation */
 export function cutGear(shape: GearShape, thinning: number, tipShortening = 0): LabGear {
   const blank = gearGeometry(shape, 0, tipShortening);
   const key = [shape.teeth, shape.module, shape.helix, shape.shift, shape.pressureAngle, tipShortening, thinning].join(':');
@@ -415,7 +423,7 @@ export function contactCount(lab: LabPair, theta: number, points?: number[]): { 
   return { section, face };
 }
 
-/** The average of contactCount over one pitch of the pinion: ε_α in the section and ε_γ across the face. */
+/** The average of contactCount over one pitch of the pinion: ε_α in the section and ε_γ across the face. @source gearboxes/tooth-contact */
 export function meanContact(lab: LabPair, positions = 720): { section: number; face: number } {
   let section = 0;
   let face = 0;
@@ -428,7 +436,7 @@ export function meanContact(lab: LabPair, positions = 720): { section: number; f
   return { section: section / positions, face: face / positions };
 }
 
-/** Outline points of either lab gear inside the other with the pinion at θ, deeper than INTERFERENCE_MM. */
+/** Outline points of either lab gear inside the other with the pinion at θ, deeper than INTERFERENCE_MM. @source gearboxes/tooth-contact */
 export function phaseInterference(lab: LabPair, theta: number, steps = 24, into?: Array<[number, number]>): number {
   const a = lab.pinion;
   const b = lab.wheel;
@@ -454,7 +462,7 @@ export function phaseInterference(lab: LabPair, theta: number, steps = 24, into?
   return count;
 }
 
-/** Whether the pair binds: some position of a pitch where the teeth stand in each other. */
+/** Whether the pair binds: some position of a pitch where the teeth stand in each other. @source gearboxes/tooth-contact */
 export function binds(lab: LabPair, positions = 6): boolean {
   const pitch = TAU / lab.settings.teeth;
   for (let i = 0; i < positions; i++) if (phaseInterference(lab, (i / positions) * pitch, 12) > 0) return true;
@@ -484,6 +492,7 @@ function clearanceTo(gear: LabGear, centre: { x: number; y: number }, theta: num
  * mesh touch exactly, so for each tooth the flank's least clearance to the wheel is found (sampled, then refined) and
  * a clearance under a micrometre's thousandth counts as contact. Only the measure of the outlines is used: the
  * generated profile of both gears and the wheel's material, not the line of action.
+ * @source gearboxes/tooth-contact
  */
 export function measuredContactRatio(pinion: GearShape, wheel: GearShape, positions = 240): number {
   const pair = pairGeometry(pinion, wheel);
@@ -542,7 +551,10 @@ export function involuteString(rb: number, t: number): { point: [number, number]
 }
 
 
-/** The pinion's speed and torque the lab's pair runs at, for its sound [lab choices: a tone in the middle of hearing]. */
+/**
+ * The pinion's speed and torque the lab's pair runs at, for its sound [lab choices: a tone in the middle of hearing].
+ * @source gearboxes/tooth-lab-choices
+ */
 export const LAB_RPM = 1500;
 export const LAB_TORQUE_NM = 100;
 

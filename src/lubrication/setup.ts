@@ -50,7 +50,7 @@ export interface LubeOptions {
   place?: WellPlace;
 }
 
-/** Heads of the engine: banks closer than 30° share one (a VR, each half of a W). */
+/** Heads of the engine: banks closer than 30° share one (a VR, each half of a W). @source lubrication/oil-in-circulation */
 function headsOf(engine: Engine, litres: Litres): LubeHead[] {
   const angles: number[] = [];
   for (const bank of engine.banks) {
@@ -65,6 +65,7 @@ function headsOf(engine: Engine, litres: Litres): LubeHead[] {
   return angles.map((alpha) => ({ alpha: Degrees(alpha), capacityL: headCapacityL(litres, angles.length) }));
 }
 
+/** @source lubrication/oil-tank, lubrication/scavenge, lubrication/accumulator */
 export function lubeSetup(engine: Engine, systems: SystemsSpec, mount: EngineMount, o: LubeOptions): LubeSetup {
   const kind = systems.sump;
   const shape = panShape(engine, systems, { mount, place: o.place ?? systems.well?.place });

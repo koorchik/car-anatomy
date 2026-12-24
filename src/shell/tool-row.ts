@@ -125,23 +125,27 @@ export class ShellToolRow implements ToolsControl {
         this.openMenu(this.openGroup === group ? null : group);
         return;
       }
-      // A choice of view closes its menu. The tools' menu stays open for its sliders, and the speed's for the words
-      // under its buttons, which say what the mode just chosen does or why one cannot be, and for that mode's control.
-      if (this.openGroup === 'view' && target.closest('.segmented button')) this.openMenu(null);
+      // A choice of view closes its menu; one the page refuses leaves it open for the reason under the buttons. The
+      // tools' menu stays open for its sliders, and the speed's for the words under its buttons, which say what the mode
+      // just chosen does or why one cannot be, and for that mode's control.
+      if (this.openGroup === 'view' && target.closest('.segmented button:not([aria-disabled])')) this.openMenu(null);
     });
     // What stands over the row (the status strip, a demonstration's sheet) or beside it keeps clear of it.
     if (typeof ResizeObserver !== 'undefined') {
-      const css = document.documentElement.style;
-      new ResizeObserver(() => {
-        this.markSpeedLine();
-        css.setProperty('--tool-row-h', `${el.row.offsetHeight}px`);
-        css.setProperty('--tool-row-w', `${el.row.offsetWidth}px`);
-      }).observe(el.row);
+      new ResizeObserver(() => this.measure()).observe(el.row);
     }
     // A tap anywhere else closes the menu, as a menu does.
     el.row.ownerDocument.addEventListener('pointerdown', (event) => {
       if (this.openGroup && !el.row.contains(event.target as Node)) this.openMenu(null);
     });
+  }
+
+  /** Tells the page the row's size. Its mark can change that size, so the first one is not left to the observer. */
+  measure(): void {
+    this.markSpeedLine();
+    const css = document.documentElement.style;
+    css.setProperty('--tool-row-h', `${this.el.row.offsetHeight}px`);
+    css.setProperty('--tool-row-w', `${this.el.row.offsetWidth}px`);
   }
 
   /**

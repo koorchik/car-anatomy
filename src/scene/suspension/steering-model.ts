@@ -1,8 +1,9 @@
 // The steering scene's 3D (stage P13, src/ui/suspensions/steering-scene.ts): a car's front axle with what steers it,
 // from the steering wheel to the road wheels, turned by the same steering-wheel angle as the numbers.
 //
-// An independent axle is the axle of the chassis models (IndependentAxleModel: two corners and the whole rack) with
-// the rack moved as the gear moves it (SteeringRig.cornerRack); a steered solid axle is the solid axle's model
+// An independent axle is the axle of the chassis models (IndependentAxleModel: two corners and the whole rack, or the
+// box with its pitman arm, idler arm and relay rod, relay-linkage.ts) with the rack or the rod moved as the gear moves it
+// (SteeringRig.cornerRack); a steered solid axle is the solid axle's model
 // (SolidAxleModel) at the rig's state, its wheels turned about their kingpins, with the knuckles' steering arms, the tie
 // rod between them, the drag link to the right knuckle, the pitman arm and the steering box on the frame rail
 // (templates/steered-beam.ts). Both get the steering wheel on its shaft and the parts of the assist chosen: a pump with
@@ -27,6 +28,8 @@ import { mirrorY, sub, unit } from '../../suspension/vec.ts';
 import { axleFrame, IndependentAxleModel } from './axle-model.ts';
 import { boss, latheAlong, rodBetween, slab, toScene } from './geometry.ts';
 import { SolidAxleModel, type SteerAxis } from './solid-axle-model.ts';
+import { RELAY_PARTS } from './parts.ts';
+import { relayGear } from './relay-linkage.ts';
 import { STEERING_PARTS } from './steering-parts.ts';
 import { STEER_ARC } from '../palette.ts';
 import { RIG_HEAVE_M } from '../../suspension/steering-rig.ts';
@@ -193,12 +196,13 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
     let parts: Record<string, PartInfo>;
     let pinionTop: THREE.Vector3;
     let shaftCut = false;
+    let boxInput: THREE.Vector3 | null = null;
     if (rig.beam) {
       const spec = rig.spec.front.axle as AxleSpec<SolidAxleLinkage>;
       this.solid = new SolidAxleModel({ which: 'front', spec, wheel: options.wheel });
       this.independent = null;
       this.group.add(this.solid.group);
-      parts = { ...this.solid.parts };
+      parts = { ...this.solid.parts, ...RELAY_PARTS };
       const b = rig.beam.beam;
       const dirL = unit(sub(b.kingpinUpper, b.kingpinLower));
       this.axes = [
@@ -251,7 +255,7 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
         this.shells.push({ mesh: rail, solid: m.rail, glass: m.railGlass });
         this.housings.push(rail);
       }
-      pinionTop = new THREE.Vector3(shaft.x, shaft.y + bh * 5, shaft.z - (bl + 0.02) * 10);
+      pinionTop = boxInput = new THREE.Vector3(shaft.x, shaft.y + bh * 5, shaft.z - (bl + 0.02) * 10);
       // The arcs (the plan's step 8). Both rods' joints turn about the car's long axis in the front view, so in heave
       // each end runs on its own rod's arc; where the arcs part, the knuckle turns with the steering wheel held.
       this.dragArc = arcLine(STEER_ARC.dragLink);
@@ -264,19 +268,23 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
       }
     } else {
       if (!options.corner) throw new Error('An independent axle needs its corner');
-      this.independent = new IndependentAxleModel({ which: 'front', corner: options.corner, wheel: options.wheel, antiRollBar: false });
+      this.independent = new IndependentAxleModel({ which: 'front', corner: options.corner, wheel: options.wheel, barMm: 0, relay: relayGear(rig.spec.steering!.gear) });
       this.solid = null;
       this.group.add(this.independent.group);
       parts = { ...this.independent.parts };
       const steer = options.corner.axle.spec.linkage.rods.find((r) => r.steer)!;
       const inner = S(steer.body);
-      pinionTop = new THREE.Vector3(DRAW.pinionY * 10, inner.y, inner.z).add(DRAW.pinionTop);
-      this.rackAssist(options.assist, inner);
-      shaftCut = options.assist === 'by-wire';
+      const relay = this.independent.relay;
+      if (relay) pinionTop = boxInput = relay.input.clone();
+      else {
+        pinionTop = new THREE.Vector3(DRAW.pinionY * 10, inner.y, inner.z).add(DRAW.pinionTop);
+        this.rackAssist(options.assist, inner);
+        shaftCut = options.assist === 'by-wire';
+      }
     }
     this.group.add(this.own);
     this.column(pinionTop, options.assist, shaftCut);
-    if (rig.beam) this.boxAssist(options.assist, pinionTop);
+    if (boxInput) this.boxAssist(options.assist, boxInput);
     this.parts = { ...parts, ...STEERING_PARTS };
     this.setView('solid');
     this.update(this.frame);

@@ -70,7 +70,7 @@ const TAKEN_SHARE = 0.5;
 /** The least share of the dry peak slip the unit goes down to, and how late the share follows the deceleration, s [ours]. @source brakes/abs-thresholds */
 const LEAST_SHARE = 0.2;
 /** @source brakes/abs-thresholds */
-const LEARNS_S = 0.2;
+export const LEARNS_S = 0.2;
 /** The peak is the dry one again where a tyre takes this long to take up its slip, s: its relaxation length over the speed [ours]. @source brakes/abs-thresholds */
 const SLOW_TYRE_S = 0.1;
 /** A wheel that gains speed by this much, g, has turned back for certain, and the dump ends [ours]. @source brakes/abs-thresholds */

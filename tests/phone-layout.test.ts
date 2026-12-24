@@ -36,7 +36,9 @@ describe('the phone layout', () => {
   it('is asked in every style sheet as the code asks it', () => {
     const wrong: string[] = [];
     for (const file of files('src', '.css').filter((f) => !f.startsWith(join('src', 'home')))) {
-      for (const [line] of readFileSync(file, 'utf8').matchAll(/^@media[^{]*/gm)) {
+      // The lead of the home page, which the frame of a page on its way draws too, breaks where the home page does.
+      const css = readFileSync(file, 'utf8').replace(/^@media[^{]*\{\s*\.home-hero \{[^}]*\}\s*\}/gm, '');
+      for (const [line] of css.matchAll(/^@media[^{]*/gm)) {
         // An upright phone alone is asked by its height too.
         const narrow = line.includes(`(max-width: ${PHONE_WIDTH}px)`) && !/\(max-height: \d+px\)/.test(line) && !line.includes(`(min-height: ${PHONE_HEIGHT + 1}px)`);
         const wide = line.includes(`(min-width: ${PHONE_WIDTH + 1}px)`) && !line.includes(`(min-height: ${PHONE_HEIGHT + 1}px)`);

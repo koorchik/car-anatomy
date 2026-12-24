@@ -209,6 +209,13 @@ describe('the ghosts', () => {
     f.ghosts[0]!.hidden = true;
     model.update(f);
     expect(ghostsOf(model).map((g) => g.visible)).toEqual([false, false]);
+    // A third one is no reason to build the other two anew.
+    const [first, second] = ghostsOf(model);
+    model.setGhosts(GHOSTS);
+    expect(ghostsOf(model).slice(0, 2)).toEqual([first, second]);
+    expect(ghostsOf(model)[0]).toBe(first);
+    model.setGhosts(GHOSTS.slice(0, 1));
+    expect(ghostsOf(model)).toHaveLength(1);
     model.setGhosts([]);
     expect(ghostsOf(model)).toHaveLength(0);
     // As long as the car, from nose to tail.

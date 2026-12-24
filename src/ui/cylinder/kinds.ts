@@ -21,7 +21,7 @@ const petrol: CylinderKind<CylinderSetup, CylinderRun> = {
   controls: CONTROLS,
   phone: ['spark'],
   demos: CYLINDER_DEMOS,
-  run: (engine) => new CylinderRun(engine),
+  run: (engine, design) => new CylinderRun(engine, design),
   result: resultLine,
   aside: () => null,
   point: ({ boosted, setup: { fuel, lambda, rpm, throttle, boost } }) => {
@@ -38,7 +38,7 @@ const diesel: CylinderKind<DieselSetup, DieselRun> = {
   controls: DIESEL_CONTROLS,
   phone: ['start', 'lambda'],
   demos: [DIESEL_DEMO],
-  run: (engine) => new DieselRun(engine),
+  run: (engine, design) => new DieselRun(engine, design),
   result: dieselLine,
   aside: (run) => (run.prechamber ? t('У справжньому двигуні паливо горить у передкамері збоку від циліндра. Модель упорскує його просто в циліндр.') : null),
   point: ({ setup: { lambda, rpm } }) => t('дизельне паливо, λ {n}; {rpm} об/хв', { n: fmt(lambda, 2), rpm: fmt(rpm) }),

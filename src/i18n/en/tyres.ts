@@ -1,5 +1,5 @@
 // English of the tyres section (src/ui/tyres/): the comparison of five tyres in one bend, its panels, charts and chain of effects, and the
-// table of the types. The types' names (src/data/tyre-names.ts) are in UI_EN, the article in tyres-article.ts.
+// table of the types. The types' names (src/data/tyre-names.ts) are in driving.ts, the article in tyres-article.ts.
 export const TYRES_EN: Record<string, string> = {
   'Тип {n} з {of}': 'Type {n} of {of}',
   'П’ять шин, один поворот': 'Five tires, one bend',
@@ -26,7 +26,8 @@ export const TYRES_EN: Record<string, string> = {
   'Мокро, 7 °C': 'Wet, 7 °C',
   'Типи шин за тертям на трьох дорогах: яку частку ваги авто шина може втримати вбік чи гальмуванням. Типи, а не марки: цифри з відкритих тестів, а де їх немає, оцінка.':
     'The types of tires by their friction on three roads: how much of the car’s weight a tire can hold sideways or under braking. Types, not brands: the figures come from published tests, and where there are none they are estimates.',
-  'Тертя з моделі сайту. Картка відкриває сторінку типу, а поки її немає, ставить ці шини в першу доріжку порівняння.': 'Friction from the site’s model. A card opens the type’s page, or, while it has none, puts these tires in the first lane of the comparison.',
+  'Тертя з моделі сайту. Малюнок протектора показує тип шини, а не чийсь справжній протектор.':
+    'Friction from the site’s model. The tread drawn shows the type of tire, not anybody’s real tread.',
 
   // The panel.
   'Температура дороги': 'Road temperature',
@@ -54,22 +55,24 @@ export const TYRES_EN: Record<string, string> = {
   'Не втримався ніхто: {speed} для такої дороги забагато.': 'Nobody held: {speed} is too fast for this road.',
   'Тримаються всі п’ять. Додай швидкості або зміни дорогу.': 'All five hold. Go faster or change the road.',
   'Винесло з дороги: {types}.': 'Off the road: {types}.',
+  'Найшвидші тут {types}: до {v} км/год.': 'Fastest here: {types}, up to {v} km/h.',
+  ' (оцінка)': ' (an estimate)',
   'Винесло назовні, але лишилися на дорозі: {types}.': 'Ran wide but stayed on the road: {types}.',
   'Втрималися: {types}.': 'Held: {types}.',
   'Мороз на сухому асфальті зимових не повертає: при {at} їхнє тертя {winter}, а в літніх {summer} (оцінка). Уперед вони виходять лише на мокрому, холоднішому за {cross}, на снігу й на льоду.':
     'Frost does not bring the winter tires back on dry asphalt: at {at} their friction is {winter} against {summer} for the summer ones (an estimate). They lead only on a wet road colder than {cross}, on snow and on ice.',
   'На сухому зимові програють літнім за будь-якої погоди: зараз у моделі {winter} проти {summer}. Уперед вони виходять лише на мокрому, холоднішому за {cross}, на снігу й на льоду.':
     'In the dry, winter tires lose to summer ones in any weather: {winter} against {summer} in the model now. They lead only on a wet road colder than {cross}, on snow and on ice.',
-  'Мокра дорога при {at} — межа: зимові й літні тримають однаково, по {winter}. Холодніше попереду зимові, тепліше літні.':
-    'A wet road at {at} is the turning point: winter and summer tires hold the same, {winter}. Colder, the winter ones lead; warmer, the summer ones.',
-  'Мокра дорога холодніша за {cross}, тож зимові тут попереду літніх: {winter} проти {summer}. На сухому так не буває навіть у мороз.':
-    'The wet road is colder than {cross}, so the winter tires lead the summer ones here: {winter} against {summer}. In the dry that never happens, not even in frost.',
-  'Мокра дорога тепліша за {cross}, тож літні тут попереду зимових: {summer} проти {winter}. Зроби її холоднішою, і вони поміняються місцями.':
-    'The wet road is warmer than {cross}, so the summer tires lead the winter ones here: {summer} against {winter}. Make it colder and they change places.',
-  'Сніг тримають не гумою, а малюнком: канавки й ламелі зачіпаються за нього, тому в літніх {summer}, а в зимових {winter}. Від температури тертя на снігу в моделі не залежить: вимірів для цього не знайшлося.':
-    'Snow is held by the tread pattern, not by the rubber: grooves and sipes bite into it, so the summer tires have {summer} and the winter ones {winter}. In the model friction on snow does not depend on the temperature: no measurements of that were found.',
-  'Лід біля нуля найслизькіший, на ньому тонка вода: у зимових зараз лише {winter}. Холодніший лід тримає краще, а шипи найбільше дають саме біля нуля.':
-    'Ice is at its slipperiest near zero, under a film of water: the winter tires have only {winter} now. Colder ice holds better, and studs give the most right near zero.',
+  'Мокра дорога при {at} — межа за моделлю: зимові й звичайні літні тримають однаково, по {winter}. Холодніше попереду зимові, тепліше літні, а за тестом міняються вони десь між {low} і {high}.':
+    'A wet road at {at} is the turning point of the model: winter and ordinary summer tires hold the same, {winter}. Colder, the winter ones lead, warmer, the summer ones; in the test they change places somewhere between {low} and {high}.',
+  'На холодній мокрій дорозі зимові попереду звичайних літніх: {winter} проти {summer}{estimate}. Місцями вони міняються за моделлю біля {cross}, а за тестом десь між {low} і {high}.':
+    'On a cold wet road the winter tires lead the ordinary summer ones: {winter} against {summer}{estimate}. They change places near {cross} in the model, and somewhere between {low} and {high} in the test.',
+  'На теплій мокрій дорозі звичайні літні попереду зимових: {summer} проти {winter}{estimate}. Місцями вони міняються за моделлю біля {cross}, а за тестом десь між {low} і {high}.':
+    'On a warm wet road the ordinary summer tires lead the winter ones: {summer} against {winter}{estimate}. They change places near {cross} in the model, and somewhere between {low} and {high} in the test.',
+  'Сніг тримають не так гумою, як малюнком: канавки й ламелі зачіпаються за нього, тому в літніх {summer}, а в зимових {winter}. Від температури тертя на снігу в моделі не залежить: вимірів для цього не знайшлося.':
+    'Snow is held by the tread pattern more than by the rubber: grooves and sipes bite into it, so the summer tires have {summer} and the winter ones {winter}. In the model friction on snow does not depend on the temperature: no measurements of that were found.',
+  'Лід біля нуля найслизькіший, на ньому тонка вода: у зимових зараз лише {winter} (оцінка). Холодніший лід тримає краще, а шипи найбільше дають саме біля нуля.':
+    'Ice is at its slipperiest near zero, under a film of water: the winter tires have only {winter} now (an estimate). Colder ice holds better, and studs give the most right near zero.',
 
   // The figures.
   'Хто тримає поворот': 'Who holds the bend',
@@ -239,11 +242,18 @@ export const TYRES_EN: Record<string, string> = {
     'It is the grooves that take {water} of water away: a new tire floats at {a}, one worn to {last} already at {b}. Their rubber is the same.',
   'У сліка канавок немає, тож глибина його гуми води не відводить: і новий, і стертий спливають на {a}.':
     'A slick has no grooves, so the depth of its rubber takes no water away: new or worn, it floats at {a}.',
+  'У сліка канавок немає, тож глибина його гуми в цьому порівнянні нічого не міняє.':
+    'A slick has no grooves, so the depth of its rubber changes nothing in this comparison.',
+  'Те, що в моделі {types} не поступаються тут зимовим, не доведено: їх міряли в іншому тесті й на іншому авто, а порівняння в холоді ми не знайшли.':
+    'That {types} tires keep up with the winter ones here in the model is not proven: they were measured in another test on another car, and we found no comparison in the cold.',
+  'У воді {water} канавки в усіх п’яти однаково не встигають: усі спливають на {a}.':
+    'In {water} of water the grooves of all five fall short alike: they all float at {a}.',
+  'Ланцюг про {type}.': 'The chain is about {type}.',
   'Воду {water} відводять навіть стерті канавки. Додай води, і різниця з’явиться.': 'Even worn grooves take {water} of water away. Add water and the difference appears.',
   'Для {water} води замало й нових канавок: нова шина спливає на {a}, а стерта до {last} на {b}.':
     'For {water} of water even new grooves are not enough: a new tire floats at {a}, one worn to {last} at {b}.',
-  'Насправді стерта шина на снігу тримає гірше, бо їй нема чим зачепитися. Цього модель ще не рахує: протектор у ній працює лише у воді.':
-    'In reality a worn tire holds snow worse, for it has nothing to bite with. The model does not count that yet: its tread works in water only.',
+  'Насправді стерта шина на снігу тримає гірше, бо їй нема чим зачепитися. Ні цього, ні зносу на льоду модель ще не рахує: протектор у ній працює лише у воді.':
+    'In reality a worn tire holds snow worse, for it has nothing to bite with. The model counts neither that nor wear on ice yet: its tread works in water only.',
   'Без калюж глибина канавок у моделі нічого не міняє: вона знає лише, як вони відводять воду. Додай води, і різниця з’явиться.':
     'Without puddles the depth of the grooves changes nothing in the model: it only knows how they take water away. Add water and the difference appears.',
   'У воді {water} важить не лише гума, а й канавки: першими спливають {first}, на {a}, останніми {last}, на {b}.':

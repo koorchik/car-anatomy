@@ -29,6 +29,7 @@ import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { OVERVIEW_CARS, OVERVIEW_LINKS } from '../src/ui/car/overview-cars.ts';
 import { compareCarOf } from '../src/ui/drivetrains/race.ts';
 import { layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
+import { patchStateOf, readPatch } from '../src/ui/tyres/patch-reading.ts';
 import { BRAKE_PAGE_OF_CAR, CAR_SYSTEMS, drillTarget, focusForRoute, isCarSystem, returnFocus, type PageShown } from '../src/vehicle/car-systems.ts';
 
 const shown: PageShown = (section, page, car) => pageShown(section, page) && (car === undefined || pageHasCar(section, page, car));
@@ -36,13 +37,13 @@ const cases = OVERVIEW_CARS.flatMap((carId) => CAR_SYSTEMS.map((system) => [carI
 
 describe('what the menu knows of a car without its record', () => {
   it.each(OVERVIEW_LINKS)('$id is as its record has it', (link) => {
-    const { id, name, engine, gearbox, suspension, drive } = carById(link.id)!;
-    expect(link).toEqual({ id, name, engine, gearbox, suspension, drive });
+    const { id, name, engine, gearbox, suspension, drive, tyre } = carById(link.id)!;
+    expect(link).toEqual({ id, name, engine, gearbox, suspension, drive, tyre: { id: tyre.id } });
   });
 
   it.each(OTHER_LINKS)('$id, which the overview has not, is as its record has it', (link) => {
-    const { id, engine, gearbox, suspension, drive } = carById(link.id)!;
-    expect(link).toEqual({ id, engine: engine.startsWith('design:') ? 'design:' : engine, gearbox, suspension, drive });
+    const { id, engine, gearbox, suspension, drive, tyre } = carById(link.id)!;
+    expect(link).toEqual({ id, engine: engine.startsWith('design:') ? 'design:' : engine, gearbox, suspension, drive, tyre: { id: tyre.id } });
   });
 
   it('has every car of the site', () => {
@@ -95,19 +96,29 @@ describe('the overview drills into the sections', () => {
     }
   });
 
-  // The whole-car plan's table: the steering leads to the steering scene (stage P13), the wheels to the tyre scene
-  // (stage P11), on the page of the car's front suspension.
-  it.each(OVERVIEW_CARS)('%s: the steering and the wheels open their scenes on the front page, which has them', (carId) => {
+  // The whole-car plan's table: the steering leads to the steering scene (stage P13) on the page of the car's front
+  // suspension.
+  it.each(OVERVIEW_CARS)('%s: the steering opens its scene on the front page, which has it', (carId) => {
     const car = carById(carId)!;
-    for (const [system, scene] of [['steering', 'steering'], ['wheels', 'tyre']] as const) {
-      const target = drillTarget(car, system, shown)!;
-      expect(target.path[0]).toBe(car.suspension!.front);
-      expect(target.query.s, system).toBe(scene);
-      const page = SUSPENSION_PAGES.find((p) => p.id === target.path[0])!;
-      const pageCar = page.cars.find((c) => c.link.car === target.path[1]) ?? null;
-      expect(scenesOf(pageScenesOf(page), steeringCar(page, pageCar) !== null), `${page.id}: ${scene}`).toContain(scene);
-      expect(focusForRoute(parseRoute(formatRoute(target)), car)).toBe(system);
-    }
+    const target = drillTarget(car, 'steering', shown)!;
+    expect(target.path[0]).toBe(car.suspension!.front);
+    expect(target.query.s).toBe('steering');
+    const page = SUSPENSION_PAGES.find((p) => p.id === target.path[0])!;
+    const pageCar = page.cars.find((c) => c.link.car === target.path[1]) ?? null;
+    expect(scenesOf(pageScenesOf(page), steeringCar(page, pageCar) !== null), page.id).toContain('steering');
+    expect(focusForRoute(parseRoute(formatRoute(target)), car)).toBe('steering');
+  });
+
+  it.each(OVERVIEW_CARS)('%s: the wheels open the page of its own tyre, on this very car (stage T3b)', (carId) => {
+    const car = carById(carId)!;
+    const target = drillTarget(car, 'wheels', shown)!;
+    expect(formatRoute(target)).toBe(`#/tyres/${car.tyre.id}?s=patch&c=${carId}&car=${carId}`);
+    const state = patchStateOf(car.tyre.id, target.query);
+    expect(state.car).toBe(carId);
+    expect(readPatch(state).size).toMatchObject({ rimIn: Number(/R\s?(\d+)/.exec(car.tyre.size)![1]) });
+    expect(focusForRoute(parseRoute(formatRoute(target)), car)).toBe('wheels');
+    // Until the tyres have that page there is no way in, and the card says so by itself.
+    expect(drillTarget(car, 'wheels', (section, ...rest) => section !== 'tyres' && shown(section, ...rest))).toBeNull();
   });
 
   it.each(cases)('%s: %s comes back into focus through «← До авто»', (carId, system) => {
@@ -137,10 +148,11 @@ describe('the overview drills into the sections', () => {
     expect(focusForRoute(parseRoute('#/engines/i4/civic-type-r-k20c1?car=civic-type-r-fk8&l=toString'), civic)).toBe('engine');
     // The front page's own scenes name their systems; the rear page stays the rear suspension whatever its scene.
     expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.front}/${civic.id}?car=${civic.id}&s=steering`), civic)).toBe('steering');
-    expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.front}/${civic.id}?car=${civic.id}&s=tyre`), civic)).toBe('wheels');
+    // The old address of the tyre's scene is the tyres' now, whichever page it stood on.
+    for (const page of [civic.suspension!.front, civic.suspension!.rear]) expect(focusForRoute(parseRoute(`#/suspensions/${page}/${civic.id}?car=${civic.id}&s=tyre`), civic)).toBe('wheels');
     expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.front}/${civic.id}?car=${civic.id}&s=roll`), civic)).toBe('front-suspension');
     expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.front}/${civic.id}?car=${civic.id}&s=toString`), civic)).toBe('front-suspension');
-    expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.rear}/${civic.id}?car=${civic.id}&s=tyre`), civic)).toBe('rear-suspension');
+    expect(focusForRoute(parseRoute(`#/suspensions/${civic.suspension!.rear}/${civic.id}?car=${civic.id}&s=steering`), civic)).toBe('rear-suspension');
     expect(back('#/designer?car=civic-type-r-fk8', civic.id, 'gearbox')).toBe('engine');
   });
 });
@@ -317,7 +329,7 @@ describe('the chosen car stays chosen (stage X10)', () => {
 
   it('drills into the axle the card is about, on a page with both of the car’s', () => {
     const cayman = carById('porsche-718-cayman-gt4')!;
-    for (const [system, end] of [['front-suspension', 'F'], ['rear-suspension', 'R'], ['steering', 'F'], ['wheels', 'F']] as const) {
+    for (const [system, end] of [['front-suspension', 'F'], ['rear-suspension', 'R'], ['steering', 'F']] as const) {
       const target = drillTarget(cayman, system, shown)!;
       const choice = choiceOf(target.path, target.query);
       expect(choice.car?.link.car).toBe(cayman.id);
@@ -369,7 +381,7 @@ describe('the chosen car stays chosen (stage X10)', () => {
     expect(back(`${page}?axle=front`, 'rear-suspension')).toBe('front-suspension');
     expect(back(`${page}?axle=rear`, 'wheels')).toBe('rear-suspension');
     // A scene of the whole car on the way is no change of the axle; an old link to the tyre is still about the wheels.
-    expect(back(`${page}?s=tyre&axle=rear`, 'rear-suspension')).toBe('rear-suspension');
+    expect(back(`${page}?s=steering&axle=rear`, 'rear-suspension')).toBe('rear-suspension');
     expect(back(`${page}?s=tyre`, null)).toBe('wheels');
     expect(back(page, null)).toBe('rear-suspension');
   });

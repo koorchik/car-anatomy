@@ -15,9 +15,9 @@
 
 import { across, axisAngle, jointChain, rotate, unitBetween, yokeAngle, type Vec3 } from './cardan.ts';
 
-/** The centre joint's middle behind the centre bearing, m [estimate from the parts catalogue's drawing]. */
+/** The centre joint's middle behind the centre bearing, m [estimate from the parts catalogue's drawing]. @source drivetrains/propshaft-joints */
 export const JOINT_BEHIND_BEARING_M = 0.08;
-/** The rear joint's middle ahead of the pinion flange, m [estimate]. */
+/** The rear joint's middle ahead of the pinion flange, m [estimate]. @source drivetrains/propshaft-joints */
 export const REAR_JOINT_AHEAD_M = 0.05;
 
 export interface PropshaftLayout {

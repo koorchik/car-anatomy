@@ -89,20 +89,25 @@ function hash(x: number, y: number, seed: number): number {
 }
 
 /** Smooth noise with `cells` cells across a texture `size` wide: tiles seamlessly. */
-function smoothNoise(x: number, y: number, size: number, cells: number, seed: number): number {
+function smoothNoise(size: number, cells: number, seed: number): (x: number, y: number) => number {
   const c = size / cells;
-  const gx = x / c;
-  const gy = y / c;
-  const x0 = Math.floor(gx);
-  const y0 = Math.floor(gy);
-  const fx = gx - x0;
-  const fy = gy - y0;
-  const sx = fx * fx * (3 - 2 * fx);
-  const sy = fy * fy * (3 - 2 * fy);
-  const h = (i: number, j: number): number => hash(((i % cells) + cells) % cells, ((j % cells) + cells) % cells, seed);
-  const a = h(x0, y0) + (h(x0 + 1, y0) - h(x0, y0)) * sx;
-  const b = h(x0, y0 + 1) + (h(x0 + 1, y0 + 1) - h(x0, y0 + 1)) * sx;
-  return a + (b - a) * sy;
+  const at = Float64Array.from({ length: cells * cells }, (_, i) => hash(i % cells, Math.floor(i / cells), seed));
+  return (x, y) => {
+    const gx = x / c;
+    const gy = y / c;
+    const x0 = Math.floor(gx);
+    const y0 = Math.floor(gy);
+    const fx = gx - x0;
+    const fy = gy - y0;
+    const sx = fx * fx * (3 - 2 * fx);
+    const sy = fy * fy * (3 - 2 * fy);
+    const x1 = (x0 + 1) % cells;
+    const row = y0 * cells;
+    const next = ((y0 + 1) % cells) * cells;
+    const a = at[row + x0]! + (at[row + x1]! - at[row + x0]!) * sx;
+    const b = at[next + x0]! + (at[next + x1]! - at[next + x0]!) * sx;
+    return a + (b - a) * sy;
+  };
 }
 
 /**
@@ -112,10 +117,13 @@ function smoothNoise(x: number, y: number, size: number, cells: number, seed: nu
 function grainTexture(): THREE.DataTexture {
   const size = 256;
   const data = new Uint8Array(size * size * 4);
+  const large = smoothNoise(size, 4, 3);
+  const small = smoothNoise(size, 8, 5);
+  const grit = smoothNoise(size, 64, 6);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const patches = smoothNoise(x, y, size, 4, 3) * 0.6 + smoothNoise(x, y, size, 8, 5) * 0.4;
-      const v = 0.78 + 0.32 * patches + 0.12 * (hash(x, y, 4) - 0.5) + 0.06 * (smoothNoise(x, y, size, 64, 6) - 0.5);
+      const patches = large(x, y) * 0.6 + small(x, y) * 0.4;
+      const v = 0.78 + 0.32 * patches + 0.12 * (hash(x, y, 4) - 0.5) + 0.06 * (grit(x, y) - 0.5);
       const o = (y * size + x) * 4;
       data[o] = data[o + 1] = data[o + 2] = Math.round(200 * Math.min(1.25, Math.max(0, v)));
       data[o + 3] = 255;

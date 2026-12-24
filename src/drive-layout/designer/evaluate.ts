@@ -245,10 +245,10 @@ function icyAxle(device: AxleDevice, iceN: number, dryN: number, leverM: number,
 /** Lever of a torque on an axle's halfshafts, m: hub gears multiply it on its way to the tyres. */
 const halfshaftLeverM = (axle: DrivenAxle, radiusM: number): number => radiusM / (axle.hubRatio ?? 1);
 
-/** The steepest slope the climb looks at, rad: no tyre holds a car on it. */
+/** The steepest slope the climb looks at, rad: no tyre holds a car on it. @source drivetrains/numerics */
 const STEEPEST = 1.4;
 
-/** The most of a function that rises to one top and falls after it, for x from 0 to `end`. */
+/** The most of a function that rises to one top and falls after it, for x from 0 to `end`. @source drivetrains/numerics */
 function topOf(f: (x: number) => number, end: number): number {
   let [a, b] = [0, end];
   for (let i = 0; i < 24 && b - a > 1; i++) {
@@ -263,6 +263,7 @@ function topOf(f: (x: number) => number, end: number): number {
  * The link shares torque, and the brake of a spinning wheel is a part of it: the engine has to bring it, and the gears
  * between the axles give the other axle its share of it as of any other. So the link and the engine bound the drive T with
  * the brake in it, and what climbs is T less the brake.
+ * @source drivetrains/designer-climb
  */
 function iceGrade(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, power: GearedPower | MotorPower): IceGrade {
   const { massKg, table, driveline, radii } = car;
@@ -313,9 +314,9 @@ function iceGrade(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, p
   return worst!;
 }
 
-/** The gear the circle is driven in, and the engine's share of its shift speed it may turn at there (turn-driver.ts GEAR_SHARE). */
+/** The gear the circle is driven in, and the engine's share of its shift speed it may turn at there (turn-driver.ts GEAR_SHARE). @source drivetrains/circle-driver */
 const CIRCLE_GEAR_SHARE = 0.6;
-/** Slip of tyres that only hold the speed. */
+/** Slip of tyres that only hold the speed. @source drivetrains/designer-circle */
 const HELD_SLIP = 0.005;
 
 interface CircleFigures {
@@ -323,6 +324,7 @@ interface CircleFigures {
   vectoring: Vectoring | null;
 }
 
+/** @source drivetrains/designer-circle */
 function circle(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, power: GearedPower | MotorPower): CircleFigures {
   const { radiusM: R } = CIRCLE_RUN;
   const v = CIRCLE_RUN.speedKmh / 3.6;
@@ -418,9 +420,9 @@ function letsGo({ decouple, letGo }: Pick<CouplingDef, 'decouple' | 'letGo'>, pe
   return !!rule && pedal <= rule.throttle;
 }
 
-/** The pedal of a car that creeps through the tight turn: the K2 run's own on the cars with a coupling. */
+/** The pedal of a car that creeps through the tight turn: the K2 run's own on the cars with a coupling. @source drivetrains/designer-turn */
 const CREEP_PEDAL = 0.17;
-/** How far past rolling freely the wheels of a slipping link may go, in the way from tied to free: the axle it drives pulls its part of the car. */
+/** How far past rolling freely the wheels of a slipping link may go, in the way from tied to free: the axle it drives pulls its part of the car. @source drivetrains/designer-turn */
 const FREE_END = 1.5;
 
 function windupOf(car: DesignCar, parts: LinkParts | null): Windup {
@@ -487,6 +489,7 @@ interface TurnBalance {
  * The torque of clutches in one line with the tyres: the two share the gap between the axles, so the tyres' torque falls
  * with the clutch's slip from what tied shafts have (`fast`) to less than nothing at `end`, past rolling freely, and where
  * the clutch holds as much the car goes round.
+ * @source drivetrains/designer-turn
  */
 function heldBetween(fast: TurnBalance, at: (slip: number) => TurnBalance, end: number): number {
   const tied = Math.abs(fast.tyresNm);
@@ -550,9 +553,9 @@ function clutchDemand(d: DrivelineDesign, car: DesignCar, parts: LinkParts | nul
 }
 
 /** Losses a layout puts on the way besides its final drives [estimates]: a universal joint at a few degrees, the pair of
- *  gears that leads to a second axle or out of the case of a transaxle at the car's other end, a hub reduction, and a second axle turned along without load. */
+ *  gears that leads to a second axle or out of the case of a transaxle at the car's other end, a hub reduction, and a second axle turned along without load. @source drivetrains/designer-losses */
 const LOSS = { joint: 0.005, takeOff: 0.02, hub: 0.02, idle: 0.01 } as const;
-/** Speed of a motorway cruise, m/s. */
+/** Speed of a motorway cruise, m/s. @source drivetrains/designer-cruise */
 const CRUISE_MS = 130 / 3.6;
 /**
  * The lead that clutches between the axles run on: a unit's own overspeed, or what the gears of a hung-on axle and the
@@ -624,6 +627,7 @@ const references = new Map<string, readonly { way: string; eta: number }[]>();
 /**
  * Where the efficiency stands beside the donor's plain ways to drive: each axle alone, both for good, one hung on the
  * other. The design stands for its own way itself, so a better or worse unit never makes a car compete with its own layout.
+ * @source drivetrains/designer-losses
  */
 function rankOf(d: DrivelineDesign, own: number): { place: number; of: number } {
   if (d.cls === 'electric') return { place: 1, of: 1 };

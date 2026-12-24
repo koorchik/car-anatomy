@@ -16,8 +16,6 @@
 
 import type * as THREE from 'three';
 import { CAR_BANDS, CarAssembly, carFrame, carInputs, type CarFrame } from '../../scene/car/assembly.ts';
-import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
-import { registerParts } from '../../scene/parts-registry.ts';
 import { ClutchDisc } from '../../scene/car/clutch-disc.ts';
 import type { LiftRig } from '../../scene/car/lift-model.ts';
 import { PushArrow } from '../../scene/car/push-arrow.ts';
@@ -30,17 +28,16 @@ import type { SectionContext } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { RAD_PER_DEG, radToDeg, RPM_PER_RAD_S, type Degrees, type Radians, type Rpm } from '../../shared/units.ts';
 import { LIFT } from '../../vehicle/lift.ts';
-import { partCards, systemCards } from '../car/cards.ts';
-import { bringModelParts } from '../car/model-parts.ts';
 import { overviewFrameScale } from '../car/frame.ts';
 import type { LiftDrive, TurnedAngles } from '../car/lift-drive.ts';
 import { discRpm, drives, gasPush, isLive, Pace, type HowLive, type LiveReading, type PushShape } from './live.ts';
 import { HOW_PARTS } from './part-words.ts';
-import { FIRE_ROOM, litKeys, stepBox, showStep } from './places.ts';
+import { FIRE_ROOM, shaftEnd, stepBox, showStep } from './places.ts';
 import type { HowFire } from './fire.ts';
 import type { HowRoad } from './road.ts';
 import { isRoadStep, type RoadChoice } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, type HowStep, type HowStepId } from './steps.ts';
+import type { PagePoint } from './turn-dials.ts';
 import { buildGuest, disposeGuest, GearedCar, ghostLift, nextFrame, type Guest } from './whole-car.ts';
 
 /** From the front left and a little above, as in the overview: the last step's direction. */
@@ -60,26 +57,33 @@ const SLOW_SHARE = 0.015;
 const raised = (step: HowStep): boolean => isLive(step.id) || !step.system;
 
 /** The Drive's side of the lift with the engine's torque map, which needs its own dictionary: fetched after the car. */
-const loadDrive = () => withDictionaries(['presets', 'engine-records', 'gearbox-records'], () => import('../car/lift-drive.ts'));
+const loadDrive = () => withDictionaries(['engine-records', 'gearbox-records'], () => import('../car/lift-drive.ts'));
 
 /** The computed fire of the first two steps: the cylinder's page has its words, and the air of the engine is the designer's. */
-const loadFire = () => withDictionaries(['engines', 'presets', 'cylinder', 'engine-records'], () => import('./fire.ts'));
+const loadFire = () => withDictionaries(['engine-common', 'cylinder', 'engine-records'], () => import('./fire.ts'));
 
 /** The first two steps look into one cylinder. */
 const looksInside = (id: HowStepId): boolean => id === 'fuel' || id === 'piston';
 
+/** Seconds into a step, the camera landed and the card being read, when the looks of the steps beside it are made ready. */
+const WARM_AFTER_S = 1.4;
+
 /**
- * Makes the shaders of something on the stage that is not seen yet. A driver may leave the last of the work to a shader's
- * first use, so each is used once here, one a frame, or all of them would hold the frame that first draws them.
+ * Makes the shaders of the stage as it is dressed at the call, or of a `part` not on it yet. A driver leaves the last of the work to a
+ * shader's first use, so each is used once here, one a frame, or all of them would hold the frame that first draws them.
  */
-async function readyShaders({ renderer, camera, scene }: SectionContext['stage'], part: THREE.Object3D): Promise<void> {
+async function readyShaders({ renderer, camera, scene }: SectionContext['stage'], part?: THREE.Object3D): Promise<void> {
   const known = new Set(renderer.info.programs);
-  const compiled = renderer.compileAsync(part, camera, scene);
-  const made = renderer.info.programs!.filter((p) => !known.has(p));
-  await compiled;
+  // A shader is made for a number of lights. Those of something already on the stage are among the scene's, and named
+  // apart from it they would count twice.
+  if (part) renderer.compile(part, camera, scene);
+  else renderer.compile(scene, camera);
+  const made = renderer.info.programs!.filter((p) => !known.has(p)) as Array<THREE.WebGLProgram & { isReady(): boolean }>;
   for (const program of made) {
-    await nextFrame();
-    program.getUniforms();
+    // Left meanwhile with the material that asked for it, it is gone.
+    do await nextFrame();
+    while (renderer.info.programs!.includes(program) && !program.isReady());
+    if (renderer.info.programs!.includes(program)) program.getUniforms();
   }
 }
 
@@ -95,8 +99,6 @@ export class HowScene {
   /** Another car in its place on the last step, and which one the visitor has asked for last. */
   private guest: Guest | null = null;
   private asked = 0;
-  /** The words for the parts of each car shown, worked out once. */
-  private readonly partWords = new WeakMap<CarAssembly, ReturnType<typeof partCards>>();
   /** The angles of the picture, whoever turns it. */
   private readonly turned: TurnedAngles;
   private readonly delta: number[];
@@ -136,15 +138,16 @@ export class HowScene {
   /** The visitor has turned or zoomed the picture since the step came: a new layout keeps their view. */
   private held = false;
   private homedFor: FreezeOptions | null = null;
+  /** Seconds the step has been shown while the looks beside it are still to be made ready; null once they are. */
+  private readFor: number | null = null;
+  /** The looks whose shaders are there: a step in a view and a layout. */
+  private readonly warmed = new Set<string>();
   /** Steps 7 to 9 on the road (road.ts); null until its chunk has come. */
   private road: HowRoad | null = null;
 
   constructor(ctx: SectionContext, live: HowLive) {
     this.ctx = ctx;
     this.live = live;
-    registerParts(BODY_PARTS);
-    registerParts(CAR_PARTS);
-    bringModelParts();
     this.model = new CarAssembly(carInputs(HOW_CAR));
     this.neutral = poseAt(this.model.gearboxModel.box, 'N', 0);
     this.turned = { theta: 0, wheels: new Float64Array(4), angles: this.neutral.angles };
@@ -209,20 +212,6 @@ export class HowScene {
     return true;
   }
 
-  /**
-   * What the parts answer a click with: the ones the route speaks of in its own words (part-words.ts), what else is lit or
-   * in the system in focus with its own card, the rest with their system's, in the overview's words for the car shown. The
-   * 911's coolers lie over its engine, not at a radiator in the nose. A part of lightUp: another view and another screen
-   * lay the light on again, and what is lit may differ.
-   */
-  private nameParts(focus: HowStep['system']): void {
-    const { shown } = this;
-    let cards = this.partWords.get(shown);
-    if (!cards) this.partWords.set(shown, (cards = partCards(systemCards(shown.car, shown))));
-    shown.setCards(cards, focus, litKeys(shown));
-    Object.assign(shown.parts, HOW_PARTS);
-  }
-
   /** Changes the car on the stage: a guest in, or (null) the route's own back. The one that leaves is freed, unless it is the route's. */
   private exchange(guest: Guest | null): void {
     const { stage, view, slots } = this.ctx;
@@ -245,10 +234,12 @@ export class HowScene {
     return this.guest?.rig ?? this.rig;
   }
 
-  /** The road of steps 7 to 9 has come: the step shown stands on it at once if it is one of them. */
-  bringRoad(Road: typeof HowRoad, choice: RoadChoice): HowRoad {
-    this.road = new Road(this.ctx, this.model, this.frameState, this.neutral, choice);
+  /** The road of steps 7 to 9 has come: the step shown stands on it at once if it is one of them. `runs`: a test's own. */
+  bringRoad(Road: typeof HowRoad, choice: RoadChoice, runs?: HowRoad['runs']): HowRoad {
+    this.road = new Road(this.ctx, this.model, this.frameState, this.neutral, choice, runs);
     if (this.onStage) this.standOnRoad();
+    // Its own look is among those the steps beside this one need.
+    void readyShaders(this.ctx.stage, this.road.look);
     return this.road;
   }
 
@@ -387,6 +378,25 @@ export class HowScene {
     if (!live.muted) void lifted.drive.ensureAudio();
   }
 
+  /**
+   * Where the gearbox's shafts end on the page: the one from the engine and the one to the wheels, for the dials of its
+   * step (turn-dials.ts). Null on another step and while the car is still seen whole.
+   */
+  shaftEnds(): { engine: PagePoint; wheel: PagePoint } | null {
+    if (!this.onStage || this.step?.id !== 'gears' || this.opening !== null) return null;
+    const { camera, renderer } = this.ctx.stage;
+    const { group } = this.model;
+    this.shaftsAt ??= [shaftEnd(this.model, 'gbx-input', 1), shaftEnd(this.model, 'gbx-mainshaft', -1)];
+    const { width, height } = renderer.domElement.getBoundingClientRect();
+    const [engine, wheel] = this.shaftsAt.map((at) => {
+      const p = at.clone().add(group.position).project(camera);
+      return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
+    });
+    return { engine: engine!, wheel: wheel! };
+  }
+
+  private shaftsAt: THREE.Vector3[] | null = null;
+
   /** The car at its height, and the lift's arms with it. */
   private lift(): void {
     this.shown.group.position.y = this.height * 10;
@@ -418,6 +428,7 @@ export class HowScene {
       this.lift();
     }
     this.lightUp(step);
+    this.readFor = 0;
     void this.driveFor(step);
     void this.lightFire();
     // Only the last step, the whole car, turns slowly on show.
@@ -459,22 +470,56 @@ export class HowScene {
   /** The step's system in focus and its part lit, in place of the last step's. */
   private lightUp(step: HowStep): void {
     this.light?.dispose();
+    this.light = this.dress(step);
     const inside = looksInside(step.id);
-    if (inside !== this.opened) {
-      this.opened = inside;
-      this.model.engineModel.setSystemsLook({ intakeGlass: inside, ownSparks: true });
-      // The car's own rules over the engine's look: which bodies cast a shadow.
-      this.model.setView(this.ctx.view.mode);
-    }
     // A step on the road poses the car itself, so the engine takes its cylinder back here.
     if (!inside) this.fire?.show(false);
     // A closed body shows neither the gas nor the piston: an arrow over it would point at nothing.
     this.arrow.show(inside && this.ctx.view.mode !== 'solid');
     this.clutch.group.visible = step.id === 'clutch';
-    // The lift counts whole: on the way back from the road it is not up, and so not drawn, yet.
-    this.light = showStep(this.shown, step, this.phone, (raised(step) ? this.rigShown.meshCount : 0) + (inside ? FIRE_ROOM : 0));
     this.standOnRoad();
-    this.nameParts(step.system);
+    // Every part answers a tap in the route's own words (part-words.ts); the overview's follow its focus.
+    Object.assign(this.shown.parts, HOW_PARTS);
+  }
+
+  /** The car as a step has it; gives back the step's light. */
+  private dress(step: HowStep): ReturnType<typeof showStep> {
+    const inside = looksInside(step.id);
+    const { mode } = this.ctx.view;
+    if (inside !== this.opened) {
+      this.opened = inside;
+      this.model.engineModel.setSystemsLook({ intakeGlass: inside, ownSparks: true });
+      // The car's own rules over the engine's look: which bodies cast a shadow.
+      this.model.setView(mode);
+    }
+    // The lift counts whole: on the way back from the road it is not up, and so not drawn, yet.
+    return showStep(this.shown, step, this.phone, (raised(step) ? this.rigShown.meshCount : 0) + (inside ? FIRE_ROOM : 0), mode);
+  }
+
+  /**
+   * Another step's look asks for shaders of its own, a third of a second of work on a slow machine, which would hold the
+   * first frame of that step. So while this one is read the car is dressed for its neighbours, between two frames and one
+   * of them a frame, and their shaders are made.
+   */
+  private warmUp(): void {
+    const { step, shown } = this;
+    const at = HOW_STEPS.indexOf(step!);
+    for (const near of [HOW_STEPS[at + 1], HOW_STEPS[at - 1]]) {
+      if (!near || shown !== this.model) continue;
+      const look = `${near.id} ${this.ctx.view.mode} ${this.phone}`;
+      if (this.warmed.has(look)) continue;
+      this.warmed.add(look);
+      this.ctx.idle.add(() => {
+        if (this.step !== step || this.shown !== shown || !this.onStage) return this.warmed.delete(look);
+        this.light?.dispose();
+        const light = this.dress(near);
+        void readyShaders(this.ctx.stage);
+        light?.dispose();
+        this.light = null;
+        this.lightUp(step!);
+        return true;
+      });
+    }
   }
 
   /** A new layout framed the whole car again (Stage.resize): back to the step's part. */
@@ -486,6 +531,10 @@ export class HowScene {
     const { time, stage } = this.ctx;
     const step = this.step;
     if (!this.onStage || !step) return;
+    if (this.readFor !== null && this.opening === null && !time.frozen && (this.readFor += dt) > WARM_AFTER_S) {
+      this.readFor = null;
+      this.warmUp();
+    }
     if (this.opening !== null && !time.frozen) {
       this.opening -= dt;
       if (this.opening <= 0) {

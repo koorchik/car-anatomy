@@ -25,6 +25,7 @@ export interface Obstacle {
   lengthM: number;
 }
 
+/** @source suspension/obstacles */
 export const OBSTACLES: Record<ObstacleId, Obstacle> = {
   bump: { kind: 'bump', heightM: 0.05, lengthM: 0.5 },
   hump: { kind: 'bump', heightM: 0.07, lengthM: 1 },
@@ -41,9 +42,10 @@ export const OBSTACLES: Record<ObstacleId, Obstacle> = {
  */
 export type WheelId = 'steel' | 'cast' | 'forged';
 export const WHEEL_IDS: readonly WheelId[] = ['steel', 'cast', 'forged'];
+/** @source suspension/quarter-car */
 export const WHEEL_UNSPRUNG_KG: Record<WheelId, number> = { steel: 2.3, cast: 0, forged: -2 };
 
-/** Limits of the speed control, km/h (suspensions plan, the bump scene, step 5). */
+/** Limits of the speed control, km/h (suspensions plan, the bump scene, step 5). @source suspension/obstacles */
 export const BUMP_SPEED_KMH: readonly [number, number] = [10, 120];
 
 export interface BumpScene {
@@ -54,7 +56,7 @@ export interface BumpScene {
 
 /** What the page opens with (step 1): the 50 mm × 0.5 m bump at 30 km/h on the corner's own wheels. */
 export const BUMP_DEFAULT: BumpScene = { obstacle: 'bump', speedKmh: 30, wheel: 'cast' };
-/** The punch-through button (step 8): a 120 mm kerb at 40 km/h reaches the bump stop. */
+/** The punch-through button (step 8): a 120 mm kerb at 40 km/h reaches the bump stop. @source suspension/obstacles */
 export const BUMP_PUNCH: BumpScene = { obstacle: 'kerb-hard', speedKmh: 40, wheel: 'cast' };
 
 /** A scene with every field valid (a link may carry anything). */
@@ -80,20 +82,25 @@ export function obstacleEvent(id: ObstacleId, atM: number): RoadEvent {
   return { kind: 'step', atM, heightM: o.heightM };
 }
 
-/** The road strip in 3D shows ±1.6 m round the wheel: an obstacle starts further ahead, so a new run never pops one in. */
+/** The road strip in 3D shows ±1.6 m round the wheel: an obstacle starts further ahead, so a new run never pops one in.
+ *  @source suspension/numerics */
 const MIN_LEAD_M = 2;
-/** Time the wheel rolls before it reaches the obstacle, s, when the speed asks for more than MIN_LEAD_M. */
+/** Time the wheel rolls before it reaches the obstacle, s, when the speed asks for more than MIN_LEAD_M.
+ *  @source suspension/numerics */
 const LEAD_S = 0.4;
-/** Longest the run goes on after the obstacle, and the least, s. */
+/** Longest the run goes on after the obstacle, and the least, s. @source suspension/numerics */
 const MAX_AFTER_S = 3;
+/** @source suspension/numerics */
 const MIN_AFTER_S = 0.8;
 /** Kept after the corner has settled, s. A run is also written this much past MAX_AFTER_S, so a corner that only
- *  passes through the settled band at the cut (a slow body swing crossing rest) is not taken for settled. */
+ *  passes through the settled band at the cut (a slow body swing crossing rest) is not taken for settled.
+ *  @source suspension/numerics */
 const TAIL_S = 0.5;
-/** Settled: the travel within 1.5 mm of rest and the body within 2 mm of where it ends. */
+/** Settled: the travel within 1.5 mm of rest and the body within 2 mm of where it ends. @source suspension/numerics */
 const SETTLE_TRAVEL_M = 0.0015;
+/** @source suspension/numerics */
 const SETTLE_BODY_M = 0.002;
-/** An airborne stretch shorter than this is the integrator touching zero, not a hop, s. */
+/** An airborne stretch shorter than this is the integrator touching zero, not a hop, s. @source suspension/numerics */
 const MIN_HOP_S = 0.002;
 
 /** One run sampled every QUARTER_STEP_S. Forces in N, lengths in m, as QuarterOut. */

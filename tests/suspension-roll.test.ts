@@ -72,8 +72,8 @@ describe('the roll scene', () => {
       view: 'front',
       chassis,
       axles: [
-        { which: 'front', corner: corner('F'), antiRollBar: true },
-        { which: 'rear', corner: corner('R'), antiRollBar: true },
+        { which: 'front', corner: corner('F'), barMm: 22 },
+        { which: 'rear', corner: corner('R'), barMm: 16 },
       ],
     });
     const s = steadyRoll(chassis, 0.6 * G)!;

@@ -88,8 +88,9 @@ const NODES = 3;
 
 export class TyreHeat {
   readonly tyres: readonly HeatedTyre[];
-  readonly air: Celsius;
-  readonly road: Celsius;
+  /** The weather. A car under way may get another road (CarHeat.weather); other air wants tyres set to it, so `chill`. */
+  air: Celsius;
+  road: Celsius;
   /** Temperatures of the nodes of each wheel, °C. */
   readonly surface: Float64Array;
   readonly bulk: Float64Array;
@@ -131,6 +132,14 @@ export class TyreHeat {
     if (on === 'ice') return this.road;
     const skin = this.surface[wheel]!;
     return (on === 'wet' || on === 'snow' ? skin : (skin + this.bulk[wheel]!) / 2) as Celsius;
+  }
+
+  /** Tyres that have stood in `air`: every node at it, their cold pressure set there. */
+  chill(air: Celsius): void {
+    this.air = air;
+    this.surface.fill(air);
+    this.bulk.fill(air);
+    this.gas.fill(air);
   }
 
   /** The gauge pressure now. */

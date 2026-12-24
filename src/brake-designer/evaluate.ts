@@ -11,12 +11,11 @@ import { boilingPoint } from '../brakes/fluid.ts';
 import { descentRun } from '../brakes/runs/descent.ts';
 import type { HeatResult } from '../brakes/runs/heat-record.ts';
 import { STAND_MAX, type HeatRun, type HeatRunOptions, type HeatSteps } from '../brakes/runs/heat-run.ts';
-import { lapsRun } from '../brakes/runs/laps.ts';
+import { hotLaps, type Replan } from '../brakes/runs/laps.ts';
 import { stopsRun } from '../brakes/runs/ten-stops.ts';
 import type { BrakeSpec, Shoes, WheelBrake } from '../brakes/spec.ts';
 import { heatBody } from '../brakes/thermal.ts';
 import { S, type Celsius, type Kg, type M, type Ms, type N, type Pa } from '../brakes/units.ts';
-import type { LapTrace } from '../vehicle/lap.ts';
 import { RL } from '../vehicle/wheel-bus.ts';
 import type { BrakeDesign } from './design.ts';
 import type { BrakeDonor } from './donor.ts';
@@ -201,7 +200,7 @@ export function trackOf({ laps, fluidMax }: Pick<HeatResult, 'laps' | 'fluidMax'
   return { laps: laps.length, ring: [hottest(0), hottest(1)], fluid: fluidMax };
 }
 
-/** The laps of a design, in portions: tenths of a second of work in all, so the page asks for them after the rest. `trace` is heatLapOf's for the donor. */
-export function* trackSteps(d: BrakeDesign, donor: BrakeDonor, trace: LapTrace): Generator<void, TrackPerformance> {
-  return trackOf((yield* finished(lapsRun(donor.heat, brakesToSpec(d), trace, { laps: TRACK_LAPS }, { airflow: airflowOf(d) }))).result);
+/** The laps of a design, in portions: tenths of a second of work in all, so the page asks for them after the rest. `replan` is replanOf's for the donor. */
+export function* trackSteps(d: BrakeDesign, donor: BrakeDonor, replan: Replan): Generator<void, TrackPerformance> {
+  return trackOf((yield* finished(hotLaps(donor.heat, brakesToSpec(d), replan, { laps: TRACK_LAPS }, { airflow: airflowOf(d) }))).result);
 }

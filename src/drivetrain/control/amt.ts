@@ -75,17 +75,26 @@ export const shiftTimeS = (t: AmtTiming): number => AMT_STEPS.reduce((s, step) =
 /** The traction gap, s: the steps with the clutch fully open, from the old gear out to the new one in. */
 export const tractionGapS = (t: AmtTiming): number => t.neutralS + t.syncS + t.engageS;
 
-/** The clutch-close step waits at most this long past its time for the clutch to lock, s [estimate]. */
+/** The clutch-close step waits at most this long past its time for the clutch to lock, s [estimate]. @source gearboxes/robot-shift */
 const LOCK_WAIT_S = 0.6;
-/** The clutch closes to at least this share of the engine's peak torque, so a light-throttle shift ends too [estimate]. */
+/**
+ * The clutch closes to at least this share of the engine's peak torque, so a light-throttle shift ends too [estimate].
+ * @source gearboxes/robot-shift
+ */
 const CLOSE_FLOOR = 0.3;
-/** A downshift blips the throttle until the engine is within this share of the new gear's speed, looking this far ahead, s. */
+/**
+ * A downshift blips the throttle until the engine is within this share of the new gear's speed, looking this far ahead, s.
+ * @source gearboxes/robot-shift
+ */
 const BLIP_BAND = 0.03;
+/** @source gearboxes/robot-shift */
 const BLIP_LEAD_S = 0.03;
 
+/** @source gearboxes/numerics */
 const SIZE = 9;
 const RAD = Math.PI / 30;
 
+/** @source gearboxes/robot-shift */
 export class AmtControl {
   readonly spec: AmtSpec;
   /** The shifts are the actuator's (on) or the driver's own lever and pedal (off, the manual control alone). */

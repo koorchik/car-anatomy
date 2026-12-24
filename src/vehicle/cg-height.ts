@@ -24,10 +24,12 @@ export type CgKnown =
  * - lightOffRoader: short, on independent suspension, with a low flat floor (the LuAZ);
  * - frameOffRoader: tall, body on frame. 0.72 m gives the Land Cruiser 100 a factor of 1.12, among the 1.10-1.20 NHTSA
  *   gives Toyota's other cars of the kind.
+ * @source vehicle/cg-classes
  */
 export const CG_CLASS_M = { sports: 0.47, passenger: 0.52, crossover: 0.62, lightOffRoader: 0.65, frameOffRoader: 0.72 } as const;
 
-/** The height a static stability factor means on the car's own tracks, m, to a centimetre: the factor has two decimals. */
+/** The height a static stability factor means on the car's own tracks, m, to a centimetre: the factor has two decimals.
+ * @source vehicle/cg-from-ssf */
 export const ssfHeightM = (trackFrontM: number, trackRearM: number, factor: number): number =>
   Math.round((100 * (trackFrontM + trackRearM)) / 4 / factor) / 100;
 
@@ -35,5 +37,6 @@ export const ssfHeightM = (trackFrontM: number, trackRearM: number, factor: numb
  * NHTSA's rollover risk in a single-vehicle crash of a car that did not tip in the test, by its static stability factor.
  * Its ratings publish the risk, not the factor; the curve goes through the 43 factors it published beside them
  * (docs/drivetrain-layout-model.md) and only falls, so a risk of three decimals means one factor, seldom two.
+ * @source vehicle/rollover-risk
  */
 export const rolloverRisk = (factor: number): number => 1 / (1 + Math.exp(2.8891 + 1.1686 * Math.log(factor - 0.9)));

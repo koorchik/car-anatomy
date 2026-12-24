@@ -24,12 +24,13 @@ import { frontForceN, mostThrustN, type LinkLaw } from './link-law.ts';
 
 const RPM = 30 / Math.PI;
 const HUNDRED = 100 / 3.6;
-/** Step of the run, s: every time of the protocol is a whole number of them. */
+/** Step of the run, s: every time of the protocol is a whole number of them. @source drivetrains/numerics */
 const STEP_S = 0.01;
-/** Below this road speed the wheels count as turning with the road, m/s (runs.ts). */
+/** Below this road speed the wheels count as turning with the road, m/s (runs.ts). @source drivetrains/designer-launch */
 const SLIP_FROM_MS = 3;
-/** Points of the tyre's tables: over the load, and over the share of the peak force. */
+/** Points of the tyre's tables: over the load, and over the share of the peak force. @source drivetrains/numerics */
 const LOADS = 48;
+/** @source drivetrains/numerics */
 const SHARES = 96;
 
 /** The tyre along the road by tables: what the run asks of it thousands of times. */
@@ -44,7 +45,7 @@ export interface TyreTable {
 
 const tables = new WeakMap<Tyre, TyreTable>();
 
-/** The slip curve is taken at one load, the car's own mean: its shape hardly moves with the load. */
+/** The slip curve is taken at one load, the car's own mean: its shape hardly moves with the load. @source drivetrains/numerics */
 export function tyreTable(tyre: Tyre, meanLoadN: number): TyreTable {
   const known = tables.get(tyre);
   if (known) return known;
@@ -138,7 +139,7 @@ export interface QuasiLaunch {
 }
 
 const MAX_S = 60;
-/** Acceleration below which a car in its top gear has all the speed it will get, m/s². */
+/** Acceleration below which a car in its top gear has all the speed it will get, m/s². @source drivetrains/numerics */
 const SETTLED_MS2 = 0.005;
 
 /** Force at the driven tyres from a torque at the gearbox input, N (runs.ts forceFromInput). */
@@ -150,6 +151,7 @@ export function gearedForceN(p: GearedPower, gear: CarGear, nm: number, omegaIn:
 /**
  * The launch. `lawAt` gives the link's bounds `t` seconds into it at the speed `v`: a coupling needs time to close. `mu`
  * is every wheel's surface as a share of dry friction.
+ * @source drivetrains/designer-launch
  */
 export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, lawAt: (t: number, v: number) => LinkLaw, mu: number): QuasiLaunch {
   const { massKg: m, tyre, roadLoad } = car;

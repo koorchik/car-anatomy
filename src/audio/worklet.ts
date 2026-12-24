@@ -71,6 +71,7 @@ export interface WorkletReport {
   ladder: LadderRung;
 }
 
+/** @source sound/numerics */
 const REPORT_EVERY = 512;
 
 class EngineProcessor extends AudioWorkletProcessor {

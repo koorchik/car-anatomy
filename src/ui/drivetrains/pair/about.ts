@@ -10,6 +10,7 @@ import { LAYOUT_CARS, layoutLabel, pageOfCar } from '../../../data/drive-layouts
 import type { Driveline } from '../../../drivetrain/driveline-record.ts';
 import { t } from '../../../i18n/t.ts';
 import type { PairFigures } from '../../../scene/driveline/pair-model.ts';
+import { allSources, type Source } from '../../../shared/stated.ts';
 import { pageShown } from '../../../shell/registry.ts';
 import { formatRoute } from '../../../shell/routes.ts';
 import type { CarBody } from '../../../vehicle/car.ts';
@@ -132,7 +133,8 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
   const asked = preset !== undefined && preset === presetOf(...DEFAULT_PAIR);
   const lets = [a, b].some(({ driveline: { link } }) => link?.kind === 'coupling' && (link.coupling.letGo || link.coupling.decouple));
   const links = [...linksOf(a), ...linksOf(b)];
-  const sources = [...new Set([...a.driveline.sources, ...b.driveline.sources, ...(asked ? drivelineById('audi-q5-8r')!.sources : []), ...[a, b].flatMap(({ car }) => driveModesOfCar(car.id)?.sources ?? [])])];
+  const all = ({ sources, secondary = [] }: Driveline): readonly Source[] => allSources({ sources, secondary });
+  const sources = [...new Set([...all(a.driveline), ...all(b.driveline), ...(asked ? all(drivelineById('audi-q5-8r')!) : []), ...[a, b].flatMap(({ car }) => driveModesOfCar(car.id)?.sources ?? [])])];
   const modes = modesText([a, b]);
   const drives = asked
     ? t(

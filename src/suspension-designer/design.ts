@@ -91,6 +91,10 @@ export interface AxleParams {
   /** Height of the steering arm's (or toe link's) ball above the road, mm: the template's, moved with the hub by the
    *  tyre. No control of the panel: the joint's own shift is tieRodDzMm. */
   tieRodZMm: number;
+  /** The front's steering arm points ahead of the axle, the linkage in front of the wheels; behind them, as the template
+   *  draws it, when false. Of double wishbones, a multilink and a pushrod; no control of the panel: a document of the
+   *  car says it. */
+  steerArmAhead: boolean;
   /** Side-view tilt of the arm axes toward the anti effect, degrees. */
   svAngleDeg: number;
   /** Height shift of the inner tie-rod (toe-link) joint from where it gives no bump steer, mm. */
@@ -220,12 +224,12 @@ export type AxleKey = keyof AxleParams;
 export type DesignKey = keyof ChassisDesign;
 
 /** The body ride frequency a typical spring gives, Hz, with the tyre in series: front lower than rear for a flat ride.
- *  The typical cars' figures (templates/typical-chassis.ts tests), estimates. */
+ *  The typical cars' figures (templates/typical-chassis.ts tests), estimates. @source suspension/typical-ride-hz */
 export const TYPICAL_RIDE_HZ: Record<AxleEnd, number> = { F: 1.3, R: 1.45 };
 
 export const AXLE_KEYS = [
   'layout', 'trackMm', 'knuckle', 'strutDamper', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm',
-  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm', 'sweepDeg',
+  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm', 'steerArmAhead', 'sweepDeg',
   'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm',
   'beamBushDzMm', 'beamTorsionNmRad', 'solidLateral', 'solidLinks', 'lowerLinkMm', 'upperLinkMm', 'linkAngleDeg',
   'upperLinkAngleDeg', 'lateralZMm', 'diffOutputYMm', 'diffOutputDzMm', 'camberDeg', 'toeDeg', 'springNmm', 'damper',

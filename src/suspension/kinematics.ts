@@ -39,7 +39,7 @@ import { cross, dist, dot, nlerpInto, rotateQuatBy, scale, sub, unit } from './v
 
 export type Side = 'left' | 'right';
 
-/** Largest step of the travel grid, m. */
+/** Largest step of the travel grid, m. @source suspension/numerics */
 export const GRID_STEP_M = 0.002;
 
 /** Everything a table node holds, also the out-parameter of Axle.sample. Angles in radians, lengths in metres. */
@@ -139,6 +139,7 @@ type MountPoint =
   | { kind: 'wishbone'; body: Vec3; front: Vec3; axis: Vec3; ball: Vec3; r0: Vec3; q: Vec3; axq: Vec3; aq: number }
   | { kind: 'rod'; body: Vec3; rodBody: Vec3; rodKnuckle: Vec3; along: number };
 
+/** @source suspension/corner-kinematics */
 export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
   readonly spec: AxleSpec<L>;
   readonly solver: CornerSolver;
@@ -638,6 +639,7 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
 /**
  * The right corner's pose from the left one: mirror across the xz plane. A split knuckle's turn changes sign, since the
  * mirror of a turn by ψ about an axis is a turn by −ψ about the mirrored axis.
+ * @source suspension/corner-kinematics
  */
 export function mirrorPose(left: Float64Array, out: Float64Array): void {
   out[0] = left[0];

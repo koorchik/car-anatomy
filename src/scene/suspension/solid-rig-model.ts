@@ -20,6 +20,11 @@ export function solidWheel(a: { rimIn: number; tyreWidthMm: number }): SolidAxle
   return { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: drawnRimWidthM(a.tyreWidthMm / 1000), tyreWidthM: a.tyreWidthMm / 1000 };
 }
 
+/** The anti-roll bar a solid axle's model draws, from a design's: its diameter, 0 for none, and its arms' length. */
+export function solidBar(a: { barMm: number; barArmMm: number }): NonNullable<SolidAxleModelOptions['bar']> {
+  return { diameterMm: a.barMm, armM: a.barArmMm / 1000 };
+}
+
 /** The road's size beyond the wheels and along the car, m. */
 const ROAD_SIDE_M = 0.6;
 const ROAD_LENGTH_M = 2.6;

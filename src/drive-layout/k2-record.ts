@@ -102,7 +102,7 @@ export type K2Moment = Record<K2CarChannel, number> & Record<K2WheelChannel, Flo
 export const newK2Moment = (): K2Moment =>
   Object.fromEntries([...K2_CAR.map((c) => [c, 0]), ...K2_WHEEL.map((c) => [c, new Float64Array(WHEELS)])]) as K2Moment;
 
-/** Slower than this a wheel's slip is read at it, m/s: a car that hardly moves has no way to count the slip over. */
+/** Slower than this a wheel's slip is read at it, m/s: a car that hardly moves has no way to count the slip over. @source drivetrains/numerics */
 const WAY_MIN_MS = 0.1;
 
 /** A wheel's slip over its own way, ω·r/v − 1, at any speed: what the wind-up's closed forms are about (windup.ts). The

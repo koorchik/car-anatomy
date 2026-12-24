@@ -36,15 +36,16 @@ const RPM = 30 / Math.PI;
  * converter at stall loads the idling engine. A proportional governor leaves the idle a little low in drive, as a real
  * one sags a little: the B58 idles about 60 rpm under its 940 against the 8HP51's converter (a gain of 8 left it
  * 170 rpm under, while the lab said the engine was back at idle).
+ * @source gearboxes/converter-protocol
  */
 const IDLE_GAIN = 30;
 
-/** The lab's step, s (gearbox plan: labs run offline at 0.25 ms). */
+/** The lab's step, s (gearbox plan: labs run offline at 0.25 ms). @source gearboxes/converter-protocol */
 export const LAB_STEP_S = 0.00025;
-/** A frame of the run every this many seconds. */
+/** A frame of the run every this many seconds. @source gearboxes/converter-protocol */
 export const LAB_FRAME_S = 0.005;
 
-/** The protocol [estimates]. */
+/** The protocol [estimates]. @source gearboxes/converter-protocol */
 export const LAB = {
   idleS: 0.5,
   /** Throttle floored with the brake held. */
@@ -127,7 +128,7 @@ export interface LabInput {
 
 const ramp = (t: number, from: number, s: number): number => Math.min(1, Math.max(0, (t - from) / s));
 
-/** Computes the run. About 50 000 steps: a few hundred milliseconds. */
+/** Computes the run. About 50 000 steps: a few hundred milliseconds. @source gearboxes/converter-protocol */
 export function runConverterLab(input: LabInput): ConverterLabRun {
   const { map, load } = input;
   const launch = input.spec.launch;

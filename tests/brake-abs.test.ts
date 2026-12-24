@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { roadShare } from '../src/brakes/grip.ts';
 import { ABS_MIN_MS, AntiLockControl, AxleSplitControl, electronicsOf, RELEASE_OVER_PEAK } from '../src/brakes/abs.ts';
 import { axleLoads, frontLimitG, rearLimitG, type BrakeCar } from '../src/brakes/balance.ts';
 import {
@@ -15,16 +16,17 @@ import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
 import { brakeShare, newStopMoment, sampleStop, stopCarAt, stopDuration, STOP_STRIDE, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { Kg, Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
-import type { TyreId } from '../src/vehicle/vehicle.ts';
+import { TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
 import type { StopWorkerAnswer, StopWorkerRequest } from '../src/data/brake-stops-worker.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
+import { carBodyById } from '../src/data/car-bodies.ts';
 import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
-import { peakSlip } from '../src/suspension/brake-turn.ts';
+import { peakSlip } from '../src/suspension/braking-peak.ts';
 import { G } from '../src/vehicle/constants.ts';
-import { ROAD_SURFACE_IDS, SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
+import { ROAD_SURFACE_IDS, SURFACE_IDS, type SurfaceId } from '../src/vehicle/surface.ts';
 import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { longitudinalPeakN, mfEval, newMfForces } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
@@ -43,8 +45,13 @@ function stop(request: Omit<StopRequest, 'fromKmh'> & { fromKmh: number }): Stop
   if (!record) made.set(key, (record = stopRunOf({ ...request, fromKmh: Kmh(request.fromKmh) }).finish()));
   return record;
 }
-const e30 = (surface: SurfaceId, electronics = true): StopRecord => stop({ car: E30, tyre: 'street', surface, fromKmh: 100, electronics });
-const gt4 = (surface: SurfaceId, electronics = true): StopRecord => stop({ car: GT4, tyre: 'semi', surface, fromKmh: 100, electronics });
+/**
+ * On snow and ice the cars are shod for them. A summer tyre holds a twentieth of its load on ice, and there the steps of
+ * the unit's pressure are too coarse for it: it wins but a third of what the ideal one does (docs/brake-model.md).
+ */
+const onRoad = (own: TyreId, surface: SurfaceId): TyreId => (surface === 'snow' || surface === 'ice' ? 'winter' : own);
+const e30 = (surface: SurfaceId, electronics = true): StopRecord => stop({ car: E30, tyre: onRoad('street', surface), surface, fromKmh: 100, electronics });
+const gt4 = (surface: SurfaceId, electronics = true): StopRecord => stop({ car: GT4, tyre: onRoad('semi', surface), surface, fromKmh: 100, electronics });
 const CARS = [['E30 on street tyres', e30], ['GT4 on semi-slicks', gt4]] as const;
 const ROADS: readonly SurfaceId[] = ['dry', 'wet', 'ice'];
 
@@ -93,9 +100,9 @@ describe('the anti-lock', () => {
 
     }
 
-    const chassis = name.startsWith('E30') ? brakeChassis(E30, 'street') : brakeChassis(GT4, 'semi');
+    const [id, own] = name.startsWith('E30') ? ([E30, 'street'] as const) : ([GT4, 'semi'] as const);
     const ideal = (surface: SurfaceId): number =>
-      idealStopM({ chassis, fromMs: Ms(100 / 3.6), surfaceMu: new Array<number>(WHEELS).fill(SURFACE_MU[surface]) })!;
+      idealStopM({ chassis: brakeChassis(id, onRoad(own, surface)), fromMs: Ms(100 / 3.6), surfaceMu: new Array<number>(WHEELS).fill(roadShare(onRoad(own, surface), surface)) })!;
 
     for (const surface of ['dry', 'wet'] as const) {
       it(`${name}, ${surface}: stops shorter than locked wheels, within 10 % of the ideal anti-lock`, () => {
@@ -123,18 +130,18 @@ describe('the anti-lock', () => {
     const fz = corners[FL]!.staticN;
     const o = newMfForces();
     const at = (surface: SurfaceId, slip: number): number => {
-      mfEval(tyre.set, -slip, 0, 0, fz, SURFACE_MU[surface], o);
+      mfEval(tyre.set, -slip, 0, 0, fz, roadShare('street', surface), o);
       return -o.fx;
     };
     const dry = peakSlip(tyre, fz);
     for (const surface of SURFACE_IDS) {
-      const slip = peakSlip(tyre, fz, SURFACE_MU[surface]);
+      const slip = peakSlip(tyre, fz, roadShare('street', surface));
       // The slip stiffness is the tyre's own, so the peak moves in with the friction.
-      expect(slip / dry).toBeCloseTo(SURFACE_MU[surface], 1);
+      expect(slip / dry).toBeCloseTo(roadShare('street', surface), 1);
       for (const aside of [0.8, 1.25]) expect(at(surface, slip)).toBeGreaterThanOrEqual(at(surface, aside * slip));
     }
     // Held at the dry slip the tyre slides on ice, and gives less.
-    expect(at('ice', dry)).toBeLessThan(0.9 * at('ice', peakSlip(tyre, fz, SURFACE_MU.ice)));
+    expect(at('ice', dry)).toBeLessThan(0.9 * at('ice', peakSlip(tyre, fz, roadShare('street', 'ice'))));
   });
 
   // The unit goes by what the road gave until now, so a road that changes under the car is where it could be caught out:
@@ -150,7 +157,7 @@ describe('the anti-lock', () => {
       const unitCar = unitCarOf(car);
       const unit = new BrakeUnit(unitCar, electronicsOf(spec, unitCar));
       const sensors = newSensorReadings();
-      car.sim.surfaceMu.fill(SURFACE_MU[before]);
+      car.sim.surfaceMu.fill(roadShare(tyre, before));
       car.place(0, 0, 0, fromMs, 0);
       unit.reset(readSensors(car, sensors));
       let from = fromMs;
@@ -159,7 +166,7 @@ describe('the anti-lock', () => {
       while (car.u > 0.3 && car.t < 60) {
         if (!changed && car.t >= 1) {
           changed = true;
-          car.sim.surfaceMu.fill(SURFACE_MU[after]);
+          car.sim.surfaceMu.fill(roadShare(tyre, after));
           from = car.u;
           x = car.x;
         }
@@ -209,6 +216,27 @@ describe('the anti-lock', () => {
       });
     }
   }
+
+  // The same on every other tyre the pages offer, from the slowest speed they do, where the gain is the least. Slicks on a
+  // hard road are the one exception (docs/brake-model.md): a wheel let go there flies past the car's speed and breaks away
+  // again, for some tenths of a metre.
+  it('needs no longer way from 30 km/h on any tyre but slicks, and on those a little longer at the most', () => {
+    for (const car of [E30, GT4, TESLA]) for (const tyre of ['nordic', 'street', 'semi', 'classic', 'slick'] as const) for (const surface of ROAD_SURFACE_IDS) {
+      const [abs, locked] = [true, false].map((electronics) => stop({ car, tyre, surface, fromKmh: 30, electronics }).result.brakingM);
+      expect(abs! / locked!, `${car}, ${tyre}, ${surface}`).toBeLessThan(tyre === 'slick' && (surface === 'dry' || surface === 'wet') ? 1.08 : 1);
+    }
+  }, 60_000);
+
+  // The suspension designer, which the chassis comes from, knows four types and takes the rest for the street tyre.
+  it('stops every type of tyre by its own friction, the electric car too', () => {
+    for (const car of [E30, TESLA]) {
+      for (const tyre of TYRE_IDS) expect(brakeChassis(car, tyre).spec.tyre, `${car}, ${tyre}`).toBe(tyre);
+      const types = (['winter', 'touring', 'street', 'track200', 'semi'] as const).map((tyre) => stop({ car, tyre, fromKmh: 100 }).result.brakingM);
+      for (let i = 1; i < types.length; i++) expect(types[i]!, car).toBeLessThan(types[i - 1]!);
+      // Nearly as its μ: the rise of the pressure and the air are the rest.
+      expect(types[0]! / types[2]!).toBeCloseTo(1 / TYRE_MU.winter, 1);
+    }
+  }, 60_000);
 
   // The wedge of stones before a sliding wheel (SURFACE_PLOUGH): an anti-lock that keeps the wheels turning goes without it.
   it('on gravel alone it needs the longer way', () => {
@@ -372,7 +400,7 @@ describe('a car that goes over its nose', () => {
 
   it('gives no figure for the ideal anti-lock either, and one on every road that cannot tip it', () => {
     const ideal = (surface: SurfaceId): M | null =>
-      idealStopM({ chassis: brakeChassis(LUAZ), fromMs: Ms(100 / 3.6), surfaceMu: new Array<number>(WHEELS).fill(SURFACE_MU[surface]) });
+      idealStopM({ chassis: brakeChassis(LUAZ), fromMs: Ms(100 / 3.6), surfaceMu: new Array<number>(WHEELS).fill(roadShare(carBodyById(LUAZ)!.tyre.id, surface)) });
     expect(ideal('dry')).toBeNull();
     for (const surface of ['wet', 'snow', 'ice'] as const) {
       const metres = ideal(surface)!;
@@ -460,7 +488,7 @@ describe('the electronic split of the axles', () => {
     for (const surface of ['dry', 'ice'] as const) {
       for (const foot of [1.1 * pedal, 2 * pedal, 500]) {
         const r = new StopRun(setup({
-          pedal: N(foot), surfaceMu: new Float64Array(WHEELS).fill(SURFACE_MU[surface]), electronics: (car) => [new AxleSplitControl(car)],
+          pedal: N(foot), surfaceMu: new Float64Array(WHEELS).fill(roadShare('street', surface)), electronics: (car) => [new AxleSplitControl(car)],
         })).finish();
         let front = 0;
         for (const m of moments(r)) if (m.u > 5) front = Math.min(front, m.slip[FL]!);

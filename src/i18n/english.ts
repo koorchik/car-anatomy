@@ -1,4 +1,4 @@
-// The English text registered so far: UI_EN from t.ts, and each lazy chunk's dictionaries from the loader that brings
+// The English text registered so far: LOADER_EN from t.ts, and each lazy chunk's dictionaries from the loader that brings
 // the chunk (dictionaries.ts). No text of its own, so the loader can carry it.
 
 import type { EngineRecordsEn } from './en/engine-records.ts';

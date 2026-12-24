@@ -18,11 +18,14 @@ import type { Gearbox } from './topology.ts';
 /** What a shift element does in the solver. Codes, because the audio thread steps them in a loop. */
 export const FRICTION = 0;
 export const SYNCHRO = 1;
+/** @source gearboxes/numerics */
 export const DOG = 2;
+/** @source gearboxes/numerics */
 export const ONEWAY = 3;
 /**
  * A belt or chain variator (variator.ts, stage K14): its row is ω_primary − i·ω_secondary with the ratio i the solver
  * holds (DrivetrainSolver.ratio), and it holds like a friction element whose capacity in N·m is its command.
+ * @source gearboxes/numerics
  */
 export const VARIATOR = 4;
 export type CoreElementKind = typeof FRICTION | typeof SYNCHRO | typeof DOG | typeof ONEWAY | typeof VARIATOR;
@@ -361,6 +364,7 @@ export const BRAKE = 'brake';
 /**
  * A brake from a member to the case: the output stub of stage K2a, before the axle exists. A disc brake of 2 × 125 mm
  * at μ 0.40/0.36 whose full clamp holds `capacityNm` [a stub, not a car's brake].
+ * @source gearboxes/brake-stub
  */
 export function brakeDraft(member: string, capacityNm: number): CoreDraft {
   const d = emptyDraft();
@@ -567,6 +571,7 @@ export function buildCore(draft: CoreDraft): DrivetrainCore {
  * loaded mesh) times the torque the damper spring passes on. The direct gear loses nothing; neutral and a gear
  * half-engaged lose nothing either, since no state matches. Needs the launch draft's damper; behind a torque
  * converter (`converter`) the turbine's multiplication is added to the damper's torque.
+ * @source gearboxes/losses
  */
 export function gearLossDraft(box: Gearbox, converter = false): CoreDraft {
   const d = emptyDraft();
@@ -587,7 +592,7 @@ export function drivetrainCore(box: Gearbox, launch: LaunchParts, output: Output
   return buildCore(mergeDrafts(...parts));
 }
 
-/** Inverse of a small symmetric positive definite matrix by Cholesky; throws with `why()` when it is not one. */
+/** Inverse of a small symmetric positive definite matrix by Cholesky; throws with `why()` when it is not one. @source gearboxes/numerics */
 function invertSpd(a: Float64Array, n: number, why: () => string): Float64Array {
   const l = new Float64Array(n * n);
   for (let j = 0; j < n; j++) {

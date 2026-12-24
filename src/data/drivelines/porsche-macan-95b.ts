@@ -23,6 +23,7 @@
 import { LET_GO_ESTIMATE } from '../../drivetrain/decouple-estimates.ts';
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
 import { PTM_LAG_S } from '../../drivetrain/ptm.ts';
+import { statedDriveline } from './link-stated.ts';
 
 export const PORSCHE_MACAN_95B: Driveline = {
   car: 'porsche-macan-95b',
@@ -63,26 +64,5 @@ export const PORSCHE_MACAN_95B: Driveline = {
       ],
     },
   },
-  sources: [
-    'https://newsroom.porsche.com/dam/jcr:b47ff7c0-5982-4f32-8831-b3eda1ad486e/PAG_Macan_TD_EN.pdf',
-    'https://newsroom.porsche.com/dam/jcr:ad3f096e-4983-4ade-8298-51a9e739327b/PAG_Macan_EN.pdf',
-    'https://static.nhtsa.gov/odi/tsbs/2022/MC-10209868-0001.pdf',
-  ],
-  unverified: [
-    'link.coupling.maxNm',
-    'link.coupling.lagS',
-    'link.coupling.control',
-    'link.coupling.letGo',
-    'link.overspeed',
-    'front.finalDrive',
-    'front.shaft',
-    'front.halfshaft',
-    'rear.finalDrive.kind',
-    'rear.shaft',
-    'rear.halfshaft',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-    'driveline.frontShaft',
-  ],
+  ...statedDriveline('porsche-macan-95b'),
 };

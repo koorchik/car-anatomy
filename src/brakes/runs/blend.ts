@@ -49,7 +49,7 @@ export interface BlendSetup extends BlendOptions {
   /** The brake force asked for over the car's weight. */
   askG: number;
   rampS?: S;
-  /** Each wheel's surface as a share of dry friction (SURFACE_MU); dry by default. */
+  /** Each wheel's surface as a share of dry friction (roadShare); dry by default. */
   surfaceMu?: ArrayLike<number>;
   /** What each wheel ploughs up on a loose surface when it slides (SURFACE_PLOUGH); nothing by default. */
   plough?: ArrayLike<number>;

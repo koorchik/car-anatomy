@@ -1,0 +1,628 @@
+/* The page's frame: the top bar, the page's name, the right panel's box and the words of an article. The loader brings
+ * this file before the shell comes (src/main.ts), so that the page on its way (boot-frame.ts) stands where the page
+ * itself will, in the same rules: there is no second copy of them to drift apart. The shell's own styles (shell.css) and
+ * the sections' follow. Under #boot are the rules of the page on its way alone. */
+
+/* Top bar */
+
+.topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: var(--panel-w);
+  height: var(--top-h);
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  /* Clear of the button for a closed panel (--panel-toggle-w, set while it is shown) */
+  padding: 0 calc(18px + var(--panel-toggle-w, 0px)) 0 18px;
+  z-index: 5;
+  pointer-events: none;
+  container: topbar / inline-size;
+}
+
+.topbar > * {
+  pointer-events: auto;
+}
+
+.brand {
+  font-family: var(--display);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.sections {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+}
+
+.sections span,
+.sections a {
+  color: var(--bone-dim);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sections .current {
+  color: var(--bone);
+  border-bottom: 2px solid var(--ignition);
+  padding-bottom: 2px;
+}
+
+.sections small {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+/* The sheet of sections replaces the menu where the bar has no room for it: on a phone, or beside a wide panel. Before
+ * the queries below, which show it: they add no specificity, so a later rule would hide it again. */
+.topbar .sections-open {
+  display: none;
+}
+
+/*
+ * The bar spans the stage only, so beside the side panel a desktop runs out of room before a phone does. Then the bar
+ * gives up, in turn, the sections still to come (without their note they would pass for links), the engine count, the
+ * brand and at last the section links, as the phone does; «?», the language switch and the engine list stay in sight.
+ * Widths are for the fullest bar: the engine page in Ukrainian, with the sheet's button beside the links between two panels.
+ */
+@container topbar (max-width: 960px) {
+  .sections > span {
+    display: none;
+  }
+}
+
+@container topbar (min-width: 680px) and (max-width: 889px) {
+  .brand {
+    display: none;
+  }
+}
+
+@container topbar (max-width: 679px) {
+  .sections {
+    display: none;
+  }
+
+  .topbar .sections-open {
+    display: inline-block;
+  }
+}
+
+/* The page's name over the stage, right of an open left panel. */
+.engine-name {
+  position: absolute;
+  left: calc(var(--left-w, 0px) + 18px);
+  top: calc(var(--top-h) + 4px);
+  z-index: 4;
+  max-width: min(46vw, 520px);
+  pointer-events: none;
+}
+
+.engine-name h1 {
+  font-family: var(--display);
+  font-size: clamp(30px, 3.1vw, 46px);
+  font-weight: 700;
+  line-height: 1;
+  margin: 0 0 6px;
+  letter-spacing: 0.005em;
+}
+
+.engine-name p {
+  margin: 0;
+  color: var(--bone-dim);
+}
+
+/* The shell's row over the page's name: the way back to the car and the tabs of the section. */
+.title-nav {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 6px;
+  font-size: 14.5px;
+}
+
+.title-nav a {
+  pointer-events: auto;
+}
+
+.subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.subtabs a {
+  color: var(--bone-dim);
+  text-decoration: none;
+  white-space: nowrap;
+  padding-bottom: 1px;
+}
+
+.subtabs a:hover {
+  color: var(--bone);
+}
+
+.subtabs a.current {
+  color: var(--bone);
+  border-bottom: 2px solid var(--ignition);
+}
+
+.back-to-car {
+  color: var(--bone);
+  text-decoration: none;
+  white-space: nowrap;
+  border: 1px solid var(--ignition);
+  border-radius: var(--r-2);
+  padding: 1px 8px;
+  background: color-mix(in srgb, var(--petrol-deep) 72%, transparent);
+  /* The way back gives up its room before a tab of the section is cut: it takes fewer words (menu.ts), and holds its
+   * width only at its shortest. */
+  flex: 0 1000 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.back-to-car[data-shortest] {
+  flex-shrink: 0;
+  max-width: 60%;
+}
+
+.back-to-car:hover {
+  background: var(--petrol-up);
+}
+
+/* The words of an article, the same in every section: a section's own file would style them only once it has come. */
+.lead {
+  font-size: 19px;
+  line-height: 1.32;
+  margin: 0 0 16px;
+  font-weight: 500;
+}
+
+.figures {
+  margin: 0;
+  display: grid;
+  border-top: 1px solid var(--rule);
+}
+
+.figures > div {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.figures dt {
+  color: var(--bone-dim);
+  font-size: 13.5px;
+}
+
+.figures dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.note {
+  color: var(--bone-dim);
+  font-size: 13.5px;
+  line-height: 1.42;
+}
+
+.note.small {
+  margin-top: 22px;
+  font-size: 12.5px;
+}
+
+.verify {
+  margin-top: 10px;
+  font-size: 13px;
+  border-left: 3px solid var(--ignition);
+  padding-left: 9px;
+  color: var(--bone-dim);
+}
+
+.pros-cons ul,
+.cars {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.pros-cons li,
+.cars li {
+  margin-bottom: 3px;
+}
+
+/* Knowledge panel */
+.panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: var(--dash-h);
+  width: var(--panel-w);
+  z-index: 6;
+  background: var(--petrol);
+  border-left: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.22s ease;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--rule);
+  height: var(--top-h);
+  flex: none;
+}
+
+.panel-head h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 25px;
+  margin: 0;
+}
+
+/* The line under every panel's head: what kind of model the page shows (model-note.ts). */
+.model-note {
+  flex: none;
+  margin: 0;
+  padding: 7px 20px 8px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--bone-dim);
+}
+
+.model-note b {
+  font-weight: 600;
+  color: var(--bone);
+}
+
+.model-note-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bone);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.model-note-link:hover {
+  color: var(--ignition);
+}
+
+.panel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px 26px;
+  scrollbar-color: var(--petrol-lit) transparent;
+  scrollbar-width: thin;
+}
+
+.panel-scroll h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 22px;
+  margin: 24px 0 6px;
+  line-height: 1.1;
+}
+
+.panel-scroll p {
+  margin: 0 0 10px;
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  .sections,
+  .subtabs,
+  .engine-name p {
+    display: none;
+  }
+
+  .topbar .sections-open {
+    display: inline-block;
+  }
+
+  .topbar {
+    padding: 0 10px;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 23px;
+  }
+
+  .engine-name {
+    max-width: calc(100vw - 24px);
+  }
+
+  .engine-name h1 {
+    font-size: 26px;
+  }
+}
+
+/* The home page's place and its lead, as src/home/home.css goes on with them. */
+.home {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* What the keyboard's focus scrolls to stands clear of the top bar. */
+  scroll-padding-top: calc(var(--top-h) + var(--s-3));
+  color: var(--bone);
+  --home-w: 1240px;
+  --pad: clamp(16px, 4vw, 40px);
+}
+
+/* The home page's bar stands over its column rather than over a stage, with nothing beside it to make room for. It stays
+ * while the page scrolls, as it does on every other screen; its shadow, clipped to its height, carries its colour to the
+ * window's edges. */
+.home .topbar {
+  position: sticky;
+  right: auto;
+  max-width: calc(var(--home-w) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: 0 var(--pad);
+  height: var(--top-h);
+  z-index: 5;
+  background: var(--petrol);
+  box-shadow: 0 0 0 100vmax var(--petrol);
+  clip-path: inset(0 -100vmax);
+}
+
+.home-main,
+.home-foot {
+  max-width: calc(var(--home-w) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: 0 var(--pad);
+}
+
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 40px);
+  padding: clamp(16px, 3.5vh, 40px) 0 clamp(16px, 3.5vh, 40px);
+}
+
+.hero-kicker {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ignition);
+}
+
+.home-hero h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(42px, 5vw, 74px);
+  line-height: 0.95;
+  letter-spacing: -0.005em;
+  margin: 0 0 14px;
+  outline: none;
+}
+
+.hero-lead {
+  font-size: clamp(16px, 1.35vw, 19px);
+  line-height: 1.5;
+  color: var(--bone-dim);
+  margin: 0 0 20px;
+  max-width: 34em;
+}
+
+@media (max-width: 860px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .home-hero {
+    gap: 0;
+    padding: 14px 0 10px;
+  }
+
+  .hero-kicker {
+    margin-bottom: 6px;
+  }
+
+  .home-hero h1 {
+    margin-bottom: 10px;
+  }
+
+  .hero-lead {
+    line-height: 1.4;
+    margin-bottom: 14px;
+  }
+}
+
+/* The page on its way (boot-frame.ts): over the shell's page as it is being built, gone once that page stands. Its sizes
+ * are the coming page's own (framePlace), and nothing in it moves but the line of progress. */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  overflow: clip;
+  background: radial-gradient(ellipse 62% 58% at var(--stage-x, 50%) 68%, var(--petrol-lit) 0%, var(--petrol-up) 38%, var(--petrol) 66%, var(--petrol-deep) 100%);
+}
+
+.boot .title-nav {
+  flex-wrap: nowrap;
+  min-height: 27px;
+}
+
+.boot .subtabs {
+  flex-wrap: nowrap;
+}
+
+.boot h1 {
+  margin: 0;
+}
+
+.boot .boot-sub {
+  margin-top: var(--s-2);
+}
+
+.boot-left,
+.boot-dash {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+}
+
+.boot-left {
+  top: var(--top-h);
+  bottom: var(--dash-h);
+  width: var(--left-w);
+  z-index: 6;
+  background: var(--petrol);
+  border: solid var(--rule);
+  border-width: 1px 1px 0 0;
+}
+
+.boot-dash {
+  right: 0;
+  height: var(--dash-h);
+  z-index: 7;
+  background: var(--petrol-deep);
+  border-top: 1px solid var(--rule);
+}
+
+/* The step of a route or the lead of an article, where the stage has the text before the model. */
+.boot-card {
+  position: absolute;
+  z-index: 6;
+  left: calc(var(--left-w) + 18px);
+  top: 212px;
+  width: 360px;
+  max-width: calc(100vw - 36px);
+  max-height: calc(100% - 212px - var(--dash-h) - 96px);
+  overflow-y: auto;
+  padding: var(--s-3);
+  border-radius: var(--r-2);
+  background: var(--bone);
+  color: var(--petrol-deep);
+  box-shadow: var(--card-shadow);
+}
+
+.boot-card:not(.boot-article) p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.42;
+}
+
+.boot-card .boot-card-count {
+  font-size: 12.5px;
+}
+
+.boot-card:not(.boot-article) h2 {
+  margin: var(--s-1) 0 2px;
+  font-family: var(--display);
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.boot-tabs {
+  flex: none;
+  height: 43px;
+}
+
+/* The home page: its bar and its lead, with room for the buttons under them. */
+.boot.home {
+  background: linear-gradient(180deg, var(--petrol) 0%, var(--petrol-deep) 62%);
+}
+
+.boot-actions {
+  height: 46px;
+}
+
+.boot-progress {
+  position: absolute;
+  z-index: 8;
+  left: calc(var(--left-w) + 18px);
+  bottom: calc(var(--dash-h) + var(--s-4));
+  width: min(320px, calc(100vw - 36px));
+  color: var(--bone-dim);
+}
+
+.boot-progress p {
+  margin: 0 0 var(--s-1);
+}
+
+.boot-bar {
+  height: 3px;
+  border-radius: var(--r-1);
+  background: var(--rule);
+}
+
+.boot-bar i {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-1);
+  background: var(--ignition);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--done, 0));
+  transition: transform 0.2s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-bar i {
+    transition: none;
+  }
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  .boot {
+    --top-h: 46px;
+  }
+
+  /* The bar has no menu button yet, so the site's name takes its place. */
+  .boot .topbar .brand {
+    display: block;
+  }
+
+  .boot .title-nav:not(:has(.back-to-car)),
+  .boot .panel {
+    display: none;
+  }
+
+  /* The page's sheet, over the dash. */
+  .boot-card {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: var(--dash-h);
+    width: auto;
+    max-width: none;
+    max-height: 46vh;
+    border-radius: var(--r-2) var(--r-2) 0 0;
+  }
+
+  /* An article is written for the panel, and keeps its colours. */
+  .boot-article {
+    background: var(--petrol-up);
+    color: var(--bone);
+  }
+
+  .boot:has(.boot-card) .boot-progress {
+    bottom: auto;
+    top: 100px;
+  }
+}

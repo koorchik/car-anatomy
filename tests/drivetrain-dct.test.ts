@@ -72,9 +72,16 @@ describe('12. the dual-clutch box (drivetrain-dynamics, in the shift-quality lab
   });
 
   it.each(['normal', 'comfort', 'fast'] as const)('%s: an upshift without a flare and without a dip beyond the torque phase', (id) => {
-    const f = lab[id].run.figures;
+    const { run } = lab[id];
+    const f = run.figures;
     expect(f.flareRpm).toBeLessThan(20);
-    expect(f.beyondNm).toBeLessThan(0.07 * f.torqueEndNm);
+    const least = (from: number, to: number): number => Math.min(...run.outputNm.subarray(frameAt(run, from), frameAt(run, to) + 1));
+    // While the engine is pulled down to the new gear the output keeps the level the torque phase left it at. Once the
+    // clutch has locked it may settle lower, where the new gear pulls at these revs, and swings no further below that.
+    const [t0, t1] = run.inertiaPhase!;
+    expect(f.torqueEndNm - least(t0, t1)).toBeLessThan(0.07 * f.torqueEndNm);
+    const level = Math.min(f.torqueEndNm, run.outputNm[frameAt(run, run.endS + 0.05)]!);
+    expect(level - least(t1, run.endS + 0.05)).toBeLessThan(0.07 * level);
   });
 
   it('a quick shift jerks harder and heats the clutches less than a comfortable one, as in KAIST\'s table', () => {

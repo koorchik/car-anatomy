@@ -101,7 +101,7 @@ export class CarMode {
   private readonly shod: (tyre: Shoe) => void;
   readonly inset: WheelRoad;
   private cd: CarDrive | null = null;
-  /** The records the car on the crank was built from, its map with the firing torque's table (dmf-lab.ts). */
+  /** The records the car on the crank was built from. */
   private records: CarDriveRecords | null = null;
   /** A demonstration's variant of the car on the crank (stage K18b), or null for the car's own. */
   private variant: CarVariant | null = null;
@@ -360,7 +360,12 @@ export class CarMode {
     this.variant = o;
     const cd = o === null ? this.cd : carDriveOf(records, { lashScale: o.lashScale ?? PAGE_LASH, ...(o.flywheel === 'dmf' ? { damper: DMF_IDLE_DAMPER } : {}) });
     const spec = vehicleLoadSpec(cd);
-    if (o?.ripple) spec.ripple = true;
+    if (o?.ripple) {
+      spec.ripple = true;
+      // The firing torque's table comes with the first step that asks for it; the map's mean torque stays the same.
+      const engine = engineById(records.car.engine);
+      if (engine) this.drive().setTorqueMap(mapWithRipple(records.map, engine));
+    }
     this.drive().setLoad(spec);
     this.brakeSent = -1;
     this.clutchSent = -1;
@@ -407,12 +412,9 @@ export class CarMode {
 
   /** The car of these records on the crank, standing in neutral; the Drive's engine is already the car's. */
   enter(records: CarDriveRecords): CarDrive {
-    // The map carries the firing torque's table, for the demonstrations that ask for it (CarVariant.ripple).
-    const engine = engineById(records.car.engine);
-    const withRipple = { ...records, map: engine ? mapWithRipple(records.map, engine) : records.map };
-    const cd = carDriveOf(withRipple, { lashScale: PAGE_LASH });
+    const cd = carDriveOf(records, { lashScale: PAGE_LASH });
     this.cd = cd;
-    this.records = withRipple;
+    this.records = records;
     this.variant = null;
     const spec = vehicleLoadSpec(cd);
     this.pose = new DrivePose(cd.box, spec.drivetrain);
