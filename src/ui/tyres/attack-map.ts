@@ -14,6 +14,8 @@ export class LapMap {
   private readonly ghosts: readonly SVGCircleElement[];
   private readonly track: Track;
   private at = -1;
+  /** The sample each ghost's dot stands at. */
+  private readonly stand: number[];
 
   /** `box` gets the drawing; `ghosts` are their colours; `seek` hears the metre of the lap that was pressed. */
   constructor(box: HTMLElement, track: Track, ghosts: readonly string[], seek: (s: Metres) => void) {
@@ -27,6 +29,7 @@ export class LapMap {
     this.root = box.querySelector('svg')!;
     this.dot = box.querySelector('.tya-map-car')!;
     this.ghosts = [...box.querySelectorAll<SVGCircleElement>('.tya-map-ghost')];
+    this.stand = this.ghosts.map(() => -1);
     this.root.addEventListener('click', (event) => {
       const matrix = this.root.getScreenCTM();
       if (!matrix) return;
@@ -42,20 +45,23 @@ export class LapMap {
   }
 
   move(index: number, ghosts: readonly GhostState[]): void {
-    this.ghosts.forEach((dot, seat) => {
+    const { ds, n } = this.track;
+    for (let seat = 0; seat < this.ghosts.length; seat++) {
       const { ahead, hidden } = ghosts[seat]!;
-      dot.toggleAttribute('hidden', hidden);
-      if (!hidden) this.put(dot, index + Math.round(ahead / this.track.ds));
-    });
+      const at = hidden ? -1 : (((index + Math.round(ahead / ds)) % n) + n) % n;
+      if (at === this.stand[seat]) continue;
+      this.stand[seat] = at;
+      this.ghosts[seat]!.toggleAttribute('hidden', hidden);
+      if (!hidden) this.put(this.ghosts[seat]!, at);
+    }
     if (index === this.at) return;
     this.at = index;
     this.put(this.dot, index);
   }
 
   private put(dot: SVGCircleElement, index: number): void {
-    const { x, y, n } = this.track;
-    const at = ((index % n) + n) % n;
-    dot.setAttribute('cx', String(x[at]!));
-    dot.setAttribute('cy', String(-y[at]!));
+    const { x, y } = this.track;
+    dot.setAttribute('cx', String(x[index]!));
+    dot.setAttribute('cy', String(-y[index]!));
   }
 }
