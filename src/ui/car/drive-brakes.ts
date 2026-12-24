@@ -7,7 +7,7 @@
 import type { Drive } from '../../audio/drive.ts';
 import { encodeBrakes } from '../../brake-designer/codec.ts';
 import type { BrakeDesign } from '../../brake-designer/design.ts';
-import type { LiveBrakesFrame } from '../../brakes/live.ts';
+import type { LiveBrakesFrame, LiveBrakesSpec } from '../../brakes/live.ts';
 import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, OPEN_BRAKE_PAGES } from '../../data/brake-links.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -17,6 +17,7 @@ import type { RouteTarget } from '../../shell/router.ts';
 import type { SectionContext, StatusCard } from '../../shell/section.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
+import { DriveAids } from './drive-aids.ts';
 import './drive-brakes.css';
 
 const FORMAT = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 0 });
@@ -87,7 +88,7 @@ export function heatScene(car: string, design: BrakeDesign | null): RouteTarget 
 const columnHtml = (): string => `<div class="brake-head"><h3>${t('Гальма')}</h3><span data-brake="foot"></span></div>
     <div class="brake-wheels" role="img" data-brake="wheels">${WHEELS_SHOWN.map(([, key, name]) => `<span class="brake-wheel" title="${name()}"><i data-brake="${key}-hue"></i><b data-brake="${key}"></b></span>`).join('')}</div>
     <p class="brake-line" data-brake="fluid"></p>
-    <button class="btn brake-cold" type="button" aria-pressed="false" title="${t('Диски й колодки лишаються такими, як на старті, скільки б ви не гальмували: порівняйте з гарячими')}">${t('Холодні назавжди')}</button>`;
+    <div class="brake-switches"><button class="btn brake-cold" type="button" aria-pressed="false" title="${t('Диски й колодки лишаються такими, як на старті, скільки б ви не гальмували: порівняйте з гарячими')}">${t('Холодні назавжди')}</button></div>`;
 
 export class DriveBrakes {
   /** The column, for the mode's dash; hidden on a car whose brakes nobody has written down. */
@@ -95,6 +96,8 @@ export class DriveBrakes {
   private readonly ctx: SectionContext;
   private readonly drive: () => Drive | null;
   private readonly card: StatusCard;
+  /** The stability and the traction control, in this column too. */
+  readonly aids: DriveAids;
   /** What the card holds under its title: its words and the way to the scene. */
   private readonly cardBody: HTMLElement;
   private readonly parts = new Map<string, HTMLElement>();
@@ -126,6 +129,9 @@ export class DriveBrakes {
       this.drawCold();
       this.resend();
     });
+    this.aids = new DriveAids(drive);
+    el.querySelector('.brake-switches')!.append(this.aids.button);
+    el.append(this.aids.line);
     this.column = el;
     this.card = ctx.status.card('drive-brakes');
     this.card.set({ title: t('Гальма слабшають'), tone: 'warn' });
@@ -135,9 +141,13 @@ export class DriveBrakes {
     this.card.el.append(this.cardBody);
   }
 
-  /** The car on the crank, by its id, whether its load has brakes of its own, and the build's design of them, if they are not the car's; null puts everything away. */
-  setCar(car: string | null, own: boolean, design: BrakeDesign | null = null): void {
+  /**
+   * The car on the crank, by its id, the brakes of its load if it has its own, the build's design of them, if they are not
+   * the car's, and the car drawn; null puts everything away.
+   */
+  setCar(car: string | null, own: LiveBrakesSpec | null = null, design: BrakeDesign | null = null, model: CarAssembly | null = null): void {
     this.car = own ? car : null;
+    this.aids.setCar(own && (own.stability ? 'has' : 'none'), model, !design);
     this.now = null;
     this.fading = false;
     this.fade = 0;
@@ -157,13 +167,17 @@ export class DriveBrakes {
 
   /** The visitor's switch again, for a new load of the same car. */
   resend(): void {
-    if (this.car) this.drive()?.loadCommand({ kind: 'vehicle', action: 'brakesCold', on: this.cold });
+    if (!this.car) return;
+    this.drive()?.loadCommand({ kind: 'vehicle', action: 'brakesCold', on: this.cold });
+    this.aids.resend();
   }
 
-  frame(v: VehicleFrame, model: CarAssembly): void {
+  /** `spare`: the draws left in the picture for a light on the braked wheels. */
+  frame(v: VehicleFrame, model: CarAssembly, spare = Infinity): void {
     const b = v.brakes;
     if (!this.car || !b) return;
     this.now = b;
+    this.aids.frame(b.aids, spare);
     this.tellParts(model);
     const real = performance.now();
     if (real - this.drawn < DRAW_EVERY_MS) return;
@@ -180,6 +194,7 @@ export class DriveBrakes {
     }
     this.parts.get('wheels')!.setAttribute('aria-label', t('Температура гальмівних дисків: {wheels}', { wheels: said }));
     this.write('foot', b.antiLock ? t('Педаль {n} Н, ABS', { n: num(b.footN) }) : t('Педаль {n} Н', { n: num(b.footN) }));
+    this.aids.tell(b.aids);
     this.write('fluid', t('Гальмівна рідина {t} °C', { t: num(b.fluidC) }));
     this.drawOpenCard();
     this.fade = keptFade(this.fade, b, v.time - this.fadeAt);

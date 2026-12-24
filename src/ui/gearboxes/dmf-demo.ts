@@ -7,10 +7,11 @@
 
 import { engineById } from '../../data/engines.ts';
 import type { CarDrive } from '../../drivetrain/car-model.ts';
-import { damperModeHz, firingHz, idleTrace, type IdleTrace } from '../../drivetrain/dmf-lab.ts';
+import { damperModeHz, firingHz, hasRipple, idleSteps, rippleSteps, type IdleTrace } from '../../drivetrain/dmf-lab.ts';
 import { DISC_DAMPER, DMF_IDLE_DAMPER } from '../../drivetrain/elements.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { runAll } from '../../shared/steps.ts';
 import { scripted, standStill, wait, type CarDemo, type CarDemoStep, type CarVariant } from './car-demos.ts';
 import type { TraceChart, TraceLine } from './trace-chart.ts';
 
@@ -31,15 +32,15 @@ export function dmfDemo(cd: CarDrive): CarDemo {
   const spec = engineById(cd.car.engine);
   if (!spec) throw new Error(`${cd.car.id}: no engine ${cd.car.engine}`);
   const records = { car: cd.car, drive: cd.drive, gearbox: cd.gearbox, map: cd.map };
-  // A few hundred milliseconds of model on the main thread: only once the card asks for it.
-  const lab = (): Runs => {
-    let runs = RUNS.get(cd);
-    if (!runs) {
-      runs = { disc: idleTrace(records, spec, DISC_DAMPER, { cycles: CYCLES }), dmf: idleTrace(records, spec, DMF_IDLE_DAMPER, { cycles: CYCLES }) };
-      RUNS.set(cd, runs);
-    }
+  // Some tenths of a second of model on the main thread, so the page counts it in steps between its frames.
+  function* counting(): Generator<void, Runs, void> {
+    const disc = yield* idleSteps(records, spec!, DISC_DAMPER, { cycles: CYCLES });
+    const runs = { disc, dmf: yield* idleSteps(records, spec!, DMF_IDLE_DAMPER, { cycles: CYCLES }) };
+    RUNS.set(cd, runs);
     return runs;
-  };
+  }
+  const lab = (): Runs => RUNS.get(cd) ?? runAll(counting());
+  const work = (): Generator<void, Runs, void> | null => (RUNS.has(cd) ? null : counting());
 
   const idle = cd.map.idleRpm;
   const cylinders = spec.firingOrder.length;
@@ -77,6 +78,7 @@ export function dmfDemo(cd: CarDrive): CarDemo {
       { idle: num(idle), deg: num(every), hz: num(hz, 1), mode: num(damperModeHz(cd, DISC_DAMPER)) },
     ),
     frame: idleInNeutral({ ripple: true }),
+    work,
     result: () => {
       const r = lab().disc;
       return t('Колінвал: ±{crank} об/хв (±{deg}°), первинний вал: ±{input} об/хв. Вільні шестерні відриваються від зубців, що їх крутять, і б’ються в зазорах. Ударів за секунду на всі шестерні: {strikes}.', {
@@ -97,6 +99,7 @@ export function dmfDemo(cd: CarDrive): CarDemo {
       { mode: num(damperModeHz(cd, DMF_IDLE_DAMPER), 1), hz: num(hz, 1) },
     ),
     frame: idleInNeutral({ ripple: true, flywheel: 'dmf' }),
+    work,
     result: () => {
       const r = lab();
       const better = t('Первинний вал: ±{disc} → ±{dmf} об/хв, на {pct} % рівніше (LuK: 93–95 %).', {
@@ -113,5 +116,5 @@ export function dmfDemo(cd: CarDrive): CarDemo {
       ]),
   };
 
-  return { id: 'dmf', title: t('Навіщо двомасовий маховик'), steps: [disc, dmf] };
+  return { id: 'dmf', title: t('Навіщо двомасовий маховик'), steps: [disc, dmf], before: () => (hasRipple(cd.map) ? null : rippleSteps(cd.map, spec)) };
 }

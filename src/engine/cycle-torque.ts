@@ -15,10 +15,10 @@ const BOOST_GAIN = 1.8;
 export const FRICTION_BAR = { petrol: 1.4, diesel: 1.8 };
 /**
  * Gross mean pressure an atmosphere in the manifold gives, bar: a petrol engine's as measured on Honda's L15B7, a diesel's in
- * the cylinder model and at λ 1, for its fuel, and with it the work, falls as λ grows.
+ * the cylinder model and at λ 1, for its fuel, and with it the work, falls as λ grows; less where it burns beside the cylinder.
  * @source combustion/full-load-charge
  */
-export const GROSS_PER_CHARGE = { petrol: 12.5, diesel: 13.3 };
+export const GROSS_PER_CHARGE = { petrol: 12.5, diesel: 12.9, divided: 11.4 };
 /** Where an engine gives its greatest torque when nobody published it, of its red line [estimate]. @source combustion/article-torque */
 const TORQUE_SPEED = { petrol: 0.6, diesel: 0.45 };
 
@@ -42,9 +42,9 @@ function fullLoad(engine: Engine, load: FullLoad): { mean: number; friction: num
 
 /** The charge an engine needs for its torque, over a full atmospheric one. An unboosted one may need a little more than that: its pipes are tuned. @source combustion/full-load-charge */
 export function fullLoadCharge(engine: Engine, load: FullLoad = {}): number {
-  const { fuel } = engine.spec;
+  const { fuel, systems } = engine.spec;
   const { mean, friction } = fullLoad(engine, load);
-  const perCharge = GROSS_PER_CHARGE[fuel] / (fuel === 'diesel' ? (load.lambda ?? DIESEL_LAMBDA) : 1);
+  const perCharge = GROSS_PER_CHARGE[systems?.fuelSystem === 'diesel-idi' ? 'divided' : fuel] / (fuel === 'diesel' ? (load.lambda ?? DIESEL_LAMBDA) : 1);
   return (mean + friction) / (engine.displacementCc / (40 * Math.PI)) / perCharge;
 }
 

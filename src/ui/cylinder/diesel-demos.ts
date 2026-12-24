@@ -13,7 +13,7 @@ import { angleText, bar, celsius, fmt, percent } from './words.ts';
 
 /** Every step but the last watches one injection, so that the wait is all there is to see. */
 const plain = (): Partial<DieselSetup> => ({ pilot: false });
-const startsAt = (run: DieselRun): number => startOf(run.setup);
+const startsAt = (run: DieselRun): number => startOf(run, run.setup);
 /** Where the fuel lights; until the cycle is there, about where it will. */
 const lightsAt = (run: DieselRun): number => run.shown?.record.diesel?.ignition ?? startsAt(run) + 6;
 
@@ -46,13 +46,13 @@ export const DIESEL_DEMO: PageDemo<DieselSetup, DieselRun> = {
       along: (run) => ({ from: startsAt(run) - 3, to: lightsAt(run) + 1, loop: true, pace: 0.03 }),
       closeUp: true,
       still: (run) => (lightsAt(run) - 1) as CrankDegrees,
-      found: (_, c) => {
+      found: (run, c) => {
         const { diesel } = c.record;
         if (diesel?.ignition == null) return t('Паливо не спалахнуло.');
         // The last sample before the fire, so that none of it has burnt yet.
         const i = (Math.floor(signedAngle(diesel.ignition) / c.record.step) + c.record.samples) % c.record.samples;
         return t('Уприск {start}, чекання {wait}. До займання випарувалося {n} впорснутого.', {
-          start: angleText(startOf(c.setup)),
+          start: angleText(startOf(run, c.setup)),
           wait: waited(c),
           n: percent(diesel.vaporised[i]! / Math.max(1e-12, diesel.injected[i]!)),
         });

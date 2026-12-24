@@ -9,7 +9,8 @@
 //     highest speed in the bend is where the two meet; an axle that floats holds nothing, and the car goes straight on.
 //
 // Simplified: the rear wheels get the same water as the front ones, though they roll in the track those have cleared.
-// Pressure moves no peak and tread works in water alone, as nothing else here knows them yet.
+// Pressure moves no peak. A worn tread holds a little more on a dry road (wear.ts); of snow the site has only an unread
+// measurement of it and of ice none, so there the depth changes nothing here.
 
 import { G, Metres, Millimetres, type BarGauge, type Celsius, type FrictionCoefficient, type MetresPerS, type MetresPerS2, type Newtons } from '../shared/units.ts';
 import { onSurface, steadyLimits, type GripChassis } from '../suspension/lap.ts';
@@ -24,6 +25,7 @@ import { printOf, type Print } from './patch.ts';
 import { fitTyre, sizeFactors, type SizeFactors } from './size.ts';
 import { TYRE_TYPES } from './types.ts';
 import { dryShare, shareOfFilm, spinUpSpeed, type WetTyre } from './water.ts';
+import { treadLost, wornDryPeak } from './wear.ts';
 
 export type Axle = 0 | 1;
 export type PerAxle<T> = readonly [T, T];
@@ -97,11 +99,14 @@ const waterShares = (car: ShodCar, road: TyreRoad, v: MetresPerS): PerAxle<numbe
   return [shareOfFilm(v, wetTyre(car, 0), water), shareOfFilm(v, wetTyre(car, 1), water)];
 };
 
+/** What a worn tread adds to the friction of a dry road: exactly 1 for a new one, and on every other road. */
+const wornShare = ({ set: { type, tread } }: ShodCar, { surface }: TyreRoad): number => (surface === 'dry' ? wornDryPeak(treadLost({ tread: newTread(type) }, tread)) : 1);
+
 /** The shod chassis on the road at a speed; null once an axle floats, for then there is nothing to solve. */
 export function onRoad(car: ShodCar, road: TyreRoad, v: MetresPerS, shod: GripChassis = shoe(car)): GripChassis | null {
   const [front, rear] = waterShares(car, road, v);
   if (front <= 0 || rear <= 0) return null;
-  const share = surfaceShare(car.set.type, road.surface, treadTemperature(road.surface, road.temperature));
+  const share = surfaceShare(car.set.type, road.surface, treadTemperature(road.surface, road.temperature)) * wornShare(car, road);
   return onSurface(shod, share * front, share * rear);
 }
 
@@ -138,7 +143,7 @@ export function bendSpeed(car: ShodCar, road: TyreRoad, radius: Metres): MetresP
 /** The weight on one standing wheel of an axle. */
 export const wheelLoad = ({ chassis: { massKg, frontShare } }: ShodCar, axle: Axle): Newtons => ((massKg * G * (axle === 0 ? frontShare : 1 - frontShare)) / 2) as Newtons;
 
-/** Friction of an axle's tyre under the weight it carries standing: the type's on this road, changed by the size and the water. */
+/** Friction of an axle's tyre under the weight it carries standing: the type's on this road, changed by the size, the tread and the water. */
 export function axleFriction(car: ShodCar, road: TyreRoad, axle: Axle, v: MetresPerS): FrictionCoefficient {
   const { set, chassis } = car;
   const load = wheelLoad(car, axle);
@@ -146,7 +151,7 @@ export function axleFriction(car: ShodCar, road: TyreRoad, axle: Axle, v: Metres
   const fitted = fitTyre(own, factorsOf(car, axle));
   const bySize = fitted === own ? 1 : lateralPeakN(fitted.set, load) / lateralPeakN(own.set, load);
   const tread = treadTemperature(road.surface, road.temperature);
-  return (surfaceGrip(set.type, road.surface, tread) * bySize * waterShares(car, road, v)[axle]) as FrictionCoefficient;
+  return (surfaceGrip(set.type, road.surface, tread) * bySize * waterShares(car, road, v)[axle] * wornShare(car, road)) as FrictionCoefficient;
 }
 
 /** The friction of the whole car's tyres, each axle by the weight on it. */

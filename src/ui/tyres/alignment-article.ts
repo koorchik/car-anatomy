@@ -6,6 +6,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { Metres, Newtons } from '../../shared/units.ts';
+import { evenSided } from '../../tyres/alone.ts';
 import { ROLLING_RESISTANCE, TYRE_TYPES } from '../../tyres/types.ts';
 import { tyreAt } from '../../vehicle/tyre.ts';
 import { camberNumbers, lateralPeak, toeNumbers } from '../../vehicle/tyre-curves.ts';
@@ -25,7 +26,7 @@ const HOLLOWAY = source('https://saemobilus.sae.org/papers/experimental-investig
 const VOLVO = source('https://www.volvogroup.com/en/news-and-media/news/2010/sep/news-87944.html', 'Volvo Group, 2010');
 
 export function alignmentHtml(id: TyreId): string {
-  const { set } = tyreAt(id, ALIGNMENT_LOAD);
+  const { set } = evenSided(tyreAt(id, ALIGNMENT_LOAD));
   const lean = camberNumbers(set, ALIGNMENT_LOAD, 2);
   const peak = lateralPeak(set, ALIGNMENT_LOAD);
   const toe = TOTAL_TOE_MM.map((mm) => toeNumbers(set, ALIGNMENT_LOAD, mm, TOE_DIAMETER));

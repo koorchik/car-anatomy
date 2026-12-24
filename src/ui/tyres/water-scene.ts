@@ -285,8 +285,8 @@ export class WaterScene implements TypeScene {
       for (const [key, of] of Object.entries(rows)) table.querySelector(`tr[data-row="${row}"] [data-cell="${key}"]`)!.textContent = of[row];
     }
     host.put('tyw-horne', [
-      t('За правилом Horne гладка шина з таким тиском на глибокій воді спливає на {v}.', { v: speedText(reading.horne) }),
-      reading.atLeast ? t('Ця шина вже на нижній межі моделі, {n} від тієї швидкості: ширина й ще більша вода тут нічого не міняють.', { n: num(LEAST_OF_HORNE, 1) }) : '',
+      t('За правилом Horne гладка шина з таким тиском на глибокій воді спливає на {v}. Проте шини в тестах спливали раніше, ніж каже правило, тож модель бере від нього лише нижню межу: {n} цієї швидкості.', { v: speedText(reading.horne), n: num(LEAST_OF_HORNE, 1) }),
+      reading.atLeast ? t('Ця шина вже на цій межі: ширина й ще більша вода тут нічого не міняють.') : '',
     ].filter(Boolean).join(' '));
     const rear = { v: speedText(rearFloats) };
     host.put('tyw-rear', !Number.isFinite(floats) || Math.round(mpsToKmh(rearFloats)) === Math.round(mpsToKmh(floats)) ? ''

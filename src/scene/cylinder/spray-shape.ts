@@ -48,7 +48,7 @@ export interface Jet {
 /** A jet's fuel is summed by its own closed section out to NEAR, and past FAR over a grid of the space, walls and all. */
 const NEAR = 0.04;
 const FAR = 0.1;
-const GRID = { r: 16, a: 8, y: 16 } as const;
+const GRID = { r: 24, a: 8, y: 16 } as const;
 
 const PROBES = 512;
 const BINS = 96;

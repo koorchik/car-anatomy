@@ -1,13 +1,14 @@
 // What a visitor sets on the page «Inside the cylinder» of a diesel. Pure; setup.ts is the petrol engine's.
 
 import type { Engine } from '../../engine/kinematics.ts';
-import { ownStart } from '../../combustion/injector.ts';
+import type { FuelSystem } from '../../engine/systems-spec.ts';
+import { dieselStart } from '../../systems/diesel-start.ts';
 import type { CrankDegrees, CrankRpm, KelvinAbsolute } from '../../shared/units.ts';
 import type { PageSetup } from './kind.ts';
 import { holding, rpmRange, RPM_STEP, within } from './setup.ts';
 
 export interface DieselSetup extends PageSetup {
-  /** Of the main injection; 'own' follows the revs, so that the fuel lights about TDC (combustion/injector.ts). */
+  /** Of the main injection; 'own' follows the revs and the fuel, as in the engine itself (systems/diesel-start.ts). */
   start: CrankDegrees | 'own';
   pilot: boolean;
 }
@@ -23,7 +24,18 @@ export const dieselLambdaRange = (engine: Engine): { from: number; to: number; s
 /** Behind the charger's cooler, or warmed under the bonnet: about the same [estimate]. */
 export const DIESEL_AIR = 320 as KelvinAbsolute;
 
-export const startOf = (setup: DieselSetup): CrankDegrees => (setup.start === 'own' ? ownStart(setup.rpm) : setup.start);
+/** What the rule needs of the engine: DieselRun has both. */
+interface Fed {
+  readonly engine: Engine;
+  readonly factory: DieselSetup;
+  readonly fuelSystem: FuelSystem;
+}
+
+/** When the engine itself starts its main injection at these revs and this fuel, whole degrees. A pilot taken away leaves it where it was. */
+export const ownStart = ({ engine, factory, fuelSystem }: Fed, setup: DieselSetup): CrankDegrees =>
+  (0 - Math.round(dieselStart(setup.rpm / engine.spec.redlineRpm, factory.lambda / setup.lambda, fuelSystem))) as CrankDegrees;
+
+export const startOf = (engine: Fed, setup: DieselSetup): CrankDegrees => (setup.start === 'own' ? ownStart(engine, setup) : setup.start);
 
 export function clampDiesel(s: DieselSetup, engine: Engine): DieselSetup {
   const rpm = rpmRange(engine);

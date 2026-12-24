@@ -14,8 +14,9 @@ import { designFromSpec } from '../../designer/from-spec.ts';
 import { shownSystems } from '../../designer/systems.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';
-import { opensTwice } from '../../engine/systems-spec.ts';
+import { opensTwice, type FuelSystem } from '../../engine/systems-spec.ts';
 import type { CrankDegrees, CrankRpm, Degrees, Joules, KgPerS, Kilograms, Metres, Pascals } from '../../shared/units.ts';
+import { dieselLasts } from '../../systems/diesel-start.ts';
 import { clampDiesel, DIESEL_AIR, startOf, type DieselSetup } from './diesel-setup.ts';
 import type { PageCycle, PageRun } from './kind.ts';
 import { atRevs, OUTSIDE, shareOf } from './run.ts';
@@ -36,7 +37,7 @@ export class DieselRun implements PageRun<DieselSetup> {
   readonly own: Cylinder;
   readonly factory: DieselSetup;
   readonly design: Design;
-  /** Its fuel burns in a chamber beside the cylinder, which this model does not have. */
+  /** Its fuel lights in a chamber beside the cylinder (combustion/divided.ts); the picture still draws the injector in the middle. */
   readonly prechamber: boolean;
   setup: DieselSetup;
   shown: DieselCycle | null = null;
@@ -45,6 +46,7 @@ export class DieselRun implements PageRun<DieselSetup> {
   private opened: CycleSums | null = null;
   readonly searching = false;
   private points: ReadonlyArray<Pick<RpmPoint, 'rpm' | 'fillRatio' | 'backpressureBar'>> | null = null;
+  readonly fuelSystem: FuelSystem;
   /** Its injectors can open twice in a cycle. */
   readonly opensTwice: boolean;
   private readonly pressures = new Map<CrankRpm, Pascals>();
@@ -57,7 +59,8 @@ export class DieselRun implements PageRun<DieselSetup> {
     this.own = flat(engine);
     this.design = design;
     this.prechamber = !this.design.directInjection;
-    this.opensTwice = opensTwice(shownSystems(this.design).fuelSystem);
+    this.fuelSystem = shownSystems(this.design).fuelSystem;
+    this.opensTwice = opensTwice(this.fuelSystem);
     this.factory = clampDiesel(
       { rpm: pageRpm(engine), compression: this.own.compression, lambda: this.design.lambda, start: 'own', pilot: this.opensTwice },
       engine,
@@ -117,7 +120,8 @@ export class DieselRun implements PageRun<DieselSetup> {
   }
 
   private injection(setup: DieselSetup, fuel: Kilograms, pilot: boolean): Injection {
-    return injectionOf(fuel, this.full, startOf(setup), pilot);
+    const revs = setup.rpm / this.engine.spec.redlineRpm;
+    return injectionOf(fuel, this.full, startOf(this, setup), pilot, (share) => dieselLasts(revs, share, this.fuelSystem));
   }
 
   private operating(setup: DieselSetup, intakePressure: Pascals): Operating {
@@ -127,6 +131,7 @@ export class DieselRun implements PageRun<DieselSetup> {
       intakeTemperature: DIESEL_AIR,
       exhaustPressure: this.behindValves(setup.rpm),
       lambda: setup.lambda,
+      divided: this.prechamber,
       spark: 0 as CrankDegrees,
       fuel: DIESEL,
       injection: this.injection(setup, fuelFor(this.air(setup.rpm), setup.lambda), setup.pilot),

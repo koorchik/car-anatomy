@@ -251,15 +251,13 @@ export class LapDriver {
     this.planLapS = time;
   }
 
-  /** What the tyres hold now, on average, once it is noticeably another figure than the plan has. */
+  /** What the tyres hold now on this road, on average, once it is noticeably another figure than the plan has. */
   private feelTyres(): void {
-    const heat = this.road.car.heat;
-    let holds = 1;
-    if (heat?.on) {
-      holds = 0;
-      for (let i = 0; i < WHEELS; i++) holds += heat.share[i]! / WHEELS;
-    }
-    if (holds === this.tyres || (heat?.on && Math.abs(holds - this.tyres) < TYRES_CHANGED)) return;
+    const { heat, sim } = this.road.car;
+    const warm = heat?.on ? heat.share : null;
+    let holds = 0;
+    for (let i = 0; i < WHEELS; i++) holds += ((warm ? warm[i]! : 1) * sim.surfaceMu[i]!) / WHEELS;
+    if (holds === this.tyres || (warm && Math.abs(holds - this.tyres) < TYRES_CHANGED)) return;
     this.tyres = holds;
     this.replan();
   }
