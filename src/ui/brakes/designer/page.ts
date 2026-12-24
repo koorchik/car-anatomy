@@ -38,6 +38,7 @@ import type { PanelSizes, Route, SectionContext, TimeCapabilities, Viewport } fr
 import type { SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
+import { IntoCar } from '../../widgets/into-car.ts';
 import { BRAKE_DESIGNER_KEY_CONTEXTS, brakeKeys } from '../keys.ts';
 import { num } from '../words.ts';
 import { BalanceDeck } from './balance-deck.ts';
@@ -46,7 +47,7 @@ import type { Deck, DeckHost, Shown } from './deck.ts';
 import { effectsHtml, metricsOf } from './figures.ts';
 import { HeatDeck } from './heat-deck.ts';
 import { DesignerResults } from './results.ts';
-import { brakeDesignerRoute, designFromPath, ownTyre, presetFromPath, savedDesign, saveDesign, stateFromQuery, type DesignerSceneId, type PageState } from './route.ts';
+import { brakeDesignerRoute, designFromPath, ownTyre, presetFromPath, savedDesign, stateFromQuery, type DesignerSceneId, type PageState } from './route.ts';
 import { BrakeRunner } from './runner.ts';
 import { DesignStage } from './stage.ts';
 import { StopDeck, stopProblem } from './stop-deck.ts';
@@ -108,6 +109,17 @@ export class BrakeDesignerPage {
   private readonly previews = new Set<() => void>();
   private figuresShown = false;
   private homedFor: FreezeOptions | null = null;
+  /** 'Put in the car' and the way back to the car builder, which fits any car's brakes to the build's rims. */
+  private readonly intoCar = new IntoCar({
+    kind: 'brakes',
+    card: () => this.ctx.status.card('bkd-into-car'),
+    code: () => encodeBrakes(this.design),
+    unit: () => ({ brakes: this.design }),
+    settle: () => {
+      window.clearTimeout(this.urlTimer);
+      this.ctx.router.replace(brakeDesignerRoute(this.design, this.state));
+    },
+  });
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
@@ -210,9 +222,11 @@ export class BrakeDesignerPage {
   enter(route: Route): void {
     const arriving = !this.present;
     if (arriving) this.takePlaces();
+    // A change that the address has not followed yet is kept before another address is taken.
+    else this.intoCar.leave();
     const { path, query } = route;
     const wanted = designFromPath(path);
-    const design = wanted ?? (arriving ? (savedDesign() ?? this.design) : this.design);
+    const design = wanted ?? (arriving ? (savedDesign(route) ?? this.design) : this.design);
     // An address without a design in it is one of the page's own scenes, or the menu's link: the design and its road stay.
     const state = stateFromQuery(query, design.car, wanted || design.car !== this.design.car ? undefined : this.state);
     if (state.scene === 'stop' && stopProblem(design.car)) state.scene = 'heat';
@@ -230,10 +244,9 @@ export class BrakeDesignerPage {
       this.build(true);
       this.write();
       this.scheduleUrl();
-    } else {
-      this.writeTitle();
-      if (!wanted) this.scheduleUrl();
-    }
+    } else if (!wanted) this.scheduleUrl();
+    this.intoCar.enter(route);
+    this.writeTitle();
     // The design shown stays under a link nobody can read, and the page says so.
     if (unread) this.panel.setNote(unread);
     if (arriving || another) {
@@ -254,8 +267,7 @@ export class BrakeDesignerPage {
     for (const drop of this.previews) drop();
     this.previews.clear();
     this.dropTrack();
-    // The address had no time to follow the last change, and coming back starts from what is saved.
-    saveDesign(this.design);
+    this.intoCar.leave();
     this.deck.leave();
     this.stage.hide(this.ctx.stage);
     this.ctx.keys.use([]);
@@ -274,6 +286,7 @@ export class BrakeDesignerPage {
       if (!state) this.state = { ...this.state, tyre: ownTyre(design.car) };
     }
     this.design = resolveBrakes(design);
+    this.intoCar.edited();
     this.before = null;
     this.evaluate();
     this.panel.clearEffects();
@@ -310,6 +323,7 @@ export class BrakeDesignerPage {
     if (this.before?.key !== key) this.before = { key, metrics: this.metrics };
     const next = editBrakes(was, { [key]: value });
     this.design = next;
+    this.intoCar.edited();
     this.panel.setNote('');
     this.syncPanel();
     this.panel.flash(DESIGN_KEYS.filter((k) => k !== key && was[k] !== next[k]));
@@ -577,8 +591,9 @@ export class BrakeDesignerPage {
     if (!this.present) return;
     this.figuresShown = this.wantsFigures();
     const { router } = this.ctx;
-    this.ctx.title.set(
-      designerTitle({
+    this.ctx.title.set({
+      ...this.intoCar.title(),
+      ...designerTitle({
         design: this.of,
         perf: this.perf,
         worst: this.findings()[0]?.severity ?? null,
@@ -586,9 +601,9 @@ export class BrakeDesignerPage {
         // Without the design: a scene of the page keeps the one it shows, however late the address follows an edit.
         sceneHref: (scene) => router.href({ ...brakeDesignerRoute(this.design, { ...this.state, scene }), path: [] }),
         noStop: stopProblem(this.design.car) ?? undefined,
-        actions: this.figuresShown ? [{ key: 'bkd-figures', label: t('Показники'), run: () => this.toggleFigures() }] : [],
+        actions: [...this.intoCar.actions(), ...(this.figuresShown ? [{ key: 'bkd-figures', label: t('Показники'), run: () => this.toggleFigures() }] : [])],
       }),
-    );
+    });
     document.title = t('Конструктор гальм. Анатомія авто');
   }
 
@@ -609,8 +624,7 @@ export class BrakeDesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.present) return;
-      this.ctx.router.replace(brakeDesignerRoute(this.design, this.state));
-      saveDesign(this.design);
+      this.intoCar.write(brakeDesignerRoute(this.design, this.state));
     }, URL_MS);
   }
 

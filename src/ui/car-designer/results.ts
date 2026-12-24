@@ -39,6 +39,7 @@ const LEVELS: Record<MetricLevel, () => string> = {
   lap: () => t('коло'),
   chassis: () => t('оцінка шасі'),
   geometry: () => t('геометрія'),
+  brakes: () => t('модель гальм'),
 };
 
 const LEVEL_HELP: Record<MetricLevel, () => string> = {
@@ -47,6 +48,7 @@ const LEVEL_HELP: Record<MetricLevel, () => string> = {
   lap: () => t('Канонічне коло сайту: без часу перемикань і без притискної сили. Перенесення ваги між осями взято з даних авто, тож інша підвіска часу кола не змінює.'),
   chassis: () => t('Швидка оцінка шасі: ідеальний ABS, однаковий склад гуми на обох осях, податливість підвіски й керма ілюстративна, однакова для всіх авто. Шину взято таку, щоб типове авто тримало стільки ж, як на колі. Але коло не враховує, що колеса в повороті нахиляються, тож тут межа відрізняється від нього на кілька відсотків, а на сліках — до чверті. Живе авто в режимі «Їзда» гальмує довше: там шини вздовж дороги тримають менше. Напівсліки гальмують тут помітно коротше за справжні.'),
   geometry: () => t('Габарит двигуна проти моторного відсіку донора.'),
+  brakes: () => t('Модель конструктора гальм на суху дорогу: педаль холодних гальм і десять стопів поспіль зі 100 км/год (якщо авто не набирає стільки вчасно, то з меншої швидкості). Гальмівний шлях рахує модель шасі, бо його межа — шини.'),
 };
 
 const SEVERITY: Record<CarDiagnostic['severity'], () => string> = {
@@ -65,9 +67,9 @@ const BAND_TEXT: Record<RiskBand, () => string> = {
 
 /** A figure as the page writes it, with its unit; a dash where the model has nothing to say. */
 function valueText(m: CarMetric): string {
-  if (!Number.isFinite(m.value)) return '—';
+  if (!Number.isFinite(m.value)) return m.id === 'rearFirst' ? t('ніколи') : m.id === 'brakePedal' ? t('не дотисне') : '—';
   if (m.format === 'percent') return pctText(m);
-  const unit = m.unit ? (/^[°%]/.test(m.unit) ? m.unit : ` ${m.unit}`) : '';
+  const unit = m.unit ? (/^(°(?!C)|%)/.test(m.unit) ? m.unit : ` ${m.unit}`) : '';
   return `${fmt(m.value, m.digits ?? 0)}${unit}`;
 }
 
@@ -101,8 +103,8 @@ function deltaText(now: CarMetric, was: CarMetric): string {
 }
 
 /** Figures where less is better, for the colour of a change. */
-const LESS_IS_BETTER = new Set(['mass', 'zeroTo100', 'zeroTo400', 'eightyTo120', 'lap', 'fuel90', 'fuel120', 'gearboxLoad', 'spin', 'fit', 'braking', 'comfort']);
-const MORE_IS_BETTER = new Set(['vmax', 'clutch', 'skidpad']);
+const LESS_IS_BETTER = new Set(['mass', 'zeroTo100', 'zeroTo400', 'eightyTo120', 'lap', 'fuel90', 'fuel120', 'gearboxLoad', 'spin', 'fit', 'braking', 'comfort', 'discFront', 'discRear']);
+const MORE_IS_BETTER = new Set(['vmax', 'clutch', 'skidpad', 'rearFirst']);
 
 function deltaClass(now: CarMetric, was: CarMetric): string {
   const d = now.value - was.value;
@@ -179,11 +181,12 @@ export class BuildResults {
     const limits = document.createElement('section');
     limits.className = 'cd-limits';
     limits.innerHTML = `<h3>${t('Чесні межі')}</h3><p>${escapeHtml(modelOpening())}</p><ul>${[
-      t('Кузов, гальма й аеродинаміка донора не підлаштовуються під новий двигун.'),
+      t('Кузов і аеродинаміка донора не підлаштовуються під новий двигун.'),
       t('Маси дають моделі конструкторів, а не ваги.'),
       t('Висоту центра мас, якої ніхто не міряв, узято за класом авто.'),
       t('Охолодження й впуск на нову потужність не перевіряються.'),
       t('Кермо не перераховується під нову масу.'),
+      t('Гальма змінюють педаль, нагрів і масу авто, а гальмівний шлях із холодними гальмами задають шини. Із мас у гальмах враховано лише диски й барабани.'),
       t('Розгін квазістатичний: обережний водій тримає шини на 98 % зчеплення й перемикає по 0,25 с, без контролю старту, тож він буває повільніший за заводський. Коло без часу перемикань і без притискної сили.'),
       t('Зчеплення на колі взято з випробувань цілих авто, тож заводський розмір шин у ньому вже є. Інший розмір модель рахує як різницю з заводським, і величина цієї різниці — оцінка.'),
       t('Габарит коробки не перевіряється, лише двигуна.'),

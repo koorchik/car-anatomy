@@ -10,7 +10,6 @@
 
 import { forceShare } from '../brakes/force-share.ts';
 import { M } from '../brakes/units.ts';
-import { brakesOf } from '../data/brake-records.ts';
 import { buildAwdLineDrive } from '../data/car-drive.ts';
 import { centreLevelOptions } from '../data/centre-levels.ts';
 import { driveModesOfBox } from '../data/drive-modes.ts';
@@ -34,6 +33,7 @@ import { chassisSizes } from '../suspension/chassis-tyres.ts';
 import { onChassis } from '../vehicle/car-tyre.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
+import { knownSpec } from './brakes.ts';
 import { factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { driveProblem } from './routes.ts';
 import { evaluateSteps, type CarPerformance } from './evaluate.ts';
@@ -93,12 +93,12 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   // car with both axles driven shifts as in awd-runs.ts, short of the limiter; as made it is that run's own protocol.
   const atMost = cd.map.limitRpm - RUN.shiftMarginRpm;
   const shifts = !('awd' in cd) ? perf.gearbox.shifts : isFactory(perf.build) ? [] : perf.gearbox.shifts.map((s) => ({ ...s, rpmBefore: Math.min(s.rpmBefore, atMost) }));
-  // A donor whose brakes are on record stops with their split, as in the brakes section: the builder never changes them.
-  const brakes = brakesOf(perf.donor.id);
+  // Brakes on record, or of the build's own design, stop with their split, as in the brakes section.
+  const brakes = knownSpec(perf.build);
   // The modes of the box in the car, whichever car it came from (src/data/drive-modes.ts).
   const spec: VehicleLoadSpec = withModes({
     ...base0,
-    ...(brakes ? { control: { ...base0.control, brakeNm: brakeTorques(cd, forceShare(brakes.spec, { front: M(cd.radius[FL]!), rear: M(cd.radius[RL]!) })) } } : {}),
+    ...(brakes ? { control: { ...base0.control, brakeNm: brakeTorques(cd, forceShare(brakes, { front: M(cd.radius[FL]!), rear: M(cd.radius[RL]!) })) } } : {}),
     chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: onChassis(cd.tyre, chassisSizes(chassis.spec)), radius: Array.from(cd.radius) } },
     launch: launchSpecOf(cd, base0, shifts),
   }, driveModesOfBox(boxOf(perf))?.modes);

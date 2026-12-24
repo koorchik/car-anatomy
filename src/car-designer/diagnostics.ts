@@ -2,9 +2,13 @@
 // explained. A factory build of every donor has no fatal diagnosis (tests/car-build). Each diagnosis reads a figure of
 // a section's model (evaluate.ts); the thresholds are ours and named below.
 
+import { factoryBrakes } from '../brake-designer/defaults.ts';
+import { diagnoseBrakes, type BrakeDiagnosis } from '../brake-designer/diagnostics.ts';
 import { SUMP_NAMES } from '../designer/lubrication.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
+import { donorName, FINDINGS } from '../data/brake-finding-words.ts';
+import { brakesOfBuild, brakesOverRimMm } from './brakes.ts';
 import type { CarPerformance } from './evaluate.ts';
 import type { ResolveNote } from './resolve.ts';
 
@@ -65,9 +69,23 @@ export function noteText(n: ResolveNote): { title: string; text: string } {
       return { title: t('Привід не прочитано'), text: t('Привід із посилання не прочитався, тож авто їде зі своїм.') };
     case 'driveline-donor':
       return { title: t('Привід не став'), text: t('Привід із посилання зроблено для іншого авто, тож це їде зі своїм.') };
+    case 'brakes':
+      return { title: t('Гальма не прочитано'), text: t('Гальма з посилання не прочиталися, тож в авто стоять його власні.') };
+    case 'brakes-donor':
+      return { title: t('Гальма іншого авто'), text: t('Гальма зроблено для {car}, тож їх підігнано під ободи цього авто.', { car: donorName(n.made) }) };
     case 'lubrication-rotary':
       return { title: t('Картер не змінюється'), text: t('Модель картера охоплює лише поршневі двигуни, тож роторний лишається зі своїм мащенням.') };
   }
+}
+
+const RANK: Record<Severity, number> = { fatal: 0, warning: 1, note: 2 };
+
+/** What the brake designer finds in the build's brakes and does not find, or finds milder, in the donor's own on the donor as made. */
+export function newFindings({ build, donor, brakes, donorBrakes }: Pick<CarPerformance, 'build' | 'donor' | 'brakes' | 'donorBrakes'>): BrakeDiagnosis[] {
+  if (brakes === donorBrakes) return [];
+  const known = diagnoseBrakes(factoryBrakes(donor.id), donorBrakes);
+  const found = diagnoseBrakes(brakesOfBuild(build), brakes);
+  return found.filter((f) => !known.some((k) => k.id === f.id && k.values.axle === f.values.axle && RANK[k.severity] <= RANK[f.severity]));
 }
 
 export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
@@ -145,6 +163,15 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
     add('balance', 'note', t('Розподіл маси змінився'), t('На передню вісь припадає {now}% ваги замість {was}%.', { now: n0(p.frontShare * 100), was: n0(p.donor.body.frontShare * 100) }));
   }
 
+  // The brakes, as the brake designer judges them, but for what it says of the donor as made.
+  for (const f of newFindings(p)) {
+    const { title, text, fix } = FINDINGS[f.id];
+    add(['brakes', f.id, ...(f.values.axle === undefined ? [] : [f.values.axle])].join('-'), f.severity, title(f.values), text(f.values), fix?.(f.values));
+  }
+  brakesOverRimMm(p.build, p.car).forEach((over, k) => {
+    if (over > 0) add(`brakes-rim-${k}`, 'warning', k ? t('Заднє гальмо не вміщується в обід') : t('Переднє гальмо не вміщується в обід'), t('Воно на {mm} мм більше, ніж пускає обід вибраних шин.', { mm: n0(Math.ceil(over)) }), t('Більший обід або менший диск чи барабан.'));
+  });
+
   // Gearing.
   // An ideal box puts v_max at the engine's peak power: where that is the rev limit, the limiter is the best there is.
   // The advice is the gearbox model's own (vmax-cure.ts); one the car cannot go faster by is none, and then the limiter
@@ -173,6 +200,5 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
     add('sump', 'note', t('Інший картер'), height ? `${where} ${height}` : where);
   }
 
-  const order: Record<Severity, number> = { fatal: 0, warning: 1, note: 2 };
-  return out.sort((a, b) => order[a.severity] - order[b.severity]);
+  return out.sort((a, b) => RANK[a.severity] - RANK[b.severity]);
 }

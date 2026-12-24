@@ -6,6 +6,7 @@
 // A ready car of the site is the build with nothing replaced (factoryBuild): the drive mode (stage C6a) takes a build,
 // so #/car/<car>?m=drive and #/car/designer/<code>?m=drive open the same drive. Plain data, no DOM and no text.
 
+import type { BrakeDesign } from '../brake-designer/design.ts';
 import { CAR_LIST } from '../data/cars.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import type { Design } from '../designer/design.ts';
@@ -52,6 +53,8 @@ export interface CarBuild {
   lubrication: { sump: SumpKind; oilL: number } | null;
   /** Null: the donor's. */
   driveline: DrivelineChoice | null;
+  /** A design of the brake designer on this donor; null: the donor's. */
+  brakes: { design: BrakeDesign } | null;
 }
 
 /** The gear count and spread of an ideal box, when the visitor first picks one: the oil page's (DRIVELINE). */
@@ -76,7 +79,7 @@ export const DEFAULT_DONOR = 'civic-type-r-fk8';
 /** The car as it left the factory: its own engine and nothing replaced. */
 export const factoryBuild = (donor: string): CarBuild => {
   const car = donorById(donor) ?? donorById(DEFAULT_DONOR)!;
-  return { donor: car.id, engine: { catalogue: car.engine }, gearbox: null, finalDrive: null, differential: null, suspension: null, tyre: null, lubrication: null, driveline: null };
+  return { donor: car.id, engine: { catalogue: car.engine }, gearbox: null, finalDrive: null, differential: null, suspension: null, tyre: null, lubrication: null, driveline: null, brakes: null };
 };
 
 /** Nothing replaced: the build is its donor as made. */

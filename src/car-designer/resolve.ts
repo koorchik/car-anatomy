@@ -8,7 +8,7 @@
 //   (driveline). Such a design is made on one car, so another donor's does not go in.
 // - A unit that names nothing (an unknown engine, gearbox, chassis or tyre) falls back to the donor's.
 // - Nested designs go through their sections' resolvers (resolveDesign, resolveGearboxDesign, resolveChassis,
-//   the drivetrain designer's resolveDriveline).
+//   the drivetrain designer's resolveDriveline, resolveBrakes). Brakes made for another car are made to fit this one's rims.
 // - Choosing what the build has anyway is no choice: the same build has one form, and one link. That goes for the donor's
 //   units, for the final drive and the differential of the build's own gearbox (own.ts), and for a unit that comes back
 //   from its designer as the catalogue has it (recognise.ts).
@@ -16,6 +16,10 @@
 // It takes anything (a link from someone else decodes to any JSON), never throws and is idempotent:
 // resolveBuild(resolveBuild(x)) is resolveBuild(x).
 
+import { resolveBrakes } from '../brake-designer/constraints.ts';
+import { factoryBrakes } from '../brake-designer/defaults.ts';
+import { sameDesign } from '../brake-designer/design.ts';
+import { onDonor } from '../brake-designer/edit.ts';
 import { engineById } from '../data/engines.ts';
 import { ALL_GEARBOXES, gearboxById } from '../data/gearboxes.ts';
 import { driveCarById } from '../data/drive-cars.ts';
@@ -57,7 +61,10 @@ export type ResolveNote =
   | { id: 'tyre' }
   | { id: 'lubrication-rotary' }
   | { id: 'driveline' }
-  | { id: 'driveline-donor' };
+  | { id: 'driveline-donor' }
+  | { id: 'brakes' }
+  /** Brakes made for another car, of its id, on this one's rims. */
+  | { id: 'brakes-donor'; made: string };
 
 type EngineAxis = EngineMount['axis'];
 
@@ -224,6 +231,20 @@ function resolveDriveline(raw: unknown, car: CarRecord, notes: ResolveNote[]): D
   return drive.link?.kind === 'centre' && drive.link.centre.device.kind === 'open' && round(drive.link.centre.frontShare, 0.01) === frontShare ? null : { driven, frontShare };
 }
 
+/** The brakes of a design; the donor's own come back as null, and another car's fitted to this one's rims. */
+function resolveOwnBrakes(raw: unknown, car: CarRecord, notes: ResolveNote[]): CarBuild['brakes'] {
+  if (raw === null || raw === undefined) return null;
+  const asked = isObject(raw) ? own(raw, 'design') : undefined;
+  if (!isObject(asked)) {
+    notes.push({ id: 'brakes' });
+    return null;
+  }
+  const made = resolveBrakes(asked);
+  if (made.car !== car.id) notes.push({ id: 'brakes-donor', made: made.car });
+  const design = made.car === car.id ? made : onDonor(made, car.id);
+  return sameDesign(design, factoryBrakes(car.id)) ? null : { design };
+}
+
 /** The build as it can be, and what had to change. */
 export function resolveBuildWithNotes(input: unknown): { build: CarBuild; notes: ResolveNote[] } {
   const raw = isObject(input) ? input : {};
@@ -278,6 +299,7 @@ export function resolveBuildWithNotes(input: unknown): { build: CarBuild; notes:
     tyre: resolveTyre(own(raw, 'tyre'), onAxles(car, driveline), notes),
     lubrication: resolveLubrication(lube, engine, notes),
     driveline,
+    brakes: resolveOwnBrakes(own(raw, 'brakes'), car, notes),
   };
   return { build, notes };
 }
