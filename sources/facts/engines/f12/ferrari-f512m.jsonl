@@ -6,3 +6,7 @@
 {"field":"torqueNm","found":500,"unit":"N·m","doc":"ferrari/ferrari-f512-m-1994","quote":"Maximum torque500 Nm (51 kgm) at 5500 rpm","verdict":"confirms","was":500,"read":"2026-12-23"}
 {"field":"design.rpmLimit","found":7500,"unit":"rpm","doc":"encyclopedia/en-ferrari-testarossa","quote":"they replace, the engine has a 7,500 rpm electronic rev limit.","verdict":"weak","was":7500,"read":"2026-12-23"}
 {"field":["powerHp","powerRpm"],"found":[440,6750],"unit":"hp, rpm","doc":"ferrari/ferrari-f512-m-1994","quote":"Maximum power324 kW (440 hp) at 6750 rpm","verdict":"confirms","was":[440,6750],"read":"2026-12-23"}
+{"field":"systems.sump","found":"dry","doc":"ferrari/ferrari-f512-m-1994","quote":"The four valves per cylinder, flat twelve, dry sump engine was a further upgrading of the","verdict":"confirms","was":"dry","read":"2026-12-24"}
+{"field":"years","found":"1994-1996","doc":"encyclopedia/en-ferrari-testarossa","quote":"vehicle F512 M Overview Production 1994–1996 (501 produced) Powertrain Engine 4.9 L","verdict":"weak","was":"1994-1996","read":"2026-12-24"}
+{"field":"engineCode","found":"F113G","doc":"encyclopedia/en-ferrari-flat-12-engine","quote":"was further upgraded and designated Tipo F113G. This engine had a lightened crankshaft,","verdict":"weak","was":"F113G","read":"2026-12-24"}
+{"field":"torqueRpm","found":5500,"unit":"rpm","doc":"ferrari/ferrari-f512-m-1994","quote":"Maximum torque500 Nm (51 kgm) at 5500 rpm Valve actuationtwin overhead camshafts per","verdict":"confirms","was":5500,"read":"2026-12-24"}

@@ -20,12 +20,13 @@ import { direction, gearGeometry, internalMeshPhase, meshPhase, pairGeometry, ty
 import { type Matrix, multiply, nullSpace, solveMinNorm } from './linalg.ts';
 import type { GearboxSpec, GearDef } from './spec.ts';
 
+/** @source gearboxes/steel */
 const STEEL_DENSITY = 7850;
-/** Relative size below which a speed, a torque or a mesh force counts as zero. */
+/** Relative size below which a speed, a torque or a mesh force counts as zero. @source gearboxes/numerics */
 const ZERO = 1e-9;
-/** How far the axes in the data may sit from a pair's working centre distance, mm. */
+/** How far the axes in the data may sit from a pair's working centre distance, mm. @source gearboxes/centre-check */
 const CENTRE_TOLERANCE = 1e-3;
-/** A ring gear's band outside its reference circle, in modules (an estimate for its inertia). */
+/** A ring gear's band outside its reference circle, in modules (an estimate for its inertia). @source gearboxes/rotor-inertia */
 const RING_RIM = 4;
 
 /**
@@ -123,7 +124,10 @@ export interface PlanetCopies {
 
 const cache = new WeakMap<GearboxSpec, Gearbox>();
 
-/** Derives everything from the data; the result is cached per spec object. Throws when the data is inconsistent. */
+/**
+ * Derives everything from the data; the result is cached per spec object. Throws when the data is inconsistent.
+ * @source gearboxes/speeds-from-teeth, gearboxes/rotor-inertia
+ */
 export function buildGearbox(spec: GearboxSpec): Gearbox {
   const hit = cache.get(spec);
   if (hit) return hit;
@@ -251,7 +255,7 @@ export function buildGearbox(spec: GearboxSpec): Gearbox {
 
 const isZero = (v: number[], scale = 1): boolean => v.every((x) => Math.abs(x) <= ZERO * scale);
 
-/** Kind, ratio and power path of the box with these elements closed (any combination, not only the matrix). */
+/** Kind, ratio and power path of the box with these elements closed (any combination, not only the matrix). @source gearboxes/speeds-from-teeth */
 export function analyseState(box: Gearbox, closed: string[], name = closed.join('+') || 'N'): StateInfo {
   const { spec, members, P } = box;
   const k = box.basis.length;
@@ -289,6 +293,7 @@ export function analyseState(box: Gearbox, closed: string[], name = closed.join(
 /**
  * Static equilibrium under a unit input torque: unknowns are the link multipliers λ, the closed elements' torques μ
  * and the output reaction; every member's torques sum to zero.
+ * @source gearboxes/power-path
  */
 function powerPath(box: Gearbox, closed: string[], speeds: number[]): Pick<StateInfo, 'meshLoads' | 'loaded' | 'outputTorque' | 'elementTorques' | 'efficiency'> {
   const { spec, members, links, meshes } = box;
@@ -329,6 +334,7 @@ function powerPath(box: Gearbox, closed: string[], speeds: number[]): Pick<State
  * Tooth-0 angle of every gear with all members at angle 0, propagated mesh by mesh from the first gear of each
  * connected group. A gear reached twice (a closed loop of meshes) must agree to a tooth, or the data cannot be built.
  * Bevel pairs are left out: a gear only in a bevel pair has no phase here.
+ * @source gearboxes/tooth-phase
  */
 function meshPhases(spec: GearboxSpec, meshes: MeshInfo[], gearOf: (id: string) => GearDef): Record<string, number> {
   const phases: Record<string, number> = {};
@@ -366,6 +372,7 @@ function meshPhases(spec: GearboxSpec, meshes: MeshInfo[], gearOf: (id: string) 
  * Its phase follows from its mesh with a gear on the carrier's axis (the sun, or the ring when there is no sun), and
  * every other mesh of the planet must then agree to a tooth: for a simple set that is (z_s + z_r)/n whole. Neighbours
  * must not touch tip to tip.
+ * @source gearboxes/tooth-phase
  */
 function planetCopies(
   spec: GearboxSpec,

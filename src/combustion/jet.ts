@@ -13,19 +13,20 @@
 import { FUEL_DENSITY, INJECTION_PRESSURE } from './injector.ts';
 import type { KilogramsPerM3, Metres, Pascals, Seconds } from '../shared/units.ts';
 
-/** Hiroyasu and Arai: K_v and K_bt of the review's table, which give its K_p = 2.95 for K2. */
+/** Hiroyasu and Arai: K_v and K_bt of the review's table, which give its K_p = 2.95 for K2. @source combustion/jet-length */
 const K1 = 0.39;
+/** @source combustion/jet-length */
 const BREAKUP = 28.7;
 const K2 = K1 * Math.sqrt(2 * BREAKUP);
-/** Half of a jet's full angle, 21.5° (Sandia, SAND2010-7861C, Table 5: 0.09 mm hole, 900 K, 22.8 kg/m³). */
+/** Half of a jet's full angle, 21.5° (Sandia, SAND2010-7861C, Table 5: 0.09 mm hole, 900 K, 22.8 kg/m³). @source combustion/jet-shape */
 export const JET_SPREAD = Math.tan(((21.5 / 2) * Math.PI) / 180);
-/** How far fuel stays liquid: 9.5 mm in the same report (0.1 mm hole, 1000 K, 14.8 kg/m³). */
+/** How far fuel stays liquid: 9.5 mm in the same report (0.1 mm hole, 1000 K, 14.8 kg/m³). @source combustion/jet-shape */
 export const LIQUID_LENGTH = 0.0095 as Metres;
 
 /** When the liquid breaks up into the cloud of drops that mixes with the air. */
 export const breakupTime = (hole: Metres, air: KilogramsPerM3, over: Pascals = INJECTION_PRESSURE): Seconds => ((BREAKUP * FUEL_DENSITY * hole) / Math.sqrt(air * over)) as Seconds;
 
-/** From the hole to the tip in open air, `since` the hole opened for `open` seconds with `over` the air's pressure behind it. */
+/** From the hole to the tip in open air, `since` the hole opened for `open` seconds with `over` the air's pressure behind it. @source combustion/jet-length */
 export function jetLength(since: Seconds, open: Seconds, hole: Metres, air: KilogramsPerM3, over: Pascals = INJECTION_PRESSURE): Metres {
   if (!(since > 0)) return 0 as Metres;
   const breaks = breakupTime(hole, air, over);

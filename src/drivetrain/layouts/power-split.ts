@@ -74,7 +74,7 @@ export interface PowerSplitDesc {
 
 const DEG = Math.PI / 180;
 
-/** Expands the description into the core's GearboxSpec. Throws on a description that cannot be built. */
+/** Expands the description into the core's GearboxSpec. Throws on a description that cannot be built. @source gearboxes/power-split */
 export function powerSplitSpec(desc: PowerSplitDesc): GearboxSpec {
   const alpha = desc.pressureAngle;
   const axes: AxisDef[] = [{ id: 'main', x: 0, y: 0 }];
@@ -159,6 +159,7 @@ export interface SplitKinematics {
   ring: number;
 }
 
+/** @source gearboxes/power-split */
 export function splitKinematics(box: Gearbox): SplitKinematics {
   if (box.spec.kind !== 'power-split') throw new Error(`${box.spec.id}: not a power-split box`);
   if (box.basis[0] !== box.spec.input || box.basis[1] !== box.spec.output || box.basis.length !== 2) {

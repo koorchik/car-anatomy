@@ -18,7 +18,7 @@ export interface DriveMetric {
   scale?: number;
 }
 
-/** The figures a control is judged by; a figure the design does not have is left out. */
+/** The figures a control is judged by; a figure the design does not have is left out. @source drivetrains/numerics */
 export function driveMetrics(p: DrivelinePerformance): DriveMetric[] {
   const { clutch, vectoring, windup } = p;
   const all: Array<DriveMetric | null> = [
@@ -79,6 +79,7 @@ export interface DriveCause {
 /**
  * What moves one figure the most from where the design stands. It runs the model for every try, tens of milliseconds in
  * all, so it gives way after each control: drive it by next() from idle time.
+ * @source drivetrains/numerics
  */
 export function* causesPass(d: DrivelineDesign, metric: DriveMetricId, limit = 5, o: EvaluateOptions = {}): Generator<void, DriveCause[]> {
   const base = driveMetrics(evaluateDriveline(d, o));

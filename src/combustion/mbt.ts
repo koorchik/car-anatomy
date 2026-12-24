@@ -12,12 +12,14 @@ export interface BestSpark {
   record: CycleRecord;
 }
 
-/** Coarse step, the finer one around its best point, and the crank step of the trial cycles, degrees. */
+/** Coarse step, the finer one around its best point, and the crank step of the trial cycles, degrees. @source combustion/numerics */
 const COARSE = 8;
+/** @source combustion/numerics */
 const FINE = 4;
 const TRIAL_STEP = 1 as CrankDegrees;
+/** @source combustion/numerics */
 const SPARK_LATEST = 40;
-/** Cycles that settle the charge before the trials, all of which then start from the same one. */
+/** Cycles that settle the charge before the trials, all of which then start from the same one. @source combustion/numerics */
 const SETTLING = 3;
 
 /** Where the parabola through three points at x − d, x, x + d is highest, kept between them. */
@@ -29,6 +31,7 @@ function crest(x: number, d: number, before: number, at: number, after: number):
 /**
  * The search as a generator: it yields after every cycle (about ten of them, then the last at the full step), so a page can
  * stop between them. It walks from operating.spark by COARSE steps to the hill's top, then fits a parabola with FINE ones.
+ * @source combustion/best-spark
  */
 export function* mbtSearch(cylinder: Cylinder, operating: Operating, out?: CycleRecord | null): Generator<void, BestSpark, void> {
   const trial: Operating = { ...operating, step: TRIAL_STEP };
@@ -81,6 +84,7 @@ export function findMbt(cylinder: Cylinder, operating: Operating, out?: CycleRec
 
 /** How early the search for the knock limit looks unless told otherwise, and how near it comes, degrees. */
 const LIMIT_EARLIEST = -60 as CrankDegrees;
+/** @source combustion/numerics */
 const LIMIT_WITHIN = 0.25;
 
 /**

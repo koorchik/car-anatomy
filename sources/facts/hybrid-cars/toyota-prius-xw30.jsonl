@@ -1,3 +1,13 @@
 {"searched":["battery.maxChargeKw"],"read":"2026-12-23","note":"24.8 kW is what one city cycle reached, not the limit; it does not contradict 27.","near":["research/inl-2010-toyota-prius-vin-0462-battery-test-results-2013"]}
 {"searched":["battery.socMin","battery.socMax","battery.socStart"],"read":"2026-12-23","note":"Looked for in ORNL, INL and Argonne documents; the Argonne Level 1 report (ANL/ES/RP-67317) did not download."}
 {"searched":["differential","damper","halfshaft","wheelInertia","control.engineMaxRpm"],"read":"2026-12-23","note":"Hidden parameters left for last: not searched one by one, and none turned up in the documents read for the visible figures."}
+{"field":["battery.nominalV","battery.capacityAh","battery.maxDischargeKw"],"found":[201.6,6.5,27],"doc":"toyota/toyota-prius-2010-product-information-2009","at":"page 1","quote":"Battery Peak Horsepower Rating 36 hp/27kw","verdict":"confirms","was":[201.6,6.5,27],"read":"2026-12-23"}
+{"field":"control.systemKw","found":99.9,"unit":"kW","doc":"research/ornl-tm-2010-253-evaluation-of-the-2010-toyota-prius-2011","at":"page 13","verdict":"confirms","was":100,"read":"2026-12-23","note":"The net 134 hp of the system."}
+{"field":"control.evMaxKmh","found":"less than 44 mph","doc":"toyota/toyota-prius-third-generation-uk-launch-pack-june-2009","at":"page 16","quote":"at speeds less than 44mph","verdict":"confirms","was":70,"read":"2026-12-23","note":"44 mph is 70.8 km/h."}
+{"field":"battery.maxChargeKw","basis":"estimate","note":"Taken equal to what the battery gives."}
+{"field":["battery.socMin","battery.socMax","battery.socStart"],"basis":"estimate","note":"Toyota does not publish the window. The middle of the charge, as reports on such batteries describe it."}
+{"field":"control.engineMaxRpm","basis":"estimate","note":"Taken at the speed of the peak power."}
+{"field":"damper","basis":"estimate","by":"gearboxes/clutch-damper","note":"The model's own plain disc damper; the transaxle's is not published."}
+{"field":"differential","basis":"estimate","note":"No document read names a lock, so it is taken as open."}
+{"field":"halfshaft","basis":"estimate","by":"gearboxes/shaft-stiffness","note":"A steel shaft of the size the torque asks; its length from the car's track and the inner joint."}
+{"field":"wheelInertia","basis":"estimate","note":"A wheel with its tyre, hub and disc, by its size; no measurement of this car's was found."}

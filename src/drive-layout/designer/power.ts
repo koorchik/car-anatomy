@@ -23,6 +23,7 @@ import { designToDriveline } from './to-driveline.ts';
 
 /** The fields that decide what turns; the others are settings of it. */
 const LAYOUT_KEYS = ['donor', 'driven', 'cls', 'primary', 'dogEngaged', 'centreDevice', 'centreLock', 'couplingMode', 'deviceF', 'deviceR', 'low', 'hub'] as const satisfies readonly DesignKey[];
+/** @source drivetrains/numerics */
 const KEPT = 64;
 
 /** An engine's power with the mass that turns with it in each gear, over the car's own, kg. */

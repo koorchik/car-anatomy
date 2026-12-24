@@ -53,12 +53,15 @@ export type LeftOut =
 /** The figures of a build that a part's design is held against. */
 export type PutPerformance = Pick<CarPerformance, 'build' | 'notes' | 'car' | 'donor' | 'engine' | 'massKg' | 'vehicle'>;
 
-/** A box or an engine changed since moves the mass and the balance by less than this; a slider, by more. */
+/** A box or an engine changed since moves the mass and the balance by less than this; a slider, by more. @source vehicle/same-unit */
 const MASS_SHARE = 0.01;
+/** @source vehicle/same-unit */
 const SHARE = 0.01;
+/** @source vehicle/same-unit */
 const HEIGHT_MM = 15;
 
 type Wheel = Pick<TyreSize, 'widthMm' | 'aspect' | 'rimIn'>;
+/** @source vehicle/same-unit */
 const sameSize = (a: Wheel, b: Wheel): boolean => Math.abs(a.widthMm - b.widthMm) < 0.01 && Math.abs(a.aspect - b.aspect) < 0.01 && a.rimIn === b.rimIn;
 const onSize = (d: ChassisDesign, end: AxleEnd, size: string): boolean => {
   const { tyreWidthMm: widthMm, tyreAspect: aspect, rimIn } = axleOf(d, end);

@@ -4,3 +4,11 @@
 {"field":"design.compression","found":16.5,"unit":":1","doc":"encyclopedia/en-bmw-b57","quote":"ratio | 16.0:1 (B57D30C), 16.5:1","verdict":"weak","was":16.5,"read":"2026-12-23"}
 {"field":"torqueNm","found":620,"unit":"N·m","doc":"encyclopedia/en-bmw-b57","quote":"| 195 kW (261 hp) at 4,000 rpm | 620 N⋅m (457 lb⋅ft) at 2,000–2,500 rpm | 2015–","verdict":"weak","was":620,"read":"2026-12-23"}
 {"field":"torqueRpm","found":2000,"unit":"rpm","doc":"encyclopedia/en-bmw-b57","quote":"| 195 kW (261 hp) at 4,000 rpm | 620 N⋅m (457 lb⋅ft) at 2,000–2,500 rpm | 2015–","verdict":"weak","was":2000,"read":"2026-12-23"}
+{"field":"years","found":"2017-","doc":"encyclopedia/en-bmw-b57","quote":"(Single turbo) 2015–2022 G11 730d, 730Ld 2017–2023 G30 530d 2017–2023 G32 630d Gran Turismo","verdict":"weak","was":"2017-","read":"2026-12-24"}
+{"field":"engineCode","found":"B57D30O0","doc":"encyclopedia/en-bmw-b57","quote":"Grenadier. Models Engine Power Torque Years B57D30O0 195 kW (261 hp) at 4,000 rpm 620 N⋅m (457","verdict":"weak","was":"B57D30O0","read":"2026-12-24"}
+{"field":"powerHp","found":265,"unit":"PS","doc":"encyclopedia/en-bmw-b57","quote":"Models Engine Power Torque Years B57D30O0 195 kW (261 hp) at 4,000 rpm 620 N⋅m (457 lb⋅ft) at","verdict":"weak","was":265,"read":"2026-12-24"}
+{"field":"powerRpm","found":4000,"unit":"rpm","doc":"encyclopedia/en-bmw-b57","quote":"Torque Years B57D30O0 195 kW (261 hp) at 4,000 rpm 620 N⋅m (457 lb⋅ft) at 2,000–2,500 rpm","verdict":"weak","was":4000,"read":"2026-12-24"}
+{"field":"design.blockMaterial","found":"aluminium","doc":"encyclopedia/en-bmw-b57","quote":"stroke 90 mm (3.54 in) Cylinder block material Aluminium alloy Valvetrain DOHC 4 valves x cyl.","verdict":"weak","was":"aluminium","read":"2026-12-24"}
+{"field":"design.valvetrain","found":"dohc","doc":"encyclopedia/en-bmw-b57","quote":"block material Aluminium alloy Valvetrain DOHC 4 valves x cyl. Compression ratio 16.0:1","verdict":"weak","was":"dohc","read":"2026-12-24"}
+{"field":"design.valvesPerCyl","found":4,"doc":"encyclopedia/en-bmw-b57","quote":"material Aluminium alloy Valvetrain DOHC 4 valves x cyl. Compression ratio 16.0:1 (B57D30C),","verdict":"weak","was":4,"read":"2026-12-24"}
+{"field":"design.flywheelKg","basis":"unverified","note":"Looked for in the documents of this engine and not found: the value is the usual one for its kind."}

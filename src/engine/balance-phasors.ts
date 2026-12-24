@@ -25,11 +25,12 @@
 import { BALANCE_FACTOR, harmonic, type BalanceForces, type Complex, type ForceArrow, type ForceSum } from './balance-forces.ts';
 
 const DEG = Math.PI / 180;
+/** @source engines/numerics */
 const STEPS = 360;
 
-/** Below this share of one piston's first order (its couple over the bore pitch for couples) a sum counts as nothing. */
+/** Below this share of one piston's first order (its couple over the bore pitch for couples) a sum counts as nothing. @source engines/balance-views */
 const NOTHING = 0.01;
-/** A locus whose short axis is under this share of its long one is a line; one whose smaller phasor is under this share of the larger is a circle. */
+/** A locus whose short axis is under this share of its long one is a line; one whose smaller phasor is under this share of the larger is a circle. @source engines/balance-views */
 const SLIM = 0.05;
 
 export type BalanceView = 'order1' | 'order2' | 'rotating';
@@ -219,7 +220,7 @@ export function sumAt(view: PhasorView, theta: number, out: ForceSum = { fx: 0, 
   return out;
 }
 
-/** Tip of the net force or couple over one crank turn, steps points from theta = 0. */
+/** Tip of the net force or couple over one crank turn, steps points from theta = 0. @source engines/numerics */
 export function trace(view: PhasorView, quantity: Quantity = 'force', steps = 72): Vec2[] {
   return Array.from({ length: steps }, (_, i) => netAt(view, (360 * i) / steps, quantity));
 }

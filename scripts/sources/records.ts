@@ -13,6 +13,7 @@ import { CHASSIS_CARS } from '../../src/data/chassis.ts';
 import { CVT_CARS } from '../../src/data/cvt-cars.ts';
 import { DESIGN_ENGINES } from '../../src/data/design-engines.ts';
 import { DRIVE_CARS } from '../../src/data/drive-cars.ts';
+import { DRIVE_MODES } from '../../src/data/drive-modes.ts';
 import { OWN_DRIVELINES } from '../../src/data/drivelines.ts';
 import { ELECTRIC_CARS } from '../../src/data/electric-cars.ts';
 import { ENGINE_VARIANTS } from '../../src/data/engine-variants.ts';
@@ -20,6 +21,7 @@ import { CATALOGUE } from '../../src/data/engines.ts';
 import { ALL_GEARBOXES } from '../../src/data/gearboxes.ts';
 import { HYBRID_CARS } from '../../src/data/hybrid-cars.ts';
 import { STEERING_EXAMPLES } from '../../src/data/steering-examples.ts';
+import { PAIR_EXTRAS } from '../../src/data/pair-extras.ts';
 import { SUMP_CARS } from '../../src/data/sump-cars.ts';
 import { SUSPENSION_PAGES } from '../../src/data/suspensions.ts';
 import { catalogueDesign } from '../../src/designer/catalogue.ts';
@@ -57,6 +59,8 @@ const build = (): Map<string, Known> => {
   add('drivelines', byCar(OWN_DRIVELINES));
   add('sump-cars', SUMP_CARS.flatMap((s) => (s.car ? [[s.car, s] as const] : [])));
   add('steering-examples', STEERING_EXAMPLES.map((e) => [e.id, e]));
+  add('drive-modes', DRIVE_MODES);
+  add('pair-extras', Object.entries(PAIR_EXTRAS));
   add('bikes', BIKES.map((b) => [b.id, b]));
   // An engine the designer stands for goes by its car: its own id is the whole code of the design.
   add('design-engines', DESIGN_ENGINES.flatMap((e) => CAR_LIST.filter((c) => c.engine === e.id).map((c) => [c.id, e] as const)));

@@ -62,7 +62,7 @@ export interface AutomaticRunResult {
   maxRpm: number;
 }
 
-/** Floors the pedal from rest in D for `seconds` and records the run. `cap: false` lifts the limited top speed. */
+/** Floors the pedal from rest in D for `seconds` and records the run. `cap: false` lifts the limited top speed. @source gearboxes/runs-from-rest */
 export function automaticRun(ad: AutomaticDrive, engine: EngineSpec, o: { cap?: boolean; seconds?: number; observe?: (r: AutomaticRig) => void } = {}): AutomaticRunResult {
   const r = automaticRig(ad, engine, { cap: o.cap ?? true });
   const seconds = o.seconds ?? 20;

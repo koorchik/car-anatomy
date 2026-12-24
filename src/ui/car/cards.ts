@@ -191,7 +191,10 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const finalRatio = drive?.finalDrive.ratio ?? record?.published.finalDrive ?? null;
   const diff = drive?.differential;
   // A plate differential's locking value under power, when the record has it from a source (the E30's 25 %).
-  const known = (field: 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr'): boolean => !drive?.unverified.includes(`differential.${field}`);
+  // What describes each kind of lock; a figure the record leaves out is one its maker does not publish.
+  type LockField = 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr';
+  const lockFields: readonly LockField[] = diff?.kind === 'plate' ? ['lockDrive', 'lockCoast', 'preloadNm'] : diff?.kind === 'helical' || diff?.kind === 'torsen' ? ['tbr', 'preloadNm'] : [];
+  const known = (field: LockField): boolean => (diff as Partial<Record<LockField, number>> | undefined)?.[field] !== undefined && !drive?.unverified.includes(`differential.${field}`);
   const lockShare = diff?.kind === 'plate' && diff.lockDrive !== undefined && known('lockDrive') ? diff.lockDrive : null;
   // And under engine braking, which its maker may publish too (the 718 GT4's 37 %).
   const coastShare = diff?.kind === 'plate' && diff.lockCoast !== undefined && known('lockCoast') ? diff.lockCoast : null;
@@ -212,7 +215,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       ...(coastShare !== null ? [[t('Блокування під час гальмування двигуном'), t('{pct} %', { pct: num(coastShare * 100) })] as [string, string]] : []),
     ],
     // Only what the record itself holds as an estimate: an open differential has nothing to publish.
-    known('lockDrive') && known('lockCoast') && known('tbr') && known('preloadNm')
+    lockFields.every(known)
       ? null
       : lockShare === null
         ? t('Коефіцієнт блокування й попереднє стиснення самоблока виробник не публікує.')

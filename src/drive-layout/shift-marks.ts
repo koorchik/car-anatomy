@@ -3,7 +3,7 @@
 
 import { carChannel, K2_STRIDE, type K2Record } from './k2-record.ts';
 
-/** A swap takes less than this, s. The record names the old gear until the new one holds, with the engine already down. */
+/** A swap takes less than this, s. The record names the old gear until the new one holds, with the engine already down. @source drivetrains/numerics */
 const SWAP_S = 0.8;
 
 /** The engine speed at which the run went up out of each gear, rpm, by gear from the first; NaN for one it stayed in. */

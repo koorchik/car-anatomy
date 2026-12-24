@@ -25,19 +25,19 @@ import { WHEELS } from '../vehicle/wheel-bus.ts';
 import type { DrivelineAngles } from './driveline-frame.ts';
 import type { DrivelineSetup } from './edit-driveline.ts';
 
-/** The rig's step, s: that of the other rigs of the section. */
+/** The rig's step, s: that of the other rigs of the section. @source drivetrains/numerics */
 export const ELECTRIC_STEP = 1 / 3000;
 /** The driver holds this speed once the car is there, m/s: 100 km/h, so a car left running does not run away. */
 export const CRUISE_MS = 100 / 3.6;
-/** Speed over which the driver's foot comes off before CRUISE_MS, m/s. */
+/** Speed over which the driver's foot comes off before CRUISE_MS, m/s. @source drivetrains/electric-scene */
 export const EASE_MS = 2;
-/** On a grade the brakes hold the car this long at the most, s, as in AwdRig. */
+/** On a grade the brakes hold the car this long at the most, s, as in AwdRig. @source drivetrains/rig-drivers */
 const HILL_HOLD_S = 3;
-/** Holds a standing car on any grade of the section, N·m a wheel. */
+/** Holds a standing car on any grade of the section, N·m a wheel. @source drivetrains/rig-drivers */
 const HOLD_NM = 4000;
-/** Below this the car counts as standing, m/s. */
+/** Below this the car counts as standing, m/s. @source drivetrains/numerics */
 const STAND_MS = 0.3;
-/** The friction brakes' share of a stop where the motors' recovery fades, in g. */
+/** The friction brakes' share of a stop where the motors' recovery fades, in g. @source drivetrains/motor-recovery */
 const LAST_STOP_G = 0.15;
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));

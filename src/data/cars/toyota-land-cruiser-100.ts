@@ -16,6 +16,8 @@
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'toyota-land-cruiser-100',
@@ -43,6 +45,5 @@ export const CAR: CarRecord = {
     profile: { bonnetFront: [0.75, 1.0], cowl: [-0.52, 1.18], roofX: [-1.2, -3.72] },
   },
   published: { vmaxKmh: 160, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
-  sources: ['https://lc100e.github.io/pdf/ncf/ncf147e/m_ap_0306.pdf', 'https://lc100e.github.io/pdf/ncf/ncf147e/m_mo_0031.pdf', 'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0191.pdf', 'https://www.epa.gov/sites/default/files/2016-07/03tstcar.csv'],
-  unverified: ['roadLoad', 'body.cgHeightM', 'tyre.id', 'dimensions.groundClearanceM', 'dimensions.profile'],
+  ...statedOf(STATED, 'toyota-land-cruiser-100'),
 };

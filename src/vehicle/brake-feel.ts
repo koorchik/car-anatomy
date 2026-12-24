@@ -11,18 +11,20 @@
 //
 // The gains are ours, not a measured driver's. No DOM, nothing allocated per step.
 
-/** The feeling of a deceleration behind the pedal, s. */
+/** The feeling of a deceleration behind the pedal, s. @source vehicle/brake-feel */
 const FEEL_S = 0.1;
-/** After the foot comes down, s: the tyres and the body take up their slip and their lean first. */
+/** After the foot comes down, s: the tyres and the body take up their slip and their lean first. @source vehicle/brake-feel */
 const SETTLE_S = 0.3;
-/** How fast the effort follows what the car shows, 1/s, and how much harder than on cold brakes it gets at most. */
+/** How fast the effort follows what the car shows, 1/s, and how much harder than on cold brakes it gets at most.
+ * @source vehicle/brake-feel */
 const EFFORT_RATE = 3;
+/** @source vehicle/brake-feel */
 const EFFORT_MAX = 8;
-/** The driver counts on a little less than the whole pedal would give. */
+/** The driver counts on a little less than the whole pedal would give. @source vehicle/brake-feel */
 const TRUST = 0.95;
-/** A change of what the driver counts on smaller than this share is not worth a new plan. */
+/** A change of what the driver counts on smaller than this share is not worth a new plan. @source vehicle/brake-feel */
 const NOTICED = 0.03;
-/** A car that slows by less than this, m/s², tells the foot nothing more. */
+/** A car that slows by less than this, m/s², tells the foot nothing more. @source vehicle/brake-feel */
 const LEAST = 0.5;
 
 export class BrakeFeel {

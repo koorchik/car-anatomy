@@ -13,10 +13,16 @@ import { cvtLoadSpec, type CvtDrive } from './cvt-car.ts';
 import { variatorPose } from './variator.ts';
 
 const RPM = 30 / Math.PI;
-/** The cruising driver: eases from this far below the speed, m/s; pedal per second for a m/s short and for a m/s² too many. */
+/**
+ * The cruising driver: eases from this far below the speed, m/s; pedal per second for a m/s short and for a m/s² too many.
+ * @source gearboxes/cvt-run
+ */
 const CRUISE_FROM = 1.5;
+/** @source gearboxes/cvt-run */
 const CRUISE_KI = 0.06;
+/** @source gearboxes/cvt-run */
 const CRUISE_KP = 0.2;
+/** @source gearboxes/cvt-run */
 const CRUISE_FILTER_S = 0.3;
 
 export interface CvtRig {
@@ -93,6 +99,7 @@ export interface CvtRunOptions {
  * A standing start, at full throttle unless `pedal` says otherwise, recorded: computed in slices (advance) so a page
  * can spread it over frames.
  * The brake holds the car for `holdS` with the pedal up, then lets go as the pedal goes down.
+ * @source gearboxes/cvt-run
  */
 export class CvtRun {
   readonly rig: CvtRig;

@@ -27,22 +27,25 @@ import type { Gearbox } from './topology.ts';
 /**
  * Normal backlash between a loose gear and its driver, mm [estimate: the usual range for a car gearbox's helical pairs
  * is a few hundredths to a tenth or two of a millimetre].
+ * @source sound/rattle-parameters
  */
 export const RATTLE_BACKLASH_MM = 0.1;
 /**
  * Drag that holds a loose gear against its driving flank, N·m [estimate: the needle bearing and the oil the gear
  * splashes through, a share of the box's spin loss of about 0.5 N·m at the input (elements.ts, MANUAL_SPIN_LOSS).
  * Janitz (research §15.4): 1.1–1.7 N·m of drag at the input is enough to change the rattle noticeably].
+ * @source sound/rattle-parameters
  */
 export const RATTLE_DRAG_NM = 0.04;
-/** Coefficient of restitution of a tooth striking a tooth through the oil film [estimate]. */
+/** Coefficient of restitution of a tooth striking a tooth through the oil film [estimate]. @source sound/rattle-parameters */
 export const RATTLE_RESTITUTION = 0.6;
-/** Substeps of the gear's flight per solver step: a crossing of the backlash takes a few milliseconds. */
+/** Substeps of the gear's flight per solver step: a crossing of the backlash takes a few milliseconds. @source sound/numerics */
 const SUBSTEPS = 4;
 /**
  * Below this relative speed a gear that meets a flank stays on it, and the touch is no strike, rad/s [estimate: under
  * half a millimetre a second at the pitch circle the oil film squeezed out between the teeth takes the impact; with
  * 0.001 the 911's gears behind a dual-mass flywheel still counted 170 such touches a second, 45 dB below the disc's].
+ * @source sound/rattle-parameters
  */
 const STICK_SPEED = 1e-2;
 
@@ -62,6 +65,7 @@ export interface RattleSpec {
 /**
  * The loose gears of a derived gearbox on its core: every member joined to a shaft by a synchroniser or a dog that
  * carries exactly one gear (the reverse idler, joined to nothing, keeps turning with its pair).
+ * @source sound/rattle-motion
  */
 export function rattleSpec(box: Gearbox, core: DrivetrainCore): RattleSpec {
   const spec: RattleSpec = { count: 0, gear: [], shaft: [], element: [], inertia: [], gap: [] };
@@ -111,7 +115,7 @@ export class GearRattle {
     this.lastShaft = new Float64Array(spec.count);
   }
 
-  /** Moves every loose gear through the step of `dt` the solver has just taken. */
+  /** Moves every loose gear through the step of `dt` the solver has just taken. @source sound/rattle-motion */
   update(s: DrivetrainSolver, dt: number): void {
     if (!(dt > 0)) return;
     const sp = this.spec;

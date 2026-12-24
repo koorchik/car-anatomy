@@ -61,7 +61,7 @@ export function driverView(d: CarDrive | AwdDrive): CarDrive {
   return { ...d, axle, driven: [RL, RR, FL, FR] } as unknown as CarDrive;
 }
 
-/** About the S14's power peak (6750 rpm) and 750 rpm under its limiter; a rule of thumb for any engine below. */
+/** About the S14's power peak (6750 rpm) and 750 rpm under its limiter; a rule of thumb for any engine below. @source gearboxes/story-driver */
 export const defaultStory = (cd: CarDrive): StoryOptions => ({
   idleS: 2.5,
   shiftRpm: Math.round((cd.map.limitRpm * 0.9) / 100) * 100,
@@ -70,20 +70,20 @@ export const defaultStory = (cd: CarDrive): StoryOptions => ({
   endIdleS: 2,
 });
 
-/** A downshift while braking waits until the lower gear would turn the engine at this share of shiftRpm [estimate]. */
+/** A downshift while braking waits until the lower gear would turn the engine at this share of shiftRpm [estimate]. @source gearboxes/story-driver */
 const DOWN_SHARE = 0.7;
-/** The foot comes off before an upshift in this time, s [estimate]. */
+/** The foot comes off before an upshift in this time, s [estimate]. @source gearboxes/story-driver */
 export const LIFT_S = 0.1;
-/** The lever waits this long in first before the pull-away, s [estimate]. */
+/** The lever waits this long in first before the pull-away, s [estimate]. @source gearboxes/story-driver */
 const SETTLE_S = 0.4;
-/** The driver's foot follows what they want with this time constant, s [estimate]. */
+/** The driver's foot follows what they want with this time constant, s [estimate]. @source gearboxes/story-driver */
 const FOOT_S = 0.08;
-/** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). */
+/** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). @source gearboxes/story-driver */
 const SLIP_SPEED = 3;
 const RPM = 30 / Math.PI;
-/** Share of the driven tyres' peak force the driver's foot asks for [estimate]. */
+/** Share of the driven tyres' peak force the driver's foot asks for [estimate]. @source gearboxes/story-driver */
 const GRIP_SHARE = 0.95;
-/** The driver feels the wheels' slip over this time, s [estimate]: slower than the shunt, so it does not chase it. */
+/** The driver feels the wheels' slip over this time, s [estimate]: slower than the shunt, so it does not chase it. @source gearboxes/story-driver */
 const FEEL_S = 0.3;
 
 export type StoryPhase = 'start' | 'idle' | 'select' | 'pull' | 'lift' | 'shift' | 'brake' | 'stopped' | 'done';
@@ -107,6 +107,7 @@ export interface ShiftRecord {
   rpmWheels: number | null;
 }
 
+/** @source gearboxes/story-driver */
 export class DriveStory {
   readonly cd: CarDrive;
   readonly load: VehicleLoad;

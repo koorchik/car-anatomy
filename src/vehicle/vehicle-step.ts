@@ -34,6 +34,7 @@ export interface VehicleStepSpec {
   heat?: CarHeatSpec;
 }
 
+/** @source vehicle/step-order */
 export class VehicleStep {
   readonly bus: WheelBus;
   readonly solver: DrivetrainSolver;

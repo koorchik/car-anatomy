@@ -105,6 +105,7 @@ export function electricStockOf({ car, driveline: { power } }: ElectricRecords, 
   return { ...stockSetup({ def: { kind: 'open' }, cgHeightM, frontShare }), electric: electricStock(power.motors) };
 }
 
+/** @source drivetrains/electric-scene */
 export class ElectricFlow {
   readonly rig: ElectricRig;
   readonly drive: ElectricDrive;

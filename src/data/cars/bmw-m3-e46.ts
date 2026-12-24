@@ -12,6 +12,8 @@
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'bmw-m3-e46',
@@ -29,10 +31,5 @@ export const CAR: CarRecord = {
   roadLoad: null,
   aero: { cd: 0.33, areaM2: 2.085 },
   published: { vmaxKmh: 250, vmaxLimited: true, vmaxGear: null, zeroTo100S: 5.2 },
-  sources: [
-    'https://www.press.bmwgroup.com/austria/article/attachment/T0034198DE/54123',
-    'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/1%20M3%20Complete%20Vehicle.pdf',
-    'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/4%20RunningGear.pdf',
-  ],
-  unverified: ['body.frontShare', 'body.cgHeightM', 'aero.areaM2'],
+  ...statedOf(STATED, 'bmw-m3-e46'),
 };

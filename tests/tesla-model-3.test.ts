@@ -57,8 +57,9 @@ describe('the record', () => {
     const at = (root: unknown, path: string): unknown => path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], root);
     for (const path of car.unverified) expect(at(car, path), path).not.toBeUndefined();
     for (const path of line.unverified) expect(at(line, path), path).not.toBeUndefined();
-    expect(car.unverified).toEqual(expect.arrayContaining(['motorCodes', 'body.cgHeightM']));
-    expect(line.unverified).toContain('power.motors');
+    expect(car.unverified).toEqual(expect.arrayContaining(['motorCodes', 'body.cgHeightM', 'published.vmaxLimited']));
+    // The manual lists motors by code and does not say which pair this car has.
+    expect(line.unverified).toEqual(expect.arrayContaining(['power.motors.front.maxKw', 'power.motors.rear.maxKw']));
     for (const url of linksIn([...car.sources, ...line.sources])) expect(url).toMatch(/^https:/);
   });
 

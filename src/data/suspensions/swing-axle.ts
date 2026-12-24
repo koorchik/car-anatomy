@@ -34,6 +34,8 @@ import { designCorner, figuresDesign, TYPICAL_REAR_ENGINE, type PageCar, type Su
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/suspensions.ts';
 
 const CORVAIR: PageCar = {
   link: suspensionCarLink('swing-axle', 'chevrolet-corvair')!,
@@ -58,14 +60,7 @@ const CORVAIR: PageCar = {
     t('У 1962 році з’явився передній стабілізатор опцією, у 1964 він став серійним, а між задніми колесами поставили поперечну ресору, яка обмежує їхній розвал. З 1965 року задня підвіска зовсім нова, як у Corvette: піввісі мають шарніри з обох кінців, а центр крену вдвічі нижчий.'),
     t('За керівництвом Chevrolet 1961 року найлегше споряджене авто важить 2422 фунти (1099 кг), колія на обох осях 54 дюйми (1372 мм), а шини діагональні, 6.50-13. Висоти боковини такий розмір не каже, тож модель бере 95 % ширини, і це оцінка.'),
   ],
-  sources: [
-    'https://en.wikipedia.org/wiki/Chevrolet_Corvair',
-    'https://rosap.ntl.bts.gov/view/dot/92396/dot_92396_DS1.pdf',
-    'https://ateupwithmotor.com/model-histories/compact-economy-cars/reconsidering-the-1972-nhtsa-report-on-the-corvair/',
-    'https://web.archive.org/web/2023id_/https://www.corvair.org/chapters/corvanatics/files/documents/manuals/shop61/1-Gen_info-61.pdf',
-    'https://web.archive.org/web/2023id_/https://www.corvair.org/chapters/corvanatics/files/documents/manuals/shop61/12-specs-61.pdf',
-  ],
-  unverified: ['frontShare', 'cgHeightMm'],
+  ...statedOf(STATED, 'swing-axle/chevrolet-corvair'),
 };
 
 const BEETLE: PageCar = {
@@ -92,15 +87,7 @@ const BEETLE: PageCar = {
     t('Споряджений Volkswagen 1200 важить 760 кг, і 41 % цієї ваги лежить на передній осі, за формами омологації FIA. Посібник власника 1963 року дає колію 1305 мм спереду й 1288 мм ззаду та діагональні шини 5.60-15. Спереду стоїть стабілізатор; його 12 мм узято з форми на 1968 модельний рік.'),
     t('Пізніші версії отримали іншу задню підвіску; з якого року яку, сторінка не звіряла й тому показує авто до 1967 року. Центр мас NHTSA виміряла на Beetle 1971 року, тож для раннього авто він лише орієнтир. Конструктор не має передніх поздовжніх важелів, тому спереду в дизайні типова стійка.'),
   ],
-  sources: [
-    'https://en.wikipedia.org/wiki/Volkswagen_Beetle',
-    'https://en.wikipedia.org/wiki/Swing_axle',
-    'https://www.lfs.net/attachment/44487',
-    'https://www.thesamba.com/vw/archives/manuals/63bugowners/63bugowners.pdf',
-    'https://historicdb.fia.com/sites/default/files/car_attachment/1601083801/homologation_form_number_1269_group_t.pdf',
-    'https://historicdb.fia.com/sites/default/files/car_attachment/1601065801/homologation_form_number_5189_group_1.pdf',
-  ],
-  unverified: ['cgHeightMm'],
+  ...statedOf(STATED, 'swing-axle/vw-beetle'),
   frontStandIn: true,
 };
 
@@ -127,12 +114,7 @@ const TATRA_11: PageCar = {
     t('Tatra досі ставить хитні піввісі на хребтову трубу своїх вантажівок. Виробник каже, що така рама жорсткіша й краще йде поганими дорогами та бездоріжжям, особливо в довгих вантажівок із трьома й більше осями.'),
     t('Чеський журнал THauto пише, що з найлегшим кузовом авто важило 680 кг, а зазвичай 690–800 кг, і мало колію 1200 мм на обох осях. Розмірів шин там два, 4.00-18 і 710 × 90, але це різні зовнішні діаметри. Дизайн бере перший.'),
   ],
-  sources: [
-    'https://en.wikipedia.org/wiki/Tatra_11',
-    'https://en.wikipedia.org/wiki/Swing_axle',
-    'https://www.tatra.lima-city.ch/presse/tatra_hyan_6/THauto_06_2017_Tatra%2011%20a%2012-1.pdf',
-  ],
-  unverified: ['frontShare', 'cgHeightMm', 'tyre size'],
+  ...statedOf(STATED, 'swing-axle/tatra-11'),
 };
 
 export const SWING_AXLE_PAGE: SuspensionPage = {

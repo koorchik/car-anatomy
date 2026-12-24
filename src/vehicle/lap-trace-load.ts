@@ -58,19 +58,23 @@ export interface LapTraceSnapshot {
  * Clutch torque capacity over the engine's peak torque. Clutches are sized with a margin over the engine, typically
  * 1.2–1.5 (estimate, not a figure of any one car); the upper end lets the car hold the engine on the lap's revs
  * through a shift at full throttle within about 0.2 s, as a clutch that slips briefly does.
+ * @source vehicle/lap-trace
  */
 export const CLUTCH_MARGIN = 1.5;
 /**
  * Closed-loop bandwidth of the hold, rad/s, and its damping. Stiffer than the dyno's 6 rad/s: the car is coupled to
  * the crank with no absorber lag to wait for, and the revs must follow the lap within 0.3 s (tests/lap-trace-load).
+ * @source vehicle/lap-trace
  */
 const CONTROL_W = 14;
+/** @source vehicle/lap-trace */
 const CONTROL_ZETA = 0.9;
-/** Fastest change of the setpoint between updates, rpm/s: a shift is a jump, not a rate. */
+/** Fastest change of the setpoint between updates, rpm/s: a shift is a jump, not a rate. @source vehicle/lap-trace */
 const MAX_RATE_RPM_S = 6000;
 /**
  * The setpoint moves on at the commanded rate for at most this long after a command, s: about two of the page's updates.
  * A page whose frames stall (a background tab, software rendering) then holds the revs rather than running past them.
+ * @source vehicle/lap-trace
  */
 const MAX_EXTRAPOLATION_S = 0.1;
 /** The setpoint stays this far under the rev limit, so a lap that shifts at the limit does not bounce off it. */

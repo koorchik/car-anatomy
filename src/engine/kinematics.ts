@@ -86,6 +86,7 @@ const rowOf = (numbering: 'alternating' | 'sequential', n: number, count: number
   return n <= count / 2 ? n - 1 : n - 1 - count / 2;
 };
 
+/** @source engines/layout-axes */
 function placeCylinders(layout: LayoutDef, count: number, bore: number): { slots: Slot[]; banks: Bank[] } {
   const pitch = bore * 1.18;
   const stagger = bore * 0.15; // half a rod width between neighbours on one crank pin
@@ -183,6 +184,7 @@ export function firingAngles(order: number[], intervals: number[]): Map<number, 
   return out;
 }
 
+/** @source engines/shared-pins */
 function buildThrows(cylinders: Cylinder[], rodWidth: number): Throw[] {
   // Rods next to each other along Z whose pins coincide share one crank pin.
   const sorted = [...cylinders].sort((a, b) => b.z - a.z);
@@ -201,6 +203,7 @@ function buildThrows(cylinders: Cylinder[], rodWidth: number): Throw[] {
   return throws;
 }
 
+/** @source engines/wankel-cycle */
 function buildRotary(spec: EngineSpec, layout: Extract<LayoutDef, { kind: 'wankel' }>): Engine {
   // Each rotor face is a chamber with a cycle of three shaft revolutions.
   const cycle = 1080;
@@ -250,6 +253,7 @@ function buildRotary(spec: EngineSpec, layout: Extract<LayoutDef, { kind: 'wanke
   };
 }
 
+/** @source engines/firing */
 export function buildEngine(spec: EngineSpec): Engine {
   if (spec.layout.kind === 'wankel') return buildRotary(spec, spec.layout);
   const count = spec.firingOrder.length;
@@ -319,6 +323,7 @@ export function cyclePhase(engine: Engine, cyl: Cylinder, theta: number): number
   return mod(theta - cyl.fire, engine.cycle) / engine.cycle;
 }
 
+/** @source engines/strokes */
 export function strokeAt(phase: number): Stroke {
   if (phase < 0.25) return 'power';
   if (phase < 0.5) return 'exhaust';
@@ -326,6 +331,7 @@ export function strokeAt(phase: number): Stroke {
   return 'compression';
 }
 
+/** @source engines/strokes */
 export const liftWindow = (phi: number, open: number, close: number): number => {
   const span = close - open;
   const x = mod(phi - open, 720) / span;
@@ -335,9 +341,13 @@ export const liftWindow = (phi: number, open: number, close: number): number => 
 };
 
 // Valve events in crank degrees after firing TDC, typical of a road engine.
+/** @source engines/strokes */
 export const EXHAUST_OPEN = 130;
+/** @source engines/strokes */
 export const EXHAUST_CLOSE = 372;
+/** @source engines/strokes */
 export const INTAKE_OPEN = 348;
+/** @source engines/strokes */
 export const INTAKE_CLOSE = 590;
 export const EXHAUST_PEAK = (EXHAUST_OPEN + EXHAUST_CLOSE) / 2;
 export const INTAKE_PEAK = (INTAKE_OPEN + INTAKE_CLOSE) / 2;
@@ -413,6 +423,7 @@ function inertia(engine: Engine, theta: number): { force: Complex; couple: Compl
   return { force, couple };
 }
 
+/** @source engines/numerics */
 const STEPS = 360;
 
 export interface VibrationTable {
@@ -445,6 +456,7 @@ function residualSamples(engine: Engine): { force: Complex[]; couple: Complex[] 
   return { force: strip(force), couple: strip(couple) };
 }
 
+/** @source engines/piston-inertia */
 export function balance(engine: Engine): BalanceReport {
   if (engine.isRotary) return { force1: 0, force2: 0, couple1: 0, couple2: 0 };
   const { force, couple } = residualSamples(engine);
@@ -459,6 +471,7 @@ export function balance(engine: Engine): BalanceReport {
   };
 }
 
+/** @source engines/piston-inertia */
 export function vibrationTable(engine: Engine): VibrationTable {
   const table: VibrationTable = {
     fx: new Float32Array(STEPS),

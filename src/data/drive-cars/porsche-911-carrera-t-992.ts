@@ -18,6 +18,8 @@
 // 21″ rear with its 305/30 tyre; the model takes one figure for all four).
 
 import type { DriveCar } from '../../drivetrain/drive-car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-cars.ts';
 
 export const PORSCHE_911_CARRERA_T_992: DriveCar = {
   car: 'porsche-911-carrera-t-992',
@@ -34,10 +36,5 @@ export const PORSCHE_911_CARRERA_T_992: DriveCar = {
     halfshaft: { diameterMm: 28, lengthM: 0.55 },
     wheelInertia: 1.4,
   },
-  sources: [
-    'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
-    'https://newsroom.porsche.com/en/2022/products/porsche-new-911-carrera-t-touring-world-premiere-30087.html',
-    'https://drives.today/posts/525/tech/technology-explained-porsche-torque-vectoring/wilhelm-lutjeharms.html',
-  ],
-  unverified: ['finalDrive.kind', 'differential.kind', 'differential.lockDrive', 'differential.lockCoast', 'differential.preloadNm', 'driveline.diffOutputs', 'dynamics.clutch.innerMm', 'dynamics.clutch.clampN', 'dynamics.halfshaft', 'dynamics.wheelInertia'],
+  ...statedOf(STATED, 'porsche-911-carrera-t-992'),
 };

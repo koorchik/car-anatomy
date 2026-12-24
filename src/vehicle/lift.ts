@@ -17,6 +17,7 @@ import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
  * road is its bearing and the pads' residual drag: Continental's dynamometer work (SAE 2017-36-0016) names caliper
  * targets under 0.1 N·m and SAE 2025-01-0360 says practical measurement struggles below 1 N·m, so 0.5 N·m stands for
  * a used car's pads and bearing together. The viscous part (grease, the air the wheel stirs) is ours.
+ * @source vehicle/lift
  */
 export const LIFT = {
   heightM: 0.4,

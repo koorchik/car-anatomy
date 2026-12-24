@@ -19,6 +19,8 @@ import { locale } from '../../i18n/locale.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { GETRAG_420G_M3_E46 } from './manual-rwd-e46.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 const GETRAG_265_M3: GearboxRecord = {
   id: 'manual-rwd',
@@ -56,24 +58,7 @@ const GETRAG_265_M3: GearboxRecord = {
     'Міжосьову відстань 76 мм і розрахунковий момент 380 Н·м наводить стаття auto motor und sport про цю коробку. ' +
     'Модулі 2,25 і 2,5 мм — наша оцінка; кути нахилу 25–31° випливають із них і з міжосьової. Проміжної шестерні заднього ходу форма не називає, у нас вона має 19 зубців. ' +
     'Ширини вінців, напрям нахилу зубців і порядок муфт уздовж вала — теж оцінка.',
-  sources: [
-    'https://historicdb.fia.com/sites/default/files/car_attachment/1601058002/homologation_form_number_5327_group_n.pdf',
-    'https://historicdb.fia.com/sites/default/files/car_attachment/1662735601/homologation_form_number_5327_group_a.pdf',
-    'https://www.auto-motor-und-sport.de/test/bmw-m3-e30/technische-daten/',
-    'https://www.auto-motor-und-sport.de/oldtimer/getrag-5-gang-265-275-dogleg-schaltgetriebe-erster-gang-hinten-links/',
-    'http://www.m3-klassik.de/m3_daten.htm',
-    'https://en.wikipedia.org/wiki/BMW_M3_(E30)',
-  ],
-  unverified: [
-    'published.centreMm',
-    'published.ratedTorqueNm',
-    'module',
-    'helix',
-    'faceWidth',
-    'counterHand',
-    'reverse.idler',
-    'sleeves',
-  ],
+  ...statedOf(STATED, 'manual-rwd'),
 };
 
 // The article (stage K1b). The layout: research §3.1; Getrag 265 in the BMW E12, E28, E24 and E23 and its dogleg

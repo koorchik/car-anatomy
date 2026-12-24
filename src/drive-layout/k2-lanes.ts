@@ -33,17 +33,21 @@ export interface LaneCar {
 
 type Shaft = AwdAxle['shaft'];
 
-/** Shafts of an axle that has none of its own [estimates, the WRX STI's sizes]: inside the case, and under the floor. */
+/** Shafts of an axle that has none of its own [estimates, the WRX STI's sizes]: inside the case, and under the floor. @source drivetrains/missing-shafts */
 const CASE_SHAFT = { tubeOuterMm: 32, tubeWallMm: 6, couplingNmPerRad: null, ujoints: 0, centreBearing: false, lengthM: 0.35 } as const satisfies Shaft;
+/** @source drivetrains/missing-shafts */
 const FLOOR_SHAFT = { tubeOuterMm: 63.5, tubeWallMm: 1.6, couplingNmPerRad: null, ujoints: 2, centreBearing: true } as const;
 /**
  * The same behind a dual-clutch box, where they turn at wheel speed and carry the wheels' whole torque: tubes about i²
  * times stiffer (i = 3.6, a final drive), whose inertia grows as much, so they swing as the fast ones do.
+ * @source drivetrains/missing-shafts
  */
 const WHEEL_SPEED_CASE_SHAFT = { ...CASE_SHAFT, tubeOuterMm: 60, tubeWallMm: 11 } as const satisfies Shaft;
+/** @source drivetrains/missing-shafts */
 const WHEEL_SPEED_FLOOR_SHAFT = { ...FLOOR_SHAFT, tubeOuterMm: 120, tubeWallMm: 3 } as const;
-/** Share of the wheelbase the shaft to the far axle spans: from a transaxle at one end, or from a gearbox amidships. */
+/** Share of the wheelbase the shaft to the far axle spans: from a transaxle at one end, or from a gearbox amidships. @source drivetrains/missing-shafts */
 const FAR_SHARE = 0.7;
+/** @source drivetrains/missing-shafts */
 const NEAR_SHARE = 0.35;
 
 /** Two clutches take their drive from the other axle's shaft, which these lanes have not: an open differential stands in their place. */

@@ -26,6 +26,8 @@
 // 25 mm halfshafts, an 18″ wheel with its tyre, hub and disc 0.9 kg·m².
 
 import type { AwdCar } from '../../drivetrain/awd-car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/awd-cars.ts';
 
 export const TOYOTA_GR_YARIS: AwdCar = {
   car: 'toyota-gr-yaris',
@@ -56,26 +58,5 @@ export const TOYOTA_GR_YARIS: AwdCar = {
       ],
     },
   },
-  sources: [
-    'https://media.toyota.co.uk/?p=11533',
-    'https://autoprove.net/wp-content/uploads/2020/09/f60112d785a095b7c465b3f248d705bb-1.pdf',
-    'https://car.watch.impress.co.jp/docs/news/2057986.html',
-    'https://motor-fan.jp/article/1530650/',
-    'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf',
-  ],
-  unverified: [
-    'centre.device.maxNm',
-    'centre.device.lagS',
-    'centre.overspeed',
-    'rear.finalDrive',
-    'front.finalDrive.teeth',
-    'front.shaft',
-    'rear.shaft',
-    'front.halfshaft',
-    'rear.halfshaft',
-    'clutch',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-  ],
+  ...statedOf(STATED, 'toyota-gr-yaris'),
 };

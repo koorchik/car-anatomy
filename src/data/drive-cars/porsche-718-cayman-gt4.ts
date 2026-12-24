@@ -23,6 +23,8 @@
 // tyre; the model takes one figure for all four).
 
 import type { DriveCar } from '../../drivetrain/drive-car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-cars.ts';
 
 export const PORSCHE_718_CAYMAN_GT4: DriveCar = {
   car: 'porsche-718-cayman-gt4',
@@ -39,11 +41,5 @@ export const PORSCHE_718_CAYMAN_GT4: DriveCar = {
     halfshaft: { diameterMm: 28, lengthM: 0.54 },
     wheelInertia: 1.3,
   },
-  sources: [
-    'https://newsroom.porsche.com/dam/jcr:1db20d79-c699-4911-831e-d9045d25157c/PAG_718_Spyder_PDK_EN.pdf',
-    'https://newsroom.porsche.com/en/2020/products/porsche-dual-clutch-transmission-718-22146.html',
-    'https://newsroom.porsche.com/dam/jcr:a6e80e45-d9d7-4cb8-a43d-16a6da449e0b/2020_718_Cayman_GT4_and_718_Spyder_tech_specs.pdf.PDF',
-    'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF',
-  ],
-  unverified: ['finalDrive.kind', 'differential.kind', 'differential.preloadNm', 'driveline.diffOutputs', 'dynamics.halfshaft', 'dynamics.wheelInertia'],
+  ...statedOf(STATED, 'porsche-718-cayman-gt4'),
 };

@@ -7,6 +7,10 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, sourcesOf, statedOf } from '../../shared/stated.ts';
+import { STATED as CARS } from '../stated/cars.ts';
+import { STATED } from '../stated/drive-layouts.ts';
+import { STATED as DRIVELINES } from '../stated/drivelines.ts';
 
 export const CENTRE_LSD_ARTICLE: LayoutArticle = {
   lead: () =>
@@ -49,25 +53,14 @@ export const CENTRE_LSD_ARTICLE: LayoutArticle = {
   ],
   seeAlso: ['full-time', 'hang-on', 'vectoring'],
   variants: {
-    // The record's own sources (src/data/drivelines/audi-q5-8r.ts) and docs/research/awd-layouts.md §1.1.
+    // It stands on the records of the car and its driveline (src/data/cars, src/data/drivelines) and on docs/research/awd-layouts.md §1.1.
     'audi-q5-8r': {
       car: () =>
         t('Перший Q5 крутить обидві осі завжди. Двигун стоїть уздовж авто, а планетарний самоблок — одразу за коробкою. Від нього кардан іде до заднього моста, а бічний вал повертається вздовж коробки до переднього. Audi писала 2008 року: 40:60 у звичайному русі, а коли вісь втрачає зчеплення, до 65 % моменту вперед або до 85 % назад. Керувати тут нема чим: диски притискають косі зубці самих шестерень. Диференціали в мостах вільні.'),
       verify: () =>
         t('Текст Audi 2008 року ми читали лише в копії на сторонньому сайті. Технічний портал Audi для вузла станом на 2011 рік називає інші межі: 60 % вперед і 80 % назад. Головну передачу 4,66 узято з таблиці журналу auto motor und sport, одну для обох мостів. Маса 1730 кг теж із копії того тексту. Audi має гальмівне блокування коліс EDL, але цифр не дає, тож у сценах його закон ілюстративний. Висоту центра мас пораховано з коефіцієнта NHTSA для цього кузова. Оцінено розподіл ваги, положення й розміри валів, інерцію коліс.'),
-      sources: ['https://www.audiblog.nl/2008/07/q5-in-detail', 'https://www.audi-technology-portal.de/en/download?file=670', 'https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/', 'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv'],
+      sources: sourcesOf(statedOf(DRIVELINES, 'audi-q5-8r'), statedOf(CARS, 'audi-q5-8r')),
     },
   },
-  sources: [
-    'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti',
-    'https://media.subaru.com/pressrelease/1169/1/2018-subaru-wrx-sti-press-kit',
-    'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
-    'https://www.voisin.ch/subaru/docs_techniques/2008_impreza_wrx_&_sti_manuel_atelier/sti/sti_transmission/6mt_manual_trans_&_diff.pdf',
-    'https://www.audi-technology-portal.de/en/download?file=667',
-    'https://www.audi-technology-portal.de/en/download?file=672',
-    'https://www.audi-technology-portal.de/en/download?file=670',
-    'https://www.audi-technology-portal.de/en/download?file=668',
-    'https://www.audi.com/en/the-audi-rs-6-avant-and-the-new-audi-rs-6-avant-performance-12345/transmission-12349',
-    'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_333_4Motion_With_Haldex.pdf',
-  ],
+  sources: allSources(statedOf(STATED, 'centre-lsd')),
 };

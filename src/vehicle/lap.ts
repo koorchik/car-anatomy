@@ -72,9 +72,9 @@ export type LapLevel = 'L0' | 'L1' | 'L2' | 'L3';
 /** The one lap every page shows on factory settings, and labels: L2 from stage C3a, on every page at once. */
 export const CANONICAL_LAP_LEVEL: LapLevel = 'L2';
 
-/** Real tyres and suspension build their forces over 0.1-0.3 s; QSS steps at once (estimate). */
+/** Real tyres and suspension build their forces over 0.1-0.3 s; QSS steps at once (estimate). @source vehicle/chassis-lag */
 export const CHASSIS_LAG_S = 0.15;
-/** Speed limit where nothing else limits, m/s. */
+/** Speed limit where nothing else limits, m/s. @source vehicle/numerics */
 const V_CAP = 150;
 
 /** What the tyres allow at one state of the lap, per kilogram of the car, m/s². Drag is not in it: the lap adds it. */
@@ -121,11 +121,12 @@ export interface LapOptions {
   grip?: GripModel;
 }
 
-/** Bisection steps for the corner speed of the lap with a grip model. */
+/** Bisection steps for the corner speed of the lap with a grip model. @source vehicle/numerics */
 const GRIP_BISECTION = 32;
 /**
  * Bisection steps for its acceleration and braking speeds: 2⁻²² of their brackets (about 10 m/s² and a fraction of a
  * metre per second), far below anything the trace shows, and always on the side the tyres allow.
+ * @source vehicle/numerics
  */
 const GRIP_ROOT_STEPS = 22;
 /** Share of the car's weight the driven wheels can push with: the static share, all four on four-wheel drive. */
@@ -150,6 +151,7 @@ export function lagFilter(x: ArrayLike<number>, dt: ArrayLike<number>, tau: numb
   }
 }
 
+/** @source vehicle/lap-qss */
 export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: Powertrain, o: LapOptions = {}): LapTrace {
   const n = track.n;
   const ds = track.ds;

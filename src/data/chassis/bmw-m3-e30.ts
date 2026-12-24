@@ -9,6 +9,8 @@
 // typical geometry (src/suspension/car-chassis.ts), the rear the semi-trailing page's typical arm.
 
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/chassis.ts';
 
 export const BMW_M3_E30: ChassisCar = {
   car: 'bmw-m3-e30',
@@ -17,6 +19,5 @@ export const BMW_M3_E30: ChassisCar = {
   turning: { kind: 'kerb-diameter', m: 11.0 },
   steering: { ratioCentre: 19.6 },
   antiRollBars: { front: true, rear: true },
-  sources: ['https://www.auto-motor-und-sport.de/test/bmw-m3-e30/technische-daten/', 'https://en.wikipedia.org/wiki/BMW_3_Series_(E30)'],
-  unverified: ['turning.kind'],
+  ...statedOf(STATED, 'bmw-m3-e30'),
 };

@@ -70,6 +70,7 @@ export const newWheelSample = (): WheelSample => ({
 /**
  * One interpolated row (FIELDS order) into a sample. Named stores, not `out[f]` with a variable key: V8 boxes every
  * number a keyed store writes into an object, which allocated 1.4–1.7 kB per chassis step and took most of its time.
+ * @source suspension/numerics
  */
 function unpack(b: Float64Array, o: WheelSample): void {
   o.camber = b[0];

@@ -51,12 +51,14 @@ export function pivotLayout(sweepDeg: number): PivotLayout {
   return 'semi-trailing';
 }
 
+/** @source suspension/pivot-typical */
 const COMMON = { svAngleDeg: 0, pivotZM: 0.3, bushSpanM: 0.35, trackM: 1.4, wheelCentreZM: 0.3 } as const;
 
 /**
  * Typical intents of each layout, estimates. The semi-trailing sweep sits in the plan's 10–25° and puts the roll centre
  * into the research's 90–120 mm for a rear axle; the swing axle turns about joints 0.1 m off the centre line, as at a
  * differential.
+ * @source suspension/pivot-typical
  */
 export const PIVOT_TYPICAL: Record<PivotLayout, PivotIntent> = {
   'trailing-arm': { ...COMMON, sweepDeg: 0, armM: 0.4, pivotYM: 0.25, driven: false, diffOutputYM: 0.2 },
@@ -70,17 +72,21 @@ const ARM_PART: Record<PivotLayout, string> = {
   'swing-axle': 'susp.swing-axle',
 };
 
-/** Wheel travel from design to the bump stop, m, as on the macpherson corner (the plan's figure for the bump scene). */
+/** Wheel travel from design to the bump stop, m, as on the macpherson corner (the plan's figure for the bump scene).
+ *  @source suspension/travel-range */
 export const PIVOT_BUMP_STOP_TRAVEL_M = 0.08;
-/** Travel range of the tables, m: to a pressed bump stop and to damper top-out. Typical, an estimate. */
+/** Travel range of the tables, m: to a pressed bump stop and to damper top-out. Typical, an estimate.
+ *  @source suspension/travel-range */
 export const PIVOT_TRAVEL = { bumpM: 0.12, droopM: 0.1 } as const;
 /** Where the coil-over sits on the arm: this share of the way from the axis to the wheel centre, then this far inboard;
- *  and how long it is at design. Typical, an estimate. */
+ *  and how long it is at design. Typical, an estimate. @source suspension/pivot-typical */
 const SPRING_SHARE = 0.75;
+/** @source suspension/pivot-typical */
 const SPRING_INBOARD_M = 0.15;
+/** @source suspension/pivot-typical */
 const SPRING_LENGTH_M = 0.3;
 /** Outer CV joint of a trailing or semi-trailing half-shaft: on the hub axis this far inboard of the wheel centre, m.
- *  An estimate. */
+ *  An estimate. @source suspension/pivot-typical */
 const OUTER_JOINT_INBOARD_M = 0.12;
 
 const DEG = Math.PI / 180;
@@ -92,7 +98,8 @@ export function pivotAxisDirection(sweepDeg: number, svAngleDeg: number): Vec3 {
   return unit([sa, Math.cos(a), sa * Math.tan(svAngleDeg * DEG)]);
 }
 
-/** A single-axis corner from its intent. Spring and damper coefficients are left for the corner, as on macpherson. */
+/** A single-axis corner from its intent. Spring and damper coefficients are left for the corner, as on macpherson.
+ *  @source suspension/pivot-typical */
 export function pivotAxle(intent: PivotIntent): AxleSpec<PivotLinkage> {
   const { sweepDeg, svAngleDeg, armM, pivotYM, pivotZM, bushSpanM, trackM, wheelCentreZM } = intent;
   if (!(sweepDeg >= 0 && sweepDeg <= 90)) {

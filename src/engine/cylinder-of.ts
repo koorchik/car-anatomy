@@ -9,16 +9,17 @@ import { mmToM, type CrankDegrees, type Degrees, type Kilograms, type Metres, ty
 import type { Engine } from './kinematics.ts';
 import type { LiveTiming } from './valve-control.ts';
 
-/** Outside air as RpmPoint.fillRatio counts it, kg/m³: 101.3 kPa and 298 K. */
+/** Outside air as RpmPoint.fillRatio counts it, kg/m³: 101.3 kPa and 298 K. @source combustion/outside-air */
 export const OUTSIDE_AIR = 101300 / (287 * 298);
 
-/** Slope of a pent roof over four or five valves, and of the shallow chamber two valves leave [estimate]. */
+/** Slope of a pent roof over four or five valves, and of the shallow chamber two valves leave [estimate]. @source combustion/chamber-guesses */
 const PENT_ROOF = 20 as Degrees;
+/** @source combustion/chamber-guesses */
 const SHALLOW_ROOF = 10 as Degrees;
-/** Two valves leave no room for the plug in the middle: how far aside it stands, of the bore [estimate]. */
+/** Two valves leave no room for the plug in the middle: how far aside it stands, of the bore [estimate]. @source combustion/chamber-guesses */
 const SIDE_PLUG = 0.15;
 
-/** One cylinder of the engine. The valves are its own where the design gives them, else as the 3D model draws them. */
+/** One cylinder of the engine. The valves are its own where the design gives them, else as the 3D model draws them. @source combustion/drawn-valves */
 export function cylinderOf(engine: Engine, live?: LiveTiming | null): Cylinder {
   const { spec } = engine;
   if (engine.isRotary) throw new Error(`${spec.id} has rotors, and the cylinder model needs a piston`);
@@ -57,6 +58,7 @@ export const airPerCylinder = (engine: Engine, fillRatio: number): Kilograms =>
  * starts. A few cycles at a step of 1°. A much later or earlier spark afterwards moves the charge by up to 1 %, through the
  * heat of what is left in the cylinder. A generator that yields after every try, as mbtSearch does, so that a page can
  * stop between them.
+ * @source combustion/charge-search
  */
 export function* chargeSearch(cylinder: Cylinder, operating: Operating, air: Kilograms): Generator<void, Operating, void> {
   let from: ChargeState | null = null;

@@ -20,15 +20,17 @@ import type { GearboxDesign } from './design.ts';
 import type { PickedPair } from './teeth.ts';
 
 const DEG = Math.PI / 180;
-/** The narrowest dog, degrees of the ring [estimate]: the free angle takes what the dogs leave of the pitch. */
+/** The narrowest dog, degrees of the ring [estimate]: the free angle takes what the dogs leave of the pitch. @source gearboxes/dog-shape */
 export const MIN_DOG_DEG = 8;
 export const DOG_COUNT = { min: 3, max: 8 };
+/** @source gearboxes/dog-shape */
 export const DOG_BACKLASH_MIN = 5;
-/** The back-cut that holds a dog in under load, degrees (research §5: a few degrees). */
+/** The back-cut that holds a dog in under load, degrees (research §5: a few degrees). @source gearboxes/dog-shape */
 const BACK_CUT_DEG = 3;
 /**
  * Time with no drive on a flat upshift: the ignition cut while the drum turns and the dogs go in, s (gearbox plan: 0.06
  * s with the cut; research §5: Hewland's illustrative 58 ms).
+ * @source gearboxes/dog-shape
  */
 export const DOG_SHIFT_S = 0.06;
 

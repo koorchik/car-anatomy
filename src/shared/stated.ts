@@ -30,3 +30,7 @@ export const statedOf = (all: Readonly<Record<string, Stated>>, id: string): Sta
 
 /** The sources in one row, for a page that does not tell the two kinds apart. */
 export const allSources = ({ sources, secondary }: Pick<Stated, 'sources' | 'secondary'>): readonly Source[] => [...sources, ...secondary];
+
+/** One row for a page that stands on several records: each source once, in the order of the records. */
+export const sourcesOf = (...records: readonly Stated[]): readonly Source[] =>
+  [...new Map(records.flatMap(allSources).map((source) => [JSON.stringify(source), source])).values()];

@@ -39,11 +39,12 @@ export interface PageSoundFrame {
   dt: number;
 }
 
+/** @source sound/numerics */
 export const MOTORS = 2;
-/** The meshes of MotorTones; the constant of motor-sound.ts would bring the gears' geometry into the worklet. */
+/** The meshes of MotorTones; the constant of motor-sound.ts would bring the gears' geometry into the worklet. @source sound/numerics */
 const MOTOR_MESHES = 2;
 
-/** Multiples of the electrical frequency and their amplitudes, scaled to unit RMS below (motor-sound.ts) [estimates]. */
+/** Multiples of the electrical frequency and their amplitudes, scaled to unit RMS below (motor-sound.ts) [estimates]. @source sound/motor-orders */
 export const ELECTRIC_TONES: ReadonlyArray<readonly [number, number]> = [
   [1, 0.6],
   [2, 1],
@@ -51,33 +52,38 @@ export const ELECTRIC_TONES: ReadonlyArray<readonly [number, number]> = [
 ];
 const TONES_RMS = Math.sqrt(ELECTRIC_TONES.reduce((sum, [, a]) => sum + (a * a) / 2, 0));
 
-/** The motors and the knock at each listening position: both come through the car's own metal [estimates]. */
+/** The motors and the knock at each listening position: both come through the car's own metal [estimates]. @source sound/page-mix */
 const MOTORS_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.8, cabin: 0.6 };
+/** @source sound/page-mix */
 const LASH_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.7, cabin: 0.9 };
-/** The knock over its level in the car's drive: here no engine stands beside it [estimate]. */
+/** The knock over its level in the car's drive: here no engine stands beside it [estimate]. @source sound/page-mix */
 const LASH_GAIN = 3;
-/** The page's whole level: a burnout of two wheels about as loud here as with the engine in the car's drive [estimate]. */
+/** The page's whole level: a burnout of two wheels about as loud here as with the engine in the car's drive [estimate]. @source sound/page-mix */
 const PAGE_GAIN = 1.6;
 
-/** Samples between two moves of the voices' controls. */
+/** Samples between two moves of the voices' controls. @source sound/numerics */
 const CONTROL = 16;
-/** A frame stands for its own time within these, s. */
+/** A frame stands for its own time within these, s. @source sound/numerics */
 const FRAME_S: readonly [number, number] = [1 / 240, 1 / 10];
-/** Without a frame for this long the voice fades, over the second time, s. */
+/** Without a frame for this long the voice fades, over the second time, s. @source sound/numerics */
 const STALE_S = 0.25;
+/** @source sound/numerics */
 const FADE_S = 0.1;
-/** The levels follow their controls, and the listener walks, within these, s. */
+/** The levels follow their controls, and the listener walks, within these, s. @source sound/numerics */
 const LEVEL_S = 0.003;
+/** @source sound/numerics */
 const LISTEN_S = 0.05;
 const TAU = 2 * Math.PI;
 
 // The controls, one after another in one array: four slip powers and four slip speeds, then for each motor the
 // electrical frequency and its level and for each mesh the tooth frequency, the shaft's and the level.
+/** @source sound/numerics */
 const WHEELS = 4;
 const MOTOR_AT0 = 2 * WHEELS;
 const PER_MOTOR = 2 + 3 * MOTOR_MESHES;
 const CONTROLS = MOTOR_AT0 + MOTORS * PER_MOTOR;
 
+/** @source sound/page-mix */
 export class PageVoice {
   private readonly fs: number;
   private readonly tyres: TyreVoice;

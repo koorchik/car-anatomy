@@ -84,7 +84,7 @@ export const pathRoads = (e: PathEvents): WheelPaths => ({
   right: e.right.length > 0 ? new EventRoad(e.right) : null,
 });
 
-/** The ramp of the ramp travel index, rad: 20° (docs/research/drivetrains.md, 6.9). */
+/** The ramp of the ramp travel index, rad: 20° (docs/research/drivetrains.md, 6.9). @source suspension/ramp-index */
 export const RAMP_RAD = (20 * Math.PI) / 180;
 
 /** A ramp under the wheels of one side from `atM`, with its top `heightM` up; the other side stays on the flat. */
@@ -93,7 +93,8 @@ export function rampPaths(atM: number, o: { side?: 'left' | 'right'; angleRad?: 
   return o.side === 'right' ? { left: [], right: ramp } : { left: ramp, right: [] };
 }
 
-/** The ditch of the scenes, square across its own axis [our choice]: its width and depth, m, and its banks, rad. */
+/** The ditch of the scenes, square across its own axis [our choice]: its width and depth, m, and its banks, rad.
+ *  @source suspension/obstacles */
 export const DITCH = Object.freeze({ widthM: 0.8, depthM: 0.25, bankRad: (35 * Math.PI) / 180 });
 
 /**
@@ -130,35 +131,40 @@ export function diagonalDitchPaths(atM: number, wheelbaseM: number, trackM: numb
 
 export type RoadClass = 'A' | 'B' | 'C' | 'D';
 
-/** G_d(n0) of each class, geometric mean of the class, m³ (Ribeiro & Cunha 2026, table of ISO 8608 classes). */
+/** G_d(n0) of each class, geometric mean of the class, m³ (Ribeiro & Cunha 2026, table of ISO 8608 classes).
+ *  @source suspension/road-iso8608 */
 export const ISO_8608_CLASSES: Record<RoadClass, number> = { A: 16e-6, B: 64e-6, C: 256e-6, D: 1024e-6 };
-/** Reference spatial frequency, cycle/m. */
+/** Reference spatial frequency, cycle/m. @source suspension/road-iso8608 */
 export const ISO_8608_N0 = 0.1;
 /**
  * Spatial frequency band of the generated road, cycle/m (91 m to 0.35 m wavelengths): the range over which ISO 8608
  * fits its straight line to a measured spectrum, as Bogsjö (2007, Paper A) quotes it; the standard itself not read.
+ * @source suspension/road-band
  */
 export const ISO_8608_BAND: readonly [number, number] = [0.011, 2.83];
 /**
  * Bogsjö's coherence parameter ρ: fitted 3.1–5.5 on the six roads his Paper E plots (figure 3); 3.6 is their median.
  * A larger ρ makes the two tracks part sooner, and the road rolls the car more.
+ * @source suspension/road-coherence
  */
 export const TRACK_COHERENCE_RHO = 3.6;
 
-/** Coherence |G_LR|/G of two wheel tracks `trackM` apart at spatial frequency n, cycle/m (Bogsjö 2007). */
+/** Coherence |G_LR|/G of two wheel tracks `trackM` apart at spatial frequency n, cycle/m (Bogsjö 2007).
+ *  @source suspension/road-coherence */
 export const trackCoherence = (n: number, trackM: number, rho: number = TRACK_COHERENCE_RHO): number =>
   Math.exp(-rho * trackM * n);
-/** Cosines in the sum (suspensions plan, the road). */
+/** Cosines in the sum (suspensions plan, the road). @source suspension/road-iso8608 */
 export const ISO_8608_WAVES = 400;
 
-/** One-sided displacement PSD of a road of `gd0` = G_d(n0) at spatial frequency n, m³. */
+/** One-sided displacement PSD of a road of `gd0` = G_d(n0) at spatial frequency n, m³. @source suspension/road-iso8608 */
 export const roadPsd = (gd0: number, n: number): number => gd0 * (ISO_8608_N0 / n) ** 2;
 
-/** Height variance of the band [n1, n2] of a road of `gd0`, m²: ∫G_d dn. */
+/** Height variance of the band [n1, n2] of a road of `gd0`, m²: ∫G_d dn. @source suspension/road-iso8608 */
 export const roadVariance = (gd0: number, band: readonly [number, number] = ISO_8608_BAND): number =>
   gd0 * ISO_8608_N0 * ISO_8608_N0 * (1 / band[0] - 1 / band[1]);
 
-/** A fixed sequence of numbers in [0, 1) for a seed (mulberry32), so a seed always gives the same road. */
+/** A fixed sequence of numbers in [0, 1) for a seed (mulberry32), so a seed always gives the same road.
+ *  @source suspension/numerics */
 export function seededRandom(seed: number): () => number {
   let s = seed >>> 0;
   return () => {
@@ -185,7 +191,8 @@ export interface Iso8608Options {
   trackM?: number;
 }
 
-/** A random road of an ISO 8608 class. The same class, seed and side give the same road. */
+/** A random road of an ISO 8608 class. The same class, seed and side give the same road.
+ *  @source suspension/road-iso8608 */
 export class Iso8608Road implements RoadProfile {
   /** G_d(n0), m³. */
   readonly gd0: number;
@@ -285,9 +292,10 @@ export class Iso8608Road implements RoadProfile {
 
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Grid step of the buffer, m. */
+/** Grid step of the buffer, m. @source suspension/numerics */
 export const ROAD_STEP_M = 0.005;
-/** Nodes per segment (20 m); a segment holds one more so it closes on the next one's first node. */
+/** Nodes per segment (20 m); a segment holds one more so it closes on the next one's first node.
+ *  @source suspension/numerics */
 export const SEGMENT_NODES = 4000;
 export const SEGMENT_M = SEGMENT_NODES * ROAD_STEP_M;
 
@@ -305,6 +313,7 @@ function windows(radiusM: number, patchM: number): { m: number; a: number; sq: F
 /**
  * Enveloped height at grid node i (x = i·5 mm), computed directly from the profile. The reference the buffer is tested
  * against, and a slow path for one-off reads.
+ * @source suspension/road-envelope
  */
 export function envelopeAtNode(profile: RoadProfile, i: number, radiusM: number, patchM: number): number {
   const { m, a, sq } = windows(radiusM, patchM);
@@ -325,7 +334,7 @@ interface Segment {
   data: Float32Array;
 }
 
-/** Enveloped road for one wheel radius and patch length, segment by segment. */
+/** Enveloped road for one wheel radius and patch length, segment by segment. @source suspension/road-envelope */
 export class RoadBuffer {
   readonly profile: RoadProfile;
   readonly radiusM: number;

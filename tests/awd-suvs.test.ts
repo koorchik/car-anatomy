@@ -60,7 +60,8 @@ describe('the gearboxes', () => {
     // give the three decimals Audi prints beside them.
     if (id === MACAN) expect(ratios.map((r) => r.toFixed(2)), id).toEqual(published.ratios.map((r) => r!.toFixed(2)));
     if (id === Q5_8R) published.ratios.forEach((r, i) => expect(Math.abs(ratios[i]! - r!), `gear ${i + 1}`).toBeLessThan(0.000501));
-    expect(unverified.includes('teeth')).toBe(id !== Q5_8R);
+    // No module of theirs is read from a document.
+    expect(unverified).toContain('layout.desc.speeds[0].module');
     expect(verifyNote).toMatch(/реконструкц/i);
   });
 
@@ -112,7 +113,8 @@ describe('the records', () => {
     // Audi's service programme gives the Q5's: "VTK080 = Coupling with 800 Nm coupling torque".
     expect(lineOf(Q5_FY).link).toMatchObject({ coupling: { maxNm: 800 } });
     expect(lineOf(Q5_FY).unverified).not.toContain('link.coupling.maxNm');
-    expect(carById(Q5_8R)!.unverified).toEqual(expect.arrayContaining(['roadLoad', 'body.frontShare', 'dimensions.profile']));
+    // The EPA's row is there, but it is the American car's with another gearbox.
+    expect(carById(Q5_8R)!.unverified).toEqual(expect.arrayContaining(['roadLoad.a', 'roadLoad.b', 'roadLoad.c', 'body.frontShare', 'dimensions.profile']));
   });
 
   it('the Macan stands on its 20-inch set, was measured on the 19-inch one, and has both of Porsche’s times', () => {

@@ -17,6 +17,7 @@
 // distance, 0.37 m over the road: the lowest point of the car, 280 mm up, is then under the case.
 
 import type { Driveline, DrivenAxle } from '../../drivetrain/driveline-record.ts';
+import { statedDriveline } from './link-stated.ts';
 
 const axle = (shaft: DrivenAxle['shaft'], lock: boolean): DrivenAxle => ({
   finalDrive: { ratio: 4.125, teeth: null, kind: 'spiral-bevel' },
@@ -49,21 +50,5 @@ export const LUAZ_969M: Driveline = {
       ],
     },
   },
-  sources: [
-    'https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m',
-    'https://ride-classic.com/library/instrukciya-luaz-969m',
-    'https://ride-classic.com/sites/default/files/books/2020-09/3a3968m.pdf',
-  ],
-  unverified: [
-    'front.finalDrive.teeth',
-    'rear.finalDrive.teeth',
-    'front.shaft',
-    'rear.shaft',
-    'front.halfshaft',
-    'rear.halfshaft',
-    'clutch.innerMm',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-  ],
+  ...statedDriveline('luaz-969m'),
 };

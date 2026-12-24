@@ -7,13 +7,15 @@ import type { BreathingCurve, SuperchargerKind, SystemsSpec } from '../engine/sy
 import { interpolate } from '../engine/valve-control.ts';
 import { litresPerRev, strokeM, turboCountOf } from './size.ts';
 
+/** @source lubrication/standard-atmosphere */
 const P_ATM = 101325;
+/** @source lubrication/standard-atmosphere */
 const R_AIR = 287;
-/** Volumetric efficiency where the power model has not run: the catalogue pages (estimate). The designer brings its own. */
+/** Volumetric efficiency where the power model has not run: the catalogue pages (estimate). The designer brings its own. @source lubrication/filling */
 export const VE = 0.85;
-/** Fuel per cycle while the starter turns the engine, times the running amount (estimate: the start enrichment). */
+/** Fuel per cycle while the starter turns the engine, times the running amount (estimate: the start enrichment). @source lubrication/crank-enrichment */
 export const CRANK_ENRICHMENT = 2;
-/** The outside air, C: the designer's 298 K. */
+/** The outside air, C: the designer's 298 K. @source lubrication/ambient-air */
 export const AMBIENT_C = T_ATM - 273;
 
 export interface AirParams {
@@ -81,7 +83,7 @@ export const newAirState = (): AirState => ({ airGs: 0, fuelGs: 0, fuelKw: 0, pr
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-/** Writes the state into `out`. Allocates nothing. */
+/** Writes the state into `out`. Allocates nothing. @source lubrication/air-flow, lubrication/part-throttle */
 export function airStep(p: AirParams, input: AirInput, out: AirState): void {
   const load = clamp(input.load, 0, 1);
   const fill = p.diesel ? 1 : 0.15 + 0.85 * load;

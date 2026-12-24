@@ -3,9 +3,10 @@
 import { CrankDegrees, CrankRpm, Degrees, JoulesPerKg, KelvinAbsolute, Metres, Pascals } from '../shared/units.ts';
 import type { Cylinder, Diesel, Injection, Operating, Petrol } from './cylinder.ts';
 
+/** @source combustion/reference-fuels */
 export const PETROL: Petrol = { airPerFuel: 14.6, heat: JoulesPerKg(43e6), vapourR: 77 };
 
-/** A square 0.5 L cylinder with four valves, usual for a two-litre four [ours]: MIT's lectures give no dimensions. */
+/** A square 0.5 L cylinder with four valves, usual for a two-litre four [ours]: MIT's lectures give no dimensions. @source combustion/reference-mit */
 export const SQUARE_HALF_LITRE: Cylinder = {
   bore: Metres(0.086),
   stroke: Metres(0.086),
@@ -17,6 +18,7 @@ export const SQUARE_HALF_LITRE: Cylinder = {
   exhaust: { count: 2, diameter: Metres(0.028), lift: Metres(0.009), opens: CrankDegrees(130), closes: CrankDegrees(370) },
 };
 
+/** @source combustion/reference-mit */
 export const FULL_THROTTLE: Operating = {
   speed: CrankRpm(3000),
   intakePressure: Pascals(1e5),
@@ -27,7 +29,7 @@ export const FULL_THROTTLE: Operating = {
   fuel: PETROL,
 };
 
-/** Middling speed and part throttle, for the burn durations of MIT 2.61, lecture 9. The manifold pressure is ours. */
+/** Middling speed and part throttle, for the burn durations of MIT 2.61, lecture 9; the point is that of its curves. @source combustion/reference-mit */
 export const PART_THROTTLE: Operating = {
   ...FULL_THROTTLE,
   speed: CrankRpm(1500),
@@ -39,6 +41,7 @@ export const PART_THROTTLE: Operating = {
 /**
  * Jaguar's AJ133 5.0 V8: bore, stroke, rod and compression from Conway's table 3.6. Its valve timing varies and is not
  * given, so inlet closing at 40° after BDC, the valves and the roof are ours.
+ * @source combustion/reference-aj133
  */
 export const AJ133: Cylinder = {
   bore: Metres(0.0925),
@@ -51,7 +54,7 @@ export const AJ133: Cylinder = {
   exhaust: { count: 2, diameter: Metres(0.03), lift: Metres(0.009), opens: CrankDegrees(130), closes: CrankDegrees(372) },
 };
 
-/** Conway's figure 4.25: 1500 rpm, equivalence ratio 1.25, 1.0 bar and 309 K at inlet closing. The residual is ours. */
+/** Conway's figure 4.25: 1500 rpm, equivalence ratio 1.25, 1.0 bar and 309 K at inlet closing. The residual is ours. @source combustion/reference-aj133 */
 export const AJ133_FIRED: Operating = {
   speed: CrankRpm(1500),
   intakePressure: Pascals(1e5),
@@ -67,24 +70,27 @@ export const AJ133_FIRED: Operating = {
  * Sandia's direct-injection research engine at the knock limit on RON 98 petrol, compression 12, 1400 rpm and air of 30 °C
  * (SAE 2017-01-0662, figure 4): the inlet pressure, bar, and where half of the charge has burnt, ° after TDC [read off]. The
  * valves are those of the square half litre.
+ * @source combustion/reference-sandia
  */
 export const SANDIA: readonly { pressure: number; ca50: number }[] = [
   { pressure: 0.8, ca50: 18 },
   { pressure: 1, ca50: 26 },
   { pressure: 1.1, ca50: 29 },
 ];
+/** @source combustion/reference-sandia */
 export const sandiaAt = (bar: number): { cylinder: Cylinder; operating: Operating } => ({
   cylinder: { ...SQUARE_HALF_LITRE, bore: Metres(0.086), stroke: Metres(0.0951), rod: Metres(0.166), compression: 12 },
   operating: { ...FULL_THROTTLE, speed: CrankRpm(1400), intakePressure: Pascals(bar * 1e5), intakeTemperature: KelvinAbsolute(303), exhaustPressure: Pascals(1.05e5) },
 });
 
-/** Cetane 51 is the least EN 590 allows; heat and air as fuels.ts of the designer has them. */
+/** Cetane 51 is the least EN 590 allows; heat and air as fuels.ts of the designer has them. @source combustion/reference-fuels */
 export const DIESEL: Diesel = { airPerFuel: 14.5, heat: JoulesPerKg(42.7e6), cetane: 51 };
 
 /**
  * Fiat's F1A 2.3 L four, whose pressures and burn rates the Politecnico di Torino's thesis draws (Polito). That one gives no
  * dimensions: bore, stroke, rod and compression are the Euro 6 F1A's, from another thesis of the same university
  * (Polito-2021 in docs/in-cylinder-model.md). Valves and their timing are ours.
+ * @source combustion/reference-f1a
  */
 export const F1A: Cylinder = {
   bore: Metres(0.088),
@@ -107,7 +113,7 @@ export interface DieselPoint {
   operating: Operating;
 }
 
-/** Intake pressure in bar; the exhaust's stands a little over it, as before a turbine. */
+/** Intake pressure in bar; the exhaust's stands a little over it, as before a turbine. @source combustion/reference-f1a */
 const point = (name: string, figure: number, burnRate: number, peak: number, speed: number, intake: number, lambda: number, injection: Injection): DieselPoint => ({
   name,
   figure,
@@ -134,6 +140,7 @@ const injection = (start: number, duration: number, pilotStart: number, pilotDur
  * The injections are measured on the drawn injection rate: the main one starts at half its height and lasts what its area
  * and height give, and what comes before it, one pilot or two, is one pilot here. Boost and λ are not in the thesis: ours,
  * usual for such an engine at that load. Boost hardly moves the angle of the peak, 10 % of λ move it by 1°.
+ * @source combustion/reference-f1a
  */
 export const F1A_POINTS: readonly DieselPoint[] = [
   point('2500 rpm, high load', 45, 0.037, 12, 2500, 2.3, 1.4, injection(-4.9, 27.9, -15.5, 1.1, 0.02)),
@@ -143,13 +150,14 @@ export const F1A_POINTS: readonly DieselPoint[] = [
 /**
  * Two more of its points, which nothing was fitted to. At low load the angle is that of the second hump, the fire's: the
  * measured pressure is a little higher at TDC, before it.
+ * @source combustion/reference-f1a
  */
 export const F1A_UNSEEN: readonly DieselPoint[] = [
   point('2500 rpm, middle load', 43, 0.042, 14, 2500, 1.9, 1.8, injection(-1.9, 18.5, -12.4, 1.1, 0.05)),
   point('2500 rpm, low load', 47, 0.07, 14, 2500, 1.3, 3, injection(2.3, 8.7, -8.6, 1.2, 0.14)),
 ];
 
-/** The F1A without boost or a pilot at 2000 rpm: for what compression and the amount of fuel change. */
+/** The F1A without boost or a pilot at 2000 rpm: for what compression and the amount of fuel change. @source combustion/reference-f1a */
 export const F1A_PLAIN: Operating = {
   ...F1A_POINTS[0]!.operating,
   speed: CrankRpm(2000),

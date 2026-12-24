@@ -1,4 +1,4 @@
-{"searched":["powerRpm","design.rpmLimit","design.fuel","design.fuelSystem","design.blockMaterial"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"searched":["powerRpm","design.rpmLimit","design.fuel","systems.fuelSystem","design.blockMaterial"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
 {"searched":["firing.order"],"read":"2026-12-23","note":"Agrees with the site in all of these, but it is an enthusiasts' transcription, not first-hand.","near":["audi/audi-ur-quattro-10v-wr-and-mb-engines"]}
 {"field":["design.bore","design.stroke"],"found":[79.5,86.4],"unit":"mm","doc":"catalogues/audi-quattro-ur-guide-occasion","quote":"Alésage x Course (mm): 79,5 x 86,4 / 81 x 86,4","verdict":"weak","was":[79.5,86.4],"read":"2026-12-23"}
 {"field":"powerHp","found":200,"unit":"PS","doc":"catalogues/audi-quattro-ur-guide-occasion","quote":"/ 160 ch) et GV (1984-1988 / 200 ch). La production de la 20v n'a","verdict":"weak","was":200,"read":"2026-12-23"}
@@ -6,3 +6,7 @@
 {"field":"torqueRpm","found":3500,"unit":"rpm","doc":"encyclopedia/en-audi-quattro","quote":"(200 PS; 197 hp) and torque of 285 N⋅m (210 lbf⋅ft) at 3,500 rpm, propelling the Quattro from","verdict":"weak","was":3500,"read":"2026-12-23"}
 {"field":"design.compression","found":7,"unit":":1","doc":"catalogues/audi-quattro-ur-guide-occasion","quote":"Le taux de compression est de 7:1.L'Audi quattro devient","verdict":"weak","was":7,"read":"2026-12-23"}
 {"field":"design.boostBar","found":0.85,"unit":"bar","doc":"catalogues/audi-quattro-ur-guide-occasion","quote":"Bosh K-Jetronic + turbo KKK 26 (0,85 bar) avec échangeur air/air / Bosch","verdict":"weak","was":0.85,"read":"2026-12-23"}
+{"field":"years","found":"1980-1987","doc":"encyclopedia/en-audi-quattro","quote":"| engine: list |2.1 L SOHC 10v I5 (turbo) (1980–1987) |2.2 L SOHC 10v I5 (turbo) (1987–1989)","verdict":"weak","was":"1980-1987","read":"2026-12-24"}
+{"field":"engineCode","found":"WR","doc":"catalogues/audi-quattro-ur-guide-occasion","quote":"des Rallye ! Fabrication à la main Moteur WR brutal ! Performances C&ocirc;te basse (sauf","verdict":"weak","was":"WR","read":"2026-12-24"}
+{"field":"design.valvetrain","found":"sohc","doc":"encyclopedia/en-audi-quattro","quote":"engine, all-wheel drive | engine: list |2.1 L SOHC 10v I5 (turbo) (1980–1987) |2.2 L SOHC 10v I5","verdict":"weak","was":"sohc","read":"2026-12-24"}
+{"field":"design.directInjection","found":false,"doc":"catalogues/audi-quattro-ur-guide-occasion","quote":"porte-à-faux Alimentation: injection Bosh K-Jetronic + turbo KKK 26 (0,85 bar) avec échangeur","verdict":"weak","was":false,"read":"2026-12-24"}

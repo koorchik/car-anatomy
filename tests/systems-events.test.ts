@@ -191,6 +191,18 @@ describe('injection', () => {
     expect(sweep(model, input(direct, { rpm: 1500, load: 0.3, engineC: 25 }), 'piloting')[0]).toEqual([]);
   });
 
+  it('the high-pressure pump makes one stroke for each cylinder it feeds, up to four', () => {
+    const strokes = (e: Engine): number => {
+      const model = new FuelModel(e, systemsOf(e.spec));
+      const lift = Array.from({ length: 720 }, (_, deg) => model.step(input(e, { theta: deg, advance: 1 })).plunger);
+      return lift.filter((v, i) => v > lift[(i + 719) % 720]! && v >= lift[(i + 1) % 720]!).length;
+    };
+    expect(strokes(direct)).toBe(4);
+    // Each bank of the Coyote has a pump of its own.
+    expect(strokes(buildEngine(engineById('v8-cross/mustang-gt-coyote-50')!))).toBe(4);
+    expect(strokes(buildEngine(engineById('i3/bmw-i8-15')!))).toBe(3);
+  });
+
   it('a plunger pump injects into the chamber with no rail and no second shot: Mercedes W196 of 1954', () => {
     const w196 = buildEngine(engineById('i8/mercedes-w196')!);
     const s = systemsOf(w196.spec);

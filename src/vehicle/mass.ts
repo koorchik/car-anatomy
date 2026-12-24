@@ -3,7 +3,8 @@
 
 import type { CarBody } from './car.ts';
 
-/** What the EU mass in running order counts for the driver, and what drivingMassKg adds to the other bases, kg. */
+/** What the EU mass in running order counts for the driver, and what drivingMassKg adds to the other bases, kg.
+ * @source vehicle/driver-mass */
 export const DRIVER_KG = 75;
 
 /** The car with one driver aboard, kg: what the lap, the road load and the chassis carry. */

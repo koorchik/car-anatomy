@@ -33,6 +33,8 @@ import { axleGeometry, axleStiffnessNm } from '../../suspension-designer/geometr
 import { designCorner, figuresDesign, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { typicalAxleWith } from '../../suspension-designer/tyre-fit.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/suspensions.ts';
 
 /** The page's own car: the designer's 'pushrod-racer' preset (its numbers, illustrative). */
 export const TYPICAL_PUSHROD: ChassisDesign = Object.freeze(
@@ -85,14 +87,7 @@ const F1_2022: PageCar = {
     t('Передня й задня підвіски мають працювати незалежно: заборонено віддалені допоміжні пружини й амортизатори з гідравлічним керуванням, які ставили, наприклад, у бокові понтони. Усе, що тримає кожен кінець авто, — коромисло, амортизатор підйому, третя пружина, торсіони, стабілізатор — має стояти у своїй зоні.'),
     t('Притискної сили модель не має, тож її межа в повороті й гальмівний шлях цього авто — лише самі шини. Справжнє на швидкості тримає значно більше.'),
   ],
-  sources: [
-    'https://en.wikipedia.org/wiki/Formula_One_car',
-    'https://en.wikipedia.org/wiki/2025_Formula_One_World_Championship',
-    'https://www.formula1.com/en/latest/article/tech-tuesday-the-banned-features-that-will-make-a-big-impact-on-2022s-wheel.1DLBALUtPidndI4E8TziHQ',
-    'https://the-race.com/formula-1/gary-anderson-2022-f1-rules-give-teams-a-suspension-headache/',
-    'https://www.fia.com/sites/default/files/fia_2022_formula_1_technical_regulations_-_issue_13_-_2022-08-16.pdf',
-  ],
-  unverified: ['cgHeightMm', 'wheelbaseMm', 'trackMmF', 'trackMmR', 'tyre size', 'springNmmF', 'thirdSpringNmmF'],
+  ...statedOf(STATED, 'pushrod/formula-1-2022'),
 };
 
 export const PUSHROD_PAGE: SuspensionPage = {

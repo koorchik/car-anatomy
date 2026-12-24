@@ -251,6 +251,7 @@ export function calibrateRoadLoad(cars: readonly CarRecord[] = CAR_LIST): Calibr
     '// docs/vehicle-model.md.',
     "import type { RoadLoadTrim } from './road-load.ts';",
     '',
+    '/** @source vehicle/road-load-trim */',
     'export const ROAD_LOAD_TRIM: RoadLoadTrim = {',
     `  kEpa: ${trim.kEpa},`,
     `  rolling: { aPerKg: ${trim.rolling.aPerKg}, bPerKg: ${trim.rolling.bPerKg} },`,

@@ -2,6 +2,8 @@
 // the tooth form of ISO 6336, the clutch in every gear and its heat, the clutch disc the synchroniser turns, and what
 // the page says about each. Every test states the physical or sourced fact behind the figure.
 import { describe, expect, it } from 'vitest';
+import { originsOf } from '../scripts/sources/figures.ts';
+import { documents } from '../scripts/sources/register.ts';
 import { discInertia } from '../src/drivetrain/elements.ts';
 import { gearGeometry, pairGeometry, type GearShape } from '../src/drivetrain/gear-geometry.ts';
 import { CONE_TEST_LIMITS, selfLocking } from '../src/drivetrain/synchro-math.ts';
@@ -19,7 +21,6 @@ import { bendingStress, contactStress, ENDURANCE_LOAD, startsAt } from '../src/g
 import { toothFormFactor } from '../src/gearbox-designer/tooth-form.ts';
 import { faceFor } from '../src/gearbox-designer/to-spec.ts';
 import { clampToHold, clutchInputInertia, designVehicle } from '../src/gearbox-designer/vehicle.ts';
-import { ALL_GEARBOXES } from '../src/data/gearboxes.ts';
 
 const own = resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN);
 const copies = catalogueGearboxPresets();
@@ -347,12 +348,18 @@ describe('the top speed', () => {
 });
 
 describe('the facts in the data', () => {
+  const docs = new Map(documents().map((d) => [d.id, d]));
   it('no copied gearbox claims measured widths, and only those whose maker prints them claim their teeth, as the page\'s notes say', () => {
-    const records = copies.map((c) => ALL_GEARBOXES.find((r) => r.id === c.design.factory!.gearbox)!);
-    for (const r of records) expect(r.unverified, r.id).toContain('faceWidth');
     // BMW's homologation form of the M3 and Audi's workshop manual of the first Q5.
-    const own = records.filter((r) => !r.unverified.includes('teeth')).map((r) => r.id);
-    expect([...new Set(own)].filter((id) => id !== 'manual-rwd' && id !== 'audi-0b5')).toEqual([]);
-    expect(own).toContain('manual-rwd');
+    const printed = new Set(['manual-rwd', 'audi-0b5']);
+    for (const c of copies) {
+      const record = c.design.factory!.gearbox;
+      const origins = [...originsOf(`gearboxes/${record}`, docs)].filter(([figure]) => figure.path.startsWith('layout.desc.speeds'));
+      const read = (field: string): string[] =>
+        origins.filter(([figure, origin]) => figure.path.endsWith(field) && (origin.state === 'source' || origin.state === 'weak source')).map(([figure]) => figure.path);
+      expect(origins.some(([figure]) => figure.path.endsWith('.teeth')), c.id).toBe(true);
+      expect(read('.faceWidth'), c.id).toEqual([]);
+      expect(read('.teeth').length > 0, c.id).toBe(printed.has(record));
+    }
   });
 });

@@ -318,7 +318,7 @@ describe('what is said of the runs', () => {
     expect(estimateLines(RIVALS).join('\n')).toMatch(/блок керування стискає муфту.*наша оцінка/);
     // A figure no maker's paper gives says so.
     expect(otherLines(Q5S).join('\n')).toContain('не від виробника');
-    for (const [id, { sources, unverified }] of Object.entries(PAIR_EXTRAS)) expect(sources.length > 0 || unverified.includes('steeringRatio'), id).toBe(true);
+    for (const [id, { sources, secondary, unverified }] of Object.entries(PAIR_EXTRAS)) expect(sources.length + secondary.length > 0 && unverified.length === 0, id).toBe(true);
   });
 
   it('goes by steps, and only a pair with a swap has the step of the tyres', () => {

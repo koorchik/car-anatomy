@@ -19,16 +19,17 @@ export interface Knock {
   amplitude: Pascals;
 }
 
-/** Less than this left when the delay is over is not counted as knock [estimate: with it the limit comes within 3 to 6° of a measured engine's]. */
+/** Less than this left when the delay is over is not counted as knock [estimate: with it the limit comes within 3 to 6° of a measured engine's]. @source combustion/knock-share */
 export const KNOCK_SHARE = 0.05;
-/** The octane numbers the delay's formula was checked for (Conway). Outside them a fuel's number is an effective one. */
+/** The octane numbers the delay's formula was checked for (Conway). Outside them a fuel's number is an effective one. @source combustion/knock-delay */
 export const OCTANE_CHECKED = [80, 100] as const;
 
+/** @source combustion/knock-delay */
 const PA_PER_ATM = 101325;
-/** First root of J₁′: the gas swings from one side of the bore to the other. */
+/** First root of J₁′: the gas swings from one side of the bore to the other. @source combustion/knock-ring */
 const FIRST_MODE = 1.841;
 
-/** Douaud and Eyzat's delay of the fresh charge at a steady pressure and temperature. */
+/** Douaud and Eyzat's delay of the fresh charge at a steady pressure and temperature. @source combustion/knock-delay */
 export const ignitionDelay = (octane: number, p: Pascals, t: KelvinAbsolute): Milliseconds =>
   (17.68 * (octane / 100) ** 3.402 * (p / PA_PER_ATM) ** -1.7 * Math.exp(3800 / t)) as Milliseconds;
 

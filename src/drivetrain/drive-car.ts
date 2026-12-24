@@ -97,6 +97,8 @@ export interface DriveCar {
   /** What the solver needs to drive it (stage K2b); absent, the car can be shown but not driven. */
   dynamics?: DrivelineDynamics;
   sources: readonly Source[];
+  /** Press, catalogues and encyclopaedias, apart from the makers' own documents. */
+  secondary?: readonly Source[];
   /** Field paths not confirmed against a source. */
-  unverified: string[];
+  unverified: readonly string[];
 }

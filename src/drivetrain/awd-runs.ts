@@ -33,9 +33,9 @@ import { LOCKED } from './solver.ts';
 
 const RPM = 30 / Math.PI;
 const KMH = 3.6;
-/** Below this road speed the driver allows the slip of this speed, m/s (runs.ts). */
+/** Below this road speed the driver allows the slip of this speed, m/s (runs.ts). @source drivetrains/awd-launch */
 const SLIP_SPEED = 3;
-/** Above the limit the electronics cut the torque to nothing over this much speed, m/s [estimate]. */
+/** Above the limit the electronics cut the torque to nothing over this much speed, m/s [estimate]. @source drivetrains/awd-launch */
 const LIMITER_BAND = 0.2;
 const WHEELS4: readonly number[] = [FL, FR, RL, RR];
 
@@ -71,7 +71,7 @@ const axleEfficiency = (ad: AwdDrive): number => {
   return s * ad.front.efficiency + (1 - s) * ad.rear.efficiency;
 };
 
-/** Steps of the core between the yields of awdRunSteps: a few milliseconds of work. */
+/** Steps of the core between the yields of awdRunSteps: a few milliseconds of work. @source drivetrains/numerics */
 const RUN_SLICE = 250;
 
 /** The standing start and the run on to `maxS`, by the whole core on the longitudinal chassis. */
@@ -83,7 +83,7 @@ export function awdDynamicRun(ad: AwdDrive, o: AwdRunOptions = {}): AwdRunResult
   }
 }
 
-/** awdDynamicRun in portions, for a page that spreads it over frames; the figures do not depend on where it stops. */
+/** awdDynamicRun in portions, for a page that spreads it over frames; the figures do not depend on where it stops. @source drivetrains/awd-launch */
 export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<void, AwdRunResult, void> {
   const veh = awdVehicle(ad);
   const s = veh.solver;

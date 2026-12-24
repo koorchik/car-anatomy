@@ -1,1 +1,5 @@
 {"searched":["turning.kind"],"read":"2026-12-23","note":"No document opened says whether the figure is kerb to kerb. No BMW manual opened."}
+{"field":["front.layout","rear.layout"],"found":["MacPherson-Federbeine, Querlenker","Schräglenker"],"doc":"press/bmw-m3-e30-1987-der-beste-bmw-jemals-technische-daten-2022","quote":"Querlenkern / Schräglenkern","verdict":"confirms","was":["macpherson","semi-trailing"],"read":"2026-12-23"}
+{"field":"turning.m","found":11,"unit":"m","doc":"press/bmw-m3-e30-1987-der-beste-bmw-jemals-technische-daten-2022","quote":"10,9 / 11,0 m","verdict":"confirms","read":"2026-12-23","note":"To the left and to the right; the larger is taken."}
+{"field":"steering.ratioCentre","found":19.6,"doc":"press/bmw-m3-e30-1987-der-beste-bmw-jemals-technische-daten-2022","quote":"19,6:1","verdict":"confirms","read":"2026-12-23"}
+{"field":["antiRollBars.front","antiRollBars.rear"],"found":[true,true],"doc":"press/bmw-m3-e30-1987-der-beste-bmw-jemals-technische-daten-2022","quote":"Stabilisatoren … ja / ja","verdict":"confirms","read":"2026-12-23"}

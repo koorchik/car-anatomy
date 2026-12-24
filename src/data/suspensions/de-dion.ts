@@ -16,13 +16,15 @@
 //   centre bearing on the subframe and two bar links that meet in the middle of a crossmember, a layout the designer
 //   does not have. NHTSA's side-impact test of a 2008 car: 43.0 % of the weight in front, 155/60 R15 and 175/55 R15
 //   tyres. The centre of mass is derived from NHTSA's static stability factor of 1.16 (2011 and 2012 cars): h = track /
-//   (2·SSF), 0.58 m to a centimetre (cg-height.ts); in what load NHTSA rates the car was not read, so it stays marked.
+//   (2·SSF), 0.58 m to a centimetre (cg-height.ts); in what load NHTSA rates the car was not read, and the register says so.
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, independentTwin, TYPICAL_DE_DION, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { CG_CLASS_M, ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/suspensions.ts';
 
 const ALFA_75: PageCar = {
   link: suspensionCarLink('de-dion', 'alfa-romeo-75')!,
@@ -45,8 +47,7 @@ const ALFA_75: PageCar = {
     t('Ззаду труба де Діона, спереду подвійні важелі з торсіонами: так влаштована вся родина Alfetta, від Alfetta й GTV до 90 і 75. Упоперек трубу 75-ї тримає механізм Ватта: так у її формі омологації FISA.'),
     t('База 2510 мм, маса 1100–1300 кг залежно від версії, дизайн бере 1200 кг. Колія 1368/1358 мм у версії 2.0 і 1396/1382 мм у 3.0 V6 за агрегатором cars-data, дизайн бере 2.0. Як труба тримається вздовж авто, сторінка не звірила: у дизайні чотири типові тяги.'),
   ],
-  sources: ['https://en.wikipedia.org/wiki/Alfa_Romeo_75', 'https://en.wikipedia.org/wiki/Alfa_Romeo_Alfetta', 'https://cars-data.com/en/alfa-romeo/75/1985/3-0-v6--3407/specs', 'https://historicdb.fia.com/sites/default/files/car_attachment/1601058301/homologation_form_number_5326_group_a.pdf'],
-  unverified: ['massKg', 'frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size', 'solidLinksR'],
+  ...statedOf(STATED, 'de-dion/alfa-romeo-75'),
 };
 
 const SMART_FORTWO: PageCar = {
@@ -69,14 +70,7 @@ const SMART_FORTWO: PageCar = {
     t('За посібником smart, трубу тримають центральний шарнір на підрамнику й дві тяги, що сходяться посередині поперечини. Такої схеми конструктор не має, тож у дизайні типовий механізм Ватта з чотирма тягами.'),
     t('NHTSA зважила авто 2008 року: 43 % ваги спереду. Висоту центра мас, 575 мм, виведено з її коефіцієнта статичної стійкості 1,16 і колії, а не виміряно.'),
   ],
-  sources: [
-    'https://en.wikipedia.org/wiki/Smart_Fortwo',
-    'https://en.wikipedia.org/wiki/De_Dion_tube',
-    'https://www.evilution.co.uk/wp-content/uploads/smartmanuals/brochures/2008fortwotech.pdf',
-    'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v06300/v06334R001.pdf',
-    'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv',
-  ],
-  unverified: ['cgHeightMm'],
+  ...statedOf(STATED, 'de-dion/smart-fortwo-451'),
 };
 
 export const DE_DION_PAGE: SuspensionPage = {

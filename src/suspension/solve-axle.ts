@@ -41,24 +41,27 @@ import { SOLVE_TOLERANCE_M } from './solve.ts';
 import { add, dist, mirrorY, nullSpace, rotateQuatBy, scale, solveLinear, sub } from './vec.ts';
 
 /** State layout: [tx, ty, tz, qx, qy, qz, qw, e0, e1, e2]. e0 is the Watt rocker's turn, or e0 and e1 the left and
- *  right shackles' swing; unused extras stay 0. */
+ *  right shackles' swing; unused extras stay 0. @source suspension/numerics */
 export const AXLE_STATE_SIZE = 10;
+/** @source suspension/numerics */
 const EXTRA = 7;
 
 /** Each leaf link is this share of its half of the spring (SAE three-link model, from memory of the SAE spring design
- *  manual HS-788; not checked against it). */
+ *  manual HS-788; not checked against it). @source suspension/leaf-links */
 export const LEAF_LINK_SHARE = 0.75;
 /** Weights of a leaf's soft rows as shares of the rod stiffness: its lateral give at the clamp, and its wind-up per
- *  radian (as a stretch of 1 m per radian). Model choices: small enough not to strain the rigid rows. */
+ *  radian (as a stretch of 1 m per radian). Model choices: small enough not to strain the rigid rows.
+ *  @source suspension/leaf-links */
 export const LEAF_LATERAL = 1e-3;
+/** @source suspension/leaf-links */
 export const LEAF_WINDUP = 1e-6;
 
 /** Least weight ν of the drivers in the merit, m: the multipliers λ start at zero on a set that moves exactly, and the
- *  merit must still prefer meeting the drivers to keeping the rods' first, tiny stretch. */
+ *  merit must still prefer meeting the drivers to keeping the rods' first, tiny stretch. @source suspension/numerics */
 const NU_MIN_M = 0.1;
-/** Step of the central differences of ∇L, m or rad. */
+/** Step of the central differences of ∇L, m or rad. @source suspension/numerics */
 const HESSIAN_STEP = 1e-6;
-/** A step this small (m, rad) with the drivers met ends the solve. */
+/** A step this small (m, rad) with the drivers met ends the solve. @source suspension/numerics */
 const STEP_TOLERANCE = 1e-11;
 
 /** Row kinds. Rod: length from an axle point to a body point or a shackle end. Watt: length from a Watt rocker end to
@@ -66,7 +69,9 @@ const STEP_TOLERANCE = 1e-11;
  *  the axle in the side view, rad. */
 const ROD = 0;
 const WATT = 1;
+/** @source suspension/numerics */
 const SQUARE = 2;
+/** @source suspension/numerics */
 const WINDUP = 3;
 type Kind = typeof ROD | typeof WATT | typeof SQUARE | typeof WINDUP;
 
@@ -115,6 +120,7 @@ function leafPoints(leaf: LeafSpec, mirror: boolean) {
   return { seat, front, rear, pivot, A, B };
 }
 
+/** @source suspension/solid-axle-solver */
 export class SolidAxleSolver {
   readonly spec: AxleSpec<SolidAxleLinkage>;
   /** Axle centre at design: the middle of the two wheel centres. */

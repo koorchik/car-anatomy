@@ -12,14 +12,15 @@ import type { AxleSpec, CornerLinkage, PivotLinkage, Vec3 } from './spec.ts';
 import { add, cross, dot, scale, sub, unit } from './vec.ts';
 
 /** Where the arm meets the hub: this far inboard of the wheel centre along the spin axis, m. A swing axle's arm end is
- *  then on its shaft. Drawing only: any point of the knuckle off the axis holds the same motion. */
+ *  then on its shaft. Drawing only: any point of the knuckle off the axis holds the same motion.
+ *  @source suspension/numerics */
 const ARM_END_INBOARD_M = 0.1;
-/** Offsets of the two holding points from the arm's end, m (as in pivotAsLinks). */
+/** Offsets of the two holding points from the arm's end, m (as in pivotAsLinks). @source suspension/numerics */
 const HOLD_M = 0.1;
 
 export const PIVOT_ARM_ID = 'pivot-arm';
 
-/** The links of a single-axis corner, with the arm's end on the hub. */
+/** The links of a single-axis corner, with the arm's end on the hub. @source suspension/pivot-solver */
 export function pivotLinks(link: PivotLinkage, wheelCentre: Vec3, spinAxis: Vec3): CornerLinkage {
   const A = link.axisA;
   const B = link.axisB;

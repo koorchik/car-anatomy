@@ -30,15 +30,16 @@ import type { Side } from './kinematics.ts';
 import { SOLVE_TOLERANCE_M, type SolveResult } from './solve.ts';
 import { cross, dot, rotateInto, scale, sub, unit } from './vec.ts';
 
-/** State layout: [heave angle h, roll angle r], rad. */
+/** State layout: [heave angle h, roll angle r], rad. @source suspension/numerics */
 export const BEAM_STATE_SIZE = 2;
 
-/** Largest Newton step of either angle, rad. */
+/** Largest Newton step of either angle, rad. @source suspension/numerics */
 const MAX_STEP_RAD = 0.3;
 /** Newton goes on to this residual, well under the tolerance, as one more step costs little and keeps the slopes of
- *  neighbouring solves consistent (finite differences of poses need it). */
+ *  neighbouring solves consistent (finite differences of poses need it). @source suspension/numerics */
 const TARGET_M = 1e-13;
 
+/** @source suspension/twist-beam-solver */
 export class TwistBeamSolver {
   readonly beam: TwistBeamLinkage;
   /** Left wheel centre at design. */

@@ -46,12 +46,12 @@ export interface PairPick {
   step: number;
 }
 
-/** Ratios closer than this count as the same: far below any tooth-count difference, far above rounding. */
+/** Ratios closer than this count as the same: far below any tooth-count difference, far above rounding. @source gearboxes/numerics */
 const EXACT = 1e-12;
 
 export const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 
-/** Every allowed pair, nearest the wanted ratio first; among equals, the helix nearest the middle of the range. */
+/** Every allowed pair, nearest the wanted ratio first; among equals, the helix nearest the middle of the range. @source gearboxes/tooth-pick */
 export function pairCandidates(req: PairRequest): PairPick[] {
   const alpha = req.pressureAngle ?? 20;
   const shiftSum = req.shiftSum ?? 0;
@@ -89,7 +89,7 @@ export function pairCandidates(req: PairRequest): PairPick[] {
     .map((p) => ({ ...p, step }));
 }
 
-/** The pair nearest the wanted ratio, or null when no tooth sum fits the centre distance with this module. */
+/** The pair nearest the wanted ratio, or null when no tooth sum fits the centre distance with this module. @source gearboxes/tooth-pick */
 export function pickPair(req: PairRequest): PairPick | null {
   return pairCandidates(req)[0] ?? null;
 }

@@ -9,6 +9,7 @@ const scale = (m: Matrix): number => Math.max(1, ...m.flatMap((row) => row.map(M
  * Reduced row echelon form of `m` (cols columns), choosing pivots among the columns in `order` (default 0…cols−1):
  * a column late in the order becomes a pivot only if no earlier column can. Returns the non-zero rows and their
  * pivot columns.
+ * @source gearboxes/numerics
  */
 export function rref(m: Matrix, cols: number, order?: number[]): { rows: Matrix; pivots: number[] } {
   const tol = 1e-10 * scale(m);
@@ -40,6 +41,7 @@ export function rref(m: Matrix, cols: number, order?: number[]): { rows: Matrix;
  * Basis of the null space of `m` as columns (a cols × k matrix), one column per free variable. Free variables come
  * in the order given by `freeOrder` among those the pivot order left free; pass the pivot order with the columns
  * you want free at its end.
+ * @source gearboxes/speeds-from-teeth
  */
 export function nullSpace(m: Matrix, cols: number, order?: number[]): { basis: Matrix; free: number[] } {
   const { rows, pivots } = rref(m, cols, order);
