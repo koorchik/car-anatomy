@@ -21,7 +21,8 @@ import {
   copyRollState, frontTransferShare, lowerChassis, newRollState, rigidRollGradient, ROLL_LOWER_M, RollSweep, runSwerve,
   steadyRoll, swerveAt, swerveSeconds, SWERVE_EVERY_S, type RollState, type SwerveTrace,
 } from '../../suspension/roll.ts';
-import { rollModel, understeerGradient } from '../../suspension/statics.ts';
+import { rollModel } from '../../suspension/roll-model.ts';
+import { understeerGradient } from '../../suspension/statics.ts';
 import { axleOf, isDriven, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { carName, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import {

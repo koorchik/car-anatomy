@@ -27,7 +27,7 @@ import { buildAxleLite, LITE_ROLL_RAD, type AxleLite } from './axle-lite.ts';
 import { TwistBeamAxle, newBeamSample } from './beam-kinematics.ts';
 import { TwistBeamSolver } from './solve-twist-beam.ts';
 import { SolidAxle, newSolidSample } from './solid-kinematics.ts';
-import { rollModel, type RollModel } from './statics.ts';
+import { rollModel, type RollModel } from './roll-model.ts';
 import { COMPLIANCE_ILLUSTRATIVE } from './free-car.ts';
 import { ALL_TURN_TERMS, linearSlope, understeerAngle, type TurnCar, type TurnTerms } from './steady-turn.ts';
 import { antiGeometry, type AntiGeometry } from './anti.ts';
