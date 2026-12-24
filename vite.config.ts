@@ -2,11 +2,12 @@
 import { configDefaults } from 'vitest/config';
 import { defineConfig } from 'vite';
 import { chunkSizes } from './scripts/chunk-sizes.ts';
+import { englishChunks } from './scripts/english-chunks.ts';
 
 // Relative base so the build works from any GitHub Pages sub-path.
 export default defineConfig({
   base: './',
-  plugins: [chunkSizes()],
+  plugins: [englishChunks(), chunkSizes()],
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
