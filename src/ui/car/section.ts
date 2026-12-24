@@ -361,7 +361,7 @@ export class CarSection implements Section {
     void (async () => {
       // The drive runs the car builder's models: their text comes with them.
       const m = await withDictionaries(
-        ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
+        ['car', 'drive-modes', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
         () => import('./drive-mode.ts'),
       );
       if (ticket !== this.liftTicket || !this.shown) return;

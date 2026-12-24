@@ -2,8 +2,7 @@
 // axles with the pedal up and shows the powers the solver has; nothing joins the axles; the panel's setup stays inside
 // its ranges and no control of it is dead.
 import { describe, expect, it, vi } from 'vitest';
-import { acceptedW } from '../src/brakes/blend.ts';
-import { DEFAULT_BATTERY_C, DEFAULT_SOC } from '../src/data/brake-blend.ts';
+import { acceptedW, DEFAULT_BATTERY_C, DEFAULT_SOC } from '../src/brakes/blend.ts';
 import { REGEN } from '../src/data/brake-regen.ts';
 import { cgHeightOf, layoutPage } from '../src/data/drive-layouts.ts';
 import { electricRecords } from '../src/data/electric-records.ts';

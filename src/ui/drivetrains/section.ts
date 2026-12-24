@@ -494,8 +494,9 @@ export class DrivetrainsSection implements Section {
     const { record, setup } = this.race;
     const layout = layoutOfCar(this.carId)!.id;
     this.figuresShown = this.wantsFigures();
+    const title = t('Передній, задній чи повний: хто рушить першим');
     this.ctx.title.set({
-      title: t('Хто рушить першим'),
+      title,
       sub: `${esc(record.name)} · ${esc(surfaceName(setup.surface).toLowerCase())}`,
       modes: compareModes('compare'),
       actions: [
@@ -505,7 +506,7 @@ export class DrivetrainsSection implements Section {
       ],
       walk: this.walk(),
     });
-    document.title = t('{title}. Анатомія авто', { title: t('Хто рушить першим') });
+    document.title = t('{title}. Анатомія авто', { title });
   }
 
   /** ← → go through the cars raced here, on the same road; the catalogue's own items lead to the layouts' pages. */

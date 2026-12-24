@@ -257,8 +257,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Більший люфт': 'More backlash',
   'Знову перша, але люфт утричі більший, як у зношеної трансмісії: {worn}° на колесах замість {lash}°. Поки зазор відкритий, момент до коліс не йде і бік двигуна розганяється вільно, тож зазор закривається пізніше й з сильнішим стуком, а вже потім ідуть ривки.':
     'First gear again, but with three times the backlash, as in a worn drivetrain: {worn}° at the wheels instead of {lash}°. While the gap is open no torque reaches the wheels and the engine side speeds up freely, so the gap closes later and with a harder knock, and only then does the shunt follow.',
-  'Стук через {knock} мс замість {knock1} мс, удар {j} Дж замість {j1} Дж. Частота ривків та сама: {hz} Гц.':
-    'The knock comes after {knock} ms instead of {knock1} ms, a {j} J impact instead of {j1} J. The shunt\'s frequency is the same: {hz} Hz.',
+  'Стук через {knock} мс замість {knock1} мс, удар {j} Дж замість {j1} Дж. Частота ривків майже та сама: {hz} Гц.':
+    'The knock comes after {knock} ms instead of {knock1} ms, a {j} J impact instead of {j1} J. The shunt\'s frequency is nearly the same: {hz} Hz.',
   'звичайний люфт': 'usual backlash',
   'утричі більший': 'three times as much',
   // The sound of the gears (stage K5): the drive panel's sound block and demonstration 5.
@@ -379,6 +379,7 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'З двома зчепленнями': 'Dual-clutch',
   '{type}, також робот': '{type}, also as an automated manual',
   'Диференціал і кардан': 'Differential and driveshaft',
+  'Після коробки': 'After the transmission',
   'Задній міст': 'Rear axle',
   'Тип': 'Type',
   'Діапазон чисел': 'Ratio spread',

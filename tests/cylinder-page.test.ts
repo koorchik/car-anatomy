@@ -391,7 +391,7 @@ describe('the cylinder\'s run', () => {
     expect(shown('#/cylinder/v8-flat')).toEqual(['v8-flat', null]);
     expect(shown('#/cylinder/i4/civic-type-r-k20c1')).toEqual(['i4/civic-type-r-k20c1', null]);
     expect(shown('#/cylinder/r2')).toEqual([DEFAULT_CYLINDER, 'rotary']);
-    expect(shown('#/cylinder/i6d')).toEqual([DEFAULT_CYLINDER, 'diesel']);
+    expect(shown('#/cylinder/i6d')).toEqual(['i6d', null]);
     expect(shown('#/cylinder/nothing')).toEqual([DEFAULT_CYLINDER, 'unknown']);
   });
 
@@ -412,7 +412,7 @@ describe('the cylinder\'s run', () => {
 
   it('keeps both cycles inside the charts, with the swing of a knock on them', () => {
     const run = ready(S14);
-    setSpark(run, -55);
+    setSpark(run, -40);
     const { shown, before } = run;
     expect(shown!.knock).not.toBeNull();
     const top = pressureTop({ shown: shown!, before }) * 1e5;

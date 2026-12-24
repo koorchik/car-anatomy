@@ -37,6 +37,11 @@ export interface MenuPage {
    * shown. Null when it does not; the tab then leads to the chosen car's page (car-pages.ts), else to `href`.
    */
   at?(route: Route): string | null;
+  /**
+   * A mode of the section's first page, not a page of its own: on the page its ModeTabs offer it, so the Crumbs over the
+   * name leave it out (crumbTabs); the phone's sheet and the other lists of the site's pages keep it.
+   */
+  readonly mode?: true;
 }
 
 export interface SectionEntry {
@@ -147,7 +152,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     ],
   },
   // The overview of a car (stage C1c gives it the menu's item; `?home=car` still opens it at the root, routes.ts homeFor).
-  // Its modes are the next tabs, as the whole-car plan has them, each leading to the mode of the car shown; the car
+  // Its modes are listed next, as the whole-car plan has them, each leading to the mode of the car shown; the car
   // builder (stage C5) is the last.
   {
     id: 'car',
@@ -159,9 +164,9 @@ export const SECTIONS: readonly SectionEntry[] = [
     pages: [
       { key: 'overview', href: `#/car/${DEFAULT_CAR}`, at: (route) => carModeTabHref(route, 'overview') },
       { key: 'how', href: '#/how' },
-      { key: 'lift', href: carModeHref(DEFAULT_CAR, 'lift'), at: (route) => carModeTabHref(route, 'lift') },
-      { key: 'drive', href: carModeHref(DEFAULT_CAR, 'drive'), at: (route) => carModeTabHref(route, 'drive') },
-      { key: 'lap', href: carModeHref(DEFAULT_CAR, 'lap'), at: (route) => carModeTabHref(route, 'lap') },
+      { key: 'lift', href: carModeHref(DEFAULT_CAR, 'lift'), at: (route) => carModeTabHref(route, 'lift'), mode: true },
+      { key: 'drive', href: carModeHref(DEFAULT_CAR, 'drive'), at: (route) => carModeTabHref(route, 'drive'), mode: true },
+      { key: 'lap', href: carModeHref(DEFAULT_CAR, 'lap'), at: (route) => carModeTabHref(route, 'lap'), mode: true },
       { key: 'designer', href: '#/car/designer' },
     ],
     tab: (route) => (route.page === 'how' ? 'how' : (carMode(route) ?? 'designer')),

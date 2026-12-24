@@ -7,7 +7,9 @@
 // top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of it fitting) and a count
 // on every section's card. Every gearbox demonstration's address (?demo=, src/ui/gearboxes/demo-card.ts) is a screen
 // too, which must show the DemoCard under the page's h1. It reports the tools a section still draws outside the ToolRow
-// and the panels' names too, which later stages bring in line. Shots and the regions' contents land in .tmp/ux-walk/.
+// and the panels' names too, which later stages bring in line. On a phone it also puts a finger to the page
+// (ux-touch.ts): a swipe over a designer's parameters leaves the design alone, and the tap that opens a system's card on
+// the car presses nothing else. Shots and the regions' contents land in .tmp/ux-walk/.
 //
 //   npx vite --port 5200 --strictPort &
 //   node scripts/ux-walk.ts [--url http://127.0.0.1:5200/] [--port 9300] [--sizes 1440x900,390x844] [--out dir] [screen...]
@@ -24,6 +26,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launchChrome, openTab, sleep } from './cdp.ts';
 import { PAIR_SCREENS, walkPairs } from './ux-pairs.ts';
+import { swipeParameters, tapSystem } from './ux-touch.ts';
 import { demoAddress, GEARBOX_DEMOS, type GearboxDemoPage } from '../src/ui/gearboxes/demo-card.ts';
 
 const REPO = resolve(import.meta.dirname, '..');
@@ -497,7 +500,9 @@ async function main(): Promise<void> {
             writeFileSync(join(options.out, `${name}-sheet.png`), Buffer.from(shot.data, 'base64'));
             if (!sheet || sheet.top < height * 0.4 || sheet.top > height * 0.6 || sheet.bottom !== height) verdict.hard.push(`«Змінити параметри» does not open the sheet over the lower half (${sheet?.top}–${sheet?.bottom})`);
             else if (!sheet.figures) verdict.hard.push("no figures at the top of the designer's sheet");
+            verdict.hard.push(...(await swipeParameters(tab)));
           }
+          if (screen.id === 'car' && width <= 860) verdict.hard.push(...(await tapSystem(tab)));
           if (tab.errors.length) verdict.hard.push(`${tab.errors.length} console error(s)`);
           const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, errors: tab.errors };
           writeFileSync(join(options.out, `${name}.json`), JSON.stringify(entry, null, 2));

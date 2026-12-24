@@ -14,7 +14,8 @@
 // into the catalogues in place of «Other ways» (whole.ts). Whether the engine is heard is one wish for both (HowLive.muted).
 //
 // Under the step's words the card has the row «Other ways» (others.ts): the ways deeper into the site, each with the way
-// back to this step. The page stays mounted while the visitor is there, so the step waits as it was left.
+// back to this step. The last step's buttons end with the ways on from the route (onward.ts). The page stays mounted
+// while the visitor is there, so the step waits as it was left.
 //
 // The card is as tall as its tallest step, so its buttons stay under the finger, and the page is laid out once: a new
 // layout frames the whole car again (Stage.resize), which between two steps would be a jump.
@@ -30,6 +31,7 @@ import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, T
 import { HowControls, stepExtraHtml } from './controls.ts';
 import { howKeyContext, howKeys } from './how-keys.ts';
 import { drives, HowLive, isLive } from './live.ts';
+import { onward } from './onward.ts';
 import { addAll, allSection, othersHtml } from './others.ts';
 import type { HowScene } from './scene.ts';
 import type { HowRoad } from './road.ts';
@@ -74,6 +76,7 @@ export function howTitle(at: number): TitleState {
     walk: {
       prev: link(HOW_STEPS[at - 1]),
       next: link(HOW_STEPS[at + 1]),
+      onCard: true,
       words: {
         prev: t('Попередній'),
         next: t('Наступний'),
@@ -99,6 +102,7 @@ export const howCardHtml = (at: number, all?: string, car = HOW_CAR, count: (sec
     title: HOW_STEPS[at]!.title(),
     text: HOW_STEPS[at]!.text(),
     more: HOW_STEPS[at]!.id === 'whole' ? doorsHtml(car, count) : othersHtml(HOW_STEPS[at]!, all),
+    onward: onward(car),
   });
 
 /** Which way a finger that moved this far turns the steps: a swipe to the left goes on, as a page is turned. */
@@ -293,9 +297,11 @@ export class HowPage {
     this.swap = swap;
     setSegment(group, this.carShown);
     this.sayWhole();
-    // The overview behind the last door is of the car shown. The door itself stays: the visitor may be on it by now.
+    // The last door and the ways on are of the car shown. The links themselves stay: the visitor may be on one by now.
     const overview = this.card.querySelector<HTMLAnchorElement>('[data-door="overview"]');
     if (overview) overview.href = overviewDoor(this.carShown);
+    const ways = onward(this.carShown);
+    this.card.querySelectorAll<HTMLAnchorElement>('.demo-card-foot.onward a').forEach((a, i) => (a.href = ways[i]!.href));
   }
 
   /** The sentence about the car shown, or what the visitor waits for. */

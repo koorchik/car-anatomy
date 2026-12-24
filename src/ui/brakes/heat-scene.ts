@@ -16,7 +16,7 @@ import { t } from '../../i18n/t.ts';
 import { HEAT_LEGEND, HEAT_WAYS, type HeatMode } from '../../scene/brakes/heat-legend.ts';
 import { HEAT_HOME, HeatModel } from '../../scene/brakes/heat-model.ts';
 import { BRAKE_FLUID, HEAT_CURVE, HEAT_PAINT, HEAT_WAY } from '../../scene/palette.ts';
-import type { StatusCard } from '../../shell/section.ts';
+import type { PanelSizes, StatusCard, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
@@ -82,6 +82,8 @@ const READINGS = [
   { id: 'decel', color: HEAT_CURVE.decel, name: () => t('сповільнення') },
 ] as const;
 
+/** A window too low for the title, the tools and the disc keeps the disc this tall, under the tools if it must. */
+const MODEL_MIN_PX = 200;
 /** Fluid that stays cooler than this gives the driver nothing to think of, °C. */
 const SOAK_WORTH = 50;
 
@@ -285,6 +287,14 @@ export class HeatScene implements SceneBody {
     if (on) this.toggle();
   }
 
+  /** The disc fills the stage, so it is framed under the title and over the tools, as high as a low window leaves it. */
+  cover({ height }: Viewport): PanelSizes['cover'] {
+    const { title, tools } = this.host.ctx.slots;
+    const top = Math.ceil(title.parent.getBoundingClientRect().bottom) + 6;
+    const bottom = Math.ceil(height - tools.parent.getBoundingClientRect().top);
+    return { top, bottom: Math.min(bottom, Math.max(0, height - top - MODEL_MIN_PX)) };
+  }
+
   // ---- What the visitor does ----
 
   /** Any change of the setup, from the panel or a demonstration. */
@@ -308,6 +318,9 @@ export class HeatScene implements SceneBody {
 
   seek(at: number): void {
     this.playback.seek(at);
+    // A failure's card outlives its moment while the time runs, but not a leap to another.
+    this.cardFor = 0;
+    this.readIn = 0;
     this.writeAction();
   }
 
@@ -451,7 +464,7 @@ export class HeatScene implements SceneBody {
     this.model.setHeatMode(this.mode);
     this.model.setCut(this.cut);
     this.draw(0, 0);
-    host.show(this.model, { home: [...HEAT_HOME], keepCamera: kept, fitScale: host.phone ? 1 : pair ? 0.84 : 1.04 });
+    host.show(this.model, { home: [...HEAT_HOME], keepCamera: kept, fitScale: host.phone ? 1 : pair ? 0.64 : 0.8 });
   }
 
   // ---- The frame ----

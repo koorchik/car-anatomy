@@ -8,7 +8,7 @@ import type { DiscBrake } from '../brakes/spec.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, type BrakePageId } from './brake-links.ts';
+import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, LINKED_SCENE_PAGES, type BrakePageId } from './brake-links.ts';
 import { brakeCarOf, ownForceShare } from './brake-cars.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
@@ -99,12 +99,12 @@ export interface BrakeSceneRow {
 }
 
 export const BRAKE_SCENES = [
-  { id: 'balance', pages: ['fixed', 'floating', 'drum', 'blended'], first: ['fixed'] },
+  { id: 'balance', pages: LINKED_SCENE_PAGES.balance, first: ['fixed'] },
   { id: 'press', pages: ['fixed', 'floating', 'drum', 'blended'], first: ['floating', 'blended'] },
   { id: 'servo', pages: ['drum'], first: ['drum'] },
   { id: 'heat', pages: ['fixed', 'floating', 'drum', 'blended'], first: [] },
   { id: 'abs', pages: ['fixed', 'floating', 'blended'], first: [] },
-  { id: 'mu-split', pages: ['fixed', 'floating'], first: [] },
+  { id: 'mu-split', pages: LINKED_SCENE_PAGES['mu-split'], first: [] },
   { id: 'regen', pages: ['blended'], first: [] },
   { id: 'esp', pages: ['fixed', 'blended'], first: [] },
 ] as const satisfies readonly BrakeSceneRow[];

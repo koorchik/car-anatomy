@@ -160,7 +160,7 @@ describe('the steps on the GT4', () => {
       else expect(engaged).toBeLessThan(-2);
       const { text } = launchSteps(LUAZ).find((s) => s.id === surface)!.words(race, runs);
       expect(text).toContain('Перші 100 м проти свого приводу');
-      expect(text).toContain(`з повним приводом на ${num(-engaged, 1)} с швидше`);
+      expect(text).toContain(`з повним приводом на ${num(-engaged, -engaged < 0.05 ? 2 : 1)} с швидше`);
       expect(text).not.toMatch(/сотні|NaN|undefined|\{/);
     }
   });

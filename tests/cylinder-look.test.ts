@@ -234,7 +234,7 @@ describe('the gas as a part for any model', () => {
     gas.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
       // A sprite's geometry is one for all of Three.js.
-      const made = [(o as THREE.Mesh).isMesh ? mesh.geometry : null, mesh.material].flat().filter((x) => x != null) as Array<THREE.EventDispatcher<{ dispose: object }>>;
+      const made = [(o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints ? mesh.geometry : null, mesh.material].flat().filter((x) => x != null) as Array<THREE.EventDispatcher<{ dispose: object }>>;
       for (const thing of made) {
         alive.add(thing);
         thing.addEventListener('dispose', () => alive.delete(thing));

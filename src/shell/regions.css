@@ -156,7 +156,7 @@
   background: var(--tools-glass);
 }
 
-/* The chips keep two rows; the rest stand behind the last one, 'N more ▾' (chip-fold.ts). */
+/* The chips keep two rows, a page's own (.action-chips) one, or two when it is named; the rest stand behind the last one, 'N more ▾' (chip-fold.ts). */
 .variant-chips {
   display: flex;
   flex-wrap: wrap;
@@ -175,7 +175,8 @@
 }
 
 /* The whole list, opened: on a ground of its own, as on a low screen it lies over the tool row. */
-.variant-chips:has(.chip-more[aria-expanded='true']) {
+.variant-chips:has(.chip-more[aria-expanded='true']),
+.action-chips:has(.chip-more[aria-expanded='true']) {
   background: var(--petrol);
   border-radius: var(--r-1);
   box-shadow: 0 0 0 var(--s-1) var(--petrol);
@@ -231,11 +232,13 @@
   border-radius: var(--r-2);
 }
 
-/* A row of chips among the actions (the car's systems) takes a row of its own. */
+/* The chips among the actions (the car's systems) take a line of their own, and one only until they are opened;
+ * opened, they lie over what stands under the title and move none of it (foldRow). */
 .action-chips {
   display: flex;
   flex-wrap: wrap;
   flex-basis: 100%;
+  align-items: center;
   gap: var(--s-1);
 }
 
@@ -337,6 +340,9 @@
 
 /* The table «Усі …» (catalogue-table.ts): one grid of cards for every section. */
 .cat-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
   margin-top: var(--s-2);
 }
 
@@ -353,6 +359,11 @@
 
 .cat-group:first-of-type {
   margin-top: 0;
+}
+
+/* The first heading under cards that stand in no group. */
+.cat-grid + .cat-group {
+  margin-top: var(--s-5);
 }
 
 .cat-grid {
@@ -522,6 +533,11 @@ a.cat-card-link:hover {
     align-self: stretch;
   }
 
+  /* The sheet of a route's step has Back and Next of its own; the table stays in the sheet «Розділи» (menu.ts). */
+  .item-nav.on-card {
+    display: none;
+  }
+
   .item-nav .btn {
     flex: 1 1 auto;
     min-height: 40px;
@@ -629,6 +645,11 @@ a.cat-card-link:hover {
   .action-chips .chip {
     flex: none;
     font-size: 12.5px;
+  }
+
+  /* The row that scrolls cuts off what stands outside a chip: the ring of the focus goes inside. */
+  .action-chips .chip:focus-visible {
+    outline-offset: -2px;
   }
 
   .section-loading .loading-name {
