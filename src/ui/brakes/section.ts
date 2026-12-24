@@ -104,7 +104,7 @@ export class BrakePages implements SceneHost, DemoStage {
       this.ctx.router.swap(parseRoute(brakesHref(FIRST_BRAKES)));
       return;
     }
-    this.demos.forget();
+    const had = this.demos.moveOn();
     const arriving = !this.present;
     const another = this.page?.id !== id;
     if (another) this.setPage(id);
@@ -118,6 +118,9 @@ export class BrakePages implements SceneHost, DemoStage {
     if (arriving) {
       this.ctx.time.refresh();
       this.ctx.time.open(this.scene.opens);
+    } else if (had) {
+      if (had.scene === asked) this.ctx.time.open(had.mode, had.factor);
+      else this.ctx.time.open(this.scene.opens);
     }
     const { demos } = this.ctx;
     if (another || arriving) this.demos.offer(id);
@@ -129,6 +132,7 @@ export class BrakePages implements SceneHost, DemoStage {
     // Only passed through, on the way to where an unknown address leads: nothing was taken.
     if (!this.present) return;
     this.present = false;
+    this.demos.moveOn();
     this.dropRecord();
     this.scene.leave();
     this.sceneOn = false;

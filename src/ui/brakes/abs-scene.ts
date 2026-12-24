@@ -172,6 +172,7 @@ export class AbsScene implements SceneBody {
   }
 
   open(query: Readonly<Record<string, string>>): void {
+    this.then = null;
     this.take(absFromQuery(query, this.factory), false);
   }
 
@@ -253,6 +254,7 @@ export class AbsScene implements SceneBody {
   // ---- What the visitor does ----
 
   edit(change: Partial<AbsSetup>): void {
+    this.then = null;
     this.take(clampAbs({ ...this.setup, ...change }, this.factory), false);
     this.host.record(absQuery(this.setup, this.factory, this.host.ctx.router.current.query.b));
   }
@@ -341,9 +343,12 @@ export class AbsScene implements SceneBody {
     if (!on || clock.state === 'ready') clock.load(0, still === null ? from : still + (setup.abs ? 0.01 : 0.05), play.duration);
     this.model!.setRolling(play.rollingM[wheel]!);
     this.trace.show(play.record, wheel, play.rollingM[wheel]!);
-    const { then } = this;
-    this.then = null;
-    then?.();
+    // While another stop is still to be asked for this one is the last setup's: what waits is not for it.
+    if (!this.asking) {
+      const { then } = this;
+      this.then = null;
+      then?.();
+    }
     this.showBoth();
   }
 

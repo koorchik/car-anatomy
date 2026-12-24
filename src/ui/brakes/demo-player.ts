@@ -34,7 +34,7 @@ interface Kept {
   readonly mode: TimeMode;
   readonly factor: number;
   readonly right: boolean;
-  /** Of the scene the demonstration began on, when it plays in it. */
+  /** Puts back what the scene the visitor was in keeps beside its address. */
   readonly resume: (() => void) | null;
 }
 
@@ -98,7 +98,7 @@ export class DemoPlayer {
     const { time, panels } = page.ctx;
     if (!this.kept) {
       page.settle();
-      this.kept = { scene: page.scene.id, mode: time.mode, factor: time.factor, right: panels.isOpen('right'), resume: page.scene.id === demo.scene ? (page.scene.demo?.keep() ?? null) : null };
+      this.kept = { scene: page.scene.id, mode: time.mode, factor: time.factor, right: panels.isOpen('right'), resume: page.scene.demo?.keep() ?? null };
     }
     if (page.scene.id !== demo.scene) page.turnTo(demo.scene, null);
     const body = page.scene.demo;
@@ -125,7 +125,7 @@ export class DemoPlayer {
       page.turnTo(kept.scene, demo.id);
       kept.resume?.();
       time.open(kept.mode, kept.factor);
-      if (kept.right && window.innerWidth > PHONE) panels.setOpen('right', true);
+      this.openRight(kept);
     }
     // The card still stands in the page while it closes.
     queueMicrotask(() => {
@@ -133,8 +133,22 @@ export class DemoPlayer {
     });
   }
 
-  /** The address says what the page shows from now on: there is nothing to go back to. */
-  forget(): void {
+  private openRight({ right }: Kept): void {
+    if (right && window.innerWidth > PHONE) this.page.ctx.panels.setOpen('right', true);
+  }
+
+  /**
+   * The address leads on under a demonstration: there is no scene to go back to, but its slow motion and the panel it closed
+   * do not go along. Gives the pace the visitor had, and in which scene.
+   */
+  moveOn(): Pick<Kept, 'scene' | 'mode' | 'factor'> | null {
+    const { kept } = this;
+    this.forget();
+    if (kept) this.openRight(kept);
+    return kept;
+  }
+
+  private forget(): void {
     this.kept = null;
     this.next = null;
   }

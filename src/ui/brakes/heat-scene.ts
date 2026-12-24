@@ -7,7 +7,7 @@
 // the ones set now, and their curves lie under both on every screen.
 
 import { boilingPoint } from '../../brakes/fluid.ts';
-import { discPulse } from '../../brakes/pedal-pulse.ts';
+import { discPulse, type DiscPulse } from '../../brakes/pedal-pulse.ts';
 import { HEAT_CAR, HEAT_STRIDE, heatCarChannel, newHeatMoment, sampleHeat, type HeatMoment, type HeatRecord } from '../../brakes/runs/heat-record.ts';
 import { TEN_STOPS_RUN } from '../../brakes/runs/protocols.ts';
 import type { BrakeSpec, DiscFace, PadCompound } from '../../brakes/spec.ts';
@@ -277,13 +277,14 @@ export class HeatScene implements SceneBody {
   }
 
   open(query: Readonly<Record<string, string>>): void {
+    this.letGo();
     this.take(heatFromQuery(query, this.page), false);
   }
 
   leave(): void {
     window.clearTimeout(this.asking);
-    this.then = null;
-    this.onward = this.edge = false;
+    this.letGo();
+    this.edge = false;
     this.runner.forget('now');
     this.runner.forget('a');
     for (const later of LATER) this.runner.forget(later);
@@ -334,10 +335,18 @@ export class HeatScene implements SceneBody {
   };
   /** What waits for the whole of the run asked for. */
   private then: ((record: HeatRecord) => void) | null = null;
+  /** The pulse of the disc as it is set: worked out once a setup, for the card draws it in every frame. */
+  private pulseOf: { setup: HeatSetup; pulse: DiscPulse | null } | null = null;
   /** The camera looks along the disc. */
   private edge = false;
   /** The car's stand follows the halt by itself. */
   private onward = false;
+
+  /** The run is the visitor's again: nothing a demonstration has asked of it is still to come. */
+  private letGo(): void {
+    this.then = null;
+    this.onward = false;
+  }
 
   private lookAlong(edge: boolean): void {
     if (edge === this.edge) return;
@@ -354,7 +363,8 @@ export class HeatScene implements SceneBody {
   /** The pedal over the last turns of the wheel, with the pads on the disc: the print lifts it. */
   private pedalCurve(): PedalCurve | null {
     const { model, page, setup, moment } = this;
-    const pulse = model && discPulse(heatSpec(setup, page), setup.axle, shapeOf(setup));
+    if (this.pulseOf?.setup !== setup) this.pulseOf = { setup, pulse: discPulse(heatSpec(setup, page), setup.axle, shapeOf(setup)) };
+    const { pulse } = this.pulseOf;
     if (!model || !pulse) return null;
     const on = moment.pressure[this.wheel]! > 0 ? 1 : 0;
     const up = (turns: number): number => 1000 * pulse.pedalM * on * model.printUnder(2 * Math.PI * turns);
@@ -364,8 +374,9 @@ export class HeatScene implements SceneBody {
 
   // ---- What the visitor does ----
 
-  /** Any change of the setup, from the panel or a demonstration. */
+  /** Any change of the setup from the panel. */
   edit(change: Partial<HeatSetup>): void {
+    this.letGo();
     const next = clampHeat({ ...this.setup, ...change }, this.page);
     this.edge = false;
     this.take(next, false);
@@ -440,8 +451,9 @@ export class HeatScene implements SceneBody {
       this.record = record;
       this.whole = whole;
       if (whole) {
-        const { then } = this;
-        this.then = null;
+        // A run asked for before the last change may still come: what waits is not for it.
+        const then = setup === this.setup ? this.then : null;
+        if (then) this.then = null;
         then?.(record);
         this.askBand();
         this.prepareLaps();

@@ -398,12 +398,13 @@ describe('the player', () => {
       expect(log).toEqual([]);
       await Promise.resolve();
       player.frame();
-      expect(log).toEqual(['words', 'settle', 'turn heat', 'play heat']);
+      expect(log).toEqual(['words', 'settle', 'keep press', 'turn heat', 'play heat']);
       expect(state).toMatchObject({ scene: 'heat', mode: 'readable', right: false, query: { demo: 'boiling', s: 'heat' } });
       demos.open('boiling', 1);
       player.frame();
       expect(log.at(-1)).toBe('play heat');
       demos.open(null);
+      expect(log.slice(-2)).toEqual(['turn press', 'resume press']);
       expect(state).toMatchObject({ scene: 'press', mode: 'real', factor: 1, right: true });
       expect(state.query).toEqual(before);
     }));
@@ -446,9 +447,21 @@ describe('the player', () => {
       expect(log.filter((l) => l.startsWith('turn'))).toEqual(['turn press']);
       demos.open('lost-circuit');
       player.frame();
-      player.forget();
+      expect(player.moveOn()).toMatchObject({ scene: 'press', mode: 'real', factor: 1 });
       demos.open(null);
       expect(state.scene).toBe('press');
+    }));
+
+  it('gives the panel back and tells the pace of before when the address leads on under it', () =>
+    windowed(async () => {
+      const { state, player, demos } = stageOf('floating', { s: 'heat' });
+      demos.open('warped-disc');
+      await Promise.resolve();
+      player.frame();
+      expect(state).toMatchObject({ mode: 'slowdown', right: false });
+      expect(player.moveOn()).toMatchObject({ scene: 'heat', mode: 'real', factor: 1 });
+      expect(state.right).toBe(true);
+      expect(player.moveOn()).toBeNull();
     }));
 
   it('is offered on every page that has one', () => {
