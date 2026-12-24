@@ -147,9 +147,11 @@ export class StopDeck extends ReplayDeck<'stop'> {
   protected writeWhat(): void {
     const { host } = this;
     const { design, donor, surface, compared, tableM } = host.shown();
-    host.put('bkd-stop-note', runNote('stop', donor.from * 3.6));
     const road = t('Дорога: {road}.', { road: surfaceName(surface) });
-    host.put('bkd-stop-road', this.record ? `${road} ${tableText(this.record, tableM, design.abs, surface)}` : road);
+    const gap = this.record ? tableText(this.record, tableM, design.abs, surface) : '';
+    // A phone's column has room for one of the two: what the run is before it, how it differs from the table after.
+    host.put('bkd-stop-note', gap ? '' : runNote('stop', donor.from * 3.6));
+    host.put('bkd-stop-road', gap ? `${road} ${gap}` : road);
     host.put('bkd-stop-title', this.made && compared ? t('Швидкість, км/год. Пунктир — {name}', { name: compared.name }) : t('Швидкість, км/год'));
     host.el('bkd-stop-chart').setAttribute('aria-label', t('Швидкість від часу'));
   }

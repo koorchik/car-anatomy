@@ -5,10 +5,12 @@
 import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
 import type { Ms, Ms2 } from '../src/brakes/units.ts';
+import { factoryBrakes } from '../src/brake-designer/defaults.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { withOwnBrakes } from '../src/car-designer/drive-brakes.ts';
 import { driveOf, type DriveBuild } from '../src/car-designer/drive.ts';
 import { lapDriveSpec } from '../src/car-designer/drive-lap.ts';
+import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { heatCarOf, heatRunOf } from '../src/data/brake-heat.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { brakeControlSpec } from '../src/drivetrain/control/brakes.ts';
@@ -235,5 +237,22 @@ describe("the lap's driver on brakes that give less", () => {
     expect(weak.plan).toBeGreaterThan(cold.plan + 1);
     expect(weak.last).toBeGreaterThan(cold.last + 0.5);
     expect(weak.widest).toBeLessThan(cold.widest + 0.5);
+  }, LAPS_MS);
+
+  it('stays on the circuit from the first lap on drums far too small for the car', () => {
+    // The LuAZ's under the Civic: cold, the whole pedal gives half of what the plan asks, and hot a quarter.
+    const drums = withOwnBrakes(driveOf(resolveBuild({ ...factoryBuild('civic-type-r-fk8'), brakes: { design: factoryBrakes('luaz-969m') } })));
+    const { sim, load } = onCrank(drums, lapDriveSpec(drums, 1));
+    const lap = load.lap!;
+    expect(lap.counted).toBeLessThan(0.6);
+    let widest = 0;
+    for (let t = 0; t < 230 && lap.laps < 2; t += DT) {
+      sim.step(DT);
+      widest = Math.max(widest, Math.abs(lap.offset));
+    }
+    expect(lap.laps).toBe(2);
+    expect(lap.counted).toBeLessThan(0.35);
+    // Half the road is 6 m wide; it was 44 m off it while the last light touch before a bend undid what the driver had learnt.
+    expect(widest).toBeLessThan(4);
   }, LAPS_MS);
 });

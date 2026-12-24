@@ -107,15 +107,16 @@ export const BRAKES_DESIGNER_EN: Record<string, string> = {
   'Дорога: {road}.': 'Road: {road}.',
   'У таблиці майже стільки ж, {m} м.': 'The table has nearly the same, {m} m.',
   'У таблиці {m} м.': 'The table has {m} m.',
-  'Там шини весь час віддають усе, що мають, ніби блок ідеальний. Тут клапани ABS щоразу відпускають і притискають колеса заново, і це коштує {n} %.':
-    'There the tires give all they have the whole time, as if the unit were ideal. Here the valves of the ABS let the wheels go and press them again and again, and that costs {n} %.',
-  'Там водій увесь час тримає педаль під самим блокуванням. Тут нога тисне на всю силу, колеса стоять, а шина, що ковзає, тримає менше.':
-    'There the driver keeps the pedal just under the point of locking. Here the foot presses with all its force, the wheels stand, and a sliding tire holds less.',
-  'Там не враховано гравію, який колеса нагортають перед собою, а він теж гальмує.': 'It leaves out the gravel the wheels heap up in front of them, which slows the car too.',
-  'Там водій зупиняє ногу, коли перша вісь ось-ось заблокується, і друга гальмує не на всю силу. Тут нога тисне далі, і друга вісь дає більше.':
-    'There the driver stops the foot when the first axle is about to lock, and the second one does not brake as hard as it could. Here the foot goes on, and the second axle gives more.',
-  'Передні гальма тут слабкі, а задні там ніколи не беруть від своїх шин більшої частки, ніж передні від своїх. Тут блок дозволяє задній осі трохи більше.':
-    'The front brakes are weak here, and in the table the rear ones never take a larger share of what their tires have than the front ones of theirs. Here the unit lets the rear axle take a little more.',
+  'Там шини весь час віддають усе, ніби блок ідеальний. Тут клапани ABS відпускають і знову притискають колеса, і це коштує {n} %.':
+    'There the tires give all they have all the time, as if the unit were ideal. Here the ABS valves release the wheels and press them again, which costs {n} %.',
+  'Там водій тримає педаль під самим блокуванням. Тут нога тисне щосили, колеса стоять, а шина, що ковзає, тримає менше.':
+    'There the driver holds the pedal just short of locking. Here the foot pushes all it can, the wheels stand still, and a sliding tire grips less.',
+  'Там не враховано гравію, який колеса нагортають перед собою: він теж гальмує.':
+    'It leaves out the gravel the wheels pile up in front of them, which brakes the car too.',
+  'Там нога зупиняється, коли перша вісь ось-ось заблокується. Тут вона тисне далі, і друга вісь дає більше.':
+    'There the foot stops when the first axle is about to lock. Here it pushes on, and the other axle gives more.',
+  'Передні гальма слабкі, а задні там не беруть від шин більшої частки, ніж передні. Тут блок дозволяє їм трохи більше.':
+    'The front brakes are weak, and there the rear ones never take a larger share of their tires than the front. Here the unit lets them take a little more.',
   'Там авто — одна маса без підвіски, а водій бере від шин усе.': 'There the car is one mass without a suspension, and the driver takes all the tires give.',
   'Швидкість, км/год. Пунктир — {name}': 'Speed, km/h. Dashed: {name}',
   'Швидкість, км/год': 'Speed, km/h',
@@ -372,8 +373,8 @@ export const BRAKES_DESIGNER_EN: Record<string, string> = {
   'На десятому стопі педаль важчає': 'The pedal gets heavier by the tenth stop',
   'Тертя впало, і нога мусить тиснути {b} Н замість {a} Н. Шлях від цього ще не довшає.': 'The friction has dropped, and the foot has to press {b} N instead of {a} N. The distance is not longer yet.',
   '{whose} перегріваються: {c} °C після десяти стопів': '{whose} overheat: {c} °C after ten stops',
-  'Чавун гарячіший за {limit} °C: таку температуру показує червона термофарба, і довше диск її не любить.': 'The iron is hotter than {limit} °C, which red temperature paint marks, and a disc does not take that for long.',
-  'Більший або товщий диск, вентильований замість суцільного.': 'A larger or thicker disc, vented instead of solid.',
+  'Чавун гарячіший за {limit} °C: таку температуру показує червона термофарба, і довго її не витримує ні диск, ні барабан.': 'The iron is hotter than {limit} °C, which red temperature paint marks, and neither a disc nor a drum takes that for long.',
+  'Більший або товщий диск чи барабан, вентильований диск замість суцільного.': 'A larger or thicker disc or drum, a vented disc instead of a solid one.',
   '{whose} на треку розжарюються до {c} °C': '{whose} reach {c} °C on the track',
   'Це п’ять кіл канонічної траси на межі шин. Для дороги це не біда, а для треку чавуну понад {limit} °C потрібні повітроводи й перегонові колодки.': 'That is five laps of the site’s track at the tires’ limit. On the road it is no trouble; on the track iron past {limit} °C needs air ducts and race pads.',
   'Рідина закипає': 'The fluid boils',
