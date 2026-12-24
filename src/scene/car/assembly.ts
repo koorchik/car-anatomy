@@ -809,7 +809,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
   focusSystem(system: CarSystem | null): void {
     this.focused = system;
     const keep = system ? (this.systemModels.get(system) ?? new Set()) : null;
-    for (const { model } of this.models) model.setGhost?.(keep && !keep.has(model) ? GHOST_ALPHA : 1);
+    for (const { model } of this.models) {
+      const ghost = !!keep && !keep.has(model);
+      model.setGhost?.(ghost ? GHOST_ALPHA : 1);
+      // A click names what is in focus before a ghost that stands in front of it (pickFrom).
+      model.group.userData.pickGhost = ghost;
+    }
     // The engine's feed shows with the engine, as the fuel layer would on its page.
     this.fuelTank?.setFlow(system === 'engine' || system === 'fuel');
     this.detail.set(keep ?? new Set());

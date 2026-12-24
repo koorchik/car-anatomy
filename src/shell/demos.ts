@@ -86,6 +86,8 @@ export interface StepCard {
   /** The buttons besides Back and Next: Close in the head, Again between them. A page's own steps have neither. */
   close?: boolean;
   again?: boolean;
+  /** The counter stands between Back and Next as well, for a sheet too low to keep its head (.demo-card-foot-count). */
+  footCounter?: boolean;
 }
 
 /** The card of a step, one look for every kind: the head with its name and counter, the step, the buttons. */
@@ -96,7 +98,7 @@ export function stepCardHtml(card: StepCard): string {
       <h3 class="demo-card-title">${esc(card.title)}</h3>
       <p class="demo-card-text">${esc(card.text)}</p>
       <div class="demo-card-extra"></div>
-      ${card.more ?? ''}<footer class="demo-card-foot">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${button('next', t('Далі'), at === count - 1)}</footer>`;
+      ${card.more ?? ''}<footer class="demo-card-foot">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${card.footCounter ? `<span class="demo-card-foot-count" aria-hidden="true">${esc(card.counter)}</span>` : ''}${button('next', t('Далі'), at === count - 1)}</footer>`;
 }
 
 /** The card for step `at` of a demonstration. */

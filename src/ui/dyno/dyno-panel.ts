@@ -178,7 +178,7 @@ export class DynoPanel {
       </div>
       <div class="dyno-controls">
           <div class="dyno-row">
-            <span class="tool-label">${t('Гальмо')}</span>
+            <span class="tool-label">${t('Гальмо стенда')}</span>
             <div class="segmented" role="group" aria-label="${t('Режим гальма')}" data-el="mode">
               <button type="button" data-v="off" aria-pressed="true">${t('Вимкнене')}</button>
               <button type="button" data-v="hold" aria-pressed="false">${t('Утримання')}</button>

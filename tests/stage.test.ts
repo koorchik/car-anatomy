@@ -87,6 +87,13 @@ describe('what a hit names', () => {
     expect(pickFrom(at(body, block, solid), info)!.key).toBe('crank');
     expect(pickFrom(at(body, block), info)!.key).toBe('block');
     expect(pickFrom(at(body), info)!.key).toBe('car.body');
+    // A part a ghost stands in front of answers before the ghost, and the ghost before the body.
+    const ghosts = new THREE.Group();
+    ghosts.userData.pickGhost = true;
+    const tyre = glass('tyre');
+    ghosts.add(tyre);
+    expect(pickFrom(at(tyre, block), info)!.key).toBe('block');
+    expect(pickFrom(at(body, tyre), info)!.key).toBe('tyre');
     // A part without a card is passed over.
     expect(pickFrom(at(body, block), (key) => (key === 'block' ? null : info(key)))!.key).toBe('car.body');
   });

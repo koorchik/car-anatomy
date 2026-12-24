@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { partInfo } from '../src/scene/parts-registry.ts';
 import { HOW_CAR, HOW_STEPS } from '../src/ui/how/steps.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -75,7 +76,8 @@ describe('another view chosen on a step', () => {
   // The overview's model lays its own focus on again after a change of view: the step's light and ghosts come back over it.
   const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
-  const scene = new HowScene({ stage, view: { mode: 'xray' } } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
+  const view = { mode: 'xray' as 'xray' | 'solid' | 'mechanism' };
+  const scene = new HowScene({ stage, view } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
   scene.layout(true);
   scene.enter(false);
 
@@ -100,6 +102,31 @@ describe('another view chosen on a step', () => {
       // With the lift's outline, which stands on the stage beside the car.
       expect(drawCalls(scene.model.group) + drawCalls(stage.extras as THREE.Group), view).toBeLessThanOrEqual(PHONE_DRAWS.budget - PHONE_DRAWS.reserve);
       expect(drawnTriangles(scene.model.group), view).toBeLessThanOrEqual(PHONE_TRIANGLES);
+    }
+  });
+
+  it('names every part of a step in focus once the route has brought their cards', async () => {
+    const known = (step: (typeof HOW_STEPS)[number]): string[] => {
+      scene.show(step, 0);
+      const nameless = new Set<string>();
+      scene.model.group.traverse((o) => {
+        const keys = [o.userData.part as string | undefined, ...((o.userData.partOf ?? o.userData.instanceParts ?? []) as string[])];
+        for (const key of keys) if (key && !scene.model.parts[key] && !partInfo(key)) nameless.add(key);
+      });
+      return [...nameless];
+    };
+    expect(known(HOW_STEPS[1]!)).toContain('piston');
+    await import('../src/ui/how/part-cards.ts');
+    for (const step of HOW_STEPS) expect(known(step), step.id).toEqual([]);
+  });
+
+  it('does not draw the push of the gas over an engine that is closed', () => {
+    const { arrow } = scene as unknown as { arrow: { draws: number } };
+    for (const mode of ['xray', 'mechanism', 'solid'] as const) {
+      view.mode = mode;
+      scene.setView(mode);
+      scene.show(HOW_STEPS[1]!, 0);
+      expect(arrow.draws > 0, mode).toBe(mode !== 'solid');
     }
   });
 });

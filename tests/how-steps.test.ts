@@ -1,6 +1,7 @@
 // «How a car works» (#/how, stage H1 of docs/superpowers/plans/2026-12-23-how-a-car-works.md): the ten steps as data.
 // Their order and addresses, how much a card may say, and that the numbers in its words follow from the car's records.
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { findMbt } from '../src/combustion/mbt.ts';
 import { FULL_THROTTLE } from '../src/combustion/reference.ts';
@@ -26,7 +27,26 @@ const car = SECTIONS.find((s) => s.id === 'car')!;
 const POSTCARD_CM2 = 10.5 * 14.8;
 const textOf = (id: (typeof HOW_STEP_IDS)[number]): string => HOW_STEPS.find((s) => s.id === id)!.text();
 
+/** The cards of the plan, «Тексти»: '**1. Title.** text', '*Спробуй:* …', '*Буває інакше:* label (`#/…`) · …'. */
+const planned = readFileSync(new URL('../docs/superpowers/plans/2026-12-23-how-a-car-works.md', import.meta.url), 'utf8')
+  .split('### Тексти')[1]!
+  .split(/^### /m)[0]!
+  .trim()
+  .split(/\n\n/)
+  .map((block) => {
+    const [first, attempt, ways] = block.split('\n');
+    const [, title, text] = /^\*\*\d+\. (.+?)\.\*\* (.+)$/.exec(first!)!;
+    return { title, text, try: attempt!.replace('*Спробуй:* ', ''), ways: ways!.startsWith('*Буває інакше:* ') ? [...ways!.matchAll(/(?:^\*[^*]+\* |· )(.+?) \(`(#[^`]+)`/g)].map((m) => ({ label: m[1], href: m[2] })) : [] };
+  });
+
 describe('the steps', () => {
+  // The owner took the ten texts as they stand in the plan (2026-12-23): a card says them word for word.
+  it.each(HOW_STEPS.map((s, at) => [s.id, at] as const))('%s has the plan\'s own words', (_id, at) => {
+    const step = HOW_STEPS[at]!;
+    expect(planned).toHaveLength(HOW_STEPS.length);
+    expect({ title: step.title(), text: step.text(), try: step.try(), ways: step.others.map((o) => ({ label: o.label(), href: o.href })) }).toEqual(planned[at]);
+  });
+
   it('are ten, in the order the force takes, then the whole car', () => {
     expect(HOW_STEPS.map((s) => s.id)).toEqual(['fuel', 'piston', 'crank', 'clutch', 'gears', 'differential', 'tyre', 'spring', 'brakes', 'whole']);
     expect([...HOW_STEP_IDS]).toEqual(HOW_STEPS.map((s) => s.id));
