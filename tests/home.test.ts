@@ -128,7 +128,8 @@ describe('home', () => {
       const summary = SUMMARIES[entry.id]!;
       expect(summary.all).toBe(allLabel(catalogue.words, catalogue.count()));
       expect(summary.all).toMatch(/^Усі .+: \d+$/);
-      expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title() ?? null);
+      const opens = parseRoute(entry.pages![0]!.href);
+      expect(summary.first, entry.id).toBe(entry.kind(opens) === 'tool' ? null : (catalogue.items().find((i) => i.id === catalogue.locate(opens)?.item)?.title() ?? null));
       const markup = sectionCardHtml(card, summary, card === cards[0]);
       expect(markup).toContain(`>${summary.all}<`);
       // A section that opens on a tool (the comparison of the tyres) names that by its tab.
@@ -137,6 +138,7 @@ describe('home', () => {
       // Its designer and its other pages, under their tabs' names.
       for (const page of entry.pages!.slice(1)) expect(markup, `${entry.id}/${page.key}`).toContain(`href="${page.href}">${tabLabel(`${entry.id}/${page.key}`)}<`);
     }
+    expect(SUMMARIES.tyres!.first).toBeNull();
     // The whole car's card is the wide one, as the menu has it first.
     expect(html).toMatch(/<article class="home-card section-card wide" data-section="car">/);
   });
