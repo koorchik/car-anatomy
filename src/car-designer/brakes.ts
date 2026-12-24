@@ -22,6 +22,7 @@ import { brakesOf } from '../data/brake-records.ts';
 import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import type { GearFigures } from '../gearbox-designer/evaluate.ts';
 import type { DesignVehicle } from '../gearbox-designer/vehicle.ts';
+import { axleOf as cornerOf, isDriven, withAxle, type ChassisDesign } from '../suspension-designer/design.ts';
 import { gripChassisFor, steadyLimits } from '../suspension/lap.ts';
 import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
@@ -40,6 +41,21 @@ export function brakesChange(b: Pick<CarBuild, 'donor' | 'brakes'>): { readonly 
   const now = brakesToSpec(b.brakes.design);
   const own = brakesToSpec(factoryBrakes(b.donor));
   return { frontKg: 2 * (discKg(now.front) - discKg(own.front)), rearKg: 2 * (discKg(now.rear) - discKg(own.rear)) };
+}
+
+/**
+ * The build's chassis with its discs on it: they turn with the wheels, under the springs, so a lighter one leaves the body
+ * as heavy as it was. Inboard brakes hang on the body and stay out. The builder's own chassis design (chassisDesign) is
+ * without this: it goes to the suspension designer and comes back, and would bring the change twice.
+ */
+export function carryingBrakes(d: ChassisDesign, b: Pick<CarBuild, 'donor' | 'brakes'>): ChassisDesign {
+  const { frontKg, rearKg } = brakesChange(b);
+  let out = d;
+  for (const [end, kg] of [['F', frontKg], ['R', rearKg]] as const) {
+    const { brakeInboard, unsprungKg } = cornerOf(d, end);
+    if (kg !== 0 && !(brakeInboard && isDriven(d.drive, end))) out = withAxle(out, end, { unsprungKg: unsprungKg + kg / 2 });
+  }
+  return out;
 }
 
 /** The parts of an evaluated build that its brakes stop. */

@@ -11,7 +11,7 @@ import { editBrakes, onDonor } from '../src/brake-designer/edit.ts';
 import { evaluateBrakes } from '../src/brake-designer/evaluate.ts';
 import { randomBrakes } from '../src/brake-designer/random.ts';
 import { assemblyInputs, assemblyKey, drawsBuildBrakes } from '../src/car-designer/assembly-inputs.ts';
-import { brakeDonor, brakesOverRimMm } from '../src/car-designer/brakes.ts';
+import { brakeDonor, brakesOverRimMm, carryingBrakes } from '../src/car-designer/brakes.ts';
 import { DONORS, factoryBuild, isFactory, type CarBuild } from '../src/car-designer/build.ts';
 import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
 import { buildControls, editBuild, MINE, type ChoiceControl } from '../src/car-designer/controls.ts';
@@ -30,6 +30,7 @@ import { encodeBrakes } from '../src/brake-designer/codec.ts';
 import { modelVehicle } from '../src/gearbox-designer/evaluate.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { designFromPath, stateFromQuery } from '../src/ui/brakes/designer/route.ts';
+import { heatScene } from '../src/ui/car/drive-brakes.ts';
 import { putCard, putText } from '../src/ui/car-designer/put-note.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
 
@@ -95,6 +96,20 @@ describe('other brakes in a car', () => {
     const rear = evaluateBuild(withBrakes(E30, editBrakes(factoryBrakes(E30), { thicknessMmR: 24 })));
     expect(rear.massDeltaKg).toBeGreaterThan(0);
     expect(rear.frontShare).toBeLessThan(own.frontShare);
+  });
+
+  it('turn with the wheels: lighter discs leave the body on its springs as it was, and shake it less', () => {
+    const own = evaluateBuild(factoryBuild(CIVIC));
+    const light = evaluateBuild(withBrakes(CIVIC, factoryBrakes(GT4)));
+    expect(light.massDeltaKg).toBeLessThan(-10);
+    for (const k of [0, 1] as const) expect(light.chassis!.axles[k].rideHz).toBeCloseTo(own.chassis!.axles[k].rideHz, 4);
+    expect(light.chassis!.comfortAw).toBeLessThan(0.995 * own.chassis!.comfortAw);
+    // The chassis that goes to the suspension designer and comes back is without them, or they would count twice.
+    expect(light.chassisDesign!.unsprungKgF).toBe(own.chassisDesign!.unsprungKgF);
+    // Inboard discs hang on the body, on the axle that has shafts to hang them by.
+    const inboard = carryingBrakes({ ...own.chassisDesign!, brakeInboardF: true, brakeInboardR: true }, light.build);
+    expect(inboard.unsprungKgF).toBe(own.chassisDesign!.unsprungKgF);
+    expect(inboard.unsprungKgR).toBeLessThan(own.chassisDesign!.unsprungKgR);
   });
 
   it('move the pedal, the heat and the split among the figures', () => {
@@ -164,6 +179,16 @@ describe('the findings', () => {
     expect(found.every((d) => d.title && d.text)).toBe(true);
     // What the car as made has already is not news.
     expect(found.map((d) => d.id)).not.toContain('brakes-rear-first');
+  });
+
+  it('name a fault the donor has too once it is clearly worse', () => {
+    // The E30 has its rear axle first from 0.65 g; on the GT4's split, almost at once.
+    const p = evaluateBuild(withBrakes(E30, factoryBrakes(GT4)));
+    expect(p.donorBrakes.criticalG!).toBeGreaterThan(0.6);
+    expect(p.brakes.criticalG!).toBeLessThan(0.1);
+    expect(diagnoseBuild(p).map((d) => d.id)).toContain('brakes-rear-first');
+    // A hair's difference is not news.
+    expect(newFindings(evaluateBuild(withBrakes(E30, editBrakes(factoryBrakes(E30), { boreMmF: factoryBrakes(E30).boreMmF - 0.2 }))))).toEqual([]);
   });
 
   it('say when smaller rims leave no room for a disc', () => {
@@ -257,6 +282,15 @@ describe('the car on its new brakes', () => {
     // A car without a record drives on real brakes once somebody has designed it some.
     expect(withOwnBrakes(driveOf(factoryBuild(CIVIC))).spec.brakes).toBeUndefined();
     expect(withOwnBrakes(driveOf(withBrakes(CIVIC, factoryBrakes(E30)))).spec.brakes).toBeDefined();
+  });
+
+  it('has its fade taken apart on the brakes it drives on', () => {
+    const { design } = withBrakes(E30, factoryBrakes(GT4)).brakes!;
+    expect(heatScene(E30, null)).toMatchObject({ page: 'catalogue', query: { s: 'heat' } });
+    const scene = heatScene(E30, design)!;
+    expect(scene.page).toBe('designer');
+    expect(designFromPath(scene.path!)).toEqual(design);
+    expect(heatScene(CIVIC, null)).toBeNull();
   });
 
   it('is drawn with them, anew only when they look different', () => {

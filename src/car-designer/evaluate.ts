@@ -8,7 +8,7 @@
 //   gearbox at the end of the donor engine's crank);
 // - a drive of the drivetrain designer (stage V9c) adds what that designer weighs its parts at, over the axle or between
 //   the axles where each stands, and moves the height of the centre of mass by as much as the visitor moved it there;
-// - brakes of the brake designer (stage B8d) add what its model weighs their discs and drums at, over each axle, and give
+// - brakes of the brake designer (stage B8d) add what its model weighs their discs and drums at, over each axle and under its springs, and give
 //   the pedal, the heat and the split (brakes.ts); the stopping distance stays the chassis's;
 // - centre of mass height: the donor's plus the engine's shift. The engine keeps its lowest point where the donor's
 //   engine had it, but never sits higher than the donor's crank, so a shallower (dry) pan lowers it;
@@ -74,7 +74,7 @@ import { engineToCar } from '../vehicle/packaging.ts';
 import { topSpeed } from '../vehicle/powertrain.ts';
 import { roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import type { TyreId, VehicleSpec } from '../vehicle/vehicle.ts';
-import { brakeDonor, brakesChange, brakesOfBuild, brakeSteps } from './brakes.ts';
+import { brakeDonor, brakesChange, brakesOfBuild, brakeSteps, carryingBrakes } from './brakes.ts';
 import { donorById, FRONT_SHARE, isFactory, type CarBuild, type IdealGearbox } from './build.ts';
 import { chassisInCar } from './chassis-in-car.ts';
 import { factoryDesign as ownDriveline } from '../drive-layout/designer/constraints.ts';
@@ -497,6 +497,7 @@ export interface CarPerformance {
   lap: LapTrace;
   lapTimeS: number;
   lapLevel: LapLevel;
+  /** As the suspension designer opens it: without what the build's own discs weigh more or less (carryingBrakes). */
   chassisDesign: ChassisDesign | null;
   chassis: ChassisPerformance | null;
   /** The donor's chassis figures, for what changed with the mass. */
@@ -681,10 +682,11 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   const driveFront = build.driveline && drivenFrontShare(build.driveline);
   // Within the suspension designer's own range (0.1 to 0.9), so its page opens the same chassis.
   const chassisDesign = placed && driveFront !== null ? { ...placed, driveFront: Math.min(FRONT_SHARE.max, Math.max(FRONT_SHARE.min, driveFront)) } : placed;
+  const onWheels = chassisDesign && carryingBrakes(chassisDesign, build);
   // The chassis's spec and its model are two heavy parts.
-  if (chassisDesign) chassisSpec(chassisDesign);
+  if (onWheels) chassisSpec(onWheels);
   yield;
-  const chassis = chassisDesign ? chassisPerf(chassisDesign) : null;
+  const chassis = onWheels ? chassisPerf(onWheels) : null;
   yield;
   const donorOwnChassis = donorChassis(donor);
   const donorChassisDesign = donorOwnChassis ? chassisInCar(donorOwnChassis, donor) : null;

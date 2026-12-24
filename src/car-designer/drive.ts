@@ -33,7 +33,7 @@ import { chassisSizes } from '../suspension/chassis-tyres.ts';
 import { onChassis } from '../vehicle/car-tyre.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
-import { knownSpec } from './brakes.ts';
+import { carryingBrakes, knownSpec } from './brakes.ts';
 import { factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { driveProblem } from './routes.ts';
 import { evaluateSteps, type CarPerformance } from './evaluate.ts';
@@ -84,7 +84,7 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   if (problem) throw new Error(`drive: the build on ${perf.donor.id} cannot be driven (${problem})`);
   const cd = driveOfLine(perf);
   if (!perf.chassisDesign) throw new Error(`drive: the build on ${perf.donor.id} has no chassis model`);
-  const base = catalogueChassis(perf.chassisDesign);
+  const base = catalogueChassis(carryingBrakes(perf.chassisDesign, perf.build));
   // The chassis pushes against the build's road load and turns a live axle by the build's final drive.
   const finalDrive = 'awd' in cd ? cd.awd.rear.finalDrive.ratio : cd.drive.finalDrive.ratio;
   const chassis = buildChassis({ ...base, longitudinal: { ...base.longitudinal, roadLoad: perf.vehicle.roadLoad, finalDrive } });

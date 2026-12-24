@@ -80,12 +80,49 @@ export function noteText(n: ResolveNote): { title: string; text: string } {
 
 const RANK: Record<Severity, number> = { fatal: 0, warning: 1, note: 2 };
 
-/** What the brake designer finds in the build's brakes and does not find, or finds milder, in the donor's own on the donor as made. */
+/** By how much more of its own figure a finding that the donor has too becomes news [ours]: a part of it, or so many g of the critical deceleration, which may stand near 0. */
+const WORSE_BY = 0.2;
+const REAR_FIRST_WORSE_G = 0.1;
+
+/** Whether the build's brakes do the same wrong no worse than the donor's: as severe, and by a figure near the donor's. */
+function asBefore(now: BrakeDiagnosis, was: BrakeDiagnosis): boolean {
+  if (was.id !== now.id || was.values.axle !== now.values.axle || was.values.circuit !== now.values.circuit || RANK[was.severity] > RANK[now.severity]) return false;
+  const grows = (key: string): boolean => now.values[key]! <= was.values[key]! * (1 + WORSE_BY);
+  const falls = (key: string): boolean => now.values[key]! >= was.values[key]! * (1 - WORSE_BY);
+  switch (now.id) {
+    case 'rear-first':
+      return now.values.z! >= was.values.z! - REAR_FIRST_WORSE_G;
+    case 'weak':
+    case 'no-booster':
+    case 'one-circuit':
+      return grows('metres');
+    case 'pedal-heavy':
+    case 'axle-weak':
+      return falls('g');
+    case 'fade':
+    case 'pedal-fade':
+      return grows('times');
+    case 'disc-hot':
+    case 'track-hot':
+      return grows('temp');
+    case 'descent-lost':
+      return falls('after');
+    case 'parking':
+    case 'parking-tyres':
+      return falls('grade');
+    case 'pedal-long':
+    case 'fluid-boils':
+    case 'self-lock':
+      return true;
+  }
+}
+
+/** What the brake designer finds in the build's brakes and does not find, or finds clearly milder, in the donor's own on the donor as made. */
 export function newFindings({ build, donor, brakes, donorBrakes }: Pick<CarPerformance, 'build' | 'donor' | 'brakes' | 'donorBrakes'>): BrakeDiagnosis[] {
   if (brakes === donorBrakes) return [];
   const known = diagnoseBrakes(factoryBrakes(donor.id), donorBrakes);
   const found = diagnoseBrakes(brakesOfBuild(build), brakes);
-  return found.filter((f) => !known.some((k) => k.id === f.id && k.values.axle === f.values.axle && RANK[k.severity] <= RANK[f.severity]));
+  return found.filter((f) => !known.some((k) => asBefore(f, k)));
 }
 
 export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
