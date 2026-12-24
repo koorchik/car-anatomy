@@ -73,11 +73,14 @@ export function carOfLayoutPath([page, car]: readonly string[]): BodyCarId | und
   return variant ?? keysOf(LAYOUT_PAGE_OF_CAR).find((id) => LAYOUT_PAGE_OF_CAR[id] === page);
 }
 
+/** The page of a car, whose id may be any text of an address: to check it first would bring the list of ids into the loader. */
+export const pageIn = (table: Readonly<Partial<Record<string, string>>>, car: string): string | undefined => table[car];
+
 /** The way to a car on the page of its layout, `Route.path` of the drivetrains' section; null for a car none shows. */
-export function layoutPathOf(car: BodyCarId): string[] | null {
-  const own = LAYOUT_PAGE_OF_CAR[car];
+export function layoutPathOf(car: string): string[] | null {
+  const own = pageIn(LAYOUT_PAGE_OF_CAR, car);
   if (own) return [own];
-  const page = LAYOUT_PAGE_OF_VARIANT[car];
+  const page = pageIn(LAYOUT_PAGE_OF_VARIANT, car);
   return page ? [page, car] : null;
 }
 

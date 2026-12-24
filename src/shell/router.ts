@@ -50,7 +50,7 @@ interface EntryState {
 /** The query of a target over the current one: its own keys, then the context the target does not mention. */
 function withContext(current: QueryText, query: QueryPatch): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(query)) if (value != null) out[key] = value;
+  for (const [key, value] of Object.entries(query)) if (typeof value === 'string') out[key] = value;
   for (const key of CONTEXT_KEYS) {
     const value = current[key];
     if (!Object.hasOwn(query, key) && value !== undefined) out[key] = value;

@@ -7,7 +7,14 @@ import { chunkSizes } from './scripts/chunk-sizes.ts';
 export default defineConfig({
   base: './',
   plugins: [chunkSizes()],
-  build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 1200,
+    // The small modules that read and write addresses come with every page, the home page first. Left to itself the
+    // bundler makes each a chunk of its own, because the sections share them in different sets, and a hundred bytes of
+    // code then cost the loader more in imports and file names than they weigh.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'address', test: /\/src\/(shared\/(parse|keys)|shell\/(routes|query|how-steps|phone))\.ts$/ }] } } },
+  },
   // A worker is code for one thread and no page: the bundler drops a module nothing of is used, and the comments that a
   // dynamic chunk keeps for the next bundler. The audio thread's is read whole before the first sound.
   worker: { rolldownOptions: { treeshake: { moduleSideEffects: false }, output: { comments: false } } },

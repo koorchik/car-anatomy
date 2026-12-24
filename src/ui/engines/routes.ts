@@ -2,7 +2,7 @@
 // the router.
 
 import type { LayerId } from '../../scene/systems/styles.ts';
-import { addressOf, type Route, type QueryTo, sectionQuery } from '../../shell/routes.ts';
+import { addressOf, sectionQuery, type Route, type QueryTo } from '../../shell/routes.ts';
 import { codeObject } from '../../shared/base64url.ts';
 
 export type EnginesPage = 'catalogue' | 'designer' | 'sump' | 'cylinder';

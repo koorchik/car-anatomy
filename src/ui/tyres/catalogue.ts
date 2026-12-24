@@ -6,7 +6,7 @@ import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { TYRE_PAGES, tyrePage } from '../../data/tyres.ts';
 import { t } from '../../i18n/t.ts';
 import type { CatalogueItem, SectionCatalogue } from '../../shell/catalogue.ts';
-import { addressOf, type Route, type QueryText, sectionQuery } from '../../shell/routes.ts';
+import { addressOf, sectionQuery, type QueryText, type Route } from '../../shell/routes.ts';
 import type { WalkLink } from '../../shell/title-block.ts';
 import { Celsius } from '../../shared/units.ts';
 import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';

@@ -18,10 +18,11 @@ import { t } from '../../i18n/t.ts';
 import { leftLabel } from '../../shell/panels.ts';
 import { phoneLayout } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
+import { oneOf } from '../../shared/parse.ts';
 import { addressOf, parseRoute, sectionQuery } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
 import { shoeOf, type Shoe } from '../../tyres/shoes.ts';
-import type { RoadSurfaceId } from '../../vehicle/surface.ts';
+import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { shoeName, shoeNote, tyresHref } from '../widgets/shoe.ts';
@@ -149,7 +150,8 @@ export class DrivetrainsSection implements Section {
     const arriving = !this.present;
     if (arriving) this.takePlaces();
     const car = compareCarOf(route.query);
-    const { g: surface = 'dry', t } = sectionQuery('drivetrains', route.query);
+    const { g, t } = sectionQuery('drivetrains', route.query);
+    const surface = oneOf(ROAD_SURFACE_IDS, g) ?? 'dry';
     const tyre = shoeOf(t);
     if (car !== this.shownCar) {
       this.shownCar = car;

@@ -1,10 +1,9 @@
 // The keys of the addresses' queries: one table, and the types read off it. A key outside the table, a key another
-// section has and a value that is not on its list do not compile where a page writes its address; what comes in from an
-// old or a foreign link is text, and sectionQuery() lets through what the table knows.
+// section has and a value that is not on its list do not compile where a page writes its address, and neither does a
+// comparison with one where it reads it (sectionQuery()).
 //
-// Apart from routes.ts, which gives it all on, because only the sections read the table at run time, never the loader.
+// The pages take the types alone: the table itself is for the tests, and the bundler leaves it out.
 
-import { oneOf } from '../shared/parse.ts';
 import { HOW_STEP_IDS, howReturn } from './how-steps.ts';
 import type { SectionId } from './routes.ts';
 
@@ -18,7 +17,7 @@ export interface QueryKeyRow {
 }
 
 /** The values of ret= that lead back to a step of «How a car works». */
-const HOW_RETURNS = /* @__PURE__ */ HOW_STEP_IDS.map(howReturn);
+const HOW_RETURNS = HOW_STEP_IDS.map(howReturn);
 const RETURNS = ['car', ...HOW_RETURNS] as const;
 
 const ROWS = [
@@ -71,23 +70,33 @@ export type QueryKey = Row['key'];
 /** What the query of an address says: text, not yet checked against the lists. */
 export type QueryText = { readonly [K in QueryKey]?: string };
 /** A query put together from the one of the address: known keys, whose values may still be a link's text. Null drops a key. */
-export type QueryPatch = { readonly [K in QueryKey]?: string | null };
+export type QueryPatch = { readonly [K in QueryKey]?: string | AsWritten | null };
+
+declare const AS_WRITTEN: unique symbol;
+/**
+ * What an address may say of a key with a list beside its values. It is text at run time, and no text to the compiler:
+ * a comparison with a value off the list would pass, and so it has to be found by oneOf() or compared with one on it.
+ */
+interface AsWritten {
+  readonly [AS_WRITTEN]: true;
+}
 
 type RowOf<S extends SectionId> = Row extends infer R ? (R extends Row ? (S extends R['sections'][number] ? R : never) : never) : never;
 type ValueOf<R extends Row, S extends SectionId> = R extends { values: { readonly [K in S]: readonly (infer V)[] } } ? V : string;
 /** The query of a section's addresses: its own keys, with the values of the table. */
 export type QueryOf<S extends SectionId> = { readonly [R in RowOf<S> as R['key']]?: ValueOf<R, S> };
+/** A key without a list is any text already. */
+type Listed<V> = string extends V ? never : AsWritten;
+/** The same as an address has it: beside the values of the table there may be any text. */
+type QueryRead<S extends SectionId> = { readonly [K in keyof QueryOf<S>]?: QueryOf<S>[K] | Listed<QueryOf<S>[K]> };
 /** The keys of the visitor's context (CONTEXT_KEYS in routes.ts), which any address may be told to leave behind. */
 type ContextKey = 'car' | 'ret';
-/** The query of an address a page leads to: a value of null drops its key, those of the visitor's context included. */
-export type QueryTo<S extends SectionId> = { readonly [K in keyof QueryOf<S> | ContextKey]?: (K extends keyof QueryOf<S> ? QueryOf<S>[K] : never) | null };
+/** The query of an address a page leads to: a value of null drops its key, those of the visitor's context included. What another address says may go on as it is. */
+export type QueryTo<S extends SectionId> = { readonly [K in keyof QueryOf<S> | ContextKey]?: (K extends keyof QueryRead<S> ? QueryRead<S>[K] : never) | null };
 
-/** What a section can take of a query: a key of another section or of none, and a value off its key's list, are left out. */
-export function sectionQuery<S extends SectionId>(section: S, query: QueryText): QueryOf<S> {
-  const known = ROWS.flatMap((row: QueryKeyRow) => {
-    const list = row.values?.[section];
-    const raw = row.sections.includes(section) ? query[row.key as QueryKey] : undefined;
-    return raw === undefined || (list && oneOf(list, raw) === null) ? [] : [[row.key, raw]];
-  });
-  return Object.fromEntries(known) as QueryOf<S>;
-}
+/**
+ * The query of an address of this section as its page reads it: the keys of others are not there to the compiler, and a
+ * value is compared only with those of the table. Nothing is checked at run time, so a stranger from an old or a foreign
+ * link is one that equals nothing.
+ */
+export const sectionQuery = <S extends SectionId>(_section: S, query: QueryText): QueryRead<S> => query as unknown as QueryRead<S>;

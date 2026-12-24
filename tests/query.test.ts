@@ -1,5 +1,5 @@
-// The keys of the addresses' queries as types (src/shell/query.ts): what a page writes is checked by the compiler, and
-// what a link brings is checked by sectionQuery(). The addresses themselves are in routes.test.ts.
+// The keys of the addresses' queries as types (src/shell/query.ts): what a page writes and what it compares an address
+// with is checked by the compiler. The addresses themselves are in routes.test.ts.
 
 import { describe, expect, it } from 'vitest';
 import { DIFFERS } from '../src/ui/tyres/state.ts';
@@ -7,6 +7,7 @@ import { DRIVE_SCENES } from '../src/data/drive-layouts.ts';
 import { BRAKE_SCENES } from '../src/data/brakes.ts';
 import { SCENES } from '../src/ui/suspensions/scenes.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { oneOf } from '../src/shared/parse.ts';
 import { Router, type RouterWindow } from '../src/shell/router.ts';
 import { addressOf, parseRoute, QUERY_KEYS, SECTION_IDS, sectionQuery, type RouteTarget } from '../src/shell/routes.ts';
 
@@ -45,11 +46,13 @@ describe('what the compiler refuses', () => {
 });
 
 describe('what a link brings', () => {
-  it('goes through by the table: strangers are left out, never thrown', () => {
-    expect(sectionQuery('gearboxes', parseRoute('#/gearboxes/cvt?m=lift&l=oil&demo=ice&note=x&ret=nowhere&car=none').query)).toEqual({ demo: 'ice', car: 'none' });
-    expect(sectionQuery('car', parseRoute('#/car/x?m=drive&road=lap&ret=how-gears').query)).toEqual({ m: 'drive', road: 'lap', ret: 'how-gears' });
-    expect(sectionQuery('car', parseRoute('#/car/x?road=moon&ret=car').query)).toEqual({});
-    for (const section of SECTION_IDS) expect(sectionQuery(section, {})).toEqual({});
+  it('equals nothing the page knows when it is a stranger, and goes on to another address as it is', () => {
+    const { s, c } = sectionQuery('tyres', parseRoute('#/tyres/semi?s=moon&c=none&m=drive').query);
+    // @ts-expect-error: text of a link is no value until it is found on the list
+    const scene: 'patch' | 'rubber' | 'water' | undefined = s;
+    expect(scene).toBe('moon');
+    expect(oneOf(['patch', 'rubber', 'water'], s)).toBeNull();
+    expect(addressOf({ section: 'tyres', page: 'compare', path: [], query: { s, c } })).toBe('#/tyres?s=moon&c=none');
   });
 
   it('has in the table every value the pages know', () => {
