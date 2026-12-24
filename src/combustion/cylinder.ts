@@ -37,6 +37,8 @@ export interface Petrol {
   octane?: number;
   /** Gas constant of its vapour, J/(kg·K): 8314 over the molar mass, 77 for petrol, 180 for ethanol, 260 for methanol. A diesel's joins behind the fire and needs none. */
   vapourR?: number;
+  /** Laminar speed of its flame against iso-octane's; without it that of petrol (burn.ts). */
+  flameSpeed?: number;
 }
 
 /** A fuel that lights by itself: the higher its cetane number, the sooner. */

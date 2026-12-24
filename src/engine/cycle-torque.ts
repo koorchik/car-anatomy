@@ -7,9 +7,9 @@ import { cycleTorque, exhaustBarFor, rippleTable } from './torque-ripple.ts';
 
 /** Atmospheric pressure, bar, as the torque map takes it. @source combustion/standard-atmosphere */
 const ATM_BAR = 1.013;
-/** Mean pressure an engine gives at full load when its torque was never published, bar [estimate, an unboosted engine]. @source combustion/article-torque */
-const TYPICAL_BMEP = { petrol: 10, diesel: 7 };
-/** How much more a boosted engine usually gives [estimate]. @source combustion/article-torque */
+/** Mean pressure an unboosted engine gives at full load when its torque was never published, bar (MIT 2.61, lecture 15, p. 4). @source combustion/article-torque */
+const TYPICAL_BMEP = { petrol: 10, diesel: 10 };
+/** How much more a boosted engine usually gives [estimate: 18 bar, within the 15 to 25 of the same page]. @source combustion/article-torque */
 const BOOST_GAIN = 1.8;
 /** Friction as a mean pressure at middling speed, bar [estimate: the usual range is 1 to 2]. @source combustion/article-torque */
 const FRICTION_BAR = { petrol: 1.4, diesel: 1.8 };

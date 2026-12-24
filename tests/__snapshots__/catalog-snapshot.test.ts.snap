@@ -162,7 +162,7 @@ exports[`catalogue engine b2 has not changed 1`] = `
   },
   "stroke": 70,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "fan",
     "fuelSystem": "carburettor",
@@ -436,7 +436,7 @@ exports[`catalogue engine b4 has not changed 1`] = `
   },
   "stroke": 79,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0.95,
     "cooling": "liquid",
     "fuelSystem": "port",
@@ -803,7 +803,7 @@ exports[`catalogue engine b6 has not changed 1`] = `
   },
   "stroke": 81.5,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "liquid",
     "fuelSystem": "direct",
@@ -1285,7 +1285,7 @@ exports[`catalogue engine f12 has not changed 1`] = `
   },
   "stroke": 78,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "liquid",
     "fuelSystem": "mechanical",
@@ -1453,7 +1453,7 @@ exports[`catalogue engine i1 has not changed 1`] = `
   },
   "stroke": 90,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "ram",
     "fuelSystem": "port",
@@ -1661,7 +1661,7 @@ exports[`catalogue engine i2 has not changed 1`] = `
   },
   "stroke": 86,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0.75,
     "cooling": "liquid",
     "fuelSystem": "port",
@@ -1937,7 +1937,7 @@ exports[`catalogue engine i3 has not changed 1`] = `
   },
   "stroke": 89.7,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 1.4,
     "cooling": "liquid",
     "fuelSystem": "dual",
@@ -2237,7 +2237,7 @@ exports[`catalogue engine i4 has not changed 1`] = `
   },
   "stroke": 86,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "liquid",
     "fuelSystem": "port",
@@ -2838,7 +2838,7 @@ exports[`catalogue engine i5 has not changed 1`] = `
   },
   "stroke": 92.8,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 1.2,
     "cooling": "liquid",
     "fuelSystem": "dual",
@@ -3210,7 +3210,7 @@ exports[`catalogue engine i6 has not changed 1`] = `
   },
   "stroke": 86,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0.75,
     "cooling": "liquid",
     "fuelSystem": "port",
@@ -3883,7 +3883,7 @@ exports[`catalogue engine i8 has not changed 1`] = `
   },
   "stroke": 120.65,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "liquid",
     "fuelSystem": "carburettor",
@@ -4141,7 +4141,7 @@ exports[`catalogue engine r2 has not changed 1`] = `
   },
   "stroke": 30,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0.55,
     "cooling": "liquid",
     "fuelSystem": "port",
@@ -4702,7 +4702,7 @@ exports[`catalogue engine v2 has not changed 1`] = `
   },
   "stroke": 111.1,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "ram",
     "fuelSystem": "port",
@@ -5033,7 +5033,7 @@ exports[`catalogue engine v6-60 has not changed 1`] = `
   },
   "stroke": 81.4,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "liquid",
     "fuelSystem": "port",
@@ -5368,7 +5368,7 @@ exports[`catalogue engine v6-90 has not changed 1`] = `
   },
   "stroke": 86.4,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "liquid",
     "fuelSystem": "carburettor",
@@ -5716,7 +5716,7 @@ exports[`catalogue engine v8-cross has not changed 1`] = `
   },
   "stroke": 92,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "liquid",
     "fuelSystem": "port",
@@ -6063,7 +6063,7 @@ exports[`catalogue engine v8-flat has not changed 1`] = `
   },
   "stroke": 81,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "liquid",
     "fuelSystem": "direct",
@@ -6471,7 +6471,7 @@ exports[`catalogue engine v10 has not changed 1`] = `
   },
   "stroke": 79,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "liquid",
     "fuelSystem": "port",
@@ -6954,7 +6954,7 @@ exports[`catalogue engine v12 has not changed 1`] = `
   },
   "stroke": 87,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "liquid",
     "fuelSystem": "port",
@@ -7279,7 +7279,7 @@ exports[`catalogue engine vr6 has not changed 1`] = `
   },
   "stroke": 95.9,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0,
     "cooling": "liquid",
     "fuelSystem": "port",
@@ -7816,7 +7816,7 @@ exports[`catalogue engine w12 has not changed 1`] = `
   },
   "stroke": 90.2,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0.45,
     "cooling": "liquid",
     "fuelSystem": "port",
@@ -8398,7 +8398,7 @@ exports[`catalogue engine w16 has not changed 1`] = `
   },
   "stroke": 86,
   "systems": {
-    "afr": 14.7,
+    "afr": 14.6,
     "boostBar": 0.95,
     "cooling": "liquid",
     "fuelSystem": "port",

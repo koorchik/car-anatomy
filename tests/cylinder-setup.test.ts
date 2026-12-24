@@ -272,8 +272,10 @@ describe('the demonstrations of the cylinder', () => {
       expect(soon!.text.includes('Клапани цього двигуна малі'), `${id} exhaust early`).toBe(chokes);
       expect(just!.text.includes('Клапани цього двигуна малі'), `${id} exhaust in the middle`).toBe(chokes);
       if (!chokes) expect(soon!.sums.netWork, `${id} exhaust early`).toBeLessThan(0.98 * just!.sums.netWork);
-      // Good valves let the gas out fast even so late: a V8 held back by knock loses under a hundredth, but loses.
-      expect(tardy!.sums.netWork, `${id} exhaust late`).toBeLessThan(0.995 * just!.sums.netWork);
+      // Good valves let the gas out fast even so late. A V8 held back by knock wins the loss back with an earlier spark: its sentence says so in place of the claim.
+      const regains = id === 'v8-cross/camaro-ss-lt1';
+      expect(tardy!.text.includes('Іскру цього двигуна стримує стук'), `${id} exhaust late`).toBe(regains);
+      if (!regains) expect(tardy!.sums.netWork, `${id} exhaust late`).toBeLessThan(0.995 * just!.sums.netWork);
       expect(both!.sums.residual, `${id} overlap`).toBeGreaterThan(both!.old!.residual + 0.01);
       expect(flame(both), `${id} overlap`).toBeGreaterThan(both!.old!.ca90! - both!.was!.record.operating.spark);
 

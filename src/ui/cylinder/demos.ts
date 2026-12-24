@@ -303,6 +303,9 @@ const EXHAUST_OPENS = { early: 80 as CrankDegrees, right: 130 as CrankDegrees, l
 const lets = (when: keyof typeof EXHAUST_OPENS) => (): Partial<CylinderSetup> => ({ exhaustOpens: EXHAUST_OPENS[when] });
 /** Valves too small for the revs let the gas out so slowly that an early exhaust is worth its price. */
 const slowOut = (early: CylinderCycle, right: CylinderCycle): boolean => early.record.sums.netWork >= right.record.sums.netWork;
+/** Knock holds the spark back, and a late exhaust leaves less old gas behind: the earlier spark pays for the push up. */
+const sparkPays = (late: CylinderCycle, right: CylinderCycle): boolean =>
+  late.record.operating.spark < right.record.operating.spark && late.record.sums.netWork >= 0.995 * right.record.sums.netWork;
 const opensAt = (c: CylinderCycle): string => eventText(c.setup.exhaustOpens, 'bottom');
 /** Both valves open together for so long at the last step, degrees. */
 const OVERLAP = 50;
@@ -345,7 +348,10 @@ const valves: CylinderDemo = {
       against: lets('right'),
       stretch: release,
       look: 'release',
-      found: (_, a, b) => t('Випуск відкрито {angle} замість {before}: {w}.', { angle: opensAt(a), before: opensAt(b!), w: workChange(a, b!) }),
+      found: (_, a, b) => {
+        const said = t('Випуск відкрито {angle} замість {before}: {w}.', { angle: opensAt(a), before: opensAt(b!), w: workChange(a, b!) });
+        return sparkPays(a, b!) ? `${said} ${t('Іскру цього двигуна стримує стук. Старого газу лишається менше, тож вона може бути раніше й повертає те, що забрало виштовхування.')}` : said;
+      },
     },
     {
       title: t('Перекриття'),

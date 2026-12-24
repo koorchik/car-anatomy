@@ -308,6 +308,7 @@ export const CYLINDER_EN: Dictionary = {
   'Поршень уже майже внизу: штовхати далі майже нікуди, а газ устигає вирватися сам, доки поршень рушить угору.': 'The piston is almost down: there is hardly any way left to push it, and the gas has time to rush out by itself before the piston starts up.',
   'Випуск відкрито {angle}: {w}, {loop}. Завод відкриває {own}.': 'Exhaust opened {angle}: {w}, {loop}. The factory opens it {own}.',
   'Клапани цього двигуна малі, тож йому краще було б іще раніше.': 'The valves of this engine are small, so even earlier would suit it better.',
+  'Іскру цього двигуна стримує стук. Старого газу лишається менше, тож вона може бути раніше й повертає те, що забрало виштовхування.': 'Knock holds the spark of this engine back. Less old gas stays behind, so the spark can come earlier and wins back what the pushing out took.',
   'Випуск запізно': 'Exhaust too late',
   'Поршень дійшов донизу, а газ іще не вийшов. Тепер його доводиться виштовхувати вгору проти його ж тиску.': 'The piston has come all the way down and the gas has not left yet. Now it has to be pushed out on the way up against its own pressure.',
   'Перекриття': 'Overlap',

@@ -15,14 +15,14 @@ import {
   type CrankDegrees, type CrankRpm, type CubicMetres, type Joules, type KelvinAbsolute, type Kilograms, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type Pascals,
 } from '../shared/units.ts';
 import { mixedShare, mixingHaste, smokeLimit } from '../shared/diesel-mixing.ts';
-import { burnOutTime, COMBUSTION_EFFICIENCY, feltTurbulence, FINISHED, KERNEL_M, laminarSpeed, refuseMixture, releasedShare, STEADY_START, turbulence } from './burn.ts';
+import { burnOutTime, COMBUSTION_EFFICIENCY, feltTurbulence, FINISHED, KERNEL_M, laminarSpeed, PETROL_FLAME, refuseMixture, releasedShare, STEADY_START, turbulence } from './burn.ts';
 import { DIESEL_EFFICIENCY, FIRE_LAMBDA, isFed, newDieselRecord, refuseColdStart, Spray, type DieselRecord } from './diesel.ts';
 import { chamberOf, farthestWall, pistonTravel, RAY_COUNT, volumeAt, wallDistances, type Chamber } from './chamber.ts';
 import type { ChargeState, Cylinder, Operating } from './cylinder.ts';
 import { burntMakeup, newTiedHeat, tiedHeat, type BurntMakeup } from './dissociation.ts';
 import { flameHolding, newFlame, raySolidAngle } from './flame.ts';
 import { AIR, burntGas, enthalpy, freshMixture, gamma, heatCapacity, internalEnergy, PETROL_VAPOUR_R, type Gas } from './gas.ts';
-import { COMBUSTION_SPEED, MOTORED_EXPONENT, SWIRL_CLOSED, SWIRL_OPEN, WALL_K, woschni } from './heat-loss.ts';
+import { COMBUSTION_SPEED, MOTORED_EXPONENT, SWIRL_CLOSED, SWIRL_OPEN, wallTemperature, woschni } from './heat-loss.ts';
 import { liftShare, openArea, orificeFlow } from './valve-flow.ts';
 
 /** Mean pressures are work over the swept volume. */
@@ -278,7 +278,7 @@ function driveStep(
   drive.radius = near;
   if (burning > 0) {
     const density = p / (ru * tu);
-    const laminar = laminarSpeed(s.operating.lambda, tu, p, residual);
+    const laminar = (laminarSpeed(s.operating.lambda, tu, p, residual) * (s.operating.fuel.flameSpeed ?? PETROL_FLAME)) as MetresPerS;
     const u = turbulence(s.speed, s.cylinder.compression, (density * v0) / mass);
     wallDistances(chamber, travel, walls);
     const holds = Math.min(burntVolume + (entrained - mb) / density, v) as CubicMetres;
@@ -298,12 +298,13 @@ function driveStep(
   const mean = (mu * tu + mb * tb) / (s.spray ? mu + mb : mass);
   const motored = p0 * (v0 / v) ** MOTORED_EXPONENT;
   const swirl = SWIRL_CLOSED * s.speed + (mb > 0 ? COMBUSTION_SPEED * shape.reference * Math.max(0, p - motored) : 0);
-  const area = chamber.crown + (Math.PI * s.cylinder.bore * v) / chamber.area;
-  const q = -woschni(s.cylinder.bore, p, mean, swirl as MetresPerS) * area * (mean - WALL_K) * dt;
+  const liner = (Math.PI * s.cylinder.bore * v) / chamber.area;
+  const wall = wallTemperature(chamber.crown, liner);
+  const q = -woschni(s.cylinder.bore, p, mean, swirl as MetresPerS) * (chamber.crown + liner) * (mean - wall) * dt;
   // One sphere touches by its surface; a diesel's fire is many pockets along the jets, and touches by its volume.
   const wet = mb > 0 ? Math.min(1, burntVolume / v) ** (s.spray ? 1 : 2 / 3) : 0;
-  const hotB = wet * Math.max(0, tb - WALL_K);
-  const hotU = (1 - wet) * Math.max(1, tu - WALL_K);
+  const hotB = wet * Math.max(0, tb - wall);
+  const hotU = (1 - wet) * Math.max(1, tu - wall);
   drive.burntHeat = mb > 0 ? (q * hotB) / (hotB + hotU) : 0;
   drive.freshHeat = q - drive.burntHeat;
 }
@@ -608,8 +609,8 @@ function openPart(s: Setup, g: GasState): void {
           }
         }
       }
-      const area = chamber.crown + (Math.PI * bore * v) / chamber.area;
-      const toWalls = woschni(bore, p, t, swirl) * area * (t - WALL_K) * dt;
+      const liner = (Math.PI * bore * v) / chamber.area;
+      const toWalls = woschni(bore, p, t, swirl) * (chamber.crown + liner) * (t - wallTemperature(chamber.crown, liner)) * dt;
       heat -= toWalls;
       taken += toWalls;
       mf = Math.max(0, mf + dFresh);

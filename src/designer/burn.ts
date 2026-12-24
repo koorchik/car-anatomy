@@ -44,7 +44,7 @@ export function peakRatio(b: Burn, late: number): number {
  * Time the end gas spends near its state, as a share of the burn, and how far up the pressure's rise that state lies [fitted to
  * the integral of Livengood and Wu up to 95 % burnt, and then held to the least of it: real boosted engines on RON 95 to 98
  * stand a little more than this delay promises, and with 1.1 some factory ones would knock at any spark]. The retard is
- * therefore about 4° short of the cylinder model's, and up to 10° short in small boosted cylinders.
+ * therefore 6 to 8° short of the cylinder model's, and up to 15° short in small boosted cylinders.
  */
 const END_GAS_TIME = 1;
 /** @source engines/knock-one-state */

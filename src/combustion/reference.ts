@@ -55,6 +55,9 @@ export const AJ133: Cylinder = {
 };
 
 /** Conway's figure 4.25: 1500 rpm, equivalence ratio 1.25, 1.0 bar and 309 K at inlet closing. The residual is ours. @source combustion/reference-aj133 */
+/** Conway burnt iso-octane, the fuel of the laminar speed itself. @source combustion/reference-aj133 */
+const ISO_OCTANE: Petrol = { ...PETROL, flameSpeed: 1 };
+/** @source combustion/reference-aj133 */
 export const AJ133_FIRED: Operating = {
   speed: CrankRpm(1500),
   intakePressure: Pascals(1e5),
@@ -62,7 +65,7 @@ export const AJ133_FIRED: Operating = {
   exhaustPressure: Pascals(1.03e5),
   lambda: 1 / 1.25,
   spark: CrankDegrees(-7),
-  fuel: PETROL,
+  fuel: ISO_OCTANE,
   trapped: { pressure: Pascals(1e5), temperature: KelvinAbsolute(309), residual: 0.04 },
 };
 

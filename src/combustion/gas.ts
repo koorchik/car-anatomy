@@ -31,7 +31,7 @@ export function freshMixture(fuelPerAir: number, vapourR: number): Gas {
 /**
  * Exhaust gas behind the flame. Leaner than stoichiometric it is part air; richer it holds more and lighter molecules, and
  * two-atom CO and H2 in place of CO2 and water, which take up less heat. The line follows gas of a fixed make-up (NIST-JANAF,
- * within 1 % of its enthalpy from 1500 to 2800 K): what dissociation takes on top is dissociation.ts, not a steeper γ.
+ * within 1.5 % of its enthalpy from 1500 to 2800 K): what dissociation takes on top is dissociation.ts, not a steeper γ.
  * @source combustion/gas-burnt
  */
 export function burntGas(lambda: number): Gas {
