@@ -5,16 +5,19 @@ import type { StatusCard, StatusControl } from '../../shell/section.ts';
 import { t } from '../../i18n/t.ts';
 
 export class UnreadLink {
-  private readonly card: StatusCard;
+  /** Made with the first such link: most visits have none. */
+  private card: StatusCard | null = null;
+  private readonly status: StatusControl;
 
   constructor(status: StatusControl) {
-    this.card = status.card('unread-link');
+    this.status = status;
   }
 
   /** The designer has opened the address `path` (its words after `designer`): `read` when it holds a design the page knows. */
   opened(path: readonly string[], read: boolean): void {
     const unread = path.length > 0 && !read;
     if (unread) {
+      this.card ??= this.status.card('unread-link');
       this.card.set({
         title: path[0] === 'from' ? t('Такої заготовки немає') : t('Посилання не читається'),
         text:
@@ -24,10 +27,10 @@ export class UnreadLink {
         actions: [{ key: 'close', label: t('Зрозуміло'), run: () => this.close() }],
       });
     }
-    this.card.show(unread);
+    this.card?.show(unread);
   }
 
   close(): void {
-    this.card.show(false);
+    this.card?.show(false);
   }
 }
