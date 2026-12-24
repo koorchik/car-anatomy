@@ -4,7 +4,7 @@
 
 import type { AxleName, Driveline } from '../drivetrain/driveline-record.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm, vectoringOverspeed } from '../drivetrain/vectoring-axle.ts';
-import type { Kilowatts, Metres, NewtonMetres, NewtonMetresPerRad, Newtons, Radians, RadPerS, Seconds, Watts } from '../shared/units.ts';
+import { type Kilowatts, type Metres, type NewtonMetres, type NewtonMetresPerRad, type Newtons, RAD_S_PER_RPM, type Radians, type RadPerS, type Seconds, type Watts } from '../shared/units.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
@@ -13,7 +13,6 @@ import { motorPowerShare, type DrivelineFrame, type DrivelineGround } from './dr
 import { carChannel, K2_STRIDE, newK2Moment, sampleK2, type K2Moment, type K2Record } from './k2-record.ts';
 import { driveYawNm, PeakSlip, twistEnergyJ, type OverlayFrame } from './overlay-frame.ts';
 
-const RAD = Math.PI / 30;
 /** The wheel of each clutch a wheel has for itself, by the core's id: behind an axle's prefix, or without one on a car's one driven axle. */
 const SIDE_IDS: Readonly<Record<string, number>> = { [`front-${SIDE_CLUTCH_LEFT}`]: 0, [`front-${SIDE_CLUTCH_RIGHT}`]: 1, [`rear-${SIDE_CLUTCH_LEFT}`]: 2, [`rear-${SIDE_CLUTCH_RIGHT}`]: 3 };
 const share = (w: number, full: number): number => Math.min(1, Math.abs(w) / full);
@@ -63,7 +62,7 @@ export class LaunchPose {
     this.record = record;
     this.peaks = [new PeakSlip(car.tyre), new PeakSlip(car.tyreRear ?? car.tyre)];
     this.grounds = [car.ground, car.ground, car.ground, car.ground];
-    this.crank = this.turned(carChannel('rpm'), RAD);
+    this.crank = this.turned(carChannel('rpm'), RAD_S_PER_RPM);
     this.ahead = car.driveline.rear?.device.kind === 'twin-clutch' ? this.turned(carChannel('shaftRearRad'), 1) : null;
     const { link } = car.driveline;
     this.clampNm = link?.kind === 'coupling' ? link.coupling.maxNm : 0;

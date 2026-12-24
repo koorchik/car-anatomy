@@ -12,7 +12,7 @@ import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import { EDL_THRESHOLD } from '../../../drivetrain/control/brakes.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { t } from '../../../i18n/t.ts';
-import { Metres, Seconds } from '../../../shared/units.ts';
+import { KMH_PER_MPS, Metres, Seconds } from '../../../shared/units.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import { SHOD_ROAD } from '../../../tyres/shoes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
@@ -31,7 +31,6 @@ const READABLE = 0.5;
 const MAX_STEP_S = 1 / 20;
 /** The figures and the bars follow at this pace, s. */
 const FIGURES_EVERY = 0.1;
-const KMH = 3.6;
 /** What the wheel that spins may stand on; in the air it stands on the pages of four-wheel drives. */
 const GROUNDS: readonly WheelGround[] = ['ice', 'snow', 'wet', 'dry'];
 /** The ends of the energy bars' scale, J: the least one that holds both bars. */
@@ -353,7 +352,7 @@ export class IceScene implements LayoutScene {
     put('dlp-ice-dry-nm', num(r.dryNm));
     put('dlp-ice-ice-note', t('дорога {road} + гальмо {brake}', { road: num(r.iceNm - r.brakeNm), brake: num(r.brakeNm) }));
     put('dlp-ice-dry-note', t('сам міст {rest} + завдяки гальму {gain}', { rest: num(r.dryNm - r.gainNm), gain: num(r.gainNm) }));
-    put('dlp-ice-speed', edl ? t('{v} км/год, без EDL {p}', { v: num(KMH * r.v, 1), p: num(KMH * r.plainV, 1) }) : t('{v} км/год', { v: num(KMH * r.v, 1) }));
+    put('dlp-ice-speed', edl ? t('{v} км/год, без EDL {p}', { v: num(KMH_PER_MPS * r.v, 1), p: num(KMH_PER_MPS * r.plainV, 1) }) : t('{v} км/год', { v: num(KMH_PER_MPS * r.v, 1) }));
 
     const fullJ = SCALES_J.find((s) => s >= Math.max(r.heatJ, r.carJ)) ?? SCALES_J.at(-1)!;
     width('dlp-ice-heat-bar', r.heatJ / fullJ);
@@ -364,8 +363,8 @@ export class IceScene implements LayoutScene {
     put('dlp-ice-energy-note', t('Шкала до {n} кДж, гальмо не холоне', { n: num(fullJ / 1000) }));
 
     put('dlp-ice-head-own', edl ? t('з EDL') : t('це авто'));
-    put('dlp-ice-v-own', num(KMH * r.v, 1));
-    put('dlp-ice-v-plain', num(KMH * r.plainV, 1));
+    put('dlp-ice-v-own', num(KMH_PER_MPS * r.v, 1));
+    put('dlp-ice-v-plain', num(KMH_PER_MPS * r.plainV, 1));
     put('dlp-ice-x-own', num(r.x, 1));
     put('dlp-ice-x-plain', num(r.plainX, 1));
     put('dlp-ice-nm-own', num(r.dryNm));

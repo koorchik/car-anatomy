@@ -19,7 +19,7 @@ import { LSD, PINION } from '../drivetrain/final-drive.ts';
 import { SLIP } from '../drivetrain/solver.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
 import { mapValue } from '../engine/torque-map.ts';
-import type { Metres, MetresPerS, MetresPerS2, NewtonMetres, NewtonMetresPerRad, Newtons, Seconds, Watts } from '../shared/units.ts';
+import { type Metres, type MetresPerS, type MetresPerS2, type NewtonMetres, type NewtonMetresPerRad, type Newtons, RAD_S_PER_RPM, type Seconds, type Watts } from '../shared/units.ts';
 import { drivingMassKg, tyreRadiiM } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { wheelEnergy } from '../vehicle/wheel.ts';
@@ -101,7 +101,6 @@ export const FLOW_CLUTCHES = ['clutch', 'device'] as const;
 
 /** The least window the powers are averaged over, s: a frame of slow motion alone is a few steps. */
 const WINDOW_S = 1 / 60;
-const RAD = Math.PI / 30;
 
 /** The device between the driven wheels as the car is made. */
 function factoryDevice({ car, driveline }: DrivelineRecords): DifferentialDef {
@@ -144,7 +143,7 @@ export class OneAxleFlow implements FlowRig {
     this.radii = [r.front, r.rear];
     this.peak = new PeakSlip(cd.tyre.set);
     this.fullNm = mapValue(cd.map, cd.map.wotNm, RIG_RPM) as NewtonMetres;
-    this.fullW = (this.fullNm * RIG_RPM * RAD) as Watts;
+    this.fullW = (this.fullNm * RIG_RPM * RAD_S_PER_RPM) as Watts;
     this.rig.holdToPull = true;
     this.diff = this.rig.readings();
     this.angles = this.rig.angles();

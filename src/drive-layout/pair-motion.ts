@@ -7,7 +7,7 @@
 //
 // Wheels go FL, FR, RL, RR; pairs of numbers go front, rear. No DOM, no three.js, no text.
 
-import { Degrees, Metres, type NewtonMetres, type Newtons, Seconds } from '../shared/units.ts';
+import { DEG_PER_RAD, Degrees, Metres, type NewtonMetres, type Newtons, Seconds } from '../shared/units.ts';
 import { longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { ANSWER_S, GAS_S, understeerChange } from './corner.ts';
@@ -25,7 +25,6 @@ export const TOGETHER_S = Seconds(0.05);
 /** An axle with less than this share of the thrust pulls next to nothing. @source drivetrains/pair-motion */
 export const HARDLY_PULLS = 0.1;
 
-const DEG = 180 / Math.PI;
 
 /** What a car's two axles do over a record: a number a sample, the larger of the axle's two wheels. */
 export interface SlipHistory {
@@ -198,7 +197,7 @@ export function gasResult(record: K2Record, couplingNm: NewtonMetres | null, end
   const thrustN = [(m.fx[0]! + m.fx[1]!) as Newtons, (m.fx[2]! + m.fx[3]!) as Newtons] as const;
   const all = thrustN[0] + thrustN[1];
   return {
-    changeDeg: (understeerChange(record) * DEG) as Degrees,
+    changeDeg: (understeerChange(record) * DEG_PER_RAD) as Degrees,
     offsetM: (sampleK2(record, endS, newK2Moment()).offset - steady.offset) as Metres,
     thrustN,
     frontShare: all > 0 ? Math.min(1, Math.max(0, thrustN[0] / all)) : 0,

@@ -7,14 +7,13 @@
 //
 // Pure: no DOM, no three.js, no text. Wheels go FL, FR, RL, RR.
 
-import { Metres, type Newtons, Radians, type Seconds } from '../shared/units.ts';
+import { Metres, type Newtons, RAD_S_PER_RPM, Radians, type Seconds } from '../shared/units.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import type { DrivelineFrame } from './driveline-frame.ts';
 import { k2Duration, newK2Moment, sampleK2, type K2Moment, type K2Record } from './k2-record.ts';
 import { LaunchPose, type PoseCar } from './launch-pose.ts';
 import type { OverlayFrame } from './overlay-frame.ts';
 
-const RAD = Math.PI / 30;
 /** Slower than this at its end the car stands, m/s; faster than this a wheel turns, rad/s. @source drivetrains/numerics */
 const STANDS_MS = 0.05;
 const TURNS_RAD = 1;
@@ -111,7 +110,7 @@ export class RampPose {
     const { launch, moment: m, rest } = this;
     launch.frame(out);
     const { angles } = out;
-    angles.engine = (angles.engine! + m.rpm * RAD * this.past) as Radians;
+    angles.engine = (angles.engine! + m.rpm * RAD_S_PER_RPM * this.past) as Radians;
     const { frontShare } = this.car;
     const { transfer } = this.car.driveline;
     const [front, rear] = angles.axles;

@@ -12,7 +12,7 @@ import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { AWD_RIG_RPM, AwdRig, type AwdReadings } from '../../../drivetrain/awd-rig.ts';
 import { mapValue } from '../../../engine/torque-map.ts';
 import { t } from '../../../i18n/t.ts';
-import { Seconds } from '../../../shared/units.ts';
+import { KMH_PER_MPS, RAD_S_PER_RPM, Seconds } from '../../../shared/units.ts';
 import { addressOf } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import type { Shoe } from '../../../tyres/shoes.ts';
@@ -21,12 +21,11 @@ import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column
 import { num } from '../words.ts';
 import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
 import { applyAwdScene, EDL, stepsOf, type AwdDemoControls, type AwdDemoStep } from './awd-steps.ts';
-import { FIGURES_EVERY, KMH, READABLE } from './flow-scene.ts';
+import { FIGURES_EVERY, READABLE } from './flow-scene.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import { mountTyreControl, tyreControlHtml, writeTyreControl } from './tyre-control.ts';
 import { voiceColumn } from './voice.ts';
 
-const RAD = Math.PI / 30;
 /** The page that opens a differential itself: these scenes only remind of what follows from it. */
 const DIFFERENTIAL = addressOf({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} });
 /** The longest stretch of the car's time one frame steps, s: a slow machine then plays the step slower and stays usable. */
@@ -96,7 +95,7 @@ export class StepsScene implements LayoutScene {
     this.rig = new AwdRig({ build: (o) => buildTwoAxleDrive(car.id, o) });
     const { ad } = this.rig;
     this.peak = new PeakSlip(ad.tyre.set);
-    this.fullW = mapValue(ad.map, ad.map.wotNm, AWD_RIG_RPM) * AWD_RIG_RPM * RAD;
+    this.fullW = mapValue(ad.map, ad.map.wotNm, AWD_RIG_RPM) * AWD_RIG_RPM * RAD_S_PER_RPM;
     this.readings = this.rig.readings();
     this.figuresOf = { frontN: 0, rearN: 0, restFrontN: 0, restRearN: 0, frontNm: 0, rearNm: 0, frontOmega: 0, rearOmega: 0, couplingNm: 0, slip: this.readings.slip, hubRatio: ad.rear.hubRatio ?? 1 };
     // Every change of a step starts the car again from rest, as the demonstration always did.
@@ -241,6 +240,6 @@ export class StepsScene implements LayoutScene {
     f.rearOmega = r.rearOmega;
     f.couplingNm = r.couplingNm;
     writeFourFigures(host, p, f, rig.mode, host.stage.overlay, this.pose.grounds);
-    host.put(`${p}-speed`, t('{v} км/год', { v: num(KMH * r.v, 1) }));
+    host.put(`${p}-speed`, t('{v} км/год', { v: num(KMH_PER_MPS * r.v, 1) }));
   }
 }

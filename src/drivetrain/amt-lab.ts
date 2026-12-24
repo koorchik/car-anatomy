@@ -10,7 +10,7 @@ import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
-import { CrankRpm, MetresPerS, MetresPerS2, Seconds } from '../shared/units.ts';
+import { CrankRpm, MetresPerS, MetresPerS2, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
 import { carDriveOf, type CarDriveRecords } from './car-model.ts';
@@ -63,7 +63,6 @@ export interface ShiftLabOptions {
   rate?: number;
 }
 
-const RPM = 30 / Math.PI;
 
 /** One run: the car from rest to the shift compared and `afterS` past it. @source gearboxes/robot-shift */
 export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 'amt' | 'manual', o: ShiftLabOptions = {}): ShiftRun {
@@ -126,9 +125,9 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
       if (Number.isNaN(run.locked) && !Number.isNaN(run.gapEnd) && solver.state[clutch] === LOCKED && !shifting) {
         run.locked = Seconds(since);
         run.rpmLocked = sim.rpm;
-        run.rpmGearLocked = CrankRpm(solver.memberSpeed(output) * newRatio * RPM);
+        run.rpmGearLocked = CrankRpm(solver.memberSpeed(output) * newRatio * RPM_PER_RAD_S);
         const bus = load.vehicle.bus;
-        run.rpmWheelsLocked = CrankRpm((cd.driven.reduce((sum, i) => sum + bus.omega[i]!, 0) / cd.driven.length) * cd.axle.ratio * newRatio * RPM);
+        run.rpmWheelsLocked = CrankRpm((cd.driven.reduce((sum, i) => sum + bus.omega[i]!, 0) / cd.driven.length) * cd.axle.ratio * newRatio * RPM_PER_RAD_S);
       }
       if (amt && amt.phase !== phase) {
         if (phase !== 'idle') run.steps.push({ phase, s: Seconds(since - phaseAt) });

@@ -15,7 +15,7 @@ import type { K2Request } from '../../../data/k2-car.ts';
 import { twoAxleDrive, type DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import type { DifferentialDef } from '../../../drivetrain/spec.ts';
 import { t } from '../../../i18n/t.ts';
-import { type Metres, Seconds } from '../../../shared/units.ts';
+import { DEG_PER_RAD, type Metres, Seconds } from '../../../shared/units.ts';
 import type { DemoStep } from '../../../shell/section.ts';
 import { shodShare } from '../../../tyres/shoes.ts';
 import { tyreFor } from '../../../vehicle/tyre.ts';
@@ -103,14 +103,13 @@ export function cornerRace(records: DrivelineRecords, setup: DrivelineSetup, sto
   };
 }
 
-const DEG = 180 / Math.PI;
 /** Less than this no driver would call running wide or turning in, degrees. */
 const HARDLY_DEG = 0.3;
 /** A car that answered one way and later went this far the other way is said to, degrees. */
 const TURNED_DEG = 1;
 
 export type CornerAnswer = 'wide' | 'in' | 'even';
-export const answerOf = (changeRad: number): CornerAnswer => (Math.abs(changeRad) * DEG < HARDLY_DEG ? 'even' : changeRad > 0 ? 'wide' : 'in');
+export const answerOf = (changeRad: number): CornerAnswer => (Math.abs(changeRad) * DEG_PER_RAD < HARDLY_DEG ? 'even' : changeRad > 0 ? 'wide' : 'in');
 export const answerWord = (a: CornerAnswer): string => ({ wide: () => t('виносить'), in: () => t('закручує'), even: () => t('майже рівно') })[a]();
 
 /** Why a car's run says nothing about the gas: it did not go round steadily before it. Null for one that did. */
@@ -128,7 +127,7 @@ export function answerText(record: K2Record): string {
   if (unsteady) return unsteady;
   if (record.overturned) return t('Авто перекинулося: його центр мас зависоко для такого повороту.');
   const change = understeerChange(record);
-  const n = num(Math.abs(change) * DEG, 1);
+  const n = num(Math.abs(change) * DEG_PER_RAD, 1);
   const said = {
     wide: () => t('За секунду авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.', { n }),
     in: () => t('За секунду авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.', { n }),
@@ -138,7 +137,7 @@ export function answerText(record: K2Record): string {
   const s = num(goneS, 1);
   if (record.spun) return `${said} ${t('Через {s} с після газу воно вже стоїть боком.', { s })}`;
   const last = understeerChange(record, Seconds(goneS));
-  if (Math.abs(last) * DEG < TURNED_DEG || Math.sign(last) === Math.sign(change)) return said;
+  if (Math.abs(last) * DEG_PER_RAD < TURNED_DEG || Math.sign(last) === Math.sign(change)) return said;
   return `${said} ${last < 0 ? t('Але далі зад не тримає: через {s} с після газу його вже закручує.', { s }) : t('Але далі перед не тримає: через {s} с після газу його вже виносить.', { s })}`;
 }
 

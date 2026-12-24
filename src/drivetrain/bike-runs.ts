@@ -9,7 +9,7 @@ import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import { peakPower, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { CrankRpm, KilogramSquareMetres, KmPerH, type Metres, Seconds } from '../shared/units.ts';
+import { CrankRpm, KilogramSquareMetres, KmPerH, type Metres, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import { coeffsFromDrag } from '../vehicle/road-load.ts';
 import { BikeLoad, type BikeLoadSpec, type BikeReadings, type DogKnock } from '../vehicle/bike-load.ts';
 import { BIKE_CRANK_SLOT, bikeCore, bikeStep, chainRatio, CUSH, drivingMassKg, inchTyreRadiusM, REAR_SLOT, type BikeRecord } from './bike.ts';
@@ -19,7 +19,6 @@ import { dogId, primaryRatio, type SequentialDesc } from './layouts/sequential.t
 import { buildGearbox, type Gearbox } from './topology.ts';
 import type { GearboxSpec } from './spec.ts';
 
-const RPM = 30 / Math.PI;
 
 /** What the bike's rig needs, found by the data lookup (src/data/bike-drive.ts). */
 export interface BikeRecords {
@@ -174,4 +173,4 @@ export function flatShiftRun(bd: BikeDrive, seconds = 30, every = 0.01, shiftRpm
 
 /** Road speed at an engine speed in a gear, km/h. */
 export const kmhAt = (bd: BikeDrive, rpm: CrankRpm, gearRatio: number): KmPerH =>
-  KmPerH(((rpm / RPM) * bd.radiusM * 3.6) / (primaryRatio(bd.desc) * Math.abs(gearRatio) * chainRatio(bd.bike)));
+  KmPerH(((rpm / RPM_PER_RAD_S) * bd.radiusM * 3.6) / (primaryRatio(bd.desc) * Math.abs(gearRatio) * chainRatio(bd.bike)));

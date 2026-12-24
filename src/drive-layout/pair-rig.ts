@@ -20,7 +20,7 @@ import { electricVehicle, type ElectricDrive } from '../drivetrain/electric.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from '../drivetrain/final-drive.ts';
 import { mapValue } from '../engine/torque-map.ts';
 import { sideClutchMaxNm } from '../drivetrain/vectoring-axle.ts';
-import { type Kilowatts, type Metres, MetresPerS, type NewtonMetres, type Newtons, type Radians, type Rpm, type Seconds, type Watts } from '../shared/units.ts';
+import { type Kilowatts, type Metres, MetresPerS, type NewtonMetres, type Newtons, RAD_S_PER_RPM, type Radians, type Rpm, type Seconds, type Watts } from '../shared/units.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis } from '../vehicle/longitudinal.ts';
@@ -106,7 +106,6 @@ const STAND_S = 0.3;
 const HOLD_NM = 4000;
 /** @source drivetrains/rig-drivers */
 const HILL_HOLD_S = 3;
-const RAD = Math.PI / 30;
 
 const share = (v: number): number => Math.min(1, Math.max(0, v));
 
@@ -279,7 +278,7 @@ export class BothAxlesCar implements PairCar {
   /** Speed of the shaft to the far axle, rpm. */
   private get propRpm(): number {
     this.take();
-    return Math.abs(this.rig.veh.solver.memberSpeed(this.prop)) / RAD;
+    return Math.abs(this.rig.veh.solver.memberSpeed(this.prop)) / RAD_S_PER_RPM;
   }
 
   readings(out?: PairReadings): PairReadings {
@@ -347,7 +346,7 @@ export class OneAxleCar implements PairCar {
     const { flow, rig } = this.flow;
     power.lossW = flow.gearboxW + flow.finalDriveW + flow.deviceW;
     power.inW = flow.engineW - flow.clutchW;
-    return readHubs(rig.veh, rig.chassis.v, power, pinion < 0 ? null : Math.abs(rig.veh.solver.memberSpeed(pinion)) / RAD, 'rear', out);
+    return readHubs(rig.veh, rig.chassis.v, power, pinion < 0 ? null : Math.abs(rig.veh.solver.memberSpeed(pinion)) / RAD_S_PER_RPM, 'rear', out);
   }
 
   frame(out: DrivelineFrame): void {

@@ -21,7 +21,7 @@
 import { mapValue } from '../engine/torque-map.ts';
 import {
   CrankRpm, JoulesPerKelvin, KelvinDifference, type Kilograms, type KilogramSquareMetres, type Metres, MetresPerS, MetresPerS2, NewtonMetres,
-  NewtonMetreSecondsPerRad, type Newtons, type Plain, Radians, type RadPerS, Seconds, type WheelNm, type WheelRadPerS,
+  NewtonMetreSecondsPerRad, type Newtons, type Plain, RAD_S_PER_RPM, Radians, type RadPerS, Seconds, type WheelNm, type WheelRadPerS,
 } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -93,7 +93,6 @@ const ENGINE_MEAN_S = 1;
 const KEEP_ENGINE = Math.exp(-AWD_RIG_STEP / ENGINE_MEAN_S);
 /** @source drivetrains/rig-drivers */
 const HOLD_NM = 4000;
-const RAD = Math.PI / 30;
 const SLOTS = [FL, FR, RL, RR] as const;
 
 export interface AwdRigOptions {
@@ -190,7 +189,7 @@ export function iceLimitGrade(ad: AwdDrive, mode: CentreMode, share: (surface: S
 /** The steady force at the four tyres at full load in first at the held engine speed, high and low range, N. */
 export function rangeForces(ad: AwdDrive, rpm = AWD_RIG_RPM): { high: number; low: number | null } {
   const first = ad.gears[0]!;
-  const v = (range: Range) => ((rpm * RAD) / overallRatio(ad, first.name, range)) * primaryRadius(ad);
+  const v = (range: Range) => ((rpm * RAD_S_PER_RPM) / overallRatio(ad, first.name, range)) * primaryRadius(ad);
   return {
     high: awdWheelForceN(ad, first, v('high') as MetresPerS, 'high')!,
     low: ad.awd.transfer ? awdWheelForceN(ad, first, v('low') as MetresPerS, 'low')! : null,
@@ -538,7 +537,7 @@ export class AwdRig {
     const { roadLoad } = chassis.spec;
     // How far the car goes for a radian of the crank, m.
     const reach = bus.rEff[primaryAxle(this.ad.centre) === 'front' ? FL : RL]! / overallRatio(this.ad, this.gear, this.rangeValue);
-    return handOverNm(inputNm as NewtonMetres, (roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach) as NewtonMetres, solver.slip[clutch]!, this.rpm * RAD, (roadLoad.massKg * reach * reach) as KilogramSquareMetres);
+    return handOverNm(inputNm as NewtonMetres, (roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach) as NewtonMetres, solver.slip[clutch]!, this.rpm * RAD_S_PER_RPM, (roadLoad.massKg * reach * reach) as KilogramSquareMetres);
   }
 
   /** The engine's torque through its clutch, N·m: its mean once the clutch is closed. */
@@ -685,7 +684,7 @@ export class AwdRig {
     this.chassis = this.veh.chassis as LongitudinalChassis;
     const s = this.veh.solver;
     const core = s.core;
-    const w = this.rpm * RAD;
+    const w = this.rpm * RAD_S_PER_RPM;
     s.drive[memberIndex(core, CRANK)] = w;
     core.coords.forEach((id, k) => {
       if (id === CRANK || id === DISC) s.phiDot[k] = w;

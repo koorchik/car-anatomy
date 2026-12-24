@@ -13,7 +13,7 @@
 // the EPA cars' top speed within ±7 % (drivetrain-vehicle 3). Scripts and tests only.
 
 import { peakTorque } from '../engine/torque-map.ts';
-import { CrankRadPerS, KmPerH, MetresPerS, MetresPerS2, NewtonMetres, Newtons, Radians, Seconds } from '../shared/units.ts';
+import { CrankRadPerS, KMH_PER_MPS, KmPerH, MetresPerS, MetresPerS2, NewtonMetres, Newtons, Radians, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
@@ -32,8 +32,6 @@ import { awdRunMasses, drivenWheels } from './launch-spec.ts';
 import { RUN, slipFor, type RunResult } from './runs.ts';
 import { LOCKED } from './solver.ts';
 
-const RPM = 30 / Math.PI;
-const KMH = 3.6;
 /** Below this road speed the driver allows the slip of this speed, m/s (runs.ts). @source drivetrains/awd-launch */
 const SLIP_SPEED = 3;
 /** Above the limit the electronics cut the torque to nothing over this much speed, m/s [estimate]. @source drivetrains/awd-launch */
@@ -115,8 +113,8 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
   const vectoring = ([[ad.front, 'front', FRONT], [ad.rear, 'rear', REAR]] as const).flatMap(([axle, name, prefix]) =>
     axle.vectoring ? [new VectoringControl(s, axle.vectoring, vectoringBodyOf(ad.car, name), prefix)] : []);
   const asked: VectoringInput = { v: MetresPerS(0), ax: MetresPerS2(0), ay: MetresPerS2(0), steerRad: Radians(0), driveNm: NewtonMetres(0) };
-  const omegaL = Math.min(peakTorque(ad.map).rpm, RUN.launchShare * ad.map.limitRpm) / RPM;
-  const shiftOmega = (ad.map.limitRpm - RUN.shiftMarginRpm) / RPM;
+  const omegaL = Math.min(peakTorque(ad.map).rpm, RUN.launchShare * ad.map.limitRpm) / RPM_PER_RAD_S;
+  const shiftOmega = (ad.map.limitRpm - RUN.shiftMarginRpm) / RPM_PER_RAD_S;
   const m = ch.spec.roadLoad.massKg;
   const peakSlip = slipFor(ad, Newtons(Number.POSITIVE_INFINITY), Newtons((m * 9.81) / 4));
   const spin = (w: number): number => ad.spinLoss.a * Math.sign(w) + ad.spinLoss.b * w;
@@ -159,7 +157,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
     const peakOf = (i: number): number => tyre.peakMu(b.fz[i]! as Newtons) * b.fz[i]! * b.surfaceMu[i]!;
     const all = driven.reduce((sum, i) => sum + peakOf(i), 0);
     const grip = RUN.gripTarget * (split === null ? all : Math.min(all, (peakOf(FL) + peakOf(FR)) / split, (peakOf(RL) + peakOf(RR)) / (1 - split)));
-    const limiter = o.limitKmh === undefined ? 1 : Math.max(0, Math.min(1, (o.limitKmh / KMH + LIMITER_BAND - ch.v) / LIMITER_BAND));
+    const limiter = o.limitKmh === undefined ? 1 : Math.max(0, Math.min(1, (o.limitKmh / KMH_PER_MPS + LIMITER_BAND - ch.v) / LIMITER_BAND));
     const gear = ad.gears[g]!;
     const omegaE = s.memberSpeed(crank);
     const omegaIn = wheel * overallRatio(ad, gear.name);
@@ -186,7 +184,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
       const want = easing * limiter * Math.min(full, inputFor(k, carried, wheel * overallRatio(ad, ad.gears[k]!.name)));
       pedal = full > 0 ? want / full : 0;
       dct!.step(s, NewtonMetres(s.memberTorque[crank]!), dt);
-      s.memberTorque[crank] = omegaE * RPM > ad.map.limitRpm ? stubTorque(ad.map, CrankRadPerS(omegaE), 1) : Math.min(want, dct!.maxNm);
+      s.memberTorque[crank] = omegaE * RPM_PER_RAD_S > ad.map.limitRpm ? stubTorque(ad.map, CrankRadPerS(omegaE), 1) : Math.min(want, dct!.maxNm);
       if (dct!.phase === 'engaged' && dct!.gear === g + 1) {
         g++;
         phase = 'drive';
@@ -216,7 +214,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
         const full = fullLoadTorque(ad.map, CrankRadPerS(omegaE));
         const want = ramp * easing * limiter * Math.min(full, inputFor(g, grip + spinUp, omegaIn));
         pedal = full > 0 ? want / full : 0;
-        s.memberTorque[crank] = omegaE * RPM > ad.map.limitRpm ? stubTorque(ad.map, CrankRadPerS(omegaE), 1) : want;
+        s.memberTorque[crank] = omegaE * RPM_PER_RAD_S > ad.map.limitRpm ? stubTorque(ad.map, CrankRadPerS(omegaE), 1) : want;
       }
     }
     if (phase === 'shift' || phase === 'close') {
@@ -253,19 +251,19 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
       result.speeds.push(MetresPerS(t1 > t0 ? v0 + ((v1 - v0) * (t - t0)) / (t1 - t0) : v1));
       nextSample++;
     }
-    const mark = 100 / KMH;
+    const mark = 100 / KMH_PER_MPS;
     if (result.zeroTo100S === null && v1 >= mark && v1 > v0) result.zeroTo100S = Seconds(t0 + ((mark - v0) / (v1 - v0)) * (t1 - t0));
     if (result.zeroTo400mS === null && x1 >= 400 && x1 > x0) {
       const k = (400 - x0) / (x1 - x0);
       result.zeroTo400mS = Seconds(t0 + k * (t1 - t0));
-      result.at400mKmh = KmPerH((v0 + k * (v1 - v0)) * KMH);
+      result.at400mKmh = KmPerH((v0 + k * (v1 - v0)) * KMH_PER_MPS);
     }
     if (before === 0 && veh.time >= maxS - 10) before = v1;
     if (o.maxS === undefined && result.zeroTo100S !== null && result.zeroTo400mS !== null) break;
     if (++steps % RUN_SLICE === 0) yield;
   }
-  result.endKmh = KmPerH(ch.v * KMH);
-  result.driftKmh = KmPerH((ch.v - before) * KMH);
+  result.endKmh = KmPerH(ch.v * KMH_PER_MPS);
+  result.driftKmh = KmPerH((ch.v - before) * KMH_PER_MPS);
   result.gear = ad.gears[g]!.name;
   return result;
 }

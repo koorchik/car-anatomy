@@ -7,13 +7,12 @@ import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
-import { CrankRpm, KmPerH, Millimetres, NewtonMetres, type Radians, Rpm, Seconds } from '../shared/units.ts';
+import { CrankRpm, KmPerH, Millimetres, NewtonMetres, type Radians, Rpm, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import { CvtLoad, type CvtReadings } from '../vehicle/cvt-load.ts';
 import type { CvtMode } from './control/cvt.ts';
 import { cvtLoadSpec, type CvtDrive } from './cvt-car.ts';
 import { variatorPose } from './variator.ts';
 
-const RPM = 30 / Math.PI;
 /**
  * The cruising driver: eases from this far below the speed, m/s; pedal per second for a m/s short and for a m/s² too many.
  * @source gearboxes/cvt-run
@@ -195,7 +194,7 @@ export class CvtRun {
       pedal: r.sim.pedal,
       charge: Math.min(1, r.crank.lastCharge),
       rpm: r.sim.rpm,
-      targetRpm: CrankRpm(c.targetOmega * RPM),
+      targetRpm: CrankRpm(c.targetOmega * RPM_PER_RAD_S),
       ratio: pose.ratio,
       overall: pose.ratio * sp.reduction,
       rp: pose.rp,
@@ -204,7 +203,7 @@ export class CvtRun {
       secondaryShift: pose.secondaryShift,
       length: pose.length,
       chainTravel: Millimetres(this.travel),
-      slipRpm: Rpm((s.memberSpeed(sp.pump) - s.memberSpeed(sp.turbine)) * RPM),
+      slipRpm: Rpm((s.memberSpeed(sp.pump) - s.memberSpeed(sp.turbine)) * RPM_PER_RAD_S),
       primaryAngle,
       secondaryAngle: s.memberAngle(this.members.secondary),
       outputAngle: s.memberAngle(this.members.output),

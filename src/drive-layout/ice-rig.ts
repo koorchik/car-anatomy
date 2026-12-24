@@ -18,7 +18,7 @@ import { EDL_THRESHOLD } from '../drivetrain/control/brakes.ts';
 import { limitGrade, RIG_RPM } from '../drivetrain/diff-rig.ts';
 import type { DrivelineRecords } from '../drivetrain/driveline.ts';
 import { setState, stateOf } from '../shared/state.ts';
-import { type Joules, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type Radians, RadPerS, type Seconds, type Watts, type WheelNm } from '../shared/units.ts';
+import { type Joules, type Metres, type MetresPerS, type NewtonMetres, type Newtons, RAD_S_PER_RPM, type Radians, RadPerS, type Seconds, type Watts, type WheelNm } from '../shared/units.ts';
 import { icyRoadShare } from '../tyres/shoes.ts';
 import { G } from '../vehicle/constants.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
@@ -26,7 +26,6 @@ import { longitudinalPeakN } from '../vehicle/tyre.ts';
 import { defOf, setupBias, type DrivelineSetup, type FourGrounds } from './edit-driveline.ts';
 import { OneAxleFlow } from './flow-rig.ts';
 
-const RAD = Math.PI / 30;
 /** Below this the braked halfshaft carries too little to share the dry wheel's torque by, N·m. */
 const LEAST_NM = 1;
 
@@ -91,7 +90,7 @@ export class IceRun {
   /** The case's speed with the clutch closed, rad/s: the mean of the two wheels. */
   get caseRad(): Radians {
     const { cd } = this.own.rig;
-    return Math.abs((RIG_RPM * RAD) / (cd.gears[0]!.ratio * cd.axle.ratio)) as Radians;
+    return Math.abs((RIG_RPM * RAD_S_PER_RPM) / (cd.gears[0]!.ratio * cd.axle.ratio)) as Radians;
   }
 
   apply(setup: DrivelineSetup): void {

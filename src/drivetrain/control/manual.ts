@@ -25,7 +25,7 @@
 
 import type { CrankInput } from '../../engine/load.ts';
 import type { State } from '../../shared/state.ts';
-import { type CrankRadPerS, type CrankRpm, type KilogramSquareMetres, type Newtons, Seconds, type WheelNm } from '../../shared/units.ts';
+import { type CrankRadPerS, type CrankRpm, type KilogramSquareMetres, type Newtons, RAD_S_PER_RPM, Seconds, type WheelNm } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { pedalClamp, stribeckMu } from '../elements.ts';
@@ -115,7 +115,6 @@ const BLIP_CLAMP = 0.2;
  */
 const CLUTCHLESS_OVERSHOOT = 0.04;
 
-const RAD = Math.PI / 30;
 
 /** @source gearboxes/auto-clutch */
 export class ManualControl {
@@ -182,7 +181,7 @@ export class ManualControl {
   /** Engine speed the pull-away holds at this throttle, rad/s. */
   launchOmega(throttle: number): CrankRadPerS {
     const t = Math.min(1, Math.max(0, throttle));
-    return ((LAUNCH_RPM[0] + (LAUNCH_RPM[1] - LAUNCH_RPM[0]) * t) * RAD) as CrankRadPerS;
+    return ((LAUNCH_RPM[0] + (LAUNCH_RPM[1] - LAUNCH_RPM[0]) * t) * RAD_S_PER_RPM) as CrankRadPerS;
   }
 
   /** Sets the solver's clutch and sleeve commands and the wheels' brakes for the coming step. */
@@ -220,7 +219,7 @@ export class ManualControl {
       const engine = input.omega;
       const shaft = s.memberSpeed(sp.input);
       const hold = this.launchOmega(input.pedal);
-      const idle = (sp.idleRpm + this.idleRaiseRpm) * RAD;
+      const idle = (sp.idleRpm + this.idleRaiseRpm) * RAD_S_PER_RPM;
       if (this.phase === 'launch') {
         if ((locked && engine > HOLD_SHARE * idle) || (!locked && shaft >= hold)) this.phase = 'closing';
       } else if (locked ? engine < LET_GO_SHARE * idle : shaft < hold && this.phase !== 'closing') {
@@ -303,7 +302,7 @@ export class ManualControl {
     const aim = clutchless ? want * (1 + CLUTCHLESS_OVERSHOOT) : want;
     const rising = Math.max(0, (input.omega - this.lastOmega) / dt);
     const gap = aim - input.omega - rising * BLIP_LEAD_S;
-    if (want <= sp.idleRpm * RAD || gap <= BLIP_DEADBAND * want) return 0;
+    if (want <= sp.idleRpm * RAD_S_PER_RPM || gap <= BLIP_DEADBAND * want) return 0;
     return Math.min(1, gap / (BLIP_BAND * want));
   }
 

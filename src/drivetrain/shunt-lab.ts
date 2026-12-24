@@ -10,7 +10,7 @@ import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
-import { CrankRadPerS, CrankRpm, Degrees, Hertz, Joules, MetresPerS, MetresPerS2, NewtonMetres, Seconds } from '../shared/units.ts';
+import { CrankRadPerS, CrankRpm, DEG_PER_RAD, Degrees, Hertz, Joules, MetresPerS, MetresPerS2, NewtonMetres, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import type { VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
@@ -20,7 +20,6 @@ import { HALFSHAFT_LEFT, PROPSHAFT } from './final-drive.ts';
 import { setRolling } from './runs.ts';
 import { LOCKED } from './solver.ts';
 
-const RPM = 30 / Math.PI;
 
 /**
  * Where the demonstration presses the gas, and how far, 0…1 [estimate: a sharp press that the driven tyres still hold in
@@ -28,7 +27,6 @@ const RPM = 30 / Math.PI;
  * @source gearboxes/shunt-press
  */
 export const SHUNT_TIP = { rpm: CrankRpm(2000), pedal: 0.33 } as const;
-const DEG = 180 / Math.PI;
 
 export interface ShuntOptions {
   /** The gear, by name. */
@@ -139,7 +137,7 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
   const solver = veh.solver;
   const core = solver.core;
   const wheelRadius = cd.radius[cd.driven[0]]!;
-  setRolling(cd, veh, MetresPerS(((o.rpm / RPM) / (gear.ratio * cd.axle.ratio)) * wheelRadius), gear);
+  setRolling(cd, veh, MetresPerS(((o.rpm / RPM_PER_RAD_S) / (gear.ratio * cd.axle.ratio)) * wheelRadius), gear);
   // In gear with the clutch closed from the start, as the control would leave it after a shift.
   const control = load.control;
   control.target = control.sleeve = control.gearIndex(o.gear)!;
@@ -147,7 +145,7 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
   control.phase = 'engaged';
   solver.state[core.elements.ids.indexOf(CLUTCH)] = LOCKED;
   solver.state[core.elements.ids.indexOf(gear.element)] = LOCKED;
-  load.crankSpeed = CrankRadPerS(o.rpm / RPM);
+  load.crankSpeed = CrankRadPerS(o.rpm / RPM_PER_RAD_S);
   sim.startImmediately();
   sim.rpm = o.rpm;
   sim.pedal = 0;
@@ -193,8 +191,8 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
     fine.push(torque);
     const windup = solver.springTwist(half) + solver.anchorAngle[halfSlot]! - bus.angle[halfSlot]! - solver.backlash[half]!;
     const coupling = prop >= 0 ? (solver.springTwist(prop) - solver.backlash[prop]!) * couplingShare : 0;
-    run.halfshaftPeakDeg = Degrees(Math.max(run.halfshaftPeakDeg, Math.abs(windup) * DEG));
-    run.couplingPeakDeg = Degrees(Math.max(run.couplingPeakDeg, Math.abs(coupling) * DEG));
+    run.halfshaftPeakDeg = Degrees(Math.max(run.halfshaftPeakDeg, Math.abs(windup) * DEG_PER_RAD));
+    run.couplingPeakDeg = Degrees(Math.max(run.couplingPeakDeg, Math.abs(coupling) * DEG_PER_RAD));
     run.accelMax = MetresPerS2(Math.max(run.accelMax, ch.ax));
     run.accelMin = MetresPerS2(Math.min(run.accelMin, ch.ax));
     if (i % every === 0) {
@@ -202,8 +200,8 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
       run.accel.push(ch.ax);
       run.rpm.push(sim.rpm);
       run.halfshaftNm.push(NewtonMetres(torque));
-      run.halfshaftDeg.push(Degrees(windup * DEG));
-      if (couplingShare > 0) run.couplingDeg.push(Degrees(coupling * DEG));
+      run.halfshaftDeg.push(Degrees(windup * DEG_PER_RAD));
+      if (couplingShare > 0) run.couplingDeg.push(Degrees(coupling * DEG_PER_RAD));
     }
   }
   // The first peak of the torque once it has risen past half its mean over the second half of the run.

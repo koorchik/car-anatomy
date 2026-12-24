@@ -26,7 +26,7 @@
 
 import type { CrankInput, EngineRequest } from '../../engine/load.ts';
 import type { State } from '../../shared/state.ts';
-import type { CrankNm, CrankRadPerS, CrankRpm, Metres, MetresPerS2, Seconds } from '../../shared/units.ts';
+import { type CrankNm, type CrankRadPerS, type CrankRpm, type Metres, type MetresPerS2, RAD_S_PER_RPM, type Seconds } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -74,7 +74,6 @@ const FOOT_OFF = 0.05;
 /** @source gearboxes/dct-in-car */
 const FOOT_ON = 0.15;
 
-const RAD = Math.PI / 30;
 
 export class DctDrive {
   readonly spec: DctCarSpec;
@@ -137,7 +136,7 @@ export class DctDrive {
     const g = this.boxGear(m.sleeve);
     const on = this.auto && g >= 0 && g < this.forward;
     const { map } = this;
-    const rpm = on ? this.spec.gears[g]!.ratio / this.spec.radiusM / RAD : 0;
+    const rpm = on ? this.spec.gears[g]!.ratio / this.spec.radiusM / RAD_S_PER_RPM : 0;
     out.upRpm = (on && g < this.top ? mapAt(map, map.up[g]!, this.upPedal(pedal, ay)) * rpm : Number.NaN) as CrankRpm;
     out.downRpm = (on && g > 0 ? mapAt(map, map.down[g - 1]!, pedal) * rpm : Number.NaN) as CrankRpm;
   }
@@ -250,12 +249,12 @@ export class DctDrive {
       const { map, top } = this;
       const pedal = input.pedal;
       // Down by the road's speed, but never into a gear that would turn the engine past its own full-pedal upshift.
-      while (want > 0 && v < mapAt(map, map.down[want - 1]!, pedal) && omegaOut * sp.gears[want - 1]!.ratio < map.fullRpm[want - 1]! * RAD) want--;
+      while (want > 0 && v < mapAt(map, map.down[want - 1]!, pedal) && omegaOut * sp.gears[want - 1]!.ratio < map.fullRpm[want - 1]! * RAD_S_PER_RPM) want--;
       const upAt = this.upPedal(pedal, ay);
       if (want === g) while (want < top && v >= mapAt(map, map.up[want]!, upAt)) want++;
       // Out of a gear the mode leaves out, once the one below can take the speed.
-      if (want === g && g > top && omegaOut * sp.gears[top]!.ratio < map.fullRpm[top]! * RAD) want = top;
-    } else if (g > 0 && input.omega < LUG_SHARE * sp.idleRpm * RAD) {
+      if (want === g && g > top && omegaOut * sp.gears[top]!.ratio < map.fullRpm[top]! * RAD_S_PER_RPM) want = top;
+    } else if (g > 0 && input.omega < LUG_SHARE * sp.idleRpm * RAD_S_PER_RPM) {
       want = g - 1;
     }
     if (want !== g) m.target = sp.manual[want]!;
@@ -267,7 +266,7 @@ export class DctDrive {
     const g = this.boxGear(m.sleeve);
     const G = this.forward;
     if (t < 0 || g < 0 || t >= G || g >= G || t >= g) return;
-    if (Math.abs(omegaOut * this.spec.gears[t]!.ratio) > this.spec.limitRpm * RAD) m.target = m.sleeve;
+    if (Math.abs(omegaOut * this.spec.gears[t]!.ratio) > this.spec.limitRpm * RAD_S_PER_RPM) m.target = m.sleeve;
   }
 
   /**

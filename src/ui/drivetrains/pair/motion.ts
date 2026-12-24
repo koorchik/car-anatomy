@@ -54,7 +54,7 @@ import './pair.css';
 import './motion.css';
 import { isCarId, type CarId } from '../../../data/ids.ts';
 import { oneOf } from '../../../shared/parse.ts';
-import { Metres, Radians, Seconds } from '../../../shared/units.ts';
+import { DEG_PER_RAD, KMH_PER_MPS, Metres, Radians, Seconds } from '../../../shared/units.ts';
 
 /** From behind and above: both cars look the way they go, and the one that gets ahead goes up the picture. */
 const HOME: readonly [number, number, number] = [0.16, 0.62, 1];
@@ -84,8 +84,6 @@ const CHART_DEG = 8;
 const PULLS_N = 200;
 /** Nearer than this the cars go side by side, m. */
 const LEVEL_M = 0.05;
-const DEG = 180 / Math.PI;
-const KMH = 3.6;
 /** On a phone the overlays give way in this order's reverse: loads and circles are what is compared. */
 const LAYERS: Readonly<Record<'forces' | 'loads', readonly OverlayLayer[]>> = { forces: ['forces', 'circles'], loads: ['loads'] };
 const COLOURS: Record<PairSide, string> = { a: '--pair-a', b: '--pair-b' };
@@ -475,7 +473,7 @@ export class PairMotionPage {
         const values = new Float64Array(samples).fill(Number.NaN);
         const before = record.data[Math.round(GAS_S / record.sampleS) * K2_STRIDE + angle]!;
         for (let k = 0; record.steady && k < Math.min(samples, record.samples); k++) {
-          const v = (record.data[k * K2_STRIDE + angle]! - before) * DEG;
+          const v = (record.data[k * K2_STRIDE + angle]! - before) * DEG_PER_RAD;
           if (Math.abs(v) > CHART_DEG) break;
           values[k] = v;
         }
@@ -657,7 +655,7 @@ export class PairMotionPage {
       const m = pose.moment;
       const all = m.fx[0]! + m.fx[1]! + m.fx[2]! + m.fx[3]!;
       const pulls = clock > 0 && all > PULLS_N;
-      this.put(`dly-speed-${side}`, t('{v} км/год', { v: num(m.v * KMH) }));
+      this.put(`dly-speed-${side}`, t('{v} км/год', { v: num(m.v * KMH_PER_MPS) }));
       this.put(`dly-front-${side}`, pulls ? t('{n} %', { n: pct(Math.min(1, Math.max(0, (m.fx[0]! + m.fx[1]!) / all))) }) : '—');
       const maxNm = couplingOf(ids[i]!);
       this.put(`dly-clutch-${side}`, maxNm === null ? t('немає') : t('{n} %', { n: pct(m.couplingNm / maxNm) }));
@@ -666,7 +664,7 @@ export class PairMotionPage {
       else {
         this.put(`dly-offset-${side}`, t('{m} м', { m: signed(m.offset, 1) }));
         const before = record.data[Math.round(GAS_S / record.sampleS) * K2_STRIDE + carChannel('understeer')]!;
-        this.put(`dly-change-${side}`, circleStart(record) !== 'steady' || clock <= GAS_S ? '—' : t('{n}°', { n: signed((m.understeer - before) * DEG, 1) }));
+        this.put(`dly-change-${side}`, circleStart(record) !== 'steady' || clock <= GAS_S ? '—' : t('{n}°', { n: signed((m.understeer - before) * DEG_PER_RAD, 1) }));
       }
     });
     const [a, b] = [going!.a.pose.moment, going!.b.pose.moment];

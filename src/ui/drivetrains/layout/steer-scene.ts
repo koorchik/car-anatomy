@@ -33,7 +33,7 @@ import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 import { TimeChart } from './time-chart.ts';
 import type { BodyCarId } from '../../../data/ids.ts';
-import { Seconds } from '../../../shared/units.ts';
+import { DEG_PER_RAD, RPM_PER_RAD_S, Seconds } from '../../../shared/units.ts';
 
 const READABLE = 0.15;
 /** The longest step of a slow frame, s. */
@@ -49,9 +49,6 @@ const RERUN_MS = 200;
 const TYRE_HALF_M = 0.3;
 /** Less than this at the peak is no pull a driver would name, N. */
 const NOTHING_N = 25;
-/** Degrees in a radian, and rpm in a rad/s. */
-const DEG = 180 / Math.PI;
-const RPM = 30 / Math.PI;
 
 const NUMBERS = Object.keys(STEER_RANGES) as SteerNumber[];
 const LABELS: Record<SteerNumber, () => string> = {
@@ -169,7 +166,7 @@ export class SteerScene implements LayoutScene {
     </ul><p class="dl-note">${t('1 кН = 400 мм, удесятеро більше за сили шин')}</p></div>
     <h3>${t('Що модель не знає')}</h3>
     <p class="dl-note">${t('Руки тримають кермо нерухомо, підсилювач не допомагає. Старт записано з однаковими піввісями, тож стрілки тяги біля шин у лівого й правого колеса рівні: інший поділ моменту рахуємо поверх запису. Запис кінчається перед тим, як замкнеться зчеплення: далі привід коротко хитається, і цього тут не показано.')}</p>
-    <p class="dl-note">${t('Рівняння взято зі статті інженерів Honda 2019 року. Момент шарніра в ній пропорційний синусу кута, а ідеальний шарнір рівних швидкостей дає вдвічі менше, тож частка шарнірів тут радше завищена. Розміри піввісей, проміжний вал і відношення моментів самоблока — оцінки. На скількох обертах за хвилину самоблок береться на повну ({n}), прочитано з графіка тієї статті, а він про інше авто.', { n: num(FULL_BIAS_RAD_S * RPM, 1) })}</p>`;
+    <p class="dl-note">${t('Рівняння взято зі статті інженерів Honda 2019 року. Момент шарніра в ній пропорційний синусу кута, а ідеальний шарнір рівних швидкостей дає вдвічі менше, тож частка шарнірів тут радше завищена. Розміри піввісей, проміжний вал і відношення моментів самоблока — оцінки. На скількох обертах за хвилину самоблок береться на повну ({n}), прочитано з графіка тієї статті, а він про інше авто.', { n: num(FULL_BIAS_RAD_S * RPM_PER_RAD_S, 1) })}</p>`;
   }
 
   panel(): string {
@@ -506,7 +503,7 @@ export class SteerScene implements LayoutScene {
     if (!axle || !setup) return;
     const { spanM, stiffness, intermediateM } = shaftsOf(axle, setup);
     // N·m a degree, as a workshop would turn it.
-    const perDeg = (k: number): string => num(k / DEG);
+    const perDeg = (k: number): string => num(k / DEG_PER_RAD);
     const texts: Record<SteerNumber, [string, string]> = {
       leftLengthMm: [t('{n} мм', { n: num(setup.leftLengthMm) }), t('права {n} мм. Коротша стоїть під більшим кутом до колеса й туго закручується', { n: num(spanM[1] * 1000) })],
       leftDiameterMm: [
@@ -592,12 +589,12 @@ export class SteerScene implements LayoutScene {
     put('dlp-steer-top-joint', force(run.jointN[run.peak]!));
     for (const s of [0, 1] as const) {
       put(`dlp-s-nm-${s}`, num(m.nm[s]));
-      put(`dlp-s-twist-${s}`, num((m.nm[s] / run.shafts.stiffness[s]) * DEG, 1));
-      put(`dlp-s-bend-${s}`, num(m.bend[s] * DEG, 1));
+      put(`dlp-s-twist-${s}`, num((m.nm[s] / run.shafts.stiffness[s]) * DEG_PER_RAD, 1));
+      put(`dlp-s-bend-${s}`, num(m.bend[s] * DEG_PER_RAD, 1));
       put(`dlp-s-joint-${s}`, signed(m.jointNm[s], 0));
       put(`dlp-s-pull-${s}`, signed(m.pullNm[s], 0));
     }
-    put('dlp-steer-wind', t('{n} із {full}', { n: num(Math.abs(m.windRadS) * RPM, 1), full: num(FULL_BIAS_RAD_S * RPM, 1) }));
+    put('dlp-steer-wind', t('{n} із {full}', { n: num(Math.abs(m.windRadS) * RPM_PER_RAD_S, 1), full: num(FULL_BIAS_RAD_S * RPM_PER_RAD_S, 1) }));
     put('dlp-steer-bias', t('у {n} раза', { n: num(m.bias, 2) }));
     put('dlp-steer-rise', t('на {s} с', { s: num(run.riseAt * run.sampleS, 2) }));
   }

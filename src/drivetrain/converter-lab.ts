@@ -21,7 +21,7 @@
 // slip. Scripts, tests and the main thread: it derives (topology.ts).
 
 import { brakeTorque, holdCharge, leakCharge, mapValue, peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { type CrankNm, CrankRadPerS, CrankRpm, type NewtonMetres, Seconds } from '../shared/units.ts';
+import { type CrankNm, CrankRadPerS, CrankRpm, type NewtonMetres, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import { automaticCore, withPlanetaryFriction, WHEELS, type AutomaticLoad } from './automatic.ts';
 import { converterDamper, couplingPoint, lockupClutch, stallSpeed, TURBINE_INERTIA } from './converter.ts';
 import { LockupControl } from './control/lockup.ts';
@@ -30,7 +30,6 @@ import { DrivetrainSolver } from './solver.ts';
 import type { GearboxSpec } from './spec.ts';
 import { buildGearbox, stateByName } from './topology.ts';
 
-const RPM = 30 / Math.PI;
 
 /**
  * Gain of the idle governor in drive, charge per relative speed error [estimate]: stronger than the stub's, since the
@@ -107,7 +106,7 @@ export interface ConverterLabRun {
  * governor below idle (as engine-stub.ts).
  */
 export function labEngineTorque(map: EngineTorqueMap, omega: CrankRadPerS, pedal: number): CrankNm {
-  const rpm = omega * RPM;
+  const rpm = omega * RPM_PER_RAD_S;
   if (rpm > map.limitRpm) return brakeTorque(map, CrankRpm(rpm), 0);
   const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, CrankRpm(rpm)));
   const leak = leakCharge(map, CrankRpm(rpm));
@@ -117,7 +116,7 @@ export function labEngineTorque(map: EngineTorqueMap, omega: CrankRadPerS, pedal
 }
 
 /** The full-load torque at `rpm`: what the stall test meets. */
-export const fullLoad = (map: EngineTorqueMap, rpm: CrankRpm): CrankNm => labEngineTorque(map, CrankRadPerS(rpm / RPM), 1);
+export const fullLoad = (map: EngineTorqueMap, rpm: CrankRpm): CrankNm => labEngineTorque(map, CrankRadPerS(rpm / RPM_PER_RAD_S), 1);
 
 export interface LabInput {
   /** The automatic's spec (gearboxSpec of its record), with its converter in `launch`. */
@@ -150,7 +149,7 @@ export function runConverterLab(input: LabInput): ConverterLabRun {
   const brake = elementIndex(core, BRAKE);
   for (const id of stateByName(box, '1').closed) s.command[elementIndex(core, id)] = 1;
   // Start at idle: the crank, the pump and the spring at idle speed, the turbine and the car standing.
-  const idle = map.idleRpm / RPM;
+  const idle = map.idleRpm / RPM_PER_RAD_S;
   core.coords.forEach((id, k) => {
     if (id === CRANK || id === PUMP) s.phiDot[k] = idle;
   });
@@ -194,8 +193,8 @@ export function runConverterLab(input: LabInput): ConverterLabRun {
     s.command[lockup] = control.step(LAB_STEP_S, t >= phases.lockup, slip);
     if (i % every === 0 && frame < frames) {
       const c = s.converter;
-      run.engineRpm[frame] = wc * RPM;
-      run.turbineRpm[frame] = s.memberSpeed(turbine) * RPM;
+      run.engineRpm[frame] = wc * RPM_PER_RAD_S;
+      run.turbineRpm[frame] = s.memberSpeed(turbine) * RPM_PER_RAD_S;
       run.speedKmh[frame] = s.memberSpeed(wheels) * load.radiusM * 3.6;
       run.sr[frame] = Math.max(0, c.sr);
       run.tr[frame] = c.tr;
@@ -203,7 +202,7 @@ export function runConverterLab(input: LabInput): ConverterLabRun {
       run.pumpNm[frame] = c.pump;
       run.turbineNm[frame] = c.turbine;
       run.lockupNm[frame] = Math.abs(s.torque[lockup]!);
-      run.slipRpm[frame] = slip * RPM;
+      run.slipRpm[frame] = slip * RPM_PER_RAD_S;
       run.pedal[frame] = pedal;
       run.brake[frame] = brakeShare;
       // Past the coupling point the stator would have to push the flow forward: its one-way clutch lets it go.

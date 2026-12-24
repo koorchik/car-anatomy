@@ -21,7 +21,7 @@ import { mapValue } from '../engine/torque-map.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm } from '../drivetrain/vectoring-axle.ts';
-import type { Metres, MetresPerS, NewtonMetres, NewtonMetresPerRad, Newtons, RadPerS, Seconds, Watts } from '../shared/units.ts';
+import { type Metres, type MetresPerS, type NewtonMetres, type NewtonMetresPerRad, type Newtons, RAD_S_PER_RPM, type RadPerS, type Seconds, type Watts } from '../shared/units.ts';
 import { wheelEnergy } from '../vehicle/wheel.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { buildOf, fourStock, type FourWheelSetup } from './edit-awd.ts';
@@ -76,7 +76,6 @@ const REAR_SIDES = [REAR + SIDE_CLUTCH_LEFT, REAR + SIDE_CLUTCH_RIGHT] as const;
 
 /** The least window the powers are averaged over, s, as in flow-rig.ts. */
 const WINDOW_S = 1 / 60;
-const RAD = Math.PI / 30;
 /** The setup of a car with both axles driven as it is made, on a level dry road. */
 export function fourStockOf(records: DrivelineRecords, cgHeightM: Metres, levels: CentreLevels | null): DrivelineSetup {
   const { car } = records;
@@ -112,7 +111,7 @@ export class TwoAxleFlow implements FlowRig {
     this.rig = new AwdRig({ build: (o) => twoAxleDrive(records, o) });
     this.peak = new PeakSlip(this.own.tyre.set);
     this.fullNm = mapValue(this.own.map, this.own.map.wotNm, AWD_RIG_RPM) as NewtonMetres;
-    this.fullW = (this.fullNm * AWD_RIG_RPM * RAD) as Watts;
+    this.fullW = (this.fullNm * AWD_RIG_RPM * RAD_S_PER_RPM) as Watts;
     this.rig.holdToPull = true;
     this.write(null);
     this.settle();

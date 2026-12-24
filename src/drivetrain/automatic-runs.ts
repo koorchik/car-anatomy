@@ -7,12 +7,11 @@ import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import { EngineSim } from '../engine/sim.ts';
-import { CrankRpm, KmPerH, Seconds } from '../shared/units.ts';
+import { CrankRpm, KmPerH, RAD_S_PER_RPM, Seconds } from '../shared/units.ts';
 import { AutomaticLoad, type AutomaticReadings } from '../vehicle/automatic-load.ts';
 import { automaticLoadSpec, type AutomaticDrive } from './automatic-car.ts';
 import type { Selector } from './control/automatic.ts';
 
-const RAD = Math.PI / 30;
 
 export interface AutomaticRig {
   ad: AutomaticDrive;
@@ -36,7 +35,7 @@ export function automaticRig(ad: AutomaticDrive, engine: EngineSpec, o: { select
   // The pump turns with the crank; the box stands with the car.
   const s = load.vehicle.solver;
   const pump = s.core.coords.indexOf('pump');
-  if (pump >= 0) s.phiDot[pump] = ad.map.idleRpm * RAD;
+  if (pump >= 0) s.phiDot[pump] = ad.map.idleRpm * RAD_S_PER_RPM;
   const r = { ad, sim, crank, load, dt: Seconds(Math.min(0.001, spec.maxStepS)) };
   load.control.select(o.selector ?? 'D', s);
   runAutomatic(r, Seconds(1));

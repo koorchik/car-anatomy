@@ -16,7 +16,10 @@
 // Scripts and tests only; the worklet will get its driver from control/ (stage K2c).
 
 import { peakTorque } from '../engine/torque-map.ts';
-import { CrankRadPerS, Kilograms, KmPerH, MetresPerS, MetresPerS2, NewtonMetres, Newtons, type Radians, RadPerS, Seconds, SlipRatio, WheelRadPerS } from '../shared/units.ts';
+import {
+  CrankRadPerS, Kilograms, KMH_PER_MPS, KmPerH, MetresPerS, MetresPerS2, NewtonMetres, Newtons, type Radians, RadPerS, RPM_PER_RAD_S, Seconds,
+  SlipRatio, WheelRadPerS,
+} from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -35,8 +38,6 @@ import { stableStep } from './modes.ts';
 import { shiftBreaks } from './shift-break.ts';
 import { LOCKED } from './solver.ts';
 
-const RPM = 30 / Math.PI;
-const KMH = 3.6;
 /** Below this road speed the dynamic driver allows the slip of this speed, m/s: the tyre's low-speed range. @source gearboxes/standing-start */
 const SLIP_SPEED = 3;
 
@@ -66,9 +67,9 @@ export const RUN = {
 export const driveStep = (cd: CarDrive): Seconds => Seconds(Math.min(0.001, stableStep(cd.core)));
 
 /** Engine speed of the launch, rad/s. */
-export const launchOmega = (cd: Pick<CarDrive, 'map'>): CrankRadPerS => CrankRadPerS(Math.min(peakTorque(cd.map).rpm, RUN.launchShare * cd.map.limitRpm) / RPM);
+export const launchOmega = (cd: Pick<CarDrive, 'map'>): CrankRadPerS => CrankRadPerS(Math.min(peakTorque(cd.map).rpm, RUN.launchShare * cd.map.limitRpm) / RPM_PER_RAD_S);
 /** @source gearboxes/best-upshift */
-const shiftOmega = (cd: CarDrive): number => (cd.map.limitRpm - RUN.shiftMarginRpm) / RPM;
+const shiftOmega = (cd: CarDrive): number => (cd.map.limitRpm - RUN.shiftMarginRpm) / RPM_PER_RAD_S;
 
 /** Radius of the driven wheels, m. */
 const drivenRadius = (cd: CarDrive): number => cd.radius[cd.driven[0]]!;
@@ -149,7 +150,7 @@ export function wheelForceN(cd: CarDrive, g: CarGear, v: MetresPerS): Newtons | 
   let force = 0;
   for (let i = 0; i < 8; i++) {
     const omegaIn = ((v * (1 + kappa)) / drivenRadius(cd)) * overall(cd, g);
-    if (omegaIn * RPM > cd.map.limitRpm) return null;
+    if (omegaIn * RPM_PER_RAD_S > cd.map.limitRpm) return null;
     force = forceFromInput(cd, g, fullLoadTorque(cd.map, CrankRadPerS(omegaIn)), RadPerS(omegaIn));
     kappa = slipFor(cd, Newtons(force / 2), Newtons(fz));
   }
@@ -228,12 +229,12 @@ class Recorder {
       r.speeds.push(MetresPerS(t1 > t0 ? v0 + ((v1 - v0) * (t - t0)) / (t1 - t0) : v1));
       this.next++;
     }
-    const mark = 100 / KMH;
+    const mark = 100 / KMH_PER_MPS;
     if (r.zeroTo100S === null && v1 >= mark && v1 > v0) r.zeroTo100S = Seconds(t0 + ((mark - v0) / (v1 - v0)) * (t1 - t0));
     if (r.zeroTo400mS === null && x1 >= 400 && x1 > x0) {
       const s = (400 - x0) / (x1 - x0);
       r.zeroTo400mS = Seconds(t0 + s * (t1 - t0));
-      r.at400mKmh = KmPerH((v0 + s * (v1 - v0)) * KMH);
+      r.at400mKmh = KmPerH((v0 + s * (v1 - v0)) * KMH_PER_MPS);
     }
     return r.zeroTo100S !== null && r.zeroTo400mS !== null;
   }
@@ -419,7 +420,7 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
       const carrying = cd.gears[k]!;
       const want = easing() * Math.min(fullLoadTorque(cd.map, CrankRadPerS(omegaE)), inputForForce(cd, carrying, Newtons(grip + (masses.locked[k]! - masses.body) * feel), RadPerS(wheel * overall(cd, carrying))));
       dct!.step(s, NewtonMetres(s.memberTorque[crank]!), dt);
-      s.memberTorque[crank] = omegaE * RPM > cd.map.limitRpm ? stubTorque(cd.map, CrankRadPerS(omegaE), 1) : Math.min(want, dct!.maxNm);
+      s.memberTorque[crank] = omegaE * RPM_PER_RAD_S > cd.map.limitRpm ? stubTorque(cd.map, CrankRadPerS(omegaE), 1) : Math.min(want, dct!.maxNm);
       if (dct!.phase === 'engaged' && dct!.gear === g + 1) {
         g++;
         phase = 'drive';
@@ -448,7 +449,7 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
       } else {
         const ramp = phase === 'lift' ? Math.max(0, 1 - (veh.time - liftT) / RUN.torqueRampS) : Math.min(1, (veh.time - backT) / RUN.torqueRampS);
         const want = ramp * easing() * Math.min(fullLoadTorque(cd.map, CrankRadPerS(omegaE)), inputForForce(cd, gear, Newtons(grip + (masses.locked[g]! - masses.body) * feel), RadPerS(omegaIn)));
-        s.memberTorque[crank] = omegaE * RPM > cd.map.limitRpm ? stubTorque(cd.map, CrankRadPerS(omegaE), 1) : want;
+        s.memberTorque[crank] = omegaE * RPM_PER_RAD_S > cd.map.limitRpm ? stubTorque(cd.map, CrankRadPerS(omegaE), 1) : want;
       }
     }
     if (phase === 'shift' || phase === 'close') {
@@ -487,7 +488,7 @@ export function dynamicTopSpeed(cd: CarDrive, g: CarGear, v0: MetresPerS, second
   while (veh.time < seconds) {
     // Full load as the runs and steadyTopSpeed take it (with a turbo's steady boost); past the limit the fuel is cut.
     const omega = s.memberSpeed(crank);
-    s.memberTorque[crank] = omega * RPM > cd.map.limitRpm ? stubTorque(cd.map, CrankRadPerS(omega), 1) : fullLoadTorque(cd.map, CrankRadPerS(omega));
+    s.memberTorque[crank] = omega * RPM_PER_RAD_S > cd.map.limitRpm ? stubTorque(cd.map, CrankRadPerS(omega), 1) : fullLoadTorque(cd.map, CrankRadPerS(omega));
     veh.step(dt);
     if (before === 0 && veh.time >= seconds - 1) before = ch.v;
   }

@@ -26,15 +26,14 @@ import type { CrankInput } from '../../engine/load.ts';
 import { brakeTorque, type EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { State } from '../../shared/state.ts';
 import {
-  type CrankRadPerS, type CrankRpm, type Kilograms, type KilogramSquareMetres, type Metres, type MetresPerS, type NewtonMetres, type RadPerS,
-  type Seconds, Watts, type WheelNm,
+  type CrankRadPerS, type CrankRpm, G, type Kilograms, type KilogramSquareMetres, type Metres, type MetresPerS, type NewtonMetres, type RadPerS,
+  RPM_PER_RAD_S, type Seconds, Watts, type WheelNm,
 } from '../../shared/units.ts';
 import { WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { batteryEnergyJ, chargeLimitW, dischargeLimitW, electricPower, mechanicalPower, type BatteryDef } from '../battery.ts';
 import type { SplitKinematics } from '../layouts/power-split.ts';
 import type { DrivetrainSolver } from '../solver.ts';
 
-const RPM = 30 / Math.PI;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** A motor's limits, SI: N·m, W, rad/s. */
@@ -135,8 +134,6 @@ const REGEN_FADE_SPEED = 2;
  * @source gearboxes/hybrid-coasting
  */
 const COAST_G = 0.02;
-/** @source gearboxes/numerics */
-const G = 9.81;
 
 export type ThsMode = 'ev' | 'starting' | 'hybrid' | 'stopping' | 'standby';
 
@@ -261,7 +258,7 @@ export class ThsControl {
       target = hold ? this.holdOmega : this.lineOmegaFor(power as Watts);
       target = clamp(Math.max(target, floor, sp.minOmega), sp.minOmega, Math.min(sp.maxOmega, ceiling));
       if (!running) target = Math.max(sp.startOmega, Math.min(target, sp.startOmega * 1.2));
-      const full = brakeTorque(sp.map, (we * RPM) as CrankRpm, 1);
+      const full = brakeTorque(sp.map, (we * RPM_PER_RAD_S) as CrankRpm, 1);
       // Slowing the car, the engine turns without fuel, unless it charges a low battery.
       const dry = demand <= 0 && !this.charging;
       engineNm = hold ? this.holdShare * full : dry ? 0 : Math.min(full, power / Math.max(we, sp.minOmega));
@@ -355,7 +352,7 @@ export class ThsControl {
 
   /** Throttle that gives this engine torque at this speed: the map's charge, linear between shut and full. */
   private throttleFor(nm: number, omega: number): number {
-    const rpm = omega * RPM;
+    const rpm = omega * RPM_PER_RAD_S;
     const shut = brakeTorque(this.spec.map, rpm as CrankRpm, 0);
     const full = brakeTorque(this.spec.map, rpm as CrankRpm, 1);
     return clamp((nm - shut) / Math.max(full - shut, 1e-6), 0, 1);

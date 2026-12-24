@@ -15,7 +15,7 @@
 
 import type { EngineSim } from '../engine/sim.ts';
 import { brakeTorque, mapValue } from '../engine/torque-map.ts';
-import { CrankRpm, MetresPerS, Newtons, RadPerS, Seconds } from '../shared/units.ts';
+import { CrankRpm, MetresPerS, Newtons, RadPerS, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
@@ -81,7 +81,6 @@ const SETTLE_S = 0.4;
 const FOOT_S = 0.08;
 /** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). @source gearboxes/story-driver */
 const SLIP_SPEED = 3;
-const RPM = 30 / Math.PI;
 /** Share of the driven tyres' peak force the driver's foot asks for [estimate]. @source gearboxes/story-driver */
 const GRIP_SHARE = 0.95;
 /** The driver feels the wheels' slip over this time, s [estimate]: slower than the shunt, so it does not chase it. @source gearboxes/story-driver */
@@ -256,7 +255,7 @@ export class DriveStory {
           rec.rpmAtLock = CrankRpm((rec.rpmDrop * v) / rec.speedBefore);
           const bus = load.vehicle.bus;
           const wheel = cd.driven.reduce((sum, i) => sum + bus.omega[i]!, 0) / cd.driven.length;
-          rec.rpmWheels = CrankRpm(wheel * cd.axle.ratio * cd.gears[this.gear]!.ratio * RPM);
+          rec.rpmWheels = CrankRpm(wheel * cd.axle.ratio * cd.gears[this.gear]!.ratio * RPM_PER_RAD_S);
           this.to('pull');
         }
         break;
@@ -267,7 +266,7 @@ export class DriveStory {
         if (o.downshift && this.gear > 1 && control.phase === 'engaged' && control.gearIn(solver) === this.gearName(this.gear)) {
           const lower = cd.gears[this.gear - 1]!;
           const wheel = cd.driven.reduce((sum, i) => sum + load.vehicle.bus.omega[i]!, 0) / cd.driven.length;
-          if (wheel * cd.axle.ratio * lower.ratio * RPM < DOWN_SHARE * o.shiftRpm) {
+          if (wheel * cd.axle.ratio * lower.ratio * RPM_PER_RAD_S < DOWN_SHARE * o.shiftRpm) {
             this.downshifts.push({ shift: `${this.gearName(this.gear)}→${lower.name}`, t: this.time });
             this.gear--;
             command(lower.name);

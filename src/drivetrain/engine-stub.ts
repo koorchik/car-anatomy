@@ -4,9 +4,8 @@
 // engine settles at idle instead of stopping. No DOM: plain maths on the map.
 
 import { brakeTorque, holdCharge, leakCharge, mapValue, type EngineTorqueMap } from '../engine/torque-map.ts';
-import type { CrankNm, CrankRadPerS, CrankRpm } from '../shared/units.ts';
+import { type CrankNm, type CrankRadPerS, type CrankRpm, RPM_PER_RAD_S } from '../shared/units.ts';
 
-const RPM = 30 / Math.PI;
 
 /** Proportional gain of the idle governor, charge per relative speed error [estimate]. @source gearboxes/converter-protocol */
 const IDLE_GAIN = 2;
@@ -17,7 +16,7 @@ const IDLE_GAIN = 2;
  * the throttle as much as holding idle needs.
  */
 export function stubTorque(map: EngineTorqueMap, omega: CrankRadPerS, pedal: number): CrankNm {
-  const rpm = omega * RPM;
+  const rpm = omega * RPM_PER_RAD_S;
   if (rpm > map.limitRpm) return brakeTorque(map, rpm as CrankRpm, 0);
   const leak = leakCharge(map, rpm as CrankRpm);
   let charge = leak + (1 - leak) * Math.min(1, Math.max(0, pedal));
@@ -31,6 +30,6 @@ export function stubTorque(map: EngineTorqueMap, omega: CrankRadPerS, pedal: num
  * the runs have no turbo lag, and without the boost a turbocharged car would pull as if it had none.
  */
 export function fullLoadTorque(map: EngineTorqueMap, omega: CrankRadPerS): CrankNm {
-  const rpm = Math.min(omega * RPM, map.limitRpm);
+  const rpm = Math.min(omega * RPM_PER_RAD_S, map.limitRpm);
   return brakeTorque(map, rpm as CrankRpm, Math.max(1, mapValue(map, map.pressureRatio, rpm as CrankRpm)));
 }

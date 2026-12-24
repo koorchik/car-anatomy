@@ -37,7 +37,7 @@ import { brakeTorque, type EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { State } from '../../shared/state.ts';
 import {
   type CrankNm, type CrankRadPerS, type CrankRpm, type Degrees, type FrictionCoefficient, type Metres, type MetresPerS, NewtonMetres, type RadPerS,
-  Seconds, type Watts, type WheelNm,
+  RPM_PER_RAD_S, Seconds, type Watts, type WheelNm,
 } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -45,7 +45,6 @@ import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import { ratioRate } from '../variator.ts';
 import { LINE_SHARE } from './ths.ts';
 
-const RPM = 30 / Math.PI;
 
 /** Fixed ratios of the steps mode. @source gearboxes/cvt-control */
 export const CVT_STEPS = 7;
@@ -196,7 +195,7 @@ export class CvtControl {
    */
   ecoThrottle(pedal: number, omega: CrankRadPerS): number {
     const { map, powerW, idleOmega } = this.spec;
-    const rpm = omega * RPM;
+    const rpm = omega * RPM_PER_RAD_S;
     const shut = brakeTorque(map, rpm as CrankRpm, 0);
     const full = brakeTorque(map, rpm as CrankRpm, 1);
     const most = LINE_SHARE + (1 - LINE_SHARE) * Math.min(1, Math.max(0, (pedal - ECO_FULL_FROM) / (1 - ECO_FULL_FROM)));

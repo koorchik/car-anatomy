@@ -13,7 +13,7 @@
 // speedRatio() gives a speed's own ratio, the figure makers publish. The case, the differential and the halfshaft
 // stubs are placed by transaxleFrame(), shared by the 3D and by the car (where the inner joints sit).
 
-import { Degrees, KilogramSquareMetres, Millimetres } from '../../shared/units.ts';
+import { Degrees, KilogramSquareMetres, Millimetres, RAD_PER_DEG } from '../../shared/units.ts';
 import { centreDistance, gearGeometry, helixForCentre } from '../gear-geometry.ts';
 import type { Gearbox, StateInfo } from '../topology.ts';
 import type { AxisDef, ElementDef, GearboxSpec, GearDef, GearState, MemberDef, MeshDef, SleevePlace } from '../spec.ts';
@@ -130,7 +130,6 @@ const INPUT_REACH = 150;
 const STEEL = 7850;
 const ringInertia = (w: number, r1: number, r2: number): number => (STEEL * Math.PI * (w / 1000) * ((r2 / 1000) ** 4 - (r1 / 1000) ** 4)) / 2;
 
-const DEG = Math.PI / 180;
 
 export const elementId = (speed: TransaxleSpeed): string => `sync-${speed}`;
 export const stateName = (speed: TransaxleSpeed): string => String(speed);
@@ -181,7 +180,7 @@ export function transaxleSpec(desc: TransaxleDesc): GearboxSpec {
   }
   for (const speed of [...desc.speeds.map((_, i) => i + 1), 'R' as const, ...(desc.crawler ? ['L' as const] : [])]) if (!sideOf.has(speed)) throw new Error(`${desc.id}: speed ${speed} has no sleeve`);
 
-  const d = desc.outputDeg * DEG;
+  const d = desc.outputDeg * RAD_PER_DEG;
   const out = { x: a * Math.sin(d), y: a * Math.cos(d) };
   const axes: AxisDef[] = [
     { id: 'input', x: Millimetres(0), y: Millimetres(0) },
@@ -209,7 +208,7 @@ export function transaxleSpec(desc: TransaxleDesc): GearboxSpec {
   if (f.kind === 'helical') {
     const beta = helixForCentre(f.centreMm, f.module, f.teeth[0], f.teeth[1], alpha, 0);
     if (!Number.isFinite(beta)) throw new Error(`${desc.id}: final drive ${f.teeth.join('/')} with module ${f.module} cannot span ${f.centreMm} mm`);
-    const fd = f.deg * DEG;
+    const fd = f.deg * RAD_PER_DEG;
     axes.push({ id: 'diff', x: Millimetres(out.x + f.centreMm * Math.sin(fd)), y: Millimetres(out.y + f.centreMm * Math.cos(fd)) });
     const gz = place(f.faceWidth);
     gears.push(
@@ -228,8 +227,8 @@ export function transaxleSpec(desc: TransaxleDesc): GearboxSpec {
     const apex = gz - mean * Math.cos(cones.pinion);
     axes.push({ id: 'diff', x: Millimetres(out.x), y: Millimetres(out.y), across: Millimetres(apex) });
     gears.push(
-      { id: PINION, member: 'output', teeth: f.teeth[0], module: f.module, helix: Degrees(0), pressureAngle: alpha, shift: f.shift, faceWidth: f.faceWidth, z: Millimetres(gz), cone: Degrees(cones.pinion / DEG) },
-      { id: RING, member: 'diff', teeth: f.teeth[1], module: f.module, helix: Degrees(0), pressureAngle: alpha, shift: -f.shift, faceWidth: f.faceWidth, z: Millimetres(f.side * mean * Math.sin(cones.pinion)), cone: Degrees(cones.crown / DEG) },
+      { id: PINION, member: 'output', teeth: f.teeth[0], module: f.module, helix: Degrees(0), pressureAngle: alpha, shift: f.shift, faceWidth: f.faceWidth, z: Millimetres(gz), cone: Degrees(cones.pinion / RAD_PER_DEG) },
+      { id: RING, member: 'diff', teeth: f.teeth[1], module: f.module, helix: Degrees(0), pressureAngle: alpha, shift: -f.shift, faceWidth: f.faceWidth, z: Millimetres(f.side * mean * Math.sin(cones.pinion)), cone: Degrees(cones.crown / RAD_PER_DEG) },
     );
     // The speed gears start behind the crown wheel's tips.
     const crownTip = rCrown + f.module * (1 + f.shift);

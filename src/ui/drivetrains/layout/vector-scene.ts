@@ -28,7 +28,7 @@ import type { OverlayGain } from '../../../scene/driveline/overlays.ts';
 import { TurnGround, WheelTrails } from '../../../scene/driveline/turn-ground.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
 import { POWER } from '../../../scene/palette.ts';
-import { Metres, MetricHp, Radians, Seconds } from '../../../shared/units.ts';
+import { DEG_PER_RAD, KMH_PER_MPS, Metres, MetricHp, Radians, Seconds } from '../../../shared/units.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
@@ -68,8 +68,6 @@ const BRAKE_FULL_W = 15_000;
 const SMOOTH_S = 0.1;
 /** The most lanes a car has. */
 const SLOTS = [0, 1, 2, 3] as const;
-const KMH = 3.6;
-const DEG = 180 / Math.PI;
 
 const NUMBERS = Object.keys(VECTOR_RANGES) as VectorNumber[];
 const LABELS: Record<VectorNumber, () => string> = {
@@ -584,12 +582,12 @@ export class VectorScene implements LayoutScene {
       const nm = !figures ? '…' : f ? signed(Math.round(f.yawNm / 10) * 10, 0) : '—';
       host.put(`${P}-lane-${k}-nm`, nm);
       host.put(`${P}-row-${k}-nm`, nm);
-      host.put(`${P}-row-${k}-deg`, !figures ? '…' : f ? num(f.understeer * DEG, 1) : '—');
+      host.put(`${P}-row-${k}-deg`, !figures ? '…' : f ? num(f.understeer * DEG_PER_RAD, 1) : '—');
       const joules = f ? f.brakeJ + f.clutchJ : 0;
       host.put(`${P}-cost-${k}-value`, !figures ? '…' : f ? t('{n} кДж', { n: num(joules / 1000, 1) }) : '—');
       host.el(`${P}-cost-${k}-bar`).style.width = `${((100 * joules) / heat).toFixed(1)}%`;
-      const lost = f && base ? (base.speedMs - f.speedMs) * KMH : 0;
-      host.put(`${P}-cost-${k}-note`, !f ? '' : lane.id === 'open' || Math.abs(lost) < 0.05 ? t('{v} км/год', { v: num(f.speedMs * KMH, 1) }) : lost > 0 ? t('{v} км/год, на {d} повільніше', { v: num(f.speedMs * KMH, 1), d: num(lost, 1) }) : t('{v} км/год, на {d} швидше', { v: num(f.speedMs * KMH, 1), d: num(-lost, 1) }));
+      const lost = f && base ? (base.speedMs - f.speedMs) * KMH_PER_MPS : 0;
+      host.put(`${P}-cost-${k}-note`, !f ? '' : lane.id === 'open' || Math.abs(lost) < 0.05 ? t('{v} км/год', { v: num(f.speedMs * KMH_PER_MPS, 1) }) : lost > 0 ? t('{v} км/год, на {d} повільніше', { v: num(f.speedMs * KMH_PER_MPS, 1), d: num(lost, 1) }) : t('{v} км/год, на {d} швидше', { v: num(f.speedMs * KMH_PER_MPS, 1), d: num(-lost, 1) }));
     }
     const uneven = runs?.some((r) => circleStart(r) === 'uneven');
     host.put(`${P}-note`, [vectorTurnText(race), lockText(race), limitsText(race), ...(uneven ? [t('На такому тісному колі не кожне авто встигло піти зовсім рівно, тож числа тут гойдаються.')] : [])].filter(Boolean).join(' '));
@@ -624,7 +622,7 @@ export class VectorScene implements LayoutScene {
     const { host } = this;
     const { moment } = this.going!.pose;
     // A phone's dash has room for four lanes and one line under them.
-    const now = { v: num(moment.v * KMH), g: num(Math.abs(moment.ay) / 9.81, 2) };
+    const now = { v: num(moment.v * KMH_PER_MPS), g: num(Math.abs(moment.ay) / 9.81, 2) };
     host.put(`${P}-now`, phoneLayout() ? t('{v} км/год, {g} g убік', now) : t('{v} км/год, {g} g убік, педаль {n} %', { ...now, n: pct(moment.pedal) }));
     const pushes = [moment.fx[2]!, moment.fx[3]!];
     const most = Math.max(1000, ...pushes.map(Math.abs));

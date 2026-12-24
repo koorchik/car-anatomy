@@ -23,7 +23,7 @@ import { electricBodyOf, electricDriveOf } from '../../../drivetrain/electric.ts
 import { t } from '../../../i18n/t.ts';
 import { LAUNCH_HOME, launchFrame, LaunchLanes, type GhostPose } from '../../../scene/driveline/launch-lanes.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
-import { Kilowatts, Metres, Seconds } from '../../../shared/units.ts';
+import { Kilowatts, KMH_PER_MPS, Metres, Seconds } from '../../../shared/units.ts';
 import { narrowStage, phoneLayout } from '../../../shell/phone.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
@@ -57,7 +57,6 @@ const SETTLE_MS = 350;
 const FIGURES_EVERY = 0.1;
 /** The strip of the dash, m. */
 const STRIP_M = 100;
-const KMH = 3.6;
 /** The most lanes a page has: an all-wheel drive's own and the three variants. */
 const SLOTS = [0, 1, 2, 3] as const;
 const SURFACES: readonly LaunchSurface[] = ['dry', 'snow'];
@@ -528,7 +527,7 @@ export class LaunchScene implements LayoutScene {
     const ahead = this.moments[0]!.x;
     this.moments.forEach((m, k) => {
       host.el(`dlp-lane-${k}-car`).style.left = `${Math.min(100, (100 * m.x) / STRIP_M).toFixed(2)}%`;
-      host.put(`dlp-lane-${k}-v`, t('{v} км/год', { v: num(KMH * m.v) }));
+      host.put(`dlp-lane-${k}-v`, t('{v} км/год', { v: num(KMH_PER_MPS * m.v) }));
       host.put(`dlp-lane-${k}-gap`, k === 0 || Math.abs(m.x - ahead) < 0.05 ? '' : t('{d} м', { d: signed(m.x - ahead, 1) }));
     });
     this.writeLoads(this.moments[0]!.loadF, this.moments[0]!.loadR);

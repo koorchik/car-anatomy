@@ -12,7 +12,7 @@
 //
 // No DOM, no text: the audio thread gets the flat core, never this file.
 
-import { Degrees, KilogramSquareMetres, Millimetres, NewtonMetres, NewtonMetreSecondsPerRad, RadPerS } from '../../shared/units.ts';
+import { Degrees, KilogramSquareMetres, Millimetres, NewtonMetres, NewtonMetreSecondsPerRad, RAD_PER_DEG, RadPerS } from '../../shared/units.ts';
 import { pairGeometry, shiftSumForCentre, transverse } from '../gear-geometry.ts';
 import type { AxisDef, GearboxSpec, GearDef, MemberDef, MeshDef, MotorDef } from '../spec.ts';
 import type { Gearbox } from '../topology.ts';
@@ -73,7 +73,6 @@ export interface PowerSplitDesc {
   meshEfficiency: number;
 }
 
-const DEG = Math.PI / 180;
 
 /** Expands the description into the core's GearboxSpec. Throws on a description that cannot be built. @source gearboxes/power-split */
 export function powerSplitSpec(desc: PowerSplitDesc): GearboxSpec {
@@ -111,12 +110,12 @@ export function powerSplitSpec(desc: PowerSplitDesc): GearboxSpec {
     return pairGeometry(ga, gb).centre;
   };
   const counterCentre = pair(desc.counter, { id: 'counter-drive', member: RING }, { id: 'counter-driven', member: COUNTER });
-  const cx = counterCentre * Math.sin(desc.counterDirection * DEG);
-  const cy = counterCentre * Math.cos(desc.counterDirection * DEG);
+  const cx = counterCentre * Math.sin(desc.counterDirection * RAD_PER_DEG);
+  const cy = counterCentre * Math.cos(desc.counterDirection * RAD_PER_DEG);
   axes.push({ id: 'counter', x: Millimetres(cx), y: Millimetres(cy) });
   members.push({ id: COUNTER, axis: 'counter' });
   const finalCentre = pair(desc.final, { id: 'final-pinion', member: COUNTER }, { id: 'final-ring', member: DIFF });
-  axes.push({ id: 'diff', x: Millimetres(cx + finalCentre * Math.sin(desc.diffDirection * DEG)), y: Millimetres(cy + finalCentre * Math.cos(desc.diffDirection * DEG)) });
+  axes.push({ id: 'diff', x: Millimetres(cx + finalCentre * Math.sin(desc.diffDirection * RAD_PER_DEG)), y: Millimetres(cy + finalCentre * Math.cos(desc.diffDirection * RAD_PER_DEG)) });
   members.push({ id: DIFF, axis: 'diff' });
   const rotor = (id: string, inertia: number) => {
     const m = members.find((x) => x.id === id)!;

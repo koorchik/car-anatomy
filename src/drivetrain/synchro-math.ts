@@ -5,10 +5,12 @@
 // take them from here, so a shift in the car, the laboratory and the designer's table agree. Pure maths: no state, no
 // DOM, no t(). Lengths in the SynchroDef are millimetres, like the rest of the gear data; torques come out in N·m.
 
-import { type Hertz, type Joules, type KilogramSquareMetres, Millimetres, type NewtonMetres, type Newtons, type RadPerS, type Seconds, type SquareMillimetres, type Watts } from '../shared/units.ts';
+import {
+  type Hertz, type Joules, type KilogramSquareMetres, Millimetres, type NewtonMetres, type Newtons, RAD_PER_DEG, type RadPerS, type Seconds,
+  type SquareMillimetres, type Watts,
+} from '../shared/units.ts';
 import type { SynchroDef } from './spec.ts';
 
-const DEG = Math.PI / 180;
 
 /**
  * Sleeve force the driver gives through the lever and the linkage, N [estimate, gearbox plan]: an ordinary shift
@@ -43,7 +45,7 @@ export function coneRadii(def: SynchroDef): Millimetres[] {
 /** Cone torque per newton of sleeve force, N·m/N: Σ μ_C·R_i / sin α. @source gearboxes/synchro-torque */
 export function coneTorquePerN(def: SynchroDef): number {
   const sum = coneRadii(def).reduce((s, r) => s + r, 0) / 1000;
-  return (def.muCone * sum) / Math.sin(def.coneHalfAngle * DEG);
+  return (def.muCone * sum) / Math.sin(def.coneHalfAngle * RAD_PER_DEG);
 }
 
 /** Friction torque of the cones under the sleeve force, N·m: T_C = F_a·Σ μ_C·R_i / sin α (UTS, eq. 4). @source gearboxes/synchro-torque */
@@ -51,7 +53,7 @@ export const coneTorque = (def: SynchroDef, forceN: Newtons): NewtonMetres => (f
 
 /** Index factor R_I·(1 − μ_I tan γ)/(μ_I + tan γ), m: the index torque per newton of sleeve force. @source gearboxes/synchro-blocking */
 function indexTorquePerN(def: SynchroDef): number {
-  const tg = Math.tan(def.chamfer * DEG);
+  const tg = Math.tan(def.chamfer * RAD_PER_DEG);
   return ((def.chamferRadius / 1000) * (1 - def.muChamfer * tg)) / (def.muChamfer + tg);
 }
 
@@ -79,7 +81,7 @@ export const blocks = (def: SynchroDef): boolean => blockingMargin(def) >= 1;
  * The ring sticks on the cone after the shift when μ_C > tan α (UTS): the cone's angle is smaller than the friction angle, so the wedge holds itself.
  * @source gearboxes/synchro-sticking
  */
-export const selfLocking = (def: SynchroDef): boolean => def.muCone > Math.tan(def.coneHalfAngle * DEG);
+export const selfLocking = (def: SynchroDef): boolean => def.muCone > Math.tan(def.coneHalfAngle * RAD_PER_DEG);
 
 /** Friction surface of all cones, mm²: Σ 2π·R_i·b. */
 export function coneArea(def: SynchroDef): SquareMillimetres {

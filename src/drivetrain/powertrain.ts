@@ -7,14 +7,13 @@
 // pages launch (runs.ts RUN.launchShare). The tyre's slip is the lap's grip limit, not the engine's speed.
 // No DOM and no text data: the caller finds the car's drive (src/data/car-drive.ts lapCarDrive, lapAwdDrive).
 
-import type { CrankRpm, Metres, MetresPerS, NewtonMetres, Newtons, RadPerS } from '../shared/units.ts';
+import { type CrankRpm, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type RadPerS, RPM_PER_RAD_S } from '../shared/units.ts';
 import type { DriveSample, Powertrain } from '../vehicle/powertrain.ts';
 import { overallRatio, primaryRadius, type AwdDrive } from './awd.ts';
 import { awdForceFromInput } from './awd-figures.ts';
 import type { CarDrive, CarGear } from './car-model.ts';
 import { forceFromInput, RUN } from './runs.ts';
 
-const RPM = 30 / Math.PI;
 
 export interface DrivetrainPowertrainOptions {
   /** Full-load torque at the crank, N·m, at an engine speed: the lap's curve of this engine. */
@@ -73,10 +72,10 @@ export function gearedPowertrain(d: GearedDrive, o: DrivetrainPowertrainOptions)
   const radiusScale = d.radiusM / r;
   const { gears, overall } = d;
   const launchRpm = Math.max(o.idleRpm, Math.min(peakTorqueRpm(o.torqueAt, o.idleRpm, redlineRpm), RUN.launchShare * redlineRpm));
-  const gearRpm = (k: number, v: number): CrankRpm => ((Math.max(0, v) / r) * overall[k]! * RPM) as CrankRpm;
+  const gearRpm = (k: number, v: number): CrankRpm => ((Math.max(0, v) / r) * overall[k]! * RPM_PER_RAD_S) as CrankRpm;
   /** Force in gear k with the engine at `engineRpm` and the gearbox input at the road's speed. */
   const force = (k: number, v: number, engineRpm: number): Newtons => {
-    const omegaIn = gearRpm(k, v) / RPM;
+    const omegaIn = gearRpm(k, v) / RPM_PER_RAD_S;
     return (d.force(k, o.torqueAt(engineRpm as CrankRpm), omegaIn as RadPerS) * radiusScale) as Newtons;
   };
   return {

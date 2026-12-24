@@ -9,8 +9,8 @@ import { GR_FOUR_MODES, modeCapNm, type LagMark, type TimelineFacts, type Timeli
 import type { FourWheelSetup } from '../../../drive-layout/edit-awd.ts';
 import { t } from '../../../i18n/t.ts';
 import { lagText, num, pct } from '../words.ts';
-import { KMH } from './flow-scene.ts';
 import type { BodyCarId } from '../../../data/ids.ts';
+import { KMH_PER_MPS } from '../../../shared/units.ts';
 
 export interface TimelineChoice {
   readonly id: string;
@@ -97,7 +97,7 @@ export function stepText(script: TimelineScript, hung: AxleName, ad: AwdDrive, c
 const AT_CAP = 0.03;
 const ms = (v: number): string => num(Math.abs(v), 1);
 const nm = (v: number): string => num(v);
-const kmh = (v: number): string => num(KMH * v, 1);
+const kmh = (v: number): string => num(KMH_PER_MPS * v, 1);
 
 export interface TimelineTold {
   readonly script: TimelineScript;

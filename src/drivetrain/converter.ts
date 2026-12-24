@@ -21,7 +21,7 @@
 
 import {
   type CrankNm, type CrankRpm, type FrictionCoefficient, KilogramSquareMetres, Millimetres, type NewtonMetres, type NewtonMetreSecondsPerRad,
-  type Newtons, type RadPerS,
+  type Newtons, type RadPerS, RPM_PER_RAD_S,
 } from '../shared/units.ts';
 import { CLUTCH_RESERVE, stiffDisc, WET_PACK } from './elements.ts';
 import type { DamperDef, FrictionDef } from './spec.ts';
@@ -40,7 +40,6 @@ export const REVERSE_TR = 0.98;
 /** The reverse K curve over the forward one (the paper: shifted upward by 70 %). @source gearboxes/converter-reverse */
 export const REVERSE_K = 1.7;
 
-const RPM = 30 / Math.PI;
 const LAST = CONVERTER_SR.length - 1;
 const SR_LAST = CONVERTER_SR[LAST]!;
 
@@ -138,7 +137,7 @@ export const newConverterPoint = (): ConverterPoint => ({ pump: 0 as NewtonMetre
  * @source gearboxes/converter-torques
  */
 export function converterTorques(wp: RadPerS, wt: RadPerS, kStall: number, out: ConverterPoint): void {
-  const q = (RPM / kStall) ** 2;
+  const q = (RPM_PER_RAD_S / kStall) ** 2;
   out.sr = wp > 1e-9 ? wt / wp : 0;
   if (wt <= wp) {
     // Forward flow: the pump drives. A turbine turning backward (a car rolling back in drive) is held at stall.

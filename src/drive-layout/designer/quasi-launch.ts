@@ -16,14 +16,13 @@ import type { CarGear } from '../../drivetrain/car-model.ts';
 import { RUN } from '../../drivetrain/runs.ts';
 import type { SpinLossDef } from '../../drivetrain/spec.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
-import { CrankRadPerS, type Kilograms, KmPerH, type Metres, MetresPerS, NewtonMetres, Newtons, Radians, RadPerS, Seconds, SlipRatio } from '../../shared/units.ts';
+import { CrankRadPerS, type Kilograms, KmPerH, type Metres, MetresPerS, NewtonMetres, Newtons, Radians, RadPerS, RPM_PER_RAD_S, Seconds, SlipRatio } from '../../shared/units.ts';
 import { G } from '../../vehicle/constants.ts';
 import { roadLoadN, type RoadLoadCoeffs } from '../../vehicle/road-load.ts';
 import { longitudinalPeakN, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 import { FOOT_S } from '../k2-electric.ts';
 import { frontForceN, mostThrustN, type LinkLaw } from './link-law.ts';
 
-const RPM = 30 / Math.PI;
 const HUNDRED = 100 / 3.6;
 /** Step of the run, s: every time of the protocol is a whole number of them. @source drivetrains/numerics */
 const STEP_S = 0.01;
@@ -158,8 +157,8 @@ export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, law
   const { massKg: m, tyre, roadLoad } = car;
   const weight = m * G;
   const lever = car.cgHeightM / car.wheelbaseM;
-  const shift = power.kind === 'engine' ? (power.map.limitRpm - RUN.shiftMarginRpm) / RPM : 0;
-  const limit = power.kind === 'engine' ? power.map.limitRpm / RPM : Number.POSITIVE_INFINITY;
+  const shift = power.kind === 'engine' ? (power.map.limitRpm - RUN.shiftMarginRpm) / RPM_PER_RAD_S : 0;
+  const limit = power.kind === 'engine' ? power.map.limitRpm / RPM_PER_RAD_S : Number.POSITIVE_INFINITY;
   const topGear = power.kind === 'engine' ? power.gears.length - 1 : 0;
   let phase: 'launch' | 'drive' | 'lift' | 'shift' = 'launch';
   let g = 0;

@@ -13,8 +13,8 @@
 // It takes a resolved design. Main thread. No DOM, no text.
 
 import {
-  CrankRadPerS, FrictionCoefficient, Kilograms, type KmPerH, Metres, MetresPerS, MetresPerS2, NewtonMetres, Newtons,
-  NewtonSecondsPerMetre, Radians, RadPerS, Seconds, Watts, WheelNm,
+  CrankRadPerS, FrictionCoefficient, Kilograms, type KmPerH, Metres, MetresPerS, MetresPerS2, NewtonMetres, Newtons, NewtonSecondsPerMetre, Radians,
+  RadPerS, RPM_PER_RAD_S, Seconds, Watts, WheelNm,
 } from '../../shared/units.ts';
 import { SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
 import { biasRatio } from '../../drivetrain/diff-rig.ts';
@@ -50,7 +50,6 @@ import { tightTurn } from './tight-turn.ts';
 import { designToDriveline } from './to-driveline.ts';
 import type { BodyCarId } from '../../data/ids.ts';
 
-const RPM = 30 / Math.PI;
 const AXLES: readonly AxleName[] = ['front', 'rear'];
 
 /** The design's car: the donor's body with the driveline's own mass and the visitor's height of the centre of mass. */
@@ -341,7 +340,7 @@ function circle(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, pow
   else {
     const turns = (v / power.radiusM) * power.outside;
     let g = 0;
-    while (g < power.gears.length - 1 && turns * power.gears[g]!.ratio > (CIRCLE_GEAR_SHARE * power.map.limitRpm) / RPM) g++;
+    while (g < power.gears.length - 1 && turns * power.gears[g]!.ratio > (CIRCLE_GEAR_SHARE * power.map.limitRpm) / RPM_PER_RAD_S) g++;
     const omega = turns * power.gears[g]!.ratio;
     full = gearedForceN(power, power.gears[g]!, fullLoadTorque(power.map, CrankRadPerS(omega)), RadPerS(omega));
   }
@@ -716,7 +715,7 @@ export function evaluateDriveline(d: DrivelineDesign, { siteTo100S }: EvaluateOp
     snow: { ...snow, surface: 'snow', anchored: false },
     ice: iceGrade(d, car, parts, power),
     pullG: (first * low) / (massKg * G),
-    crawlKmh: (power.kind === 'motors' ? null : ((1000 / RPM) * power.radiusM * 3.6) / (power.outside * power.gears[0]!.ratio * low)) as KmPerH | null,
+    crawlKmh: (power.kind === 'motors' ? null : ((1000 / RPM_PER_RAD_S) * power.radiusM * 3.6) / (power.outside * power.gears[0]!.ratio * low)) as KmPerH | null,
     gas,
     windup: windupOf(car, parts),
     splitCost: splitCostOf(d, car, power, dry),

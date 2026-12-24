@@ -12,8 +12,6 @@ import {
 import { filesUnder, ROOT } from './import-graph.ts';
 
 const UNITS = 'src/shared/units.ts';
-/** Folders that still declare their own (stage A6 of the plan of 2026-12-23). The list only gets shorter: one that is clean fails the test. */
-const NOT_YET = ['src/drivetrain/', 'src/drive-layout/', 'src/ui/drivetrains/'];
 
 /** Told by the value, whatever the name: nothing else on the site has it. */
 const OWN_VALUE = new Set<number | null>([
@@ -80,15 +78,13 @@ const found = ['src', 'tests', 'scripts', 'dev']
   .flatMap((folder) => filesUnder(folder))
   .filter((file) => file !== UNITS && file !== 'tests/units-ratchet.test.ts')
   .flatMap((file) => ownConstants(file, readFileSync(join(ROOT, file), 'utf8')));
-const folderOf = (line: string): string | undefined => NOT_YET.find((folder) => line.startsWith(folder));
 
 describe('conversion constants', () => {
   it('are declared in src/shared/units.ts only', () => {
-    expect(found.filter((line) => !folderOf(line) && !ALLOWED.has(line)), 'import the constant of src/shared/units.ts instead').toEqual([]);
+    expect(found.filter((line) => !ALLOWED.has(line)), 'import the constant of src/shared/units.ts instead').toEqual([]);
   });
 
-  it('are still to be replaced in the folders of the list, and an exception is still there', () => {
-    expect(NOT_YET.filter((folder) => !found.some((line) => line.startsWith(folder))), 'nothing left there: take the folder off the list').toEqual([]);
+  it('have only exceptions that are still there', () => {
     expect([...ALLOWED].filter((line) => !found.includes(line))).toEqual([]);
   });
 

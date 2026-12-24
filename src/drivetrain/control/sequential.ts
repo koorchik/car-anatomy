@@ -17,7 +17,7 @@
 
 import type { CrankInput } from '../../engine/load.ts';
 import type { State } from '../../shared/state.ts';
-import { type CrankRadPerS, type CrankRpm, Seconds } from '../../shared/units.ts';
+import { type CrankRadPerS, type CrankRpm, RAD_S_PER_RPM, Seconds } from '../../shared/units.ts';
 import { stribeckMu } from '../elements.ts';
 import { drumNeutral, drumNext } from '../layouts/sequential.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -84,7 +84,6 @@ const LET_GO_SHARE = 1.15;
 /** @source gearboxes/sequential-shift */
 const HOLD_SHARE = 1.3;
 
-const RAD = Math.PI / 30;
 
 /** @source gearboxes/sequential-shift */
 export class SequentialControl {
@@ -157,7 +156,7 @@ export class SequentialControl {
 
   /** Engine speed, rpm, that a gear forces on the crank at the countershaft's present speed. */
   rpmIn(detent: number, s: DrivetrainSolver): CrankRpm {
-    return ((Math.abs(s.memberSpeed(this.spec.output)) * this.spec.detents[detent]!.ratio * this.spec.primary) / RAD) as CrankRpm;
+    return ((Math.abs(s.memberSpeed(this.spec.output)) * this.spec.detents[detent]!.ratio * this.spec.primary) / RAD_S_PER_RPM) as CrankRpm;
   }
 
   private begin(next: number, s: DrivetrainSolver): boolean {
@@ -194,7 +193,7 @@ export class SequentialControl {
   /** Engine speed the pull-away holds at this throttle, rad/s. */
   launchOmega(throttle: number): CrankRadPerS {
     const t = Math.min(1, Math.max(0, throttle));
-    return ((LAUNCH_RPM[0] + (LAUNCH_RPM[1] - LAUNCH_RPM[0]) * t) * RAD) as CrankRadPerS;
+    return ((LAUNCH_RPM[0] + (LAUNCH_RPM[1] - LAUNCH_RPM[0]) * t) * RAD_S_PER_RPM) as CrankRadPerS;
   }
 
   /** Sets the solver's clutch and dog commands for the coming step, and the engine's cut or blip. */
@@ -267,7 +266,7 @@ export class SequentialControl {
     const engine = input.omega;
     const shaft = Math.abs(s.memberSpeed(sp.input)) * sp.primary;
     const hold = this.launchOmega(input.pedal);
-    const idle = sp.idleRpm * RAD;
+    const idle = sp.idleRpm * RAD_S_PER_RPM;
     if (this.phase === 'launch') {
       if ((locked && engine > HOLD_SHARE * idle) || (!locked && shaft >= Math.min(hold, engine))) this.phase = 'closing';
     } else if (locked && engine < LET_GO_SHARE * idle) {

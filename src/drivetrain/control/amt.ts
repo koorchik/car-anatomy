@@ -24,7 +24,7 @@
 
 import type { CrankInput, EngineRequest } from '../../engine/load.ts';
 import type { State } from '../../shared/state.ts';
-import type { CrankNm, CrankRadPerS, CrankRpm, NewtonMetres, Newtons, Seconds } from '../../shared/units.ts';
+import { type CrankNm, type CrankRadPerS, type CrankRpm, type NewtonMetres, type Newtons, RAD_S_PER_RPM, type Seconds } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -92,7 +92,6 @@ const BLIP_BAND = 0.03;
 /** @source gearboxes/robot-shift */
 const BLIP_LEAD_S = 0.03;
 
-const RAD = Math.PI / 30;
 
 /** @source gearboxes/robot-shift */
 export class AmtControl {
@@ -174,7 +173,7 @@ export class AmtControl {
     const now = m.spec.gears[m.sleeve]!.ratio;
     const next = m.spec.gears[m.target]!.ratio;
     if (Math.sign(now) !== Math.sign(next) || Math.abs(next) <= Math.abs(now)) return;
-    if (Math.abs(s.memberSpeed(out) * next) > this.spec.limitRpm * RAD) m.target = m.sleeve;
+    if (Math.abs(s.memberSpeed(out) * next) > this.spec.limitRpm * RAD_S_PER_RPM) m.target = m.sleeve;
   }
 
   private enter(phase: AmtPhase): void {

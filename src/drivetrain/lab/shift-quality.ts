@@ -19,7 +19,7 @@ import type { CrankInput } from '../../engine/load.ts';
 import { fullLoadNm, peakTorque } from '../../engine/torque-map.ts';
 import {
   type CrankNm, CrankRadPerS, CrankRpm, Joules, Kilograms, KilogramSquareMetres, MetresPerS2, NewtonMetres, NewtonMetreSecondsPerRad,
-  type NewtonMetresPerRad, Seconds, SquareMetres, type WheelNm,
+  type NewtonMetresPerRad, RPM_PER_RAD_S, Seconds, SquareMetres, type WheelNm,
 } from '../../shared/units.ts';
 import { coeffsFromDrag } from '../../vehicle/road-load.ts';
 import { newWheelBus } from '../../vehicle/wheel-bus.ts';
@@ -36,7 +36,6 @@ import { nullSpace, type Matrix } from '../linalg.ts';
 import { DrivetrainSolver } from '../solver.ts';
 import { buildGearbox } from '../topology.ts';
 
-const RPM = 30 / Math.PI;
 
 /** What the automatic's rig runs on: the converter lab's input and the car's two halfshafts together, N·m/rad. */
 export interface ShiftLabInput extends LabInput {
@@ -256,7 +255,7 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
   const swapOn = second.elements.find((e) => !first.elements.includes(e))!;
   for (const e of first.elements) s.command[e] = 1;
   s.command[lockup] = 1;
-  s.phiDot.set(rigidSpeeds(core, [...first.elements, lockup], crank, SHIFT_LAB.startRpm / RPM));
+  s.phiDot.set(rigidSpeeds(core, [...first.elements, lockup], crank, SHIFT_LAB.startRpm / RPM_PER_RAD_S));
 
   const control = new AutomaticControl(spec);
   control.tuning = { ...SHIFT_TUNING, ...which.tuning };
@@ -372,11 +371,11 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
       const wo = s.memberSpeed(spec.output);
       run.outputNm[frame] = outputNm;
       run.jerk[frame] = jerk;
-      run.engineRpm[frame] = wc * RPM;
-      run.oldSyncRpm[frame] = wo * first.ratio * RPM;
-      run.newSyncRpm[frame] = wo * second.ratio * RPM;
+      run.engineRpm[frame] = wc * RPM_PER_RAD_S;
+      run.oldSyncRpm[frame] = wo * first.ratio * RPM_PER_RAD_S;
+      run.newSyncRpm[frame] = wo * second.ratio * RPM_PER_RAD_S;
       run.engineNm[frame] = engineNm;
-      run.slipRpm[frame] = Math.abs(s.slip[swapOn]!) * RPM;
+      run.slipRpm[frame] = Math.abs(s.slip[swapOn]!) * RPM_PER_RAD_S;
       run.offNm[frame] = Math.abs(s.torque[swapOff]!);
       run.onNm[frame] = Math.abs(s.torque[swapOn]!);
       run.offClamp[frame] = s.command[swapOff]!;
@@ -387,7 +386,7 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
         run.figures.dipNm = NewtonMetres(Math.max(run.figures.dipNm, before - outputNm));
         if (control.phase === 'torque') run.figures.torqueEndNm = NewtonMetres(outputNm);
         else if (!Number.isNaN(run.figures.torqueEndNm)) run.figures.beyondNm = NewtonMetres(Math.max(run.figures.beyondNm, run.figures.torqueEndNm - outputNm));
-        run.figures.flareRpm = CrankRpm(Math.max(run.figures.flareRpm, (wc - wo * first.ratio) * RPM));
+        run.figures.flareRpm = CrankRpm(Math.max(run.figures.flareRpm, (wc - wo * first.ratio) * RPM_PER_RAD_S));
       }
       frame++;
     }

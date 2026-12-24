@@ -14,7 +14,7 @@
 
 import {
   CrankRpm, type KilogramSquareMetres, type Metres, type MetresPerS, type MetresPerS2, type NewtonMetres, type Newtons, type PerMetre, type Plain,
-  type Radians, type RadPerS, Seconds, type WheelNm, type WheelRadPerS,
+  RAD_S_PER_RPM, type Radians, type RadPerS, Seconds, type WheelNm, type WheelRadPerS,
 } from '../shared/units.ts';
 import { type CarDrive, carVehicle, gearHeld } from './car-model.ts';
 import type { RigMass } from './limit-grade.ts';
@@ -59,7 +59,6 @@ export const HILL_HOLD_S = Seconds(3);
 const HOLD_NM = 3000;
 /** Clamping of the sleeve in first, N; a dual-clutch box's waiting sleeve too. @source drivetrains/rig-drivers */
 const SLEEVE_N = 600;
-const RAD = Math.PI / 30;
 
 /**
  * The device as the core builds it. The plate pack is the car's own (its published locking value; a preload only
@@ -353,7 +352,7 @@ export class DiffRig {
     const { roadLoad } = chassis.spec;
     // How far the car goes for a radian of the crank, m.
     const reach = bus.rEff[cd.driven[0]]! / (cd.gears[0]!.ratio * cd.axle.ratio);
-    return handOverNm(inputNm as NewtonMetres, (roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach) as NewtonMetres, solver.slip[clutch]!, RIG_RPM * RAD, (roadLoad.massKg * reach * reach) as KilogramSquareMetres);
+    return handOverNm(inputNm as NewtonMetres, (roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach) as NewtonMetres, solver.slip[clutch]!, RIG_RPM * RAD_S_PER_RPM, (roadLoad.massKg * reach * reach) as KilogramSquareMetres);
   }
 
   /** Whether the driven tyres push harder than the grade and the rolling resistance hold the car back. */
@@ -428,7 +427,7 @@ export class DiffRig {
     this.veh = carVehicle(this.cd, this.chassis);
     const s = this.veh.solver;
     const core = s.core;
-    const w = RIG_RPM * RAD;
+    const w = RIG_RPM * RAD_S_PER_RPM;
     s.drive[memberIndex(core, CRANK)] = w;
     core.coords.forEach((id, k) => {
       if (id === CRANK || id === DISC) s.phiDot[k] = w;

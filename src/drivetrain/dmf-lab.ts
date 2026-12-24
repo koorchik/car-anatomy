@@ -15,14 +15,13 @@ import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import { conditionsOf, tableSteps } from '../engine/pressure-table.ts';
 import { rippleTable } from '../engine/torque-ripple.ts';
 import { runAll } from '../shared/steps.ts';
-import { CrankRpm, Degrees, Hertz, RadPerS, Rpm, Seconds } from '../shared/units.ts';
+import { CrankRpm, Degrees, Hertz, RadPerS, Rpm, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import type { VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
 import { carDriveOf, type CarDrive, type CarDriveRecords } from './car-model.ts';
 import type { DamperDef } from './spec.ts';
 
-const RPM = 30 / Math.PI;
 
 /** A map's own with the ripple: its table takes the cylinder model some tenths of a second. */
 const RIPPLED = new WeakMap<EngineTorqueMap, EngineTorqueMap>();
@@ -116,7 +115,7 @@ const halfSwing = (values: number[]): number => (Math.max(...values) - Math.min(
 /** Half the swing of the angle that a speed's ripple (rpm, sampled every `dt`) gives about a steady turn, degrees. */
 function angleSwing(ripple: number[], dt: number): number {
   let at = 0;
-  const angles = ripple.map((v) => (at += ((v / RPM) * dt * 180) / Math.PI));
+  const angles = ripple.map((v) => (at += ((v / RPM_PER_RAD_S) * dt * 180) / Math.PI));
   return halfSwing(angles);
 }
 
@@ -163,7 +162,7 @@ export function* idleSteps(records: CarDriveRecords, spec: EngineSpec, damper: D
     sim.step(Seconds(dt));
     t.push((i - Math.floor(perCycle / 2)) * dt);
     crank.push(sim.rpm);
-    shaft.push(solver.memberSpeed(input) * RPM);
+    shaft.push(solver.memberSpeed(input) * RPM_PER_RAD_S);
     if (++taken % PAUSE_AFTER === 0) yield;
   }
   const crankRipple = withinCycle(crank, perCycle);

@@ -25,7 +25,7 @@
 // state ratios are overall; dctSpeedRatio() gives a speed's own ratio (input over its output shaft), the figure makers
 // publish. No DOM, no text: the audio thread gets the flat core, never this file.
 
-import { Degrees, KilogramSquareMetres, Millimetres, type Newtons, RadPerS } from '../../shared/units.ts';
+import { Degrees, KilogramSquareMetres, Millimetres, type Newtons, RAD_PER_DEG, RadPerS } from '../../shared/units.ts';
 import { WET_PACK } from '../elements.ts';
 import { centreDistance, gearGeometry, helixForCentre, shiftSumForCentre } from '../gear-geometry.ts';
 import type { Gearbox, StateInfo } from '../topology.ts';
@@ -167,7 +167,6 @@ const carrierInertia = (c: DctClutchDesc): number => ringInertia(2 * c.faces, c.
 /** Wet plates in automatic transmission fluid (WET_PACK) with a Stribeck decay for oil [estimate]. @source gearboxes/stribeck */
 const WET_STRIBECK = 5;
 
-const DEG = Math.PI / 180;
 
 export const K1 = 'K1';
 export const K2 = 'K2';
@@ -276,7 +275,7 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
   if (!rs || rs.shares !== undefined) fail(`reverse takes the input gear of speed ${desc.reverse.shares}, which has no gear of its own`);
 
   // Axes and members.
-  const outAxis = desc.outputs.map((o) => ({ x: Millimetres(o.centreMm * Math.sin(o.deg * DEG)), y: Millimetres(o.centreMm * Math.cos(o.deg * DEG)) }));
+  const outAxis = desc.outputs.map((o) => ({ x: Millimetres(o.centreMm * Math.sin(o.deg * RAD_PER_DEG)), y: Millimetres(o.centreMm * Math.cos(o.deg * RAD_PER_DEG)) }));
   const axes: AxisDef[] = [{ id: 'input', x: Millimetres(0), y: Millimetres(0) }, ...outAxis.map((p, k) => ({ id: outputMember(k), x: p.x, y: p.y }))];
   const members: MemberDef[] = [
     { id: BASKET, axis: 'input', inertia: KilogramSquareMetres(carrierInertia(desc.clutches.odd) + carrierInertia(desc.clutches.even)) },
@@ -343,8 +342,8 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
     const apex = gz - mean * Math.cos(cones.pinion);
     axes.push({ id: DIFF, x: pinionAxis.x, y: pinionAxis.y, across: Millimetres(apex) });
     gears.push(
-      { id: pinionId(0), member: pinionMember, teeth: f.teeth[0], module: f.module, helix: Degrees(0), pressureAngle: alpha, shift: f.shift, faceWidth: f.faceWidth, z: Millimetres(gz), cone: Degrees(cones.pinion / DEG) },
-      { id: RING, member: DIFF, teeth: f.teeth[1], module: f.module, helix: Degrees(0), pressureAngle: alpha, shift: -f.shift, faceWidth: f.faceWidth, z: Millimetres(f.side * mean * Math.sin(cones.pinion)), cone: Degrees(cones.crown / DEG) },
+      { id: pinionId(0), member: pinionMember, teeth: f.teeth[0], module: f.module, helix: Degrees(0), pressureAngle: alpha, shift: f.shift, faceWidth: f.faceWidth, z: Millimetres(gz), cone: Degrees(cones.pinion / RAD_PER_DEG) },
+      { id: RING, member: DIFF, teeth: f.teeth[1], module: f.module, helix: Degrees(0), pressureAngle: alpha, shift: -f.shift, faceWidth: f.faceWidth, z: Millimetres(f.side * mean * Math.sin(cones.pinion)), cone: Degrees(cones.crown / RAD_PER_DEG) },
     );
     // The core takes a crown wheel and pinion as an external pair (transaxle.ts: the crown on side −1). One on side +1
     // turns the other way; the pinion shaft behind a constant pair turns with the crank, so it needs that side.

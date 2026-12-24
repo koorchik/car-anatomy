@@ -6,11 +6,10 @@
 //
 // No DOM and no text.
 
-import type { CrankRadPerS, CrankRpm, KmPerH, Metres, MetresPerS, Radians, RadPerS, Rpm, Seconds } from '../shared/units.ts';
+import { type CrankRadPerS, type CrankRpm, type KmPerH, type Metres, type MetresPerS, type Radians, type RadPerS, type Rpm, RPM_PER_RAD_S, type Seconds } from '../shared/units.ts';
 import { mg1StillOutput, MG1_ROTOR, MG2_ROTOR, RING, type SplitKinematics } from './layouts/power-split.ts';
 import type { Gearbox } from './topology.ts';
 
-const RPM = 30 / Math.PI;
 
 /** Every member's speed, rad/s, in `Gearbox.members` order, for the engine and the output at these speeds, rad/s. */
 export function splitMemberSpeeds(box: Gearbox, omegaEngine: CrankRadPerS, omegaOutput: RadPerS, out: number[] = []): number[] {
@@ -25,10 +24,10 @@ export function splitMemberSpeeds(box: Gearbox, omegaEngine: CrankRadPerS, omega
 export const outputOfRoad = (speed: MetresPerS, radiusM: Metres): RadPerS => (speed / radiusM) as RadPerS;
 
 /** The road speed, km/h, at which MG1 stands with the engine at `engineRpm` (and past which it turns backward). */
-export const mg1StillKmh = (kin: SplitKinematics, engineRpm: CrankRpm, radiusM: Metres): KmPerH => (mg1StillOutput(kin, (engineRpm / RPM) as RadPerS) * radiusM * 3.6) as KmPerH;
+export const mg1StillKmh = (kin: SplitKinematics, engineRpm: CrankRpm, radiusM: Metres): KmPerH => (mg1StillOutput(kin, (engineRpm / RPM_PER_RAD_S) as RadPerS) * radiusM * 3.6) as KmPerH;
 
 /** MG1's speed, rpm, for these engine and output speeds, rpm and rad/s. */
-export const mg1RpmOf = (kin: SplitKinematics, engineRpm: CrankRpm, omegaOutput: RadPerS): Rpm => (kin.mg1[0] * engineRpm + kin.mg1[1] * omegaOutput * RPM) as Rpm;
+export const mg1RpmOf = (kin: SplitKinematics, engineRpm: CrankRpm, omegaOutput: RadPerS): Rpm => (kin.mg1[0] * engineRpm + kin.mg1[1] * omegaOutput * RPM_PER_RAD_S) as Rpm;
 
 /** The members the nomogram marks: MG1's rotor, the engine's carrier, the ring and MG2's rotor. */
 export const SPLIT_NODES = { mg1: MG1_ROTOR, ring: RING, mg2: MG2_ROTOR } as const;

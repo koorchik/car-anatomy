@@ -3,7 +3,7 @@
 // differential (demonstration 14, steps 1–2; research §13). The table script and the tests read them from here, so
 // the number the table prints is the one the dynamics is held to.
 
-import { CrankRadPerS, MetresPerS, MetresPerS2, type NewtonMetres, Newtons, Radians, RadPerS } from '../shared/units.ts';
+import { CrankRadPerS, MetresPerS, MetresPerS2, type NewtonMetres, Newtons, Radians, RadPerS, RPM_PER_RAD_S } from '../shared/units.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../vehicle/surface.ts';
 import { longitudinalPeakN } from '../vehicle/tyre.ts';
@@ -14,7 +14,6 @@ import { overallRatio, primaryRadius, type AwdDrive, type Range } from './awd.ts
 import type { CarGear } from './car-model.ts';
 import { fullLoadTorque } from './engine-stub.ts';
 
-const RPM = 30 / Math.PI;
 
 /**
  * Steady force at all four tyres at full load in gear `g` and range at road speed v, N; null past the rev limit. The
@@ -25,7 +24,7 @@ const RPM = 30 / Math.PI;
  */
 export function awdWheelForceN(ad: AwdDrive, g: CarGear, v: MetresPerS, range: Range = 'high'): Newtons | null {
   const omegaIn = (v / primaryRadius(ad)) * overallRatio(ad, g.name, range);
-  if (omegaIn * RPM > ad.map.limitRpm) return null;
+  if (omegaIn * RPM_PER_RAD_S > ad.map.limitRpm) return null;
   return awdForceFromInput(ad, g, fullLoadTorque(ad.map, CrankRadPerS(omegaIn)), RadPerS(omegaIn), range);
 }
 

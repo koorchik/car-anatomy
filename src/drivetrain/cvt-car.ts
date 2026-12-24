@@ -34,9 +34,8 @@ import { buildGearbox, type Gearbox } from './topology.ts';
 import { ratioLimits } from './variator.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
-import { CrankNm, CrankRadPerS, CrankRpm, KilogramSquareMetres, type KmPerH, type Metres, MetresPerS, type Millimetres, Seconds } from '../shared/units.ts';
+import { CrankNm, CrankRadPerS, CrankRpm, KilogramSquareMetres, type KmPerH, type Metres, MetresPerS, type Millimetres, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 
-const RPM = 30 / Math.PI;
 
 /** What the drivetrain needs to know about a CVT car on top of its shared record. */
 export interface CvtCar {
@@ -179,7 +178,7 @@ export function peakPowerOmega(map: EngineTorqueMap): CrankRadPerS {
       at = rpm;
     }
   }
-  return CrankRadPerS(at / RPM);
+  return CrankRadPerS(at / RPM_PER_RAD_S);
 }
 
 /** The control's plain data for this car on this core. @source gearboxes/cvt-control */
@@ -187,7 +186,7 @@ export function cvtSpec(cd: CvtDrive, core: DrivetrainCore): CvtSpec {
   const { map, variator, desc } = cd;
   const limits = ratioLimits(variator);
   const reduction = reductionRatio(desc);
-  const minOmega = map.idleRpm / RPM;
+  const minOmega = map.idleRpm / RPM_PER_RAD_S;
   const powerOmega = peakPowerOmega(map);
   const line = operatingLine(map, CrankRadPerS(minOmega * 1.3), powerOmega);
   const low = limits.low * reduction;
@@ -213,7 +212,7 @@ export function cvtSpec(cd: CvtDrive, core: DrivetrainCore): CvtSpec {
     stepRatios: steps,
     idleOmega: CrankRadPerS(minOmega),
     powerOmega,
-    limitOmega: CrankRadPerS(map.limitRpm / RPM),
+    limitOmega: CrankRadPerS(map.limitRpm / RPM_PER_RAD_S),
     map,
     fullLoadNm: Array.from({ length: 25 }, (_, k) => brakeTorque(map, CrankRpm(map.idleRpm + ((map.limitRpm - map.idleRpm) * k) / 24), 1)),
     ...line,

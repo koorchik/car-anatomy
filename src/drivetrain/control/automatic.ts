@@ -34,8 +34,8 @@
 
 import type { CrankInput } from '../../engine/load.ts';
 import {
-  type CrankNm, type CrankRpm, type Kilograms, type KilogramSquareMetres, KmPerH, type Metres, type MetresPerS, type NewtonMetres, type Newtons,
-  type Radians, Rpm, Seconds, type WheelNm,
+  type CrankNm, type CrankRpm, G, type Kilograms, type KilogramSquareMetres, KmPerH, type Metres, type MetresPerS, type NewtonMetres, type Newtons,
+  RAD_S_PER_RPM, type Radians, Rpm, Seconds, type WheelNm,
 } from '../../shared/units.ts';
 import { WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { stribeckMu } from '../elements.ts';
@@ -47,7 +47,6 @@ import { GradeHold } from './grade-hold.ts';
 import { LockupControl } from './lockup.ts';
 import { pedalThrottle, pedalTorque } from './pedal-demand.ts';
 
-const RAD = Math.PI / 30;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 // ---- The shift map ----
@@ -90,7 +89,7 @@ export interface ShiftMap {
 }
 
 /** Road speed, m/s, at an engine speed in a gear. */
-const speedAt = (rpm: number, ratio: number, m: ShiftMapInput): number => (rpm * RAD * m.radiusM) / (ratio * m.finalDrive);
+const speedAt = (rpm: number, ratio: number, m: ShiftMapInput): number => (rpm * RAD_S_PER_RPM * m.radiusM) / (ratio * m.finalDrive);
 
 /** The shift map of a car: see the header. @source gearboxes/shift-map */
 export function shiftMap(m: ShiftMapInput): ShiftMap {
@@ -100,7 +99,7 @@ export function shiftMap(m: ShiftMapInput): ShiftMap {
   const fullRpm: number[] = [];
   const crossover: boolean[] = [];
   const force = (g: number, v: number): number => {
-    const rpm = (v * m.ratios[g]! * m.finalDrive) / (m.radiusM * RAD);
+    const rpm = (v * m.ratios[g]! * m.finalDrive) / (m.radiusM * RAD_S_PER_RPM);
     return (m.fullLoadNm(rpm as CrankRpm) * m.ratios[g]! * m.efficiencies[g]! * m.finalDrive) / m.radiusM;
   };
   for (let g = 0; g < n - 1; g++) {
@@ -115,7 +114,7 @@ export function shiftMap(m: ShiftMapInput): ShiftMap {
         break;
       }
     }
-    const fullAt = (full * m.ratios[g]! * m.finalDrive) / (m.radiusM * RAD);
+    const fullAt = (full * m.ratios[g]! * m.finalDrive) / (m.radiusM * RAD_S_PER_RPM);
     const lightMin = (AFTER_SHIFT_IDLE * m.idleRpm * m.ratios[g]!) / m.ratios[g + 1]!;
     const row = MAP_PEDALS.map((p) => {
       const light = LIGHT_RPM[0] + ((LIGHT_RPM[1] - LIGHT_RPM[0]) * Math.min(p, LIGHT_PEDAL)) / LIGHT_PEDAL;
@@ -258,8 +257,6 @@ const SHIFT_TIMEOUT_S = 2;
 const DWELL_S = 0.4;
 /** A climb the control reckons with, as a share of the car's weight [estimate: 1.5 %]. @source gearboxes/grade-hold */
 const GRADE_FROM = 0.015;
-/** @source gearboxes/numerics */
-const G_ACC = 9.81;
 /** Input torque above which a shift counts as power-on, N·m [estimate]. @source gearboxes/shift-timing */
 const POWER_ON_NM = 20;
 /** The oncoming clamp of the torque phase aims this much past the torque it takes over [estimate]. @source gearboxes/shift-timing */
@@ -399,7 +396,7 @@ export class AutomaticControl {
     if (this.selector !== 'M' || this.phase !== 'engaged' || this.gear < 0 || this.gear >= this.G) return;
     const to = this.gear + direction;
     if (to < 0 || to >= this.G) return;
-    const rpm = (s.memberSpeed(this.spec.output) * this.spec.gears[to]!.ratio) / RAD;
+    const rpm = (s.memberSpeed(this.spec.output) * this.spec.gears[to]!.ratio) / RAD_S_PER_RPM;
     if (direction < 0 && rpm > this.spec.limitRpm - LIMIT_MARGIN_RPM) return;
     this.startShift(s, to, this.inputTorque(s));
   }
@@ -418,7 +415,7 @@ export class AutomaticControl {
     this.pedal = input.pedal;
     const v = this.roadSpeed(s);
     const tIn = this.inputTorque(s);
-    this.throttle = input.state === 'running' ? pedalThrottle(sp.torque, (input.omega / RAD) as CrankRpm, input.pedal) : null;
+    this.throttle = input.state === 'running' ? pedalThrottle(sp.torque, (input.omega / RAD_S_PER_RPM) as CrankRpm, input.pedal) : null;
     this.gradeHold.step(v, (this.gear >= 0 && this.gear < this.G ? this.gearForce(this.gear, tIn) : 0) as Newtons, sp.massKg, dt);
     this.timer += dt;
     this.dwell = Math.max(0, this.dwell - dt);
@@ -484,7 +481,7 @@ export class AutomaticControl {
     let k = g;
     while (k > 0 && v < mapAt(map, map.down[k - 1]!, pedal)) k--;
     // Never into a gear that would pass the limit.
-    while (k < g && (s.memberSpeed(this.spec.output) * this.spec.gears[k]!.ratio) / RAD > this.spec.limitRpm - LIMIT_MARGIN_RPM) k++;
+    while (k < g && (s.memberSpeed(this.spec.output) * this.spec.gears[k]!.ratio) / RAD_S_PER_RPM > this.spec.limitRpm - LIMIT_MARGIN_RPM) k++;
     if (k >= g) return;
     // A skip that is no single swap goes through the nearest gear that is.
     let to = g - 1;
@@ -513,12 +510,12 @@ export class AutomaticControl {
   private wouldHunt(s: DrivetrainSolver, g: number, v: number, pedal: number): boolean {
     const sp = this.spec;
     const force = (gear: number, speed: number): number => {
-      const rpm = (speed * sp.gears[gear]!.ratio * sp.finalDrive) / (sp.radiusM * RAD);
+      const rpm = (speed * sp.gears[gear]!.ratio * sp.finalDrive) / (sp.radiusM * RAD_S_PER_RPM);
       return this.gearForce(gear, pedalTorque(sp.torque, Math.max(rpm, sp.idleRpm) as CrankRpm, pedal));
     };
-    if ((s.memberSpeed(sp.output) * sp.gears[g]!.ratio) / RAD > sp.limitRpm - LIMIT_MARGIN_RPM) return false;
+    if ((s.memberSpeed(sp.output) * sp.gears[g]!.ratio) / RAD_S_PER_RPM > sp.limitRpm - LIMIT_MARGIN_RPM) return false;
     const resist = this.gradeHold.resistN;
-    if (resist - roadLoadN(sp.roadLoad, v as MetresPerS, 0 as Radians) < GRADE_FROM * sp.massKg * G_ACC) return false;
+    if (resist - roadLoadN(sp.roadLoad, v as MetresPerS, 0 as Radians) < GRADE_FROM * sp.massKg * G) return false;
     return force(g, v) > resist && force(g + 1, mapAt(sp.map, sp.map.down[g]!, pedal)) < resist;
   }
 

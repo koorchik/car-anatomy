@@ -12,7 +12,10 @@ import { dynamicFrontShare, type MotorAxle } from '../drivetrain/control/motors.
 import { electricBodyOf, electricDriveOf, type ElectricDrive } from '../drivetrain/electric.ts';
 import type { Driveline } from '../drivetrain/driveline-record.ts';
 import { FRONT } from '../drivetrain/awd.ts';
-import type { Joules, Kilowatts, Metres, MetresPerS, MetresPerS2, NewtonMetres, NewtonMetresPerRad, Newtons, Plain, Rpm, Seconds, Watts } from '../shared/units.ts';
+import {
+  type Joules, type Kilowatts, type Metres, type MetresPerS, type MetresPerS2, type NewtonMetres, type NewtonMetresPerRad, type Newtons, type Plain,
+  RAD_S_PER_RPM, type Rpm, type Seconds, type Watts,
+} from '../shared/units.ts';
 import type { ElectricCar } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { wheelEnergy } from '../vehicle/wheel.ts';
@@ -93,7 +96,6 @@ export interface ElectricReadings {
 
 /** The least window the powers are averaged over, s, as in flow-rig.ts. */
 const WINDOW_S = 1 / 60;
-const RAD = Math.PI / 30;
 /** Below this force of both motors a share of it says nothing, N. */
 const LITTLE_N = 60;
 
@@ -270,8 +272,8 @@ export class ElectricFlow {
 
   private motor(axle: MotorAxle | null, out: MotorReading): void {
     out.nm = axle?.nm ?? 0 as NewtonMetres;
-    out.rpm = ((axle?.omega ?? 0) / RAD) as Rpm;
-    out.powerW = (out.nm * out.rpm * RAD) as Watts;
+    out.rpm = ((axle?.omega ?? 0) / RAD_S_PER_RPM) as Rpm;
+    out.powerW = (out.nm * out.rpm * RAD_S_PER_RPM) as Watts;
     out.limiting = axle?.limiting ?? false;
     out.full = !!axle && Math.abs(out.nm) > 1 && Math.abs(out.nm) * axle.gain > 0.98 * axle.mapForce(Math.sign(out.nm));
   }

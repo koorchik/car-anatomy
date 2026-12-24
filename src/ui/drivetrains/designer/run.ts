@@ -27,14 +27,13 @@ import { num, pct, signed, signedGap, surfaceName, TIE_S, unitsWhole } from '../
 import type { DesignStage } from './stage.ts';
 import { PROBLEMS, RUN_NAMES, runNote } from './words.ts';
 import type { BodyCarId } from '../../../data/ids.ts';
-import { KmPerH, Metres, Radians, Seconds } from '../../../shared/units.ts';
+import { DEG_PER_RAD, KmPerH, Metres, Radians, Seconds } from '../../../shared/units.ts';
 
 /** The run's own slow speed: a start to 100 km/h in a third of a minute. */
 const READABLE = 0.3;
 /** The longest step of a slow frame, s. */
 const MAX_STEP_S = 1 / 20;
 const FIGURES_EVERY = 0.1;
-const DEG = 180 / Math.PI;
 /** Half the thumb of the slider under the chart, px. */
 const THUMB_PX = 6;
 /** A car that spins goes past any angle worth a scale. */
@@ -85,7 +84,7 @@ export function outcomeText(kind: DesignRunKind, own: K2Record, made: K2Record |
   if (own.spun) return t('Задні шини не втримали тягу: авто розвернуло.');
   if (!made) return '';
   if (made.spun) return t('Заводський привід на цьому газі розвертає авто, а цей тримає.');
-  const end = (r: K2Record): string => signed(sampleK2(r, k2Duration(r), newK2Moment()).understeer * DEG);
+  const end = (r: K2Record): string => signed(sampleK2(r, k2Duration(r), newK2Moment()).understeer * DEG_PER_RAD);
   return t('Наприкінці поворотність {own}°, із заводським приводом {made}°.', { own: end(own), made: end(made) });
 }
 
@@ -95,7 +94,7 @@ export function chartValues(kind: DesignRunKind, r: K2Record, samples: number): 
   return Float64Array.from({ length: samples }, (_, i) => {
     if (i >= r.samples) return Number.NaN;
     sampleK2(r, Seconds(i * r.sampleS), m);
-    return kind === 'launch' ? m.v * 3.6 : Math.max(-CHART_MAX_DEG, Math.min(CHART_MAX_DEG, m.understeer * DEG));
+    return kind === 'launch' ? m.v * 3.6 : Math.max(-CHART_MAX_DEG, Math.min(CHART_MAX_DEG, m.understeer * DEG_PER_RAD));
   });
 }
 

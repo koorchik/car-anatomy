@@ -13,7 +13,7 @@
 
 import { DMF_DAMPER } from '../elements.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
-import { CrankNm, CrankRadPerS, CrankRpm, Joules, KilogramSquareMetres, MetresPerS2, NewtonMetres, NewtonMetreSecondsPerRad, NewtonMetresPerRad, Seconds } from '../../shared/units.ts';
+import { CrankNm, CrankRadPerS, CrankRpm, Joules, KilogramSquareMetres, MetresPerS2, NewtonMetres, NewtonMetreSecondsPerRad, NewtonMetresPerRad, RPM_PER_RAD_S, Seconds } from '../../shared/units.ts';
 import { labEngineTorque } from '../converter-lab.ts';
 import { DCT_SLEEVE_N, DctControl, type DctControlSpec, type DctPhase, type DctTuning } from '../control/dct.ts';
 import { buildCore, CRANK, DISC_HUB_MEMBER, elementIndex, gearboxDraft, gearLossDraft, launchDraft, memberIndex, mergeDrafts, type CoreDraft, type DrivetrainCore } from '../core.ts';
@@ -24,7 +24,6 @@ import type { GearboxSpec } from '../spec.ts';
 import { buildGearbox, stateByName, type Gearbox } from '../topology.ts';
 import { AXLE, HALFSHAFTS, type ShiftEnergy, type ShiftLabRun } from './shift-quality.ts';
 
-const RPM = 30 / Math.PI;
 export const DCT_WHEELS = 'wheels';
 
 /** KAIST's car (research §15.1): mass, tyre radius, the wheels' inertia, the halfshafts to the wheels. @source gearboxes/dct-lab */
@@ -202,7 +201,7 @@ export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
   const first = spec.gears[from]!;
   const second = spec.gears[to]!;
   const waiting = spec.gears[which.waiting - 1]!;
-  s.phiDot.set(rigidSpeeds(core, [first.clutch, first.synchro, waiting.synchro], crank, (which.startShare * map.limitRpm) / RPM));
+  s.phiDot.set(rigidSpeeds(core, [first.clutch, first.synchro, waiting.synchro], crank, (which.startShare * map.limitRpm) / RPM_PER_RAD_S));
   // The pre-selected sleeve starts in and locked, like the gear's own.
   for (const e of [first.clutch, first.synchro, waiting.synchro]) s.state[e] = LOCKED;
 
@@ -314,11 +313,11 @@ export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
       const wo = s.memberSpeed(spec.output);
       run.outputNm[frame] = outputNm;
       run.jerk[frame] = jerk;
-      run.engineRpm[frame] = wc * RPM;
-      run.oldSyncRpm[frame] = wo * first.ratio * RPM;
-      run.newSyncRpm[frame] = wo * second.ratio * RPM;
+      run.engineRpm[frame] = wc * RPM_PER_RAD_S;
+      run.oldSyncRpm[frame] = wo * first.ratio * RPM_PER_RAD_S;
+      run.newSyncRpm[frame] = wo * second.ratio * RPM_PER_RAD_S;
       run.engineNm[frame] = engineNm;
-      run.slipRpm[frame] = Math.abs(s.slip[on]!) * RPM;
+      run.slipRpm[frame] = Math.abs(s.slip[on]!) * RPM_PER_RAD_S;
       run.offNm[frame] = Math.abs(s.torque[off]!);
       run.onNm[frame] = Math.abs(s.torque[on]!);
       run.offClamp[frame] = s.command[off]!;
@@ -345,7 +344,7 @@ export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
         if (control.phase === 'torque') run.figures.torqueEndNm = NewtonMetres(outputNm);
         else if (!Number.isNaN(run.figures.torqueEndNm)) run.figures.beyondNm = NewtonMetres(Math.max(run.figures.beyondNm, run.figures.torqueEndNm - outputNm));
         const sync = Math.max(wo * first.ratio, to < from ? wo * second.ratio : 0);
-        run.figures.flareRpm = CrankRpm(Math.max(run.figures.flareRpm, (wc - sync) * RPM));
+        run.figures.flareRpm = CrankRpm(Math.max(run.figures.flareRpm, (wc - sync) * RPM_PER_RAD_S));
       }
       frame++;
     }

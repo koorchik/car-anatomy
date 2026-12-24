@@ -12,7 +12,7 @@
 //
 // No DOM, no text: the audio thread gets the flat core, never this file.
 
-import { Degrees, KilogramSquareMetres, Millimetres, type NewtonMetres, Newtons, RadPerS } from '../../shared/units.ts';
+import { Degrees, KilogramSquareMetres, Millimetres, type NewtonMetres, Newtons, RAD_PER_DEG, RadPerS } from '../../shared/units.ts';
 import { WET_PACK } from '../elements.ts';
 import { pairGeometry } from '../gear-geometry.ts';
 import type { AxisDef, ElementDef, FrictionDef, GearboxSpec, GearDef, MemberDef, SpinLossDef, VariatorDef } from '../spec.ts';
@@ -55,14 +55,13 @@ export interface CvtDesc {
   variatorEfficiency: number;
 }
 
-const DEG = Math.PI / 180;
 
 /** Expands the description into the core's GearboxSpec. @source gearboxes/cvt-symmetric */
 export function cvtSpec(desc: CvtDesc): GearboxSpec {
   const alpha = desc.pressureAngle;
   const c = desc.variator.centre;
-  const sx = c * Math.sin(desc.secondaryDirection * DEG);
-  const sy = c * Math.cos(desc.secondaryDirection * DEG);
+  const sx = c * Math.sin(desc.secondaryDirection * RAD_PER_DEG);
+  const sy = c * Math.cos(desc.secondaryDirection * RAD_PER_DEG);
   const axes: AxisDef[] = [{ id: 'primary', x: Millimetres(0), y: Millimetres(0) }, { id: 'secondary', x: Millimetres(sx), y: Millimetres(sy) }];
   const members: MemberDef[] = [
     { id: INPUT, axis: 'primary', inertia: KilogramSquareMetres(0.004) },
@@ -74,7 +73,7 @@ export function cvtSpec(desc: CvtDesc): GearboxSpec {
   const drive: GearDef = { id: 'reduction-drive', member: SECONDARY, teeth: p.teeth[0], helix: p.helix, ...tooth };
   const driven: GearDef = { id: 'reduction-driven', member: OUTPUT, teeth: p.teeth[1], helix: Degrees(p.helix === 0 ? 0 : -p.helix), ...tooth };
   const centre = pairGeometry(drive, driven).centre;
-  axes.push({ id: 'output', x: Millimetres(sx + centre * Math.sin(desc.outputDirection * DEG)), y: Millimetres(sy + centre * Math.cos(desc.outputDirection * DEG)) });
+  axes.push({ id: 'output', x: Millimetres(sx + centre * Math.sin(desc.outputDirection * RAD_PER_DEG)), y: Millimetres(sy + centre * Math.cos(desc.outputDirection * RAD_PER_DEG)) });
   members.push({ id: OUTPUT, axis: 'output', inertia: KilogramSquareMetres(0.003) });
   const elements: ElementDef[] = [{ id: FORWARD, kind: 'clutch', a: INPUT, b: PRIMARY, friction: desc.forward, actuator: 'hydraulic' }];
   return {

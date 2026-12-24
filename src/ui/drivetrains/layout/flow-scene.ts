@@ -13,7 +13,7 @@ import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { cgHeightOf } from '../../../data/drive-layouts.ts';
 import { t } from '../../../i18n/t.ts';
-import { Metres, Seconds } from '../../../shared/units.ts';
+import { KMH_PER_MPS, Metres, Seconds } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { num, pct, signed, surfaceName, unitWhole } from '../words.ts';
@@ -26,7 +26,6 @@ export const READABLE = 0.25;
 export const MAX_STEP_S = 1 / 20;
 /** The figures and the strip follow at this pace, s: a caption that changes every frame cannot be read. */
 export const FIGURES_EVERY = 0.1;
-export const KMH = 3.6;
 
 export const WHEEL_NAMES = [() => t('Переднє ліве'), () => t('Переднє праве'), () => t('Заднє ліве'), () => t('Заднє праве')] as const;
 export const WHEEL_SHORT = [() => t('ПЛ'), () => t('ПП'), () => t('ЗЛ'), () => t('ЗП')] as const;
@@ -321,7 +320,7 @@ export class FlowScene implements LayoutScene {
       ['tyres', sum(flow.tyreW)],
       ['push', sum(flow.pushW)],
     ] as const) put(`dlp-p-${id}`, kw(w));
-    put('dlp-speed', t('{v} км/год', { v: num(KMH * r.v, 1) }));
+    put('dlp-speed', t('{v} км/год', { v: num(KMH_PER_MPS * r.v, 1) }));
     if (this.strip.width > 0) {
       const figures = stripFigures(flow, this.driven);
       const svg = host.el('dlp-strip');
