@@ -36,6 +36,7 @@ import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 import { frontShareNote } from '../src/ui/drivetrains/figure-notes.ts';
 import { esc, num, pct, splitLabel } from '../src/ui/drivetrains/words.ts';
 import { parseRoute } from '../src/shell/routes.ts';
+import type { Shoe } from '../src/tyres/shoes.ts';
 import { carOfLayoutPath, layoutPathOf } from '../src/vehicle/car-systems.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
 
@@ -268,7 +269,7 @@ describe('the start and the gas in a turn on the first Q5', () => {
 
 describe('on ice', () => {
   /** The scene's own controls without the page. */
-  const play = (step: AwdDemoStep, car: string, seconds: number): { rig: AwdRig; line: string } => {
+  const play = (step: AwdDemoStep, car: string, seconds: number, tyre: Shoe = 'weather'): { rig: AwdRig; line: string } => {
     const rig = new AwdRig({ build: (o) => buildTwoAxleDrive(car, o) });
     const again = (change: () => void): void => {
       change();
@@ -276,7 +277,7 @@ describe('on ice', () => {
       rig.go(true);
     };
     const controls = { setMode: (mode, open = false) => again(() => rig.setMode(mode, open)), setEdl: (on) => again(() => rig.setBrakeControl(on ? EDL : null)) } as AwdDemoControls;
-    applyAwdScene(rig, step.scene);
+    applyAwdScene(rig, step.scene, tyre);
     let line = '';
     for (let k = 0; k < 30 * seconds; k++) {
       rig.advance(1 / 30);
@@ -285,7 +286,7 @@ describe('on ice', () => {
     }
     return { rig, line };
   };
-  const steps = (page: 'centre-lsd' | 'hang-on', car: string): AwdDemoStep[] => stepsOf(page, 'ice', (id) => buildTwoAxleDrive(id), car);
+  const steps = (page: 'centre-lsd' | 'hang-on', car: string, tyre: Shoe = 'weather'): AwdDemoStep[] => stepsOf(page, 'ice', (id) => buildTwoAxleDrive(id), tyre, car);
 
   it('the first Q5: the lock takes it up a hill its gears alone cannot, and past the lock’s own limit it stays', RUNS, () => {
     const all = steps('centre-lsd', Q5_8R);
@@ -309,7 +310,30 @@ describe('on ice', () => {
     expect(past.readings().v).toBeLessThan(0.1);
   });
 
-  it('the second Q5: the coupling takes it on, and its plates have torque to spare over the tyres', RUNS, () => {
+  it('both Q5 on a chosen type: the hill goes with the tyres, and what the steps say of it stays true', RUNS, () => {
+    for (const tyre of ['offroad', 'studded'] as const) {
+      const [level, hill] = steps('centre-lsd', Q5_8R, tyre);
+      expect(hill!.scene.grade, tyre).not.toBe(steps('centre-lsd', Q5_8R)[1]!.scene.grade);
+      expect(play(hill!, Q5_8R, 13, tyre).line, tyre).toMatch(/самі шестерні: стоїть.*із самоблоком: їде вгору/);
+      expect(play(level!, Q5_8R, 13, tyre).line, tyre).toMatch(/самі шестерні: за.*із самоблоком: за/);
+
+      const [back] = steps('hang-on', Q5_FY, tyre);
+      expect(back!.text).toContain('вирішують задні шини');
+      expect(play(back!, Q5_FY, 13, tyre).line, tyre).toMatch(/розімкнена: стоїть.*працює: їде вгору/);
+      // Held by the brakes the plates slip at their rated torque; let go, the rear wheels spin before the shaft is back at it.
+      const { link } = drivelineRecords(Q5_FY).driveline;
+      if (link?.kind !== 'coupling') throw new Error('no coupling');
+      const rig = new AwdRig({ build: (o) => buildTwoAxleDrive(Q5_FY, o) });
+      applyAwdScene(rig, { ...back!.scene, mode: 'coupling' }, tyre);
+      rig.advance(2);
+      expect(rig.readings().rearShaftNm, tyre).toBeCloseTo(link.coupling.maxNm, 0);
+      rig.advance(1.5);
+      expect(rig.readings().rearShaftNm, tyre).toBeLessThan(0.8 * link.coupling.maxNm);
+      expect(rig.readings().slip[2], tyre).toBeGreaterThan(1);
+    }
+  });
+
+  it('the second Q5: the coupling takes it on, its plates at the torque Audi rated them for', RUNS, () => {
     const all = steps('hang-on', Q5_FY);
     expect(all).toHaveLength(2);
     for (const s of all) {
@@ -324,8 +348,9 @@ describe('on ice', () => {
     about(line, Q5_FY);
     expect(line).toMatch(/розімкнена: стоїть.*працює: їде вгору/);
     const passed = Number(/працює:.*задній вал до ([\d\s\u00a0\u202f]+) Н·м/.exec(line)![1]!.replace(/\D/g, ''));
-    expect(passed).toBeGreaterThan(300);
-    expect(passed).toBeLessThan(maxNm);
+    // The plates hold their rated torque while they slip; the shaft swings a little past it as they grab.
+    expect(passed).toBeGreaterThan(0.99 * maxNm);
+    expect(passed).toBeLessThan(1.1 * maxNm);
   });
 
   it('the diagonal: both stand on their open axles and go once the brakes hold the wheels', RUNS, () => {
@@ -356,15 +381,18 @@ describe('a wheel on the ramp', () => {
     for (const id of [Q5_8R, Q5_FY]) expect(LAYOUT_CARS[id]!.rti, id).toBe(Math.round(k2RampIndex(id, cgHeightOf(carBodyById(id)!).m).rti));
   });
 
-  it.each([Q5_8R, Q5_FY])('%s stands on every step, and the last two say why: the front right wheel holds too little', RUNS, (id) => {
+  /** Where each stands: the light front right wheel holds little, and the FY's own coupling alone does not get it over. */
+  const STANDS: Record<string, readonly RampStep[]> = { [Q5_8R]: ['open', 'torsen'], [Q5_FY]: ['open', 'torsen', 'lock'] };
+
+  it.each([Q5_8R, Q5_FY])('%s: says of each step what its run did, with the front right wheel nearly off the ground', RUNS, (id) => {
     const car = id === Q5_8R ? { link: 'gears', slipLimited: false, ownLockFront: 0.65 } as const : { link: 'coupling', slipLimited: false } as const;
     for (const step of RAMP_STEPS) {
       const pose = poseOf(id, step);
-      expect(pose.stands, step).toBe(true);
+      expect(pose.stands, step).toBe(STANDS[id]!.includes(step));
       const { text } = rampCaption(step, car, pose.stands);
       about(text, id);
       if (step === 'open' || step === 'torsen') continue;
-      expect(text).toContain('праве');
+      if (pose.stands) expect(text).toContain('праве');
       const m = pose.read(pose.endS);
       // An open front axle pulls with twice what its lighter wheel holds.
       expect(m.fz[1]!).toBeLessThan(0.3 * m.fz[0]!);

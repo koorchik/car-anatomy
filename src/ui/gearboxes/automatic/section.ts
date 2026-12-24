@@ -32,8 +32,10 @@ import { PLANETARY_PARTS } from '../../../scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel, type PlanetaryFrame } from '../../../scene/gearbox/planetary-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { beforeStartWords, readableDegreesPerSecond } from '../../../shell/time.ts';
+import { dashHeight } from '../../widgets/dash-size.ts';
 import { GearSelector } from '../../widgets/gear-selector.ts';
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
@@ -42,7 +44,7 @@ import { ShowNote, tableRevs } from '../table-show.ts';
 import { automaticDriveKeys, gearboxKeys, OWN_KEY_CONTEXTS } from '../keys.ts';
 import { SLOW_RPM_DEFAULT } from '../markup.ts';
 import { figuresAction, gearboxSubHtml, ownPageFrame, tableDriveModes } from '../page-frame.ts';
-import { CardBody, demoTitle, loadingStep } from '../demo-card.ts';
+import { CardBody, demoTitle, failedStep, loadingStep } from '../demo-card.ts';
 import { automaticArticleHtml } from './article.ts';
 import { ConverterLabUi } from './converter-lab-ui.ts';
 import { automaticShiftCases, shiftLabHtml, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
@@ -58,7 +60,6 @@ import { pageLookup, type PageLookup } from '../page-scope.ts';
 const PAGE_ID = 'automatic';
 /** The key context of this page (the shell's KeyMap): its own, so that the manual page's bindings never reach it. */
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.automatic;
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from the front left and above, so the sets show one behind another. */
 const HOME: [number, number, number] = [-0.9, 0.45, 0.85];
@@ -129,7 +130,7 @@ export class AutomaticSection implements Section {
   private lastShift: { from: string; to: string } | null = null;
   /** The engine was stalled by elements that hold the input. */
   private stalled = false;
-  private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
+  private readonly lent = new Map<HTMLElement, { hidden?: boolean }>();
   private fitScaleBefore = 0.68;
   private toolsHBefore = '';
   private shown = { input: '', output: '', gear: '', note: '' };
@@ -212,6 +213,8 @@ export class AutomaticSection implements Section {
     if (this.away) this.resume();
     const mode = route.query.m === 'drive' && !route.query.demo ? 'drive' : 'table';
     if (mode !== this.mode || (mode === 'drive' && !this.car?.on)) void this.setMode(mode);
+    // On the table, and staying there: a car still on its way for an address left since does not come.
+    else if (mode === 'table') this.modeTicket++;
     this.showTitle();
   }
 
@@ -313,7 +316,6 @@ export class AutomaticSection implements Section {
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
     for (const [el, was] of this.lent) {
-      if (was.text !== undefined) el.textContent = was.text;
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
@@ -338,9 +340,9 @@ export class AutomaticSection implements Section {
     this.present();
   }
 
-  layout({ width }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    return { right: narrow ? 360 : 400, left: narrow ? 330 : 370, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про коробку') };
+    return { right: narrow ? 360 : 400, left: narrow ? 330 : 370, dash: dashHeight(212, small), rightLabel: t('Про коробку') };
   }
 
   time(): TimeCapabilities {
@@ -377,7 +379,6 @@ export class AutomaticSection implements Section {
     const { view, time, panels, stage } = this.ctx;
     // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
     panels.frame(ownPageFrame());
-    this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
     document.title = t('{title}. Анатомія авто', { title: t('Гідромеханічний автомат') });
@@ -388,7 +389,7 @@ export class AutomaticSection implements Section {
     this.model?.setView(view.mode);
     this.el('gba-slow-tool').hidden = time.mode !== 'slow';
     this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);
     panels.relayout();
@@ -398,8 +399,8 @@ export class AutomaticSection implements Section {
   }
 
   private buildModel(): void {
-    const model = new PlanetaryModel(this.box, { quality: window.innerWidth <= PHONE ? 'low' : 'high', converter: true });
-    this.ctx.stage.setModel(model, { home: HOME, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    const model = new PlanetaryModel(this.box, { quality: phoneLayout() ? 'low' : 'high', converter: true });
+    this.ctx.stage.setModel(model, { home: HOME, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
@@ -512,7 +513,7 @@ export class AutomaticSection implements Section {
     this.el('gba-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
@@ -558,13 +559,13 @@ export class AutomaticSection implements Section {
 
   // ---- The car (stage K12b) ----
 
-  /** A demonstration or a lab takes the page back to the table. */
+  /** A demonstration or a lab takes the page back to the table, from the car or from the way to it while it loads. */
   private leaveCar(): void {
-    if (this.mode === 'drive') {
-      // The query's other keys stay: the demonstration the card has just written among them.
-      this.ctx.router.replace({ query: { ...this.ctx.router.current.query, m: null } });
-      void this.setMode('table');
-    }
+    const { router } = this.ctx;
+    // The query's other keys stay: the demonstration the card has just written among them.
+    if (router.current.query.m === 'drive') router.replace({ query: { ...router.current.query, m: null } });
+    if (this.mode === 'drive') void this.setMode('table');
+    else this.modeTicket++;
   }
 
   private async setMode(mode: 'table' | 'drive'): Promise<void> {
@@ -574,8 +575,12 @@ export class AutomaticSection implements Section {
       this.closeDemo();
       this.closeLab();
       this.closeShift();
-      const { automaticCar } = await loadCar();
-      if (ticket !== this.modeTicket || this.away) return;
+      const code = loadCar();
+      this.ctx.loading.part(code);
+      // Without it the page stays on the table; the shell has said so, and its button opens the address again.
+      const run = await code.catch(() => null);
+      if (!run || ticket !== this.modeTicket || this.away) return;
+      const { automaticCar } = run;
       this.car ??= new AutomaticCarMode(this.root, () => this.drive, (selector) => this.lever.set(selector));
       const { ad, spec } = automaticCar();
       this.mode = 'drive';
@@ -593,8 +598,8 @@ export class AutomaticSection implements Section {
       this.readoutsFor.key = '';
       this.stateChanged();
     }
-    time.refresh();
-    if (mode === 'drive' && time.mode !== 'real') time.set('real');
+    // In the car only the real time runs; back on the table, whatever the visitor had chosen there.
+    time.restore();
     this.ctx.keys.use(mode === 'drive' ? [DRIVE_CONTEXT, KEY_CONTEXT] : [KEY_CONTEXT]);
     this.showModeNote();
     this.showTitle();
@@ -629,7 +634,7 @@ export class AutomaticSection implements Section {
   private openShift(): void {
     if (this.shift || this.shiftWanted) return;
     this.shiftWanted = true;
-    void loadShiftRun().then(({ automaticShiftRun }) => {
+    loadShiftRun().then(({ automaticShiftRun }) => {
       if (!this.shiftWanted || this.away) {
         this.shiftWanted = false;
         return;
@@ -650,8 +655,13 @@ export class AutomaticSection implements Section {
       this.ctx.demos.follow(0, this.shift.caseWords);
       const { time } = this.ctx;
       time.refresh();
-      time.set('slowdown', LAB_START);
+      time.open('slowdown', LAB_START);
       this.stateChanged();
+    }, (error: unknown) => {
+      console.error(error);
+      if (!this.shiftWanted) return;
+      this.shiftWanted = false;
+      this.ctx.demos.follow(0, failedStep());
     });
   }
 
@@ -664,7 +674,7 @@ export class AutomaticSection implements Section {
     this.beforeLab = null;
     const { time } = this.ctx;
     time.clock(null);
-    time.refresh();
+    time.restore();
     this.stateChanged();
   }
 
@@ -708,10 +718,15 @@ export class AutomaticSection implements Section {
       this.showLab(this.labRun);
       return;
     }
-    void loadLabRun().then(({ automaticLabRun }) => {
+    loadLabRun().then(({ automaticLabRun }) => {
       this.labRun ??= automaticLabRun();
       if (this.labWanted && !this.away) this.showLab(this.labRun);
       else this.labWanted = false;
+    }, (error: unknown) => {
+      console.error(error);
+      if (!this.labWanted) return;
+      this.labWanted = false;
+      this.ctx.demos.follow(this.labStep, failedStep());
     });
   }
 
@@ -732,7 +747,7 @@ export class AutomaticSection implements Section {
     this.ctx.demos.follow(this.labStep);
     const { time } = this.ctx;
     time.refresh();
-    time.set('slowdown', LAB_START);
+    time.open('slowdown', LAB_START);
     this.stateChanged();
   }
 
@@ -745,14 +760,14 @@ export class AutomaticSection implements Section {
     this.beforeLab = null;
     const { time } = this.ctx;
     time.clock(null);
-    time.refresh();
+    time.restore();
     this.stateChanged();
   }
 
   private startDemo(): void {
     this.demo = { steps: matrixSteps(this.box), at: 0 };
     // The lever diagram is half of the demonstration: open it where there is room.
-    if (window.innerWidth > PHONE && !this.ctx.panels.isOpen('left')) {
+    if (!phoneLayout() && !this.ctx.panels.isOpen('left')) {
       this.ctx.panels.setOpen('left', true);
       if (window.innerWidth < BOTH_PANELS) this.ctx.panels.setOpen('right', false);
       this.ctx.panels.relayout();
@@ -910,15 +925,6 @@ export class AutomaticSection implements Section {
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
     return this.root.querySelector<T>(`#${id}`)!;
-  }
-
-  private lend(selector: string, text: string): void {
-    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
-    if (!el) return;
-    const was = this.lent.get(el) ?? {};
-    if (was.text === undefined) was.text = el.textContent ?? '';
-    this.lent.set(el, was);
-    el.textContent = text;
   }
 
   private lendHidden(selector: string, hidden: boolean): void {

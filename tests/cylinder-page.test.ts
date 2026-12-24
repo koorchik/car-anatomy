@@ -29,7 +29,10 @@ const { CylinderRun, finish } = await import('../src/ui/cylinder/run.ts');
 const { ringAt } = await import('../src/scene/cylinder/knock-ring.ts');
 const { CYLINDER_WALK, cylinderChoice, cylinderWalk, DEFAULT_CYLINDER } = await import('../src/ui/cylinder/choice.ts');
 const { cylinderTime, READABLE_CYCLE_S } = await import('../src/ui/cylinder/cylinder-page.ts');
-const { axisStep, CycleChart, pressureTop } = await import('../src/ui/cylinder/charts.ts');
+const { axisStep, closeupTop, CycleChart, pressureTop } = await import('../src/ui/cylinder/charts.ts');
+const { angleFor, arc, onRing } = await import('../src/ui/cylinder/valve-dial.ts');
+const { EVENTS } = await import('../src/ui/cylinder/setup.ts');
+const { eventText } = await import('../src/ui/cylinder/words.ts');
 
 const S14 = 'i4/bmw-m3-e30-s14';
 const ready = (id: string) => {
@@ -391,7 +394,7 @@ describe('the cylinder\'s run', () => {
     expect(shown('#/cylinder/v8-flat')).toEqual(['v8-flat', null]);
     expect(shown('#/cylinder/i4/civic-type-r-k20c1')).toEqual(['i4/civic-type-r-k20c1', null]);
     expect(shown('#/cylinder/r2')).toEqual([DEFAULT_CYLINDER, 'rotary']);
-    expect(shown('#/cylinder/i6d')).toEqual([DEFAULT_CYLINDER, 'diesel']);
+    expect(shown('#/cylinder/i6d')).toEqual(['i6d', null]);
     expect(shown('#/cylinder/nothing')).toEqual([DEFAULT_CYLINDER, 'unknown']);
   });
 
@@ -412,12 +415,49 @@ describe('the cylinder\'s run', () => {
 
   it('keeps both cycles inside the charts, with the swing of a knock on them', () => {
     const run = ready(S14);
-    setSpark(run, -55);
+    setSpark(run, -40);
     const { shown, before } = run;
     expect(shown!.knock).not.toBeNull();
     const top = pressureTop({ shown: shown!, before }) * 1e5;
     for (const { record, knock } of [shown!, before!]) for (let a = -180; a < 180; a += 0.5) expect(momentAt(record, a, newMoment()).pressure + ringAt(knock, a)).toBeLessThan(top);
     expect(axisStep(600)).toBe(200);
     expect(axisStep(1350)).toBe(500);
+  });
+
+  it('has room close by for all of the strokes that change the gas, and for where the exhaust opens', () => {
+    for (const [id, run] of RUNS) {
+      const cycle = { shown: run.shown!, before: null };
+      const { record } = cycle.shown;
+      const top = closeupTop(cycle, 'loop') * 1e5;
+      expect(closeupTop(cycle, 'release') * 1e5, id).toBeGreaterThan(record.pressure[130 / record.step]!);
+      expect(top, id).toBeLessThan(0.2 * record.sums.peakPressure);
+      // From when the exhaust has blown down to the piston down again.
+      for (let a = 240; a < 540; a += 1) expect(momentAt(record, a, newMoment()).pressure, `${id} ${a}`).toBeLessThan(top);
+    }
+  });
+
+  it('pulls a valve event round the dial to the angle under the pointer, over the dead centre and never past its range', () => {
+    for (const [key, { from, to }] of Object.entries(EVENTS)) {
+      for (const [now, asked] of [[from + 20, from + 45], [to - 5, to - 30], [from + 40, from], [to - 40, to]] as const) {
+        const { x, y } = onRing(asked, 63);
+        expect(angleFor(x, y, now, from, to), `${key} ${asked}`).toBe(asked);
+      }
+      const past = onRing(to + 30, 63);
+      expect(angleFor(past.x, past.y, to - 10, from, to), key).toBe(to);
+    }
+    // The longest opening the sliders give is over a turn: the ring stays round its middle, all but closed.
+    const [, x0, y0, x1, y1] = arc(EVENTS.intakeOpens.from, EVENTS.intakeCloses.to, 80).match(/M(\S+) (\S+)A80 80 0 1 1 (\S+) (\S+)/)!.map(Number);
+    expect(Math.hypot(x1! - x0!, y1! - y0!)).toBeLessThan(0.2);
+    // TDC at the top, and a quarter of a turn later to the right.
+    expect(onRing(360, 10).y).toBeCloseTo(-10, 6);
+    expect(onRing(90, 10).x).toBeCloseTo(10, 6);
+  });
+
+  it('says an event from the dead centre its valve works around', () => {
+    expect(eventText(130, 'bottom')).toBe('50° до НМТ');
+    expect(eventText(600, 'bottom')).toBe('60° після НМТ');
+    expect(eventText(540, 'bottom')).toBe('у НМТ');
+    expect(eventText(343, 'top')).toBe('17° до ВМТ');
+    expect(eventText(367, 'top')).toBe('7° після ВМТ');
   });
 });

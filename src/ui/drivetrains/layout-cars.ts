@@ -10,6 +10,7 @@ import type { CatalogueCardLink, CatalogueVariant } from '../../shell/catalogue.
 import type { Route } from '../../shell/routes.ts';
 import type { PageAction } from '../../shell/title-block.ts';
 import { layoutHref, layoutOfRoute, layoutOpen } from './pages.ts';
+import { layoutShort } from './short-names.ts';
 
 /** The cars a page lets the visitor choose from, its own first; none while it has only one or is still to open. */
 const choiceOf = ({ id, car, variants }: DriveLayoutPage): readonly string[] => (variants.length && layoutOpen(id) ? [car, ...variants] : []);
@@ -36,8 +37,8 @@ export function locateLayout(route: Route, pages: readonly DriveLayoutPage[] = L
 }
 
 /**
- * A chip for every layout whose page is open, in the order of the pages; `go` opens its address. They wait behind one
- * button: eleven of them take three rows, which the race needs for its lanes.
+ * A chip for every layout whose page is open, in the order of the pages, by the short name the neighbours' buttons over
+ * it carry, so that all of them fit two lines; `go` opens its address.
  */
 export const layoutChips = (go: (href: string) => void, pages: readonly DriveLayoutPage[] = LAYOUT_PAGES): PageAction[] =>
-  pages.filter((p) => layoutOpen(p.id)).map((p) => ({ key: `layout:${p.id}`, label: layoutLabel(p.id), chips: t('Компоновки'), fold: t('Компоновки'), run: () => go(layoutHref(p.id)) }));
+  pages.filter((p) => layoutOpen(p.id)).map((p) => ({ key: `layout:${p.id}`, label: layoutShort(p.id), chips: t('Відкрити тип'), named: true, hint: layoutLabel(p.id), run: () => go(layoutHref(p.id)) }));

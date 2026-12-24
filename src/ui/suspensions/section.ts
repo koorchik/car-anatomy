@@ -26,6 +26,7 @@ import { TYRE_PARTS } from '../../scene/suspension/tyre-parts.ts';
 import { rigFrame, rigTravelRange } from '../../scene/suspension/rig-frame.ts';
 import type { Stage } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
+import { narrowStage } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import type { KeyBinding, PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
 import {
@@ -309,7 +310,7 @@ export class SuspensionSection implements Section {
       timeFactor: () => (this.ctx.time.mode === 'slowdown' ? this.ctx.time.factor : 1),
       frozen: () => !!this.ctx.time.frozen,
       clock: (seconds) => this.ctx.time.clock(seconds),
-      slowDown: (factor) => this.ctx.time.set('slowdown', factor),
+      slowDown: (factor) => this.ctx.time.open('slowdown', factor),
       href: (target) => this.ctx.router.href(target),
       // Other tyres are the lap's own keys in its scene link too: the title is drawn again from the new address.
       record: (query) => {
@@ -770,9 +771,7 @@ export class SuspensionSection implements Section {
     const results = slots.results.parent;
     const attribute = (el: Element | null, name: string, value: string): (() => void) | null =>
       el && this.borrow(() => el.getAttribute(name), (v) => (v === null ? el.removeAttribute(name) : el.setAttribute(name, v)), value);
-    const panelToggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     this.borrowed = [
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про підвіску')),
       this.borrow(() => canvas.getAttribute('aria-label'), (v) => (v === null ? canvas.removeAttribute('aria-label') : canvas.setAttribute('aria-label', v)), t('Тривимірна модель підвіски. Перетягуй, щоб обертати, коліщатком наближай.')),
       // The left panel holds the scenes' numbers on a phone only (layout): hidden until then.
       this.borrow(() => results.hidden, (v) => (results.hidden = v), true),
@@ -780,10 +779,8 @@ export class SuspensionSection implements Section {
       // A corner is studied, not shown off: it stands still unless the visitor turns it.
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
     ];
-    // The skeleton names the right panel and its button after the engine, and the scale bar speaks of engines.
-    if (panelToggle) this.borrowed.push(this.borrow(() => panelToggle.textContent ?? '', (v) => (panelToggle.textContent = v), t('Про підвіску')));
+    // The skeleton's scale bar speaks of engines.
     for (const giveBack of [
-      attribute(slots.root.querySelector('#panel'), 'aria-label', t('Про підвіску')),
       attribute(slots.root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі')),
     ]) {
       if (giveBack) this.borrowed.push(giveBack);
@@ -795,17 +792,13 @@ export class SuspensionSection implements Section {
     // The shared first-visit hint stands above the tools row by --tools-h, which the engine pages measure for theirs.
     const rootStyle = document.documentElement.style;
     this.borrowed.push(this.borrow(() => rootStyle.getPropertyValue('--tools-h'), (v) => (v ? rootStyle.setProperty('--tools-h', v) : rootStyle.removeProperty('--tools-h')), ''));
-    // The dash's height is the scene's, from the shared set (layout writes it).
-    const bodyStyle = body.style;
-    this.borrowed.push(this.borrow(() => bodyStyle.getPropertyValue('--dash-h'), (v) => (v ? bodyStyle.setProperty('--dash-h', v) : bodyStyle.removeProperty('--dash-h')), bodyStyle.getPropertyValue('--dash-h')));
     slots.partCard.hidden = true;
     stage.setModel(this.model, { home: HOME });
     this.onStage = 'corner';
     this.model.setView(view.mode);
     keys.use(SUSPENSION_KEY_CONTEXTS);
     // The right panel in the shared frame: 'About the suspension' and 'Setup' (panels.ts), and on a phone 'Performance'
-    // with the scene's numbers. After the borrows, so the panel's name they give back on leaving is the previous
-    // page's, not the frame's.
+    // with the scene's numbers.
     this.ctx.panels.frame({ kind: 'catalogue', settings: true, left: 'phone' });
     this.setScene(scene, fix);
   }
@@ -1016,7 +1009,7 @@ export class SuspensionSection implements Section {
   private showPitchModel(model: PitchModel, keep: boolean): void {
     if (!this.shown || this.onStage !== 'pitch') return;
     // The whole car from the side is long: on a phone's narrow stage it is framed from farther away.
-    const narrow = window.matchMedia('(max-width: 860px)').matches;
+    const narrow = narrowStage();
     this.ctx.stage.setModel(model, { home: PITCH_HOME[this.pitchScene.pitchView], keepCamera: keep, keepScale: keep, frameScale: narrow ? 1.3 : 1 });
     model.setView(this.ctx.view.mode);
   }
@@ -1054,7 +1047,7 @@ export class SuspensionSection implements Section {
   private showSolidModel(model: SolidRigModel, keep: boolean): void {
     if (!this.shown || this.onStage !== 'axle') return;
     // A whole axle is wider than a corner: on a phone's narrow stage it is framed from farther away.
-    const narrow = window.matchMedia('(max-width: 860px)').matches;
+    const narrow = narrowStage();
     this.ctx.stage.setModel(model, { home: SOLID_HOME, keepCamera: keep, keepScale: keep, frameScale: narrow ? 1.5 : 1 });
     model.setView(this.ctx.view.mode);
   }
@@ -1062,7 +1055,7 @@ export class SuspensionSection implements Section {
   /** Puts the steering scene's model on the stage in place of whatever was there. */
   private showSteeringModel(model: SteeringModel, keep: boolean): void {
     if (!this.shown || this.onStage !== 'steering') return;
-    const narrow = window.matchMedia('(max-width: 860px)').matches;
+    const narrow = narrowStage();
     this.ctx.stage.setModel(model, { home: STEER_HOME, keepCamera: keep, keepScale: keep, frameScale: narrow ? 1.4 : 1 });
     model.setView(this.ctx.view.mode);
   }
@@ -1294,10 +1287,7 @@ export class SuspensionSection implements Section {
     this.small = viewport.small;
     // The scene's numbers leave the dash for 'Performance' on a phone, where the dash keeps one low height.
     const left = viewport.small && sceneHasNumbers(this.scene);
-    if (this.shown) {
-      document.body.style.setProperty('--dash-h', `${dash}px`);
-      this.ctx.slots.results.parent.hidden = !left;
-    }
+    if (this.shown) this.ctx.slots.results.parent.hidden = !left;
     this.numbers?.place(viewport.small);
     return { right: 380, left: left ? 320 : 0, dash, rightLabel: t('Про підвіску') };
   }

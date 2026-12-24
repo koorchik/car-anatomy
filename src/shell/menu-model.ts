@@ -6,7 +6,7 @@ import { carById } from '../data/cars.ts';
 import { t } from '../i18n/t.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
 import { BRAKE_PAGE_OF_CAR, carOfLayoutPath, DIFFERENTIAL_PAGE_CAR, focusForRoute } from '../vehicle/car-systems.ts';
-import { howBackLabel, stepOfReturn } from './how-steps.ts';
+import { howBackLabel, howBackShort, stepOfReturn } from './how-steps.ts';
 import type { SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
 
@@ -37,13 +37,14 @@ const TAB_LABELS: Record<string, () => string> = {
   // Not a tab: the car mode's keys in the help «?» (src/ui/gearboxes/keys.ts).
   'gearboxes/drive': () => t('В авто'),
   'drivetrains/compare': () => t('Порівняти'),
-  'drivetrains/catalogue': () => t('Компоновки'),
+  'drivetrains/catalogue': () => t('Каталог'),
   'drivetrains/designer': () => t('Конструктор приводу'),
   'suspensions/catalogue': () => t('Каталог'),
   'suspensions/designer': () => t('Конструктор підвіски'),
   'tyres/compare': () => t('П’ять шин'),
   'brakes/catalogue': () => t('Каталог'),
   'brakes/stop': () => t('Гальмівний шлях'),
+  'brakes/designer': () => t('Конструктор гальм'),
   'car/overview': () => t('Огляд'),
   'car/how': () => t('Як працює авто'),
   'car/lift': () => t('На підйомнику'),
@@ -65,6 +66,7 @@ const KEY_CONTEXT_LABELS: Record<string, () => string> = {
   'car/how/road': () => t('Як працює авто'),
   'car/centre': () => t('Міжосьовий диференціал'),
   'drivetrains/pair': () => t('Дві схеми поруч'),
+  'drivetrains/pair-motion': () => t('Дві схеми в русі'),
   'gearboxes/automatic': () => t('Гідромеханічний автомат'),
   'gearboxes/automatic/drive': () => t('Гідромеханічний автомат в авто'),
   'gearboxes/cvt': () => t('Варіатор'),
@@ -78,6 +80,8 @@ export interface MenuTab {
   label: string;
   href: string;
   current: boolean;
+  /** A mode of the section's first page (MenuPage.mode), which the Crumbs leave to the page's ModeTabs. */
+  mode?: true;
 }
 
 export interface MenuItem {
@@ -127,10 +131,19 @@ export function menuItems(sections: readonly SectionEntry[], route: Route, link:
       label: sectionLabel(id),
       href: pages.length ? link(pages[0]!.href) : null,
       current: here && pages.length > 0,
-      tabs: pages.map((page) => ({ key: page.key, label: tabLabel(`${id}/${page.key}`) ?? page.key, href: link(here && page.at ? page.at(route) : page.href), current: page.key === shown })),
+      tabs: pages.map((page) => ({ key: page.key, label: tabLabel(`${id}/${page.key}`) ?? page.key, href: link(here && page.at ? page.at(route) : page.href), current: page.key === shown, ...(page.mode ? { mode: page.mode } : {}) })),
     });
   }
   return items;
+}
+
+/**
+ * The Crumbs of a section's tabs: its pages alone. A mode stands in the page's ModeTabs, one place for it; while a
+ * page is in one, the page itself is the one shown, the section's first.
+ */
+export function crumbTabs(tabs: readonly MenuTab[]): MenuTab[] {
+  const inMode = tabs.some((tab) => tab.mode && tab.current);
+  return tabs.filter((tab) => !tab.mode).map((tab, i) => (inMode && i === 0 ? { ...tab, current: true } : tab));
 }
 
 /**
@@ -164,6 +177,12 @@ export function backLabel(route: Pick<Route, 'query'>): string {
   const step = stepOfReturn(route.query.ret);
   if (step) return howBackLabel(step);
   return route.query.ret === 'car' ? t('← До конструктора авто') : t('← До авто');
+}
+
+/** The way back from the whole label to the shortest, for a row without room for it beside the tabs (menu.ts). */
+export function backForms(route: Pick<Route, 'query'>): string[] {
+  const step = stepOfReturn(route.query.ret);
+  return [backLabel(route), ...(step ? howBackShort(step) : [t('← Авто'), '←'])];
 }
 
 /**

@@ -4,6 +4,7 @@
 import type { Engine } from '../engine/kinematics.ts';
 import { isDieselSystem } from '../engine/systems-spec.ts';
 import { LAYER_CODE } from './engines/chunks.ts';
+import { PHONE_QUERY } from '../shell/phone.ts';
 import { rowItems } from '../shell/tool-row.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
@@ -24,6 +25,8 @@ export interface SystemsHost {
   markers?(markers: CycleMarkers | null): void;
   /** After a layer was switched on or off, so the address can say which are on. */
   switched?(): void;
+  /** The layers' code is on its way: the page says so, and offers `retry` when it does not come. */
+  loading?(code: Promise<unknown>, retry: () => void): void;
   /**
    * Shows or hides the readout, for a page that holds it in a card of its own (a status card). Left out, the readout
    * element itself is shown and hidden.
@@ -161,7 +164,7 @@ export class SystemsView {
     const row = tool.closest<HTMLElement>('.view-tools') ?? tool.parentElement;
     if (row && typeof ResizeObserver !== 'undefined') {
       const root = document.documentElement;
-      const phone = window.matchMedia?.('(max-width: 860px)');
+      const phone = window.matchMedia?.(PHONE_QUERY);
       const title = document.querySelector<HTMLElement>('[data-region="title-block"]');
       const place = (): void => {
         const style = getComputedStyle(row);
@@ -199,7 +202,7 @@ export class SystemsView {
         }
         const aside = tool.classList.contains('aside');
         root.style.setProperty('--systems-aside-h', `${aside ? tool.offsetHeight : 0}px`);
-        // The row's own --dash-h: the dyno sets a taller one on the body, which the root does not see.
+        // The row's own --dash-h: the shell writes it on the body, which the root does not see.
         const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
         root.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
       };
@@ -237,6 +240,8 @@ export class SystemsView {
     const flags = el('div', 'systems-flags');
     const warning = el('div', 'systems-warning');
     root.append(flags, warning);
+    // A finger has no hover: a tap opens the line the compact card cuts, and closes it again.
+    root.addEventListener('click', () => root.classList.toggle('open'));
     return { root, lines, gauge, flags, warning };
   }
 
@@ -269,12 +274,16 @@ export class SystemsView {
     this.lastText = 0;
   }
 
+  private readonly layersAgain = (): void => this.buildLayers();
+
   /** Loads the layers' code if need be and builds the layers of the model on stage. */
   private buildLayers(): void {
     const target = this.target;
     if (!target || this.layers) return;
     // Loaded the first time a layer is wanted, as most visits never switch one on; an address with `l=` starts it early.
-    void LAYER_CODE.load().then(({ SystemsLayers }) => {
+    const code = LAYER_CODE.load();
+    if (!LAYER_CODE.value) this.host.loading?.(code, this.layersAgain);
+    code.then(({ SystemsLayers }) => {
       // Another engine may have come on stage meanwhile; its own attach builds its layers.
       if (this.target !== target || this.layers) return;
       const layers = new SystemsLayers(target.engine, target.model, this.reducedMotion);
@@ -282,7 +291,7 @@ export class SystemsView {
       layers.setExplode(this.explode);
       for (const id of this.on) layers.set(id, true);
       this.layers = layers;
-    });
+    }, () => undefined);
   }
 
   /** Same model on stage, new figures: the designer's mixture, ignition or boost moved. */
@@ -459,7 +468,7 @@ export class SystemsView {
     }
     const fuel = this.sections.get('fuel');
     if (fuel && this.on.has('fuel')) this.renderFuel(s, fuel);
-    // A compact card cuts each layer to one line; the whole of it shows on hover.
+    // A compact card cuts each layer to one line; the whole of it shows on hover, or after a tap (section()).
     for (const [id, section] of this.sections) {
       if (!this.on.has(id)) continue;
       const text = [section.lines[0]!.textContent, section.flags.hidden ? '' : section.flags.textContent].filter(Boolean).join(' · ');

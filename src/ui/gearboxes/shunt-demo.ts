@@ -188,7 +188,7 @@ export function shuntDemo(cd: CarDrive): CarDemo {
     result: () => {
       const r = run('worn');
       const f = run('first');
-      return t('Стук через {knock} мс замість {knock1} мс, удар {j} Дж замість {j1} Дж. Частота ривків та сама: {hz} Гц.', {
+      return t('Стук через {knock} мс замість {knock1} мс, удар {j} Дж замість {j1} Дж. Частота ривків майже та сама: {hz} Гц.', {
         knock: ms(r.knocks[0] ?? Number.NaN), knock1: ms(f.knocks[0] ?? Number.NaN), j: num(r.clunkJ, 2), j1: num(f.clunkJ, 2), hz: num(r.shuntHz, 1),
       });
     },

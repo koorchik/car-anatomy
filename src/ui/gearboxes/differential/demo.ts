@@ -21,8 +21,8 @@ const DEG = Math.PI / 180;
 export const DEMO_TURN_M = 10;
 /** The example preload of the wheel-in-the-air step, N·m: the plan's test figure, not the E30's (unknown). */
 export const EXAMPLE_PRELOAD_NM = 50;
-/** How long each device of the wheel-in-the-air step runs, s of the scene. */
-const AIR_PHASE_S = 3;
+/** How long each device of the wheel-in-the-air step runs, s of the scene: the locked axle is still pulling, the engine's speed not yet reached. */
+const AIR_PHASE_S = 2.5;
 /** A grade's result once the brakes have let go and the car has had a moment, s of the scene. */
 const HILL_READ_S = HILL_HOLD_S + 1.5;
 

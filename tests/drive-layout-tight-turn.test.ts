@@ -19,7 +19,7 @@ import { axleSpeedRatio } from '../src/drive-layout/windup.ts';
 import { twoAxleDrive } from '../src/drivetrain/driveline.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
 import { G } from '../src/vehicle/constants.ts';
-import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
+import { PEAK_OVER_MU, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 
 const LUAZ = 'luaz-969m';
 const LC100 = 'toyota-land-cruiser-100';
@@ -151,8 +151,9 @@ describe('what the picture shows of the LuAZ’s turn', () => {
     expect(frontShare).toBeGreaterThan(0.5);
     const cap = turnCapNm(drive, load, 1);
     expect(turnCapNm(drive, [load[0]! * 2, load[1]! * 2, load[2]!, load[3]!], 1)).toBeCloseTo(cap, 6);
-    // μ·F_zr·r over 4.125 · 1.294.
-    const plain = (TYRE_MU[records.car.tyre.id] * (1 - frontShare) * weight * drive.radius[2]!) / (4.125 * hub);
+    // μ·F_zr·r over 4.125 · 1.294, μ along the road.
+    const { id } = records.car.tyre;
+    const plain = (TYRE_MU[id] * PEAK_OVER_MU[id].along * (1 - frontShare) * weight * drive.radius[2]!) / (4.125 * hub);
     expect(cap / plain).toBeGreaterThan(0.95);
     expect(cap / plain).toBeLessThan(1.08);
   });

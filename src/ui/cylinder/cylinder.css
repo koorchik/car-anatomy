@@ -53,9 +53,30 @@
 }
 
 .cyl-chart {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
+}
+
+.cyl-chart {
+  position: relative;
+}
+
+/* Over the empty corner of the loop: right and high there is neither curve nor axis. */
+.cyl-near {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: auto;
+  min-height: 26px;
+  padding: 2px var(--s-2);
+  font-size: 13px;
+}
+
+.cyl-near[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--petrol-deep);
 }
 
 .cyl-chart-angle {
@@ -68,6 +89,17 @@
 
 .cyl-chart-angle canvas {
   cursor: ew-resize;
+}
+
+/* Over the angle chart, on the side the pressure has left. */
+.cyl-zoom {
+  position: absolute;
+  top: 30px;
+  right: 10px;
+  padding: 2px var(--s-2);
+  min-height: 0;
+  height: auto;
+  font-size: 12.5px;
 }
 
 .cyl-result {
@@ -90,6 +122,31 @@
 .cyl-panel ul {
   margin: 0 0 var(--s-3);
   padding-left: 18px;
+}
+
+/* What the cylinder burns: the two kinds of engine side by side. */
+.cyl-fuels,
+.cyl-control-pair {
+  display: flex;
+}
+
+.cyl-fuels button,
+.cyl-control-pair button {
+  flex: 1 1 0;
+}
+
+.cyl-fuels {
+  margin: var(--s-3) 0;
+}
+
+.cyl-control-pair {
+  margin-top: var(--s-1);
+}
+
+.cyl-aside {
+  margin: var(--s-2) 0 0;
+  font-size: 13.5px;
+  line-height: 1.35;
 }
 
 .cyl-hint {
@@ -180,6 +237,88 @@
   margin-top: var(--s-2);
 }
 
+/* The dial of the valves: its ring, and the four events in words. */
+.cyl-dial svg {
+  display: block;
+  width: min(100%, 236px);
+  margin: 0 auto;
+  user-select: none;
+}
+
+.cyl-dial path,
+.cyl-dial-ring {
+  fill: none;
+}
+
+.cyl-dial-cross,
+.cyl-dial-ring {
+  stroke: var(--rule);
+}
+
+.cyl-dial-arc {
+  stroke-width: 9;
+}
+
+.cyl-dial-factory {
+  stroke-width: 3;
+  opacity: 0.55;
+  stroke-dasharray: 2 4;
+}
+
+.cyl-dial-hand {
+  stroke: var(--bone);
+  stroke-width: 2;
+  fill: var(--bone);
+}
+
+.cyl-dial text {
+  font-size: 12px;
+  text-anchor: middle;
+  fill: var(--bone-dim);
+}
+
+.cyl-dial .cyl-dial-overlap {
+  fill: var(--bone);
+}
+
+.cyl-dial-knob {
+  stroke: var(--bone);
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.cyl-dial-knob.focus,
+.cyl-dial-knob.held {
+  stroke: var(--ignition);
+  stroke-width: 4;
+}
+
+.cyl-dial-events {
+  display: grid;
+  gap: var(--s-1);
+  margin: var(--s-2) 0 var(--s-4);
+  font-size: 14.5px;
+}
+
+.cyl-dial-event {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.cyl-dial-event i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.cyl-dial-event output {
+  margin-left: auto;
+  font-weight: 500;
+}
+
 .cyl-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -236,10 +375,22 @@
   transform: translateX(-80%);
 }
 
-/* The step's card takes the room beside the cylinder, which is narrower than an engine: its figures stand in sight. */
-@media (min-width: 861px) {
+/* The step's card takes the room beside the cylinder, which is narrower than an engine: its figures stand in
+   sight under a subtitle of two rows too (a part throttle, a long name). */
+@media (min-width: 861px) and (min-height: 501px) {
   .cylinder-mode .demo-card {
-    width: clamp(min(360px, calc(100vw - var(--panel-w) - 36px)), 32vw, 460px);
+    width: clamp(min(360px, calc(100vw - var(--panel-w) - 36px)), 36vw, 520px);
+    padding-top: var(--s-2);
+  }
+
+  .cylinder-mode .demo-card-head .btn {
+    min-height: 0;
+    padding-block: var(--s-1);
+  }
+
+  .cylinder-mode .demo-card-title {
+    margin-top: 0;
+    line-height: 1.15;
   }
 
   .cylinder-mode .demo-card-text {
@@ -251,7 +402,7 @@
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .cyl-dash {
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -317,6 +468,15 @@
     align-self: flex-start;
   }
 
+  .cyl-tabs button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+
+  .cyl-near {
+    display: none;
+  }
+
   .cyl-result {
     font-size: 12.5px;
     line-height: 1.25;
@@ -332,4 +492,6 @@
 
 .cylinder-mode .title-sub {
   color: var(--bone);
+  /* Two even rows end short of the valves, and never inside a unit. */
+  text-wrap: balance;
 }

@@ -140,3 +140,21 @@ export function knockLimitedSpark(cylinder: Cylinder, operating: Operating, from
     if (next.done) return next.value;
   }
 }
+
+export interface KnockLimit {
+  /** The best spark's cycle, and how much later the first one without knock comes: 0 where the best does not knock. */
+  best: CycleRecord;
+  retard: CrankDegrees;
+  record: CycleRecord;
+}
+
+/** What knock costs the best spark with petrol of this octane number; null when no spark is free of it. */
+export function knockLimit(cylinder: Cylinder, operating: Operating, octane: number): KnockLimit | null {
+  const burning: Operating = { ...operating, fuel: { ...operating.fuel, octane } };
+  const { spark, record: best } = findMbt(cylinder, burning);
+  if (!knockOf(best)) return { best, retard: 0 as CrankDegrees, record: best };
+  const limit = knockLimitedSpark(cylinder, { ...burning, spark }, best.sums.next);
+  if (limit === null || limit <= spark) return { best, retard: 0 as CrankDegrees, record: best };
+  if (limit >= SPARK_LATEST) return null;
+  return { best, retard: (limit - spark) as CrankDegrees, record: runCycle(cylinder, { ...burning, spark: limit }) };
+}

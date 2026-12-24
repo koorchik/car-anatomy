@@ -14,6 +14,9 @@
 // is well past the point where a wheel left the ground, or has stood for a while because its drive holds it no further.
 // The handbrake may come once it stands, no harder than it takes.
 //
+// One run is only a foot on the gas (stage W10): from rest at idle, the pedal goes to one place and stays there, and the
+// gearbox's own control shifts by its map. The same pedal in two drive modes is two such runs (K2Ground.mode).
+//
 // The run is worked out ahead and recorded at a fixed sample step (k2-record.ts), in portions: advance() takes a number
 // of steps, and any split of them gives the same numbers, bit for bit. k2-runs-worker.ts runs it off the page's thread;
 // the records are looked up by src/data/k2-car.ts. The lanes it compares are k2-lanes.ts.
@@ -21,7 +24,7 @@
 // Not runs.ts: src/drivetrain/runs.ts and awd-runs.ts are the gearbox section's, and a car's absolute 0–100 km/h shown
 // on the site is theirs. No DOM, no text.
 
-import { CENTRE_LOCK, FRONT, FRONT_SHAFT, REAR, REAR_SHAFT, type AwdDrive } from '../drivetrain/awd.ts';
+import { CENTRE_LOCK, COUPLING, FRONT, FRONT_SHAFT, REAR, REAR_SHAFT, type AwdDrive } from '../drivetrain/awd.ts';
 import { vehicleLoadSpec } from '../drivetrain/car-load.ts';
 import { PROPSHAFT, type CarDrive } from '../drivetrain/car-model.ts';
 import { PINION } from '../drivetrain/final-drive.ts';
@@ -64,7 +67,7 @@ export interface K2Car {
 
 /** What the run does, besides the car. */
 export type K2Protocol = K2Ground & K2RunSpec;
-export type K2RunSpec = LaunchRun | CircleRun | TightTurnRun | RampRun;
+export type K2RunSpec = LaunchRun | CircleRun | TightTurnRun | RampRun | PedalRun;
 export type K2RunKind = K2Protocol['kind'];
 
 export interface K2Ground {
@@ -77,6 +80,8 @@ export interface K2Ground {
   centreClutch?: number;
   /** The split a twin-clutch axle is asked for in place of its control's own law (control/vectoring.ts); a car without one ignores it. */
   sideSplit?: VectoringSplit;
+  /** The drive mode by its id (VehicleLoadSpec.modes); absent: the car runs as it did before there were modes. */
+  mode?: string;
 }
 
 export interface LaunchRun {
@@ -125,6 +130,14 @@ export interface RampRun {
   maxS: number;
 }
 
+/** From rest with the pedal at one place, in the automatic mode of a dual-clutch box. */
+export interface PedalRun {
+  kind: 'pedal';
+  /** Travel of the pedal, 0…1. */
+  pedal: number;
+  maxS: number;
+}
+
 /** The race's launch: 100 km/h and the 100 m strip, both. A launch on ice needs some 30 s for them. */
 export const LAUNCH_RUN: LaunchRun = Object.freeze({ kind: 'launch', toKmh: 100, toM: 100, maxS: 40 });
 
@@ -137,6 +150,9 @@ export const TIGHT_TURN_RUN: TightTurnRun = Object.freeze({ kind: 'tight-turn', 
 /** The wheel on a ramp: slower than a walk, as a car goes over an obstacle, and long enough past the lifted wheel to see that
  *  it goes on [our choice]. */
 export const RAMP_RUN: RampRun = Object.freeze({ kind: 'ramp', footM: 0.4, heightM: 1, speedKmh: 1, brake: null, pastM: 0.3, standsS: 3, maxS: 25 });
+
+/** Two fifths of the pedal, a brisk start in town, for as long as the box takes through its lower gears [our choice]. */
+export const PEDAL_RUN: PedalRun = Object.freeze({ kind: 'pedal', pedal: 0.4, maxS: 12 });
 
 /** Seconds between samples of the record: a frame of a 60 Hz picture. */
 export const K2_SAMPLE_S = 1 / 60;
@@ -165,8 +181,8 @@ const ROCKS_S = 5;
 /** Below this a rolling car has stopped, m/s. */
 const STILL_MS = 0.02;
 
-/** The car of a drive (drivelineDrive) on its chassis (buildChassis), with its engine's simulation. */
-export function k2CarOf(d: CarDrive | AwdDrive, chassis: Chassis, engine: SimParams): K2Car {
+/** The car of a drive (drivelineDrive) on its chassis (buildChassis), with its engine's simulation. `tyre` gives each axle a tyre of its own; absent: the drivetrain's on all wheels. */
+export function k2CarOf(d: CarDrive | AwdDrive, chassis: Chassis, engine: SimParams, tyre: RoadSpec['tyre'] = d.tyre): K2Car {
   const base = vehicleLoadSpec(d);
   const names = d.gears.map((g) => g.name);
   const spring = (id: string): number => base.drivetrain.springs.ids.indexOf(id);
@@ -179,7 +195,7 @@ export function k2CarOf(d: CarDrive | AwdDrive, chassis: Chassis, engine: SimPar
     map: d.map,
     load: {
       ...base,
-      chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: d.tyre, radius: Array.from(d.radius) } },
+      chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre, radius: Array.from(d.radius) } },
       launch: { ...launchSpecOf(d, base), stopKmh: NEVER_KMH },
     },
     names,
@@ -227,6 +243,8 @@ export class K2Run {
   private readonly damper: number;
   /** Each wheel's own clutch, an element of the drivetrain; −1 for none. */
   private readonly sides: readonly number[];
+  /** The coupling between the axles, an element of the drivetrain; −1 for none. */
+  private readonly coupling: number;
   /** The brakes' heat at the record's first sample, J. */
   private readonly coldJ = new Float64Array(WHEELS);
   /** The driver in a turn; null at the launch, whose driver sits in the load. */
@@ -256,8 +274,10 @@ export class K2Run {
     if (protocol.lockCentre && !(tie && (tie.lock >= 0 || tie.dog >= 0))) throw new Error(`k2: the car has no ${CENTRE_LOCK}`);
     this.car = car;
     this.protocol = protocol;
+    if (protocol.kind === 'pedal' && !car.load.control.dct) throw new Error('k2: nobody shifts for a foot on the gas alone, the car needs a box that does');
+    if (protocol.mode && !car.load.modes?.some((m) => m.id === protocol.mode)) throw new Error(`k2: the car has no mode ${protocol.mode}`);
     this.load = new VehicleLoad(
-      protocol.kind === 'launch' ? car.load : protocol.kind === 'ramp' ? beforeRamp(car.load, car.load.chassis.core, protocol) : onCircle(car.load, car.load.chassis.core, protocol),
+      protocol.kind === 'launch' || protocol.kind === 'pedal' ? car.load : protocol.kind === 'ramp' ? beforeRamp(car.load, car.load.chassis.core, protocol) : onCircle(car.load, car.load.chassis.core, protocol),
     );
     this.chassis = this.load.chassis as RoadChassis;
     this.damper = car.load.drivetrain.springs.anchor.indexOf(CRANK_SLOT);
@@ -265,6 +285,7 @@ export class K2Run {
     const one = car.load.driveline?.vectoring?.[0];
     const prefixes = one?.prefix === '' ? (one.body.axle === 'front' ? ['', null] : [null, '']) : [FRONT, REAR];
     this.sides = prefixes.flatMap((p) => [SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT].map((id) => (p === null ? -1 : ids.indexOf(p + id))));
+    this.coupling = ids.indexOf(COUPLING);
     this.knocks = Array.from(car.load.drivetrain.springs.lash).some((lash) => lash > 0) ? [] : null;
     this.sim = new EngineSim(car.engine);
     // A whole number of steps per sample.
@@ -279,8 +300,9 @@ export class K2Run {
     }
     if (protocol.centreClutch !== undefined) this.command({ kind: 'vehicle', action: 'centreClutch', level: protocol.centreClutch });
     if (protocol.sideSplit) this.command({ kind: 'vehicle', action: 'sideSplit', split: protocol.sideSplit });
+    if (protocol.mode) this.command({ kind: 'vehicle', action: 'driveMode', mode: protocol.mode });
     this.ramp = protocol.kind === 'ramp' ? new RampDriver(this.load, car.map, protocol.speedKmh / 3.6) : null;
-    this.turn = protocol.kind === 'launch' || protocol.kind === 'ramp' ? null : new TurnDriver(this.load, car.map, protocol.speedKmh / 3.6, protocol.kind === 'circle');
+    this.turn = protocol.kind === 'launch' || protocol.kind === 'ramp' || protocol.kind === 'pedal' ? null : new TurnDriver(this.load, car.map, protocol.speedKmh / 3.6, protocol.kind === 'circle');
   }
 
   /** Up to `steps` steps more; true once the run has ended. */
@@ -308,6 +330,7 @@ export class K2Run {
   private step(): void {
     if (this.turn) this.turnStep(this.turn);
     else if (this.ramp) this.rampStep(this.ramp);
+    else if (this.protocol.kind === 'pedal') this.pedalStep(this.protocol);
     else this.launchStep();
   }
 
@@ -346,6 +369,31 @@ export class K2Run {
     this.sample();
     const p = this.protocol as LaunchRun;
     this.done = this.t >= p.maxS || (v * 3.6 >= p.toKmh && x >= p.toM);
+  }
+
+  /** A step of the held pedal: first gear once the engine idles, and the foot down with the record's first sample. */
+  private pedalStep(p: PedalRun): void {
+    const h = this.stepS;
+    if (!this.asked && this.steps * h >= IDLE_S) {
+      this.asked = true;
+      this.command({ kind: 'vehicle', action: 'gear', gear: this.car.names[0]! });
+    }
+    this.steps++;
+    this.sim.step(h);
+    if (Number.isNaN(this.t)) {
+      const { control, vehicle } = this.load;
+      if (!this.asked || control.gearIn(vehicle.solver) !== this.car.names[0]) return;
+      this.sim.pedal = p.pedal;
+      this.x0 = this.chassis.x;
+      this.begin(true);
+      return;
+    }
+    if (this.overturns()) return;
+    this.since++;
+    this.t = this.since * h;
+    if (this.since % this.every !== 0) return;
+    this.sample();
+    this.done = this.t >= p.maxS - 1e-9;
   }
 
   /** Over on its side or its tail, by the lean from the plane of the road (ChassisSim.rolledOver): a steep ramp is neither. */
@@ -464,11 +512,17 @@ export class K2Run {
     row[carChannel('beta')] = body.sideSlip;
     row[carChannel('understeer')] = pose.steer - (body.chassis.wheelbaseM * body.r) / Math.max(chassis.v, UNDERSTEER_MIN_MS);
     row[carChannel('offset')] = chassis.driver.offset;
-    row[carChannel('pedal')] = this.turn || this.ramp ? sim.pedal : 0;
+    row[carChannel('pedal')] = this.turn || this.ramp || this.protocol.kind === 'pedal' ? sim.pedal : 0;
     row[carChannel('shaftFrontRad')] = car.pinions[0] < 0 ? 0 : s.memberSpeed(car.pinions[0]);
     row[carChannel('shaftRearRad')] = car.pinions[1] < 0 ? 0 : s.memberSpeed(car.pinions[1]);
     row[carChannel('slopeN')] = this.ramp ? this.ramp.slopeN : 0;
     row[carChannel('pullN')] = this.ramp ? this.ramp.pullN : 0;
+    const coupling = load.driveline?.coupling;
+    if (coupling && this.coupling >= 0) {
+      row[carChannel('couplingNm')] = coupling.capacity;
+      row[carChannel('couplingSlip')] = s.slip[this.coupling]!;
+      row[carChannel('apart')] = coupling.apart ? 1 : 0;
+    }
     if (car.windup) {
       const nm = windupTorque(row[carChannel('shaftFrontNm')]!, row[carChannel('shaftRearNm')]!, car.windup.frontShare);
       row[carChannel('windupNm')] = nm;

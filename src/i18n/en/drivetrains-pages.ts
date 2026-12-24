@@ -680,8 +680,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Скільки отримує передня вісь': 'What the front axle gets',
   'Синє: куди пристрій може зсунути поділ. Оранжева риска: найкращий поділ на цій дорозі. Світла: що вийшло в заїзді.':
     'Blue: how far the device can move the split. Orange mark: the best split on this road. Light mark: what the run gave.',
-  'Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини.':
-    'The engine holds {rpm} rpm here, and the clutch lets in a little more torque than the tires can hold.',
+  'Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини, якщо двигун стільки має.':
+    'The engine holds {rpm} rpm here, and the clutch lets in a little more torque than the tires can hold, as long as the engine has it.',
   'Друга причина: поворот': 'The other reason: corners',
   'Пристрій між осями, поділ і дорогу ця сцена має на панелі приладів.': 'This scene has the device between the axles, the split and the road on its dash.',
   '{split}, як у STI': '{split}, as in the STI',
@@ -700,10 +700,12 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Найкращий тут {best}, тож пристрій упирається в {limit} %.': 'The best one here is {best}, so the device comes up against its limit of {limit}%.',
   'Вільні шестерні тримають свій поділ {split}, хоч найкращий тут {best}: вісь на льоду ковзає, а друга не отримує більше. Поставте блокування.':
     'Open gears keep their split of {split}, though the best one here is {best}: the axle on ice slips, and the other one gets no more. Put in a lock.',
+  'На першій двигун дає менше, ніж тут тримають шини, тож точка заїзду стоїть нижче за криву.':
+    'In first gear the engine gives less than the tyres hold here, so the point of the run stands below the curve.',
   'На снігу розгін слабкий, вага лишається спереду, і найкращий поділ зсувається вперед: {best}. Там 50:50 дає {evenG} g, а {own} лише {ownG} g.':
     'On snow the launch is gentle, the weight stays at the front, and the best split moves forward: {best}. There 50:50 gives {evenG} g and {own} only {ownG} g.',
-  'За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум збігається з {own}; посуньте висоту центра мас.':
-    'With our estimates of the front weight ({phi}%) and of the height of the center of mass ({h} m) the optimum matches {own}; move the height of the center of mass.',
+  'За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум {best}, поруч із {own}; посуньте висоту центра мас.':
+    'With our estimates of the front weight ({phi}%) and of the height of the center of mass ({h} m) the optimum is {best}, next to {own}; move the height of the center of mass.',
   'Найкращий поділ тепер {best}: до {bestG} g. {own} дає {ownG} g.': 'The best split is now {best}: up to {bestG} g. {own} gives {ownG} g.',
   'Найкращий поділ і тут {best}, як у STI: до {bestG} g.': 'The best split is {best} here too, as in the STI: up to {bestG} g.',
   '{split}, найкращий': '{split}, the best',
@@ -844,16 +846,16 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'забрала тяга': 'taken by the thrust',
   'Задній привід на газу': 'Rear-wheel drive under gas',
   'закручує': 'turns in',
-  'За півсекунди авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.':
-    'After half a second the car turns as if the front wheels had been straightened by {n}°: it runs wide.',
-  'За півсекунди авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.':
-    'After half a second the car turns as if the front wheels had been turned {n}° further: it turns in.',
-  'За півсекунди після газу': 'Half a second after the gas',
-  'За півсекунди після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %.':
-    'Half a second after the gas the thrust has taken {front}% of the front axle’s side grip and {rear}% of the rear one’s.',
-  'За півсекунди після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %.':
-    'Half a second after the gas the thrust has taken {rear}% of the rear axle’s side grip and {front}% of the front one’s.',
-  'За півсекунди поворот майже не змінився: різниця {n}°.': 'After half a second the turn has hardly changed: {n}° of difference.',
+  'За секунду авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.':
+    'After a second the car turns as if the front wheels had been straightened by {n}°: it runs wide.',
+  'За секунду авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.':
+    'After a second the car turns as if the front wheels had been turned {n}° further: it turns in.',
+  'За секунду після газу': 'A second after the gas',
+  'За секунду після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %.':
+    'A second after the gas the thrust has taken {front}% of the front axle’s side grip and {rear}% of the rear one’s.',
+  'За секунду після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %.':
+    'A second after the gas the thrust has taken {rear}% of the rear axle’s side grip and {front}% of the front one’s.',
+  'За секунду поворот майже не змінився: різниця {n}°.': 'After a second the turn has hardly changed: {n}° of difference.',
   'Згори': 'From above',
   'зійшло з кола': 'left the circle',
   'з іншим радіусом бічне прискорення лишається тим самим': 'another radius keeps the lateral acceleration',
@@ -896,15 +898,15 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Рахую поворот: {n} з {of}': 'Working out the turn: {n} of {of}',
   'Рахую поворот повної моделі…': 'Working out the turn of the whole model…',
   'Рівно по колу': 'Steady on the circle',
-  'Різна тяга коліс повертає авто (дуга рискання). Середня за півсекунди: {a} — {na}, {b} — {nb}.':
-    'The uneven thrust of the wheels turns the car (the yaw moment). Its mean over half a second: {a} {na}, {b} {nb}.',
+  'Різна тяга коліс повертає авто (дуга рискання). Середня за секунду: {a} — {na}, {b} — {nb}.':
+    'The uneven thrust of the wheels turns the car (the yaw moment). Its mean over a second: {a} {na}, {b} {nb}.',
   'Руки тримають кермо нерухомо, і електронної стабілізації немає: справжній водій прибрав би газ або довернув кермо, а ESP пригальмувала б колесо. Інші приводи — модель: те саме авто без ваги зайвої осі й валів. Майданчик рівний і сухий.':
     'The hands hold the steering still and there is no stability control: a real driver would lift off or correct, and ESP would brake a wheel. The other drives are a model: the same car without the weight of the extra axle and shafts. The pad is flat and dry.',
   'Самоблок на виході з повороту': 'A limited-slip differential on the way out of the turn',
   'Те саме авто з іншим приводом.': 'The same car with another drive.',
   'Той самий вихід на малому газу': 'The same way out on light gas',
-  'Тяга ділиться на дві осі: за півсекунди після газу вона забрала {front} % бічного зчеплення передньої і {rear} % задньої.':
-    'The thrust is shared by two axles: half a second after the gas it has taken {front}% of the front one’s side grip and {rear}% of the rear one’s.',
+  'Тяга ділиться на дві осі: за секунду після газу вона забрала {front} % бічного зчеплення передньої і {rear} % задньої.':
+    'The thrust is shared by two axles: a second after the gas it has taken {front}% of the front one’s side grip and {rear}% of the rear one’s.',
   'Через {s} с після газу воно вже стоїть боком.': '{s} s after the gas it is already sideways.',
   'Швидкість перед газом': 'Speed before the gas',
   'Шина має одне зчеплення на обидва напрямки: що пішло в тягу, того бракує вбік.': 'A tire has one grip for both directions: what goes into thrust is missing sideways.',
@@ -1195,8 +1197,10 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'самого Q5': 'the Q5 itself',
   'Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, {maker} числа не публікує).':
     'The rear tires decide how much, not the coupling: it can pass up to {max} N·m (an estimate, {maker} does not publish the figure).',
-  'Скільки саме, вирішують задні шини, а не муфта: {maker} розрахувала її на {max} Н·м.':
-    'The rear tires decide how much, not the coupling: {maker} rates it at {max} N·m.',
+  '{maker} розрахувала її на {max} Н·м, і поки авто рушає, диски ковзають саме на цій межі. Коли вони схоплюються, вал гойдається й на мить показує трохи більше.':
+    '{maker} rated it for {max} N·m, and while the car sets off the plates slip right at that limit. As they grab, the shaft swings and for a moment shows a little more.',
+  '{maker} розрахувала її на {max} Н·м, і поки гальма ще тримають авто, диски ковзають саме на цій межі. Далі скільки піде назад, вирішують задні шини.':
+    '{maker} rated it for {max} N·m, and while the brakes still hold the car the plates slip right at that limit. After that the rear tires decide how much goes back.',
   '«Режими GR-Four» тут неактивні: це режими Toyota, і має їх лише GR Yaris.':
     '“GR-Four modes” is inactive here: they are Toyota’s modes, and only the GR Yaris has them.',
   'Чи робить так GR Yaris, Toyota не пише.': 'Whether the GR Yaris does so, Toyota does not say.',
@@ -1225,4 +1229,9 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'The rear left is in the air, the car stands: {push}.',
   'Самоблок цього авто тут прибрано, лишилися самі шестерні.':
     'This car’s lock is taken out here; only the gears are left.',
+
+  // The tyres of the scenes on ice and in a turn (tyre-control.ts)
+  'Шини': 'Tires',
+  'Порівняти шини': 'Compare tires',
+  'шини: {name}': 'tires: {name}',
 };

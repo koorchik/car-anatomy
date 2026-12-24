@@ -65,7 +65,7 @@ export interface ShellSlots {
   readonly tools: Slot;
   /** Lines and cards over the stage, after the scale bar: warnings, status, readouts. */
   readonly status: Slot;
-  /** The heading of the right panel. */
+  /** The heading of the right panel: the shell writes it from the layout's rightLabel. */
   readonly panelTitle: HTMLElement;
   /** The right panel under its heading: the section's scrolling bodies (`.panel-scroll`). */
   readonly panel: Slot;
@@ -98,7 +98,11 @@ export interface PanelSizes {
   right: number;
   /** Width of the left panel while it is open, px; 0 when the page has none. */
   left: number;
-  /** Height of the dash at the bottom, px. */
+  /**
+   * Height of the dash at the bottom, px: a number the page knows (dashHeight, ui/widgets/dash-size.ts), never one
+   * measured off the dash. The shell writes it as --dash-h, and nothing else does: the dash itself, both panels, the
+   * tool row and the cards stand by it, so it holds for as long as the page is shown and no longer.
+   */
   dash: number;
   /**
    * A card the page lays over the stage, as how far it reaches from the window's top, left, right and bottom edges, px
@@ -106,7 +110,11 @@ export interface PanelSizes {
    * bar, the open panels and the dash are kept clear.
    */
   cover?: { top?: number; left?: number; right?: number; bottom?: number };
-  /** Name of the button that opens the right panel on a phone. */
+  /**
+   * The right panel's name: its heading, the buttons that open it on a phone and bring it back on a desktop, and what a
+   * screen reader calls it. The shell writes all four; a framed page's comes from its frame (panels.ts). Empty while the
+   * page's code is still loading: the shell then names the section.
+   */
   rightLabel: string;
 }
 
@@ -194,6 +202,11 @@ export interface TimeControl {
    * Another section goes back to the visitor's own choice, and never starts slowed down because this one did.
    */
   open(mode: TimeMode, factor?: number): boolean;
+  /**
+   * Back to the visitor's own choice, as on coming to another section: a page calls it when what it slowed down by
+   * itself closes (a lab, a demonstration, the car). Of the modes the page offers now, the one they chose last.
+   */
+  restore(): void;
   /** Called after every accepted set(). Gives back the function that removes the listener. */
   onChange(listener: (mode: TimeMode) => void): () => void;
   /**
@@ -380,6 +393,22 @@ export interface DemosControl {
 // ---------------------------------------------------------------------------------------------------------------
 // The contract
 
+/**
+ * Code of the section still on its way: the shell says that it is loading and, when it does not come, says so and offers
+ * to try again, as it does for a whole section. A section passes the promise on every enter() that still waits for it;
+ * once the visitor has gone to another address, neither its coming nor its failure says anything.
+ */
+export interface LoadingControl {
+  /** The page of the address: 'Loading…' in place of the title until it is here. Trying again opens the address anew. */
+  page(code: Promise<unknown>): void;
+  /**
+   * A mode or a feature of the page shown (the car, the lift, the dyno, the force arrows): the page and its title stay.
+   * Trying again calls `retry`, or without one opens the address anew. Pass the same function each time: it is what
+   * tells that a switch pressed again after a failure asks for the same code, and the failure told before goes.
+   */
+  part(code: Promise<unknown>, retry?: () => void): void;
+}
+
 export interface SectionContext {
   stage: Stage;
   audio: AudioHost;
@@ -403,6 +432,8 @@ export interface SectionContext {
   status: StatusControl;
   /** The page's demonstrations: the menu among the TitleBlock's actions and the card of the step. */
   demos: DemosControl;
+  /** The section's own code still loading: a page, a mode, a feature. */
+  loading: LoadingControl;
 }
 
 export interface Section {

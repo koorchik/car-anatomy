@@ -31,6 +31,7 @@ import { gainScale, OVERLAY_LEGEND } from '../../../scene/driveline/overlay-lege
 import type { OverlayGain } from '../../../scene/driveline/overlays.ts';
 import { M } from '../../../scene/driveline/train.ts';
 import { POWER } from '../../../scene/palette.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
@@ -40,11 +41,12 @@ import { k2Key, k2Runs } from '../k2-runner.ts';
 import { laneColours } from '../race-view.ts';
 import { num, pct, signed } from '../words.ts';
 import { answerOf, answerWord, cornerRace, cornerSteps, turnText, yawOf, yawText, type CornerCompare, type CornerLane, type CornerRace, type CornerStep } from './corner-race.ts';
-import { CIRCLE_HOME, CircleCamera, PHONE } from './circle-camera.ts';
+import { CIRCLE_HOME, CircleCamera } from './circle-camera.ts';
 import { GhostLabels } from './ghost-labels.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 import { TimeChart, type ChartLine } from './time-chart.ts';
+import { mountTyreControl, onOwnTyres, tyreControlHtml, writeTyreControl } from './tyre-control.ts';
 import '../lanes.css';
 import './corner.css';
 
@@ -110,6 +112,7 @@ interface Going {
 
 export class CornerScene implements LayoutScene {
   readonly id = 'corner' as const;
+  readonly shoes = true;
   /** The car is framed beside the card of the steps while it is open: not while the card is on the screen, it is still there as it closes. */
   get demo(): boolean {
     return this.step !== null;
@@ -163,7 +166,7 @@ export class CornerScene implements LayoutScene {
   }
 
   figures(): string {
-    return `<h3>${t('За півсекунди після газу')}</h3>
+    return `<h3>${t('За секунду після газу')}</h3>
     <table class="dl-table dlp-launch-table">
       <thead><tr><th scope="col">${t('Авто')}</th><th scope="col">${t('Кут, °')}</th><th scope="col">${t('Дуга, Н·м')}</th></tr></thead>
       <tbody>${SLOTS.map((k) => `<tr id="dlp-turn-row-${k}"><th scope="row"><i class="dl-chip" id="dlp-turn-row-${k}-chip" aria-hidden="true"></i><span id="dlp-turn-row-${k}-name"></span></th><td id="dlp-turn-row-${k}-deg"></td><td id="dlp-turn-row-${k}-nm"></td></tr>`).join('')}</tbody>
@@ -183,7 +186,7 @@ export class CornerScene implements LayoutScene {
   }
 
   panel(): string {
-    return NUMBERS.map(slider).join('');
+    return `${NUMBERS.map(slider).join('')}${tyreControlHtml('dlp-corner')}`;
   }
 
   mount(host: SceneHost): void {
@@ -204,6 +207,7 @@ export class CornerScene implements LayoutScene {
         this.setCorner(editCorner(this.corner, { [key]: Number((event.target as HTMLInputElement).value) }));
       });
     }
+    mountTyreControl(host, 'dlp-corner');
     const canvas = host.el<HTMLCanvasElement>('dlp-corner-chart');
     this.chart = new TimeChart(canvas);
     new ResizeObserver(() => {
@@ -259,12 +263,12 @@ export class CornerScene implements LayoutScene {
   }
 
   isStock(): boolean {
-    return isStockCorner(this.corner);
+    return isStockCorner(this.corner) && onOwnTyres(this.host);
   }
 
   toFactory(): void {
     this.kept = null;
-    if (!this.isStock()) this.setCorner(CORNER_STOCK);
+    if (!isStockCorner(this.corner)) this.setCorner(CORNER_STOCK);
   }
 
   toggle(): void {
@@ -339,7 +343,7 @@ export class CornerScene implements LayoutScene {
     const scales = both ? fourShaftScales(twoAxleDrive(host.records)) : shaftScales(oneAxleDrive(host.records));
     const { wheelPowerW } = launchCarOf(car, LAYOUT_CARS[car.id]!.powerHp, factorySetup(car));
     const base = {
-      car, tyre: tyreFor(car).set, surfaceMu: 1, ground: 'dry', shafts: host.stage.overlays.labels.map((l) => l.id), clutches: host.stage.clutches, stiffness: scales.stiffness, fullW: wheelPowerW,
+      car, tyre: tyreFor(car).set, surfaceMu: race.share, ground: 'dry', shafts: host.stage.overlays.labels.map((l) => l.id), clutches: host.stage.clutches, stiffness: scales.stiffness, fullW: wheelPowerW,
     } as const;
     this.clear();
     this.runs = [...records];
@@ -553,7 +557,7 @@ export class CornerScene implements LayoutScene {
 
   // ---- What the page says ----
 
-  /** What stays through a replay: the setup, the names and the answers of the first half a second. */
+  /** What stays through a replay: the setup, the names and the answers of the first second. */
   private write(): void {
     const { host, race, runs, corner } = this;
     const oneAxle = race.device !== null;
@@ -572,6 +576,7 @@ export class CornerScene implements LayoutScene {
       host.put(`dlp-corner-${key}-value`, texts[key][0]);
       host.put(`dlp-corner-${key}-note`, texts[key][1]);
     }
+    writeTyreControl(host, 'dlp-corner', 'dry');
     for (const k of SLOTS) {
       const lane = race.lanes[k];
       host.el(`dlp-turn-${k}`).hidden = host.el(`dlp-turn-row-${k}`).hidden = !lane;
@@ -648,7 +653,7 @@ export class CornerScene implements LayoutScene {
         this.host.sceneSet();
         this.ask(0);
         // The card takes a part of the stage: the car is framed beside it. On a phone it is as tall as its step's words.
-        if (opening || window.innerWidth <= PHONE) this.reframe();
+        if (opening || phoneLayout()) this.reframe();
       },
       close: () => {
         this.step = null;
@@ -686,6 +691,6 @@ export class CornerScene implements LayoutScene {
     if (!this.step || demos.current?.id !== 'corner') return;
     demos.follow(demos.current.step);
     // The step's words came with the runs, and the sheet of a phone grew with them.
-    if (window.innerWidth <= PHONE) this.reframe();
+    if (phoneLayout()) this.reframe();
   }
 }

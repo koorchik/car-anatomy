@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { drawCalls } from '../car/detail.ts';
 import { GRASS_CELL_M, RibbonBuilder, ROAD_COLOURS, ROAD_UNIT, RoadLook } from '../car/road-look.ts';
 import type { ViewMode } from '../model-types.ts';
+import { ROAD_FILM } from '../palette.ts';
 import type { Vec3 } from '../../vehicle/car.ts';
 import { GhostCars, type GhostLane, type GhostPlace } from './ghost-cars.ts';
 import type { CarPlan } from './plan.ts';
@@ -18,6 +19,9 @@ import { M } from './train.ts';
 export const STRIP = { laneM: 3.4, behindM: 60, aheadM: 420, finishM: 100, lineM: 0.12, vergeM: 80 } as const;
 /** A road under snow in the dusk of the stage: light enough to read as snow, dark enough for the page's pale title over it. */
 const SNOW = { grass: '#72848f', asphalt: '#596973', paint: '#dfe7ea' } as const;
+/** What lies on the road and beside it; a dry one has nothing. */
+export type StripCover = 'snow' | 'ice' | 'wet';
+const COVERS: Readonly<Record<StripCover, Partial<Record<'grass' | 'asphalt' | 'paint', string>>>> = { snow: SNOW, ice: { ...SNOW, asphalt: '#5f8696' }, wet: { asphalt: ROAD_FILM.wet } };
 
 /**
  * Where the scene looks from: the right side, high, a little from behind. The lanes stack up the picture, so how far one
@@ -45,14 +49,15 @@ export interface GhostPose {
   pitch: number;
 }
 
-class Strip {
+/** The road alone, for a scene that brings its own cars (pair-motion-model.ts). */
+export class Strip {
   readonly group = new THREE.Group();
   readonly look = new RoadLook();
   private readonly geometry: THREE.BufferGeometry;
   private readonly noseM: number;
 
   /** `lanes` of them, the page's car in the rightmost; `noseM` ahead of the origin the cars' noses stand on the start line. */
-  constructor(lanes: number, snow: boolean, noseM: number) {
+  constructor(lanes: number, cover: StripCover | null, noseM: number) {
     this.noseM = noseM;
     const b = new RibbonBuilder();
     const rect = (left: number, right: number, from: number, to: number): void => {
@@ -60,7 +65,7 @@ class Strip {
       const b0 = b.vertex(from, right);
       b.quad(a0, b0, b.vertex(to, left), b.vertex(to, right));
     };
-    const colours = snow ? { ...ROAD_COLOURS, ...SNOW } : ROAD_COLOURS;
+    const colours = cover ? { ...ROAD_COLOURS, ...COVERS[cover] } : ROAD_COLOURS;
     const { laneM, behindM, aheadM, finishM, lineM, vergeM } = STRIP;
     const right = -laneM / 2;
     const left = right + lanes * laneM;
@@ -106,7 +111,7 @@ export class LaunchLanes {
 
   /** `cg` is the centre of mass in the car's frame, which the bodies lean about. */
   constructor(plan: CarPlan, lanes: readonly GhostLane[], { snow, noseM, cg }: { snow: boolean; noseM: number; cg: Vec3 }) {
-    this.strip = new Strip(lanes.length + 1, snow, noseM - plan.midX);
+    this.strip = new Strip(lanes.length + 1, snow ? 'snow' : null, noseM - plan.midX);
     this.ghosts = new GhostCars(plan, lanes, cg);
     this.poses = lanes.map((_, k) => ({ x: -(k + 1) * STRIP.laneM * M, z: 0, yaw: 0, angle: [0, 0, 0, 0], heaveM: 0, pitch: 0 }));
     this.group.add(this.strip.group, this.ghosts.group);

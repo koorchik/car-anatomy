@@ -90,6 +90,8 @@ export const DICTIONARIES = {
   brakes: { module: 'src/i18n/en/brakes.ts', load: () => import('./en/brakes.ts').then((m) => m.BRAKES_EN) },
   /** The page of the stopping distance (src/ui/brakes/stop/). */
   'brakes-stop': { module: 'src/i18n/en/brakes-stop.ts', load: () => import('./en/brakes-stop.ts').then((m) => m.BRAKES_STOP_EN) },
+  /** The brake designer's page (src/ui/brakes/designer/): its parameters, figures, findings, scenes and runs. */
+  'brakes-designer': { module: 'src/i18n/en/brakes-designer.ts', load: () => import('./en/brakes-designer.ts').then((m) => m.BRAKES_DESIGNER_EN) },
   'brakes-fixed': { module: 'src/i18n/en/brakes-fixed.ts', load: () => import('./en/brakes-fixed.ts').then((m) => m.BRAKES_FIXED_EN) },
   'brakes-floating': { module: 'src/i18n/en/brakes-floating.ts', load: () => import('./en/brakes-floating.ts').then((m) => m.BRAKES_FLOATING_EN) },
   'brakes-drum': { module: 'src/i18n/en/brakes-drum.ts', load: () => import('./en/brakes-drum.ts').then((m) => m.BRAKES_DRUM_EN) },
@@ -100,6 +102,8 @@ export const DICTIONARIES = {
   'brakes-press': { module: 'src/i18n/en/brakes-press.ts', load: () => import('./en/brakes-press.ts').then((m) => m.BRAKES_PRESS_EN) },
   /** The scene 'ABS' of the brakes' pages (src/ui/brakes/abs-scene.ts) and the stop without the electronics of 'Between the axles'. */
   'brakes-abs': { module: 'src/i18n/en/brakes-abs.ts', load: () => import('./en/brakes-abs.ts').then((m) => m.BRAKES_ABS_EN) },
+  /** The steps of the demonstrations (src/ui/brakes/demo-steps.ts). */
+  'brakes-demos': { module: 'src/i18n/en/brakes-demos.ts', load: () => import('./en/brakes-demos.ts').then((m) => m.BRAKES_DEMOS_EN) },
   /** The scene 'A split road' of the brakes' pages (src/ui/brakes/split-*.ts). */
   'brakes-split': { module: 'src/i18n/en/brakes-split.ts', load: () => import('./en/brakes-split.ts').then((m) => m.BRAKES_SPLIT_EN) },
   /** The brakes' scene 'Regeneration' with its model's part cards, for the chunk of the brakes' pages. */
@@ -113,6 +117,8 @@ export const DICTIONARIES = {
   'suspension-steering': { module: 'src/i18n/en/suspension-steering.ts', load: () => import('./en/suspension-steering.ts').then((m) => m.SUSPENSION_STEERING_EN) },
   /** The legend of the drivetrain section's overlays (src/scene/driveline/overlay-legend.ts), for every chunk that shows them. */
   'driveline-overlays': { module: 'src/i18n/en/driveline-overlays.ts', load: () => import('./en/driveline-overlays.ts').then((m) => m.DRIVELINE_OVERLAYS_EN) },
+  /** The drive modes (src/ui/drive-modes/), for every chunk that shows them: the scene of two cars and the drive. */
+  'drive-modes': { module: 'src/i18n/en/drive-modes.ts', load: () => import('./en/drive-modes.ts').then((m) => m.DRIVE_MODES_EN) },
   /** The part cards of a driveline in its car (src/scene/driveline/parts.ts), for every chunk that shows DrivelineModel. */
   'driveline-parts': { module: 'src/i18n/en/driveline-parts.ts', load: () => import('./en/driveline-parts.ts').then((m) => m.DRIVELINE_PARTS_EN) },
   /** The self-servo scene of the drum page (src/ui/brakes/servo-*.ts). */

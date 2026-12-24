@@ -142,7 +142,7 @@
   stroke-width: 1.5;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .gbd-col {
     flex: 0 0 auto;
     min-width: 170px;

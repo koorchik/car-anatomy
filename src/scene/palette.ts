@@ -53,6 +53,8 @@ export const GAS_COLORS = {
   /** The light a combustion throws on the chamber walls. */
   flame: '#ff8a3a',
 } as const;
+/** The intake and the exhaust valves on a dial or a chart: the colours of their strokes in the firing diagram. */
+export const VALVE_SIDES = { intake: '#62c6ec', exhaust: '#a96ca2' } as const;
 
 /**
  * The gas inside a cylinder by its temperature, kelvin: blue while it is cold, as the intake stroke's, violet once
@@ -74,6 +76,9 @@ export const KNOCK_FLASH = '#f3f6ff';
 
 /** Heat on its way out of the gas into the walls round it (the cylinder page), from its first glow to its strongest. */
 export const WALL_HEAT = { faint: '#ff5a1e', strong: '#ffc46a' } as const;
+
+/** The soot in a diesel's flame: the yellow light that hides all else in it (the cylinder page). */
+export const SOOT_GLOW = '#ffb648';
 
 /** The force of the gas on the piston (the cylinder page). */
 export const GAS_FORCE = '#ffffff';

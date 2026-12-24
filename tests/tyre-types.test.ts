@@ -171,10 +171,14 @@ describe('the published tests', () => {
 describe('src/tyres', () => {
   it('reaches no records, no Three.js and no text, so any thread may run it', () => {
     const files = filesUnder('src/tyres');
-    for (const file of ['car-heat', 'friction', 'grip', 'heat-account', 'rubber', 'size', 'slip-power', 'thermal', 'types', 'water', 'wear']) expect(files).toContain(`src/tyres/${file}.ts`);
+    // The laps against the clock and the whole car on its tyres load the wheels as the canonical lap does, so they stand
+    // on the core of the suspension, which keeps to the same rule.
+    const onTheChassis = /^src\/tyres\/(attack|shod|chain)\.ts$/;
+    for (const file of ['attack', 'car-heat', 'chain', 'friction', 'grip', 'heat-account', 'lap-heat', 'rubber', 'shod', 'size', 'slip-power', 'thermal', 'types', 'water', 'wear']) expect(files).toContain(`src/tyres/${file}.ts`);
     for (const file of files) {
       const all = [file, ...reachable(file).keys()];
-      expect(all.filter((f) => !/^src\/(tyres|vehicle|shared)\//.test(f)), file).toEqual([]);
+      const cores = onTheChassis.test(file) ? /^src\/(tyres|vehicle|shared|suspension)\// : /^src\/(tyres|vehicle|shared)\//;
+      expect(all.filter((f) => !cores.test(f)), file).toEqual([]);
       expect(all.flatMap(referencesOf).filter((ref) => ref.kind !== 'type').map((ref) => ref.to).filter((to) => !to.startsWith('src/')), file).toEqual([]);
     }
   });

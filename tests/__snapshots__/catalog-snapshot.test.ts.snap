@@ -8405,7 +8405,7 @@ exports[`catalogue engine w16 has not changed 1`] = `
     "glowPlugs": false,
     "ignition": "coil-on-plug",
     "ignitionOffset": 0,
-    "intercooler": 0.7,
+    "intercooler": 0.9,
     "lambda": 0.88,
     "lhvMJ": 43,
     "oilCooler": "coolant",

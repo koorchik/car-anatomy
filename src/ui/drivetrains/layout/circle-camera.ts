@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { PlanePose } from '../../../drive-layout/corner.ts';
 import type { Stage } from '../../../scene/stage.ts';
+import { narrowStage } from '../../../shell/phone.ts';
 import { StageRoom } from './stage-room.ts';
 
 /** From behind the car and the outside of the turn, high: the circle runs up the picture past the page's title. */
@@ -16,8 +17,6 @@ const ROOM = { home: [[-30, 0, -58], [30, 10, 36]], top: [[-62, 0, -100], [62, 1
 /** The same while the steps are open: beside their card half the stage is left, and over their sheet on a phone a low
  *  band, and the steps speak of what stands at the wheels. So near already that no scene comes nearer. */
 const STEPS_ROOM = { home: [[-15, 0, -30], [15, 10, 27]], top: [[-40, 0, -70], [40, 10, 46]], homePhone: [[-11, 0, -22], [11, 10, 28]], topPhone: [[-20, 0, -38], [20, 10, 42]] } as const;
-/** The shell's own width of a phone, px (base.css). */
-export const PHONE = 860;
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class CircleCamera {
@@ -32,7 +31,7 @@ export class CircleCamera {
 
   /** @param close The surroundings of the car shown, as a share of what a scene of four cars needs; a phone's may be another. */
   constructor(close = 1, phone = close) {
-    this.close = window.innerWidth <= PHONE ? phone : close;
+    this.close = narrowStage() ? phone : close;
   }
 
   get top(): boolean {
@@ -42,7 +41,7 @@ export class CircleCamera {
   /** @param steps The card of the scene's steps is open and takes a part of the stage. */
   lookFrom(stage: Stage, top: boolean, steps: boolean): void {
     this.isTop = top;
-    const phone = window.innerWidth <= PHONE;
+    const phone = narrowStage();
     const [from, to] = steps ? STEPS_ROOM[top ? (phone ? 'topPhone' : 'top') : phone ? 'homePhone' : 'home'] : ROOM[!top ? 'home' : phone ? 'topPhone' : 'top'];
     const close = steps ? 1 : this.close;
     this.room.frame(stage, new THREE.Box3(new THREE.Vector3(...from).multiplyScalar(close), new THREE.Vector3(...to).multiplyScalar(close)));

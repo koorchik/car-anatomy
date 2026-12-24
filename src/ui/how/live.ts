@@ -53,7 +53,7 @@ function volume({ lambda, compression }: PushShape, angle: number): number {
  * The gas's push on the piston in its working stroke, as a share of the peak at full throttle; 0 in the other strokes,
  * where the piston works on the gas. `phase` is the cycle's, 0 at the spark's top (cyclePhase), `charge` the drop's.
  * A picture's shape, not the cycle: the pressure rises to its peak and falls as the gas grows, in proportion to the
- * charge.
+ * charge. It stands in until the computed cycles are here (fire.ts), whose own pressure the arrow then takes.
  */
 export function gasPush(shape: PushShape, phase: number, charge: number): number {
   const angle = phase * 720;
@@ -82,7 +82,7 @@ const SELF_TURN = 80;
 /** On the drop's step: slowly while it burns, quickly between two sparks, and at once to the next one after a change. */
 const BURN_TURN = { burning: 42, between: 210, hurry: 620 } as const;
 /** Where it burns, in phases of the cycle: from a little before the spark to the end of the push. */
-const BURNING = { from: 0.965, to: 0.13 } as const;
+const BURNING = { from: 0.945, to: 0.13 } as const;
 
 export class HandCrank {
   /** The visitor has taken it: it no longer turns by itself. */

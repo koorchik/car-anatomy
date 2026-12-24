@@ -27,7 +27,9 @@ import { CVT_PARTS } from '../../../scene/gearbox/cvt-parts.ts';
 import { CvtModel, type CvtFrame } from '../../../scene/gearbox/cvt-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import { dashHeight } from '../../widgets/dash-size.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, playbackKeys } from '../keys.ts';
@@ -45,7 +47,6 @@ import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const PAGE_ID = 'cvt';
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.cvt;
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from the front left and above, so both pulleys and the chain show. */
 const HOME: [number, number, number] = [-0.55, 0.75, 0.75];
@@ -61,6 +62,8 @@ const COMPUTE_SLICE_S = 0.02;
 const COMPUTE_MS = 8;
 /** The slow-down's factors and the one the page opens with. */
 const SLOWDOWN = [0.5, 0.25, 0.1] as const;
+/** What the demonstration opens at: slow enough to see the sheaves and read the caption. */
+const DEMO_SLOWDOWN = 0.25;
 /** How long the end of the run stays before it plays again by itself, s. */
 const END_PAUSE_S = 3;
 
@@ -101,7 +104,7 @@ export class CvtSection implements Section {
   private high = 0;
   private chartAt = Number.NaN;
   private chartCount = 0;
-  private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
+  private readonly lent = new Map<HTMLElement, { hidden?: boolean }>();
   private fitScaleBefore = 0.68;
   private toolsHBefore = '';
   private readonly shown: Record<string, string> = {};
@@ -175,6 +178,8 @@ export class CvtSection implements Section {
     if (this.away) this.resume();
     // The section around the page asked for its time modes before this page was its current one.
     if (from === null) this.ctx.time.refresh();
+    // A demonstration the address names plays while the page mounts, before the page's own speeds can be set.
+    if (from === null && this.demo) this.ctx.time.open('slowdown', DEMO_SLOWDOWN);
     this.schedule();
     this.showTitle();
   }
@@ -194,6 +199,7 @@ export class CvtSection implements Section {
         },
         run: (step) => this.playDemo(step),
         close: () => {
+          if (this.demo) this.ctx.time.restore();
           this.demo = false;
         },
       },
@@ -217,7 +223,6 @@ export class CvtSection implements Section {
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
     for (const [el, was] of this.lent) {
-      if (was.text !== undefined) el.textContent = was.text;
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
@@ -236,9 +241,9 @@ export class CvtSection implements Section {
     document.documentElement.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
   }
 
-  layout({ width }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    return { right: narrow ? 340 : 380, left: narrow ? 330 : 370, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про коробку') };
+    return { right: narrow ? 340 : 380, left: narrow ? 330 : 370, dash: dashHeight(212, small), rightLabel: t('Про коробку') };
   }
 
   time(): TimeCapabilities {
@@ -277,7 +282,6 @@ export class CvtSection implements Section {
     const { view, panels, stage, time } = this.ctx;
     // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
     panels.frame(ownPageFrame());
-    this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
     document.title = t('{title}. Анатомія авто', { title: t('Варіатор') });
@@ -286,7 +290,7 @@ export class CvtSection implements Section {
     this.measureTools();
     this.buildModel();
     this.model?.setView(view.mode);
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small);
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     panels.relayout();
@@ -297,8 +301,8 @@ export class CvtSection implements Section {
   }
 
   private buildModel(): void {
-    const model = new CvtModel(this.cd.box, this.cd.desc, { quality: window.innerWidth <= PHONE ? 'low' : 'high' });
-    this.ctx.stage.setModel(model, { home: HOME, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    const model = new CvtModel(this.cd.box, this.cd.desc, { quality: phoneLayout() ? 'low' : 'high' });
+    this.ctx.stage.setModel(model, { home: HOME, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
@@ -380,7 +384,7 @@ export class CvtSection implements Section {
     this.el('gbc-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
@@ -397,8 +401,8 @@ export class CvtSection implements Section {
     const mode = DEMO_MODES[step] ?? DEMO_MODES[0]!;
     if (mode !== this.mode) this.setMode(mode);
     this.again();
-    // Slow enough to see the sheaves and read the caption; a visitor who has changed it keeps his own.
-    if (opened) this.ctx.time.set('slowdown', 0.25);
+    // A visitor who has changed the speed since keeps his own.
+    if (opened) this.ctx.time.open('slowdown', DEMO_SLOWDOWN);
   }
 
   private async toggleIgnition(): Promise<void> {
@@ -530,15 +534,6 @@ export class CvtSection implements Section {
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
     return this.root.querySelector<T>(`#${id}`)!;
-  }
-
-  private lend(selector: string, text: string): void {
-    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
-    if (!el) return;
-    const was = this.lent.get(el) ?? {};
-    if (was.text === undefined) was.text = el.textContent ?? '';
-    this.lent.set(el, was);
-    el.textContent = text;
   }
 
   private lendHidden(selector: string, hidden: boolean): void {

@@ -21,7 +21,7 @@
 import { mapValue } from '../engine/torque-map.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
-import { SURFACE_MU } from '../vehicle/surface.ts';
+import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import {
@@ -33,6 +33,7 @@ import type { CarGear } from './car-model.ts';
 import { primaryAxle, type CentreDef } from './awd-car.ts';
 import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
 import { CouplingControl, type AxleHold } from './control/coupling.ts';
+import type { CouplingMode } from './control/drive-mode.ts';
 import { ViscousHumpControl } from './control/viscous-hump.ts';
 import { directSpin, VectoringControl, vectoringBodyOf, type VectoringInput } from './control/vectoring.ts';
 import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
@@ -152,18 +153,20 @@ export function ownShareRange({ frontShare, lockToFront = 0, lockToRear = 0 }: P
  * The steepest grade the car climbs with its front axle on ice and the rear dry, for a centre mode: the open gears
  * give the rear s_r/s_f of the front's ice force, gears that lock themselves the most their lock adds to the rear, the
  * Torsen TBR times the ice force, the locked centre all the rear tyres hold.
+ * `share`: what a surface holds under other tyres, of the car's own dry friction (SURFACE_MU without them).
  * Null for a coupling, whose rear gets the coupling's capacity rather than a share.
  */
-export function iceLimitGrade(ad: AwdDrive, mode: CentreMode): number | null {
+export function iceLimitGrade(ad: AwdDrive, mode: CentreMode, share: (surface: SurfaceId) => number = (s) => SURFACE_MU[s]): number | null {
+  const limit = (frontShare = ad.centre.frontShare): number => iceFrontLimitGrade(ad, frontShare, share('ice'), share('dry'));
   switch (mode) {
     case 'self-locking':
-      return iceFrontLimitGrade(ad, ownShareRange(ad.awd.centre)[0]);
+      return limit(ownShareRange(ad.awd.centre)[0]);
     case 'open':
-      return ad.awd.centre.device.kind === 'coupling' ? iceFrontLimitGrade(ad, ad.awd.centre.frontShare === 0 ? 0 : 1 - 1e-9) : iceFrontLimitGrade(ad);
+      return ad.awd.centre.device.kind === 'coupling' ? limit(ad.awd.centre.frontShare === 0 ? 0 : 1 - 1e-9) : limit();
     case 'locked':
-      return iceFrontLimitGrade(ad, 1e-9);
+      return limit(1e-9);
     case 'torsen':
-      return iceFrontLimitGrade(ad, 1 / (1 + TORSEN_TBR));
+      return limit(1 / (1 + TORSEN_TBR));
     case 'coupling':
     case 'viscous':
       return null;
@@ -256,6 +259,7 @@ export class AwdRig {
   meanDrive = false;
   private engineNm = 0;
   private coupling: CouplingControl | null = null;
+  private couplingMode: CouplingMode | null = null;
   /** The heat and the touching plates of a viscous coupling between the axles; null without one that has a hump. */
   hump: ViscousHumpControl | null = null;
   private pedal: RigPedal | null = null;
@@ -273,6 +277,7 @@ export class AwdRig {
   private rearLockValue = false;
   private axleHoldValue: AxleHold = null;
   private readonly grounds: [AwdGround, AwdGround, AwdGround, AwdGround] = ['dry', 'dry', 'dry', 'dry'];
+  private shareOf: (surface: SurfaceId) => number = (surface) => SURFACE_MU[surface];
   private gradeValue = 0;
   private rangeValue: Range = 'high';
   private going = false;
@@ -342,6 +347,12 @@ export class AwdRig {
     if (this.ix.centreClutch >= 0) setCentreClutch(this.veh.solver, level);
   }
 
+  /** The drive mode's part in the coupling's control (control/drive-mode.ts), or null for the car's own; the motion goes on. */
+  setCouplingMode(mode: CouplingMode | null): void {
+    this.couplingMode = mode;
+    if (this.coupling) this.coupling.mode = mode;
+  }
+
   /** What the coupling's control asks for now, N·m; 0 without one or while it is held open. */
   get couplingAim(): number {
     return this.coupling && this.mode === 'coupling' ? this.coupling.aim : 0;
@@ -407,6 +418,12 @@ export class AwdRig {
   /** The driver's foot on the brake with the clutch let out, or off it (null); a coupling with openOnBrake lets go under it. */
   setPedal(pedal: RigPedal | null): void {
     this.pedal = pedal;
+  }
+
+  /** What each surface holds as a share of the car's dry friction: SURFACE_MU until a scene puts other tyres on. */
+  setRoadShare(of: (surface: SurfaceId) => number): void {
+    this.shareOf = of;
+    this.applyRoad();
   }
 
   setGround(slot: number, ground: AwdGround): void {
@@ -662,7 +679,10 @@ export class AwdRig {
     };
     const dev = this.ad.centre.device;
     this.coupling = dev.kind === 'coupling' ? new CouplingControl(s, dev, couplingIds(this.ad)) : null;
-    if (this.coupling) this.coupling.hold = this.axleHoldValue;
+    if (this.coupling) {
+      this.coupling.hold = this.axleHoldValue;
+      this.coupling.mode = this.couplingMode;
+    }
     const hump = humpOf(this.ad.centre);
     this.hump = hump && new ViscousHumpControl(s, hump, { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR });
     this.pedal = null;
@@ -701,7 +721,7 @@ export class AwdRig {
     ch.gradeRad = Math.atan(this.gradeValue);
     SLOTS.forEach((slot, k) => {
       const g = this.grounds[k]!;
-      ch.surfaceMu[slot] = SURFACE_MU[g === 'air' ? 'dry' : g];
+      ch.surfaceMu[slot] = this.shareOf(g === 'air' ? 'dry' : g);
       ch.lifted[slot] = g === 'air' ? 1 : 0;
     });
   }

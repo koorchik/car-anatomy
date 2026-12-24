@@ -40,6 +40,10 @@ export class LazyScene implements BrakeScene {
     return this.facts.spaceLabel?.();
   }
 
+  get demo(): BrakeScene['demo'] {
+    return this.mounted && this.query ? this.body!.demo : null;
+  }
+
   time(): TimeCapabilities {
     return this.facts.time();
   }

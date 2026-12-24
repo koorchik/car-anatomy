@@ -28,7 +28,7 @@ export interface DesignEngine {
 }
 
 const MEMZ_969A_CODE =
-  'eyJuYW1lIjoi0JzQtdCc0JctOTY50JAiLCJsYXlvdXQiOiJ2ZWUiLCJudW1iZXJpbmciOiJzZXF1ZW50aWFsIiwiYm9yZSI6NzYsInN0cm9rZSI6NjYsInJvZExlbmd0aCI6MTI4LCJjb21wcmVzc2lvbiI6Ny4yLCJjcmFua1ByZXNldCI6ImN1c3RvbSIsInZhbHZldHJhaW4iOiJvaHYiLCJ2YWx2ZXNQZXJDeWwiOjIsImV4aGF1c3RWYWx2ZSI6MzIsImxpZnQiOjgsImludGFrZUR1cmF0aW9uIjoyNjAsImV4aGF1c3REdXJhdGlvbiI6MjYwLCJsb2JlU2VwYXJhdGlvbiI6MTEwLCJzcHJpbmdGb3JjZSI6NDAwLCJydW5uZXJMZW5ndGgiOjQwMCwicnVubmVyRGlhIjoxNiwiZnVlbCI6ImFpOTIiLCJsYW1iZGEiOjAuNzgsImlnbml0aW9uT2Zmc2V0IjotMTAsImZ1ZWxTeXN0ZW0iOiJjYXJidXJldHRvciIsImNvb2xpbmciOiJmYW4iLCJpZ25pdGlvbiI6ImRpc3RyaWJ1dG9yIiwiaGVhZGVyTGVuZ3RoIjo1MDAsImhlYWRlckRpYSI6MjksInBpcGVEaWEiOjM0LCJwaXBlTGVuZ3RoIjoyMjAwLCJjYXRhbHlzdCI6ZmFsc2UsIm11ZmZsZXJPcGVuIjowLjIsInJhc3AiOjAuMiwicG9wcyI6MCwicnBtTGltaXQiOjQ4MDAsInN3aXRjaFJwbSI6NDUwMCwidGhyb3dzIjpbWzMxNSwwXSxbMTM1LDFdLFsyMjUsMF0sWzQ1LDFdXX0';
+  'eyJuYW1lIjoi0JzQtdCc0JctOTY50JAiLCJsYXlvdXQiOiJ2ZWUiLCJudW1iZXJpbmciOiJzZXF1ZW50aWFsIiwiYm9yZSI6NzYsInN0cm9rZSI6NjYsInJvZExlbmd0aCI6MTI4LCJjb21wcmVzc2lvbiI6Ny4yLCJjcmFua1ByZXNldCI6ImN1c3RvbSIsInZhbHZldHJhaW4iOiJvaHYiLCJ2YWx2ZXNQZXJDeWwiOjIsImV4aGF1c3RWYWx2ZSI6MzIsImxpZnQiOjgsImludGFrZUR1cmF0aW9uIjoyNjAsImV4aGF1c3REdXJhdGlvbiI6MjYwLCJsb2JlU2VwYXJhdGlvbiI6MTEwLCJzcHJpbmdGb3JjZSI6NDAwLCJydW5uZXJMZW5ndGgiOjQwMCwicnVubmVyRGlhIjoxNiwiZnVlbCI6ImFpOTIiLCJsYW1iZGEiOjAuNzgsImlnbml0aW9uT2Zmc2V0IjotMTUsImZ1ZWxTeXN0ZW0iOiJjYXJidXJldHRvciIsImNvb2xpbmciOiJmYW4iLCJpZ25pdGlvbiI6ImRpc3RyaWJ1dG9yIiwiaGVhZGVyTGVuZ3RoIjo1MDAsImhlYWRlckRpYSI6MjksInBpcGVEaWEiOjM0LCJwaXBlTGVuZ3RoIjoyMjAwLCJjYXRhbHlzdCI6ZmFsc2UsIm11ZmZsZXJPcGVuIjowLjIsInJhc3AiOjAuMiwicG9wcyI6MCwicnBtTGltaXQiOjQ4MDAsInN3aXRjaFJwbSI6NDUwMCwidGhyb3dzIjpbWzMxNSwwXSxbMTM1LDFdLFsyMjUsMF0sWzQ1LDFdXX0';
 
 /**
  * MeMZ-969A of the LuAZ-969M: an air-cooled 90° V4 of 76 × 66 mm with a carburettor and two valves a cylinder.
@@ -37,7 +37,7 @@ const MEMZ_969A_CODE =
  * 4 in the other (fig. 8 of the owner's manual). Its breathing is the repair manual's too: heads of 34 and 32 mm, the
  * intake open from 20° before top centre to 60° after bottom centre and the exhaust from 60° before to 20° after,
  * measured at a valve clearance of 0.45 mm. The runners, the mixture and the spark are fitted: with them the model gives
- * 42.0 hp at 4200 rpm and 74.7 N·m at 2700 rpm. The rod, the flywheel, the lift at the valve (the cam gives 6.1 mm, the
+ * 42.0 hp at 4200 rpm and 74.5 N·m at 2700 rpm. The rod, the flywheel, the lift at the valve (the cam gives 6.1 mm, the
  * rocker's ratio is not printed) and the rev limit are estimates.
  */
 export const MEMZ_969A: DesignEngine = {
@@ -69,7 +69,7 @@ export const MEMZ_969A: DesignEngine = {
     runnerDia: 16,
     fuel: 'ai92',
     lambda: 0.78,
-    ignitionOffset: -10,
+    ignitionOffset: -15,
     headerLength: 500,
     headerDia: 29,
     pipeDia: 34,
