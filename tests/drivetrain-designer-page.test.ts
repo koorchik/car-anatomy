@@ -4,6 +4,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { drivelineName } from '../src/car-designer/driveline-words.ts';
 import { encodeDriveline } from '../src/drive-layout/designer/codec.ts';
 import { factoryDesign, isFlag, optionsOf, rangeOf, resolveDriveline } from '../src/drive-layout/designer/constraints.ts';
 import { CONTROL_GROUPS, controlsOf, DRIVELINE_CONTROLS, triesOf } from '../src/drive-layout/designer/controls.ts';
@@ -26,7 +27,7 @@ import { findingHtml, splitHtml, tableHtml } from '../src/ui/drivetrains/designe
 import { designFromPath, driveDesignerRoute, pairHref } from '../src/ui/drivetrains/designer/route.ts';
 import { chartValues, circleKmh, outcomeText, runRequest } from '../src/ui/drivetrains/designer/run.ts';
 import { designerTitle } from '../src/ui/drivetrains/designer/title.ts';
-import { FIELD_HELP, FIELD_NAMES, fieldHelp, fieldName, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote, turnNote } from '../src/ui/drivetrains/designer/words.ts';
+import { driveText, FIELD_HELP, FIELD_NAMES, fieldHelp, fieldName, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote, turnNote } from '../src/ui/drivetrains/designer/words.ts';
 
 /** A random number of a seed, for the same designs every run. */
 function seeded(seed: number): () => number {
@@ -122,6 +123,18 @@ describe('The words of the drivetrain designer', () => {
     expect(said('luaz-969m')).toContain('постав міжосьовий диференціал');
     expect(said('luaz-full-time')).toContain('Замикай міжосьовий');
     expect(said('luaz-full-time')).not.toContain('постав міжосьовий диференціал');
+  });
+});
+
+describe('The split of a drive in words', () => {
+  it('is two parts of a hundred, at a half of a per cent too, here and in the car builder', () => {
+    for (const centreSplit of [0.325, 0.5, 0.525]) {
+      const design = { ...presetById('civic-awd-30-70')!.design(), centreSplit };
+      for (const words of [driveText(design), drivelineName({ design })]) {
+        const [, front, rear] = /(\d+):(\d+)/.exec(words)!;
+        expect(Number(front) + Number(rear), words).toBe(100);
+      }
+    }
   });
 });
 
@@ -282,7 +295,8 @@ describe('English of the drivetrain designer', () => {
       const host = readFileSync('src/ui/drivetrains/host.ts', 'utf8');
       const names = [...host.match(/designer: \(\) =>\s*withDictionaries\(\[([^\]]*)\]/)![1]!.matchAll(/'([\w-]+)'/g)].map((m) => m[1]!) as Parameters<typeof withDictionaries>[0];
       expect(names).toContain('drivetrains-designer');
-      const [words, results, title] = await withDictionaries(names, () => Promise.all([import('../src/ui/drivetrains/designer/words.ts'), import('../src/ui/drivetrains/designer/results.ts'), import('../src/ui/drivetrains/designer/title.ts')]));
+      const [words, results, title] = await withDictionaries(['drivetrains', ...names], () => Promise.all([import('../src/ui/drivetrains/designer/words.ts'), import('../src/ui/drivetrains/designer/results.ts'), import('../src/ui/drivetrains/designer/title.ts')]));
+      expect([words.metricText('ice', 7), words.valueText('centreSplit', 0.52), words.metricText('gas', 1.1)]).toEqual(['7%', '52%', '1.1°']);
       const texts: string[] = [];
       for (const { key } of DRIVELINE_CONTROLS) texts.push(words.FIELD_NAMES[key](), words.FIELD_HELP[key]());
       for (const id of DRIVE_METRICS) texts.push(words.metricText(id, 1.5), words.METRICS[id].name, words.METRIC_NOTES[id]?.() ?? '');

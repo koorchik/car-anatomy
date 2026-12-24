@@ -514,7 +514,7 @@ export const CAR_EN: Record<string, string> = {
     'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the driveshaft, the final drive, the differential, the halfshafts, the wheels.',
   'Передача {gear}: колеса крутяться в середньому в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Міжосьовий диференціал відкритий, тож передня й задня осі можуть крутитися з різною швидкістю. Світиться шлях потужності до чотирьох коліс: пара передачі, міжосьовий диференціал, кардан, дві головні передачі, піввісі.': 'Gear {gear}: on average the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The center differential is open, so the front and the rear axle may turn at different speeds. The power\'s way to all four wheels glows: the gear pair, the center differential, the driveshaft, both final drives and the half-shafts.',
   // «The drive» (stage C6a).
-  'Поїхати': 'Drive',
+  'Поїхати': 'Drive this car',
   'Їзда: пряма': 'The drive: the straight',
   'Дорогу видно у вигляді «Ціле авто» або «Механізм»: із рентгеном телефон її не тягне.':
     'The Whole car and Mechanism views show the road: with the X-ray it is too much for a phone.',

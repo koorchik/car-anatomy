@@ -30,14 +30,16 @@ import { PartCard, partCardPlace } from './part-card.ts';
 import { partUi } from './part-ui.ts';
 import type { SectionEntry } from './registry.ts';
 import { router, type Router } from './router.ts';
-import { parseRoute, type Route } from './routes.ts';
+import { formatRoute, parseRoute, type Route } from './routes.ts';
 import { ShellRuns } from './run-store.ts';
 import { ScaleBar } from './scale-bar.ts';
 import { SectionDom } from './section-dom.ts';
 import type { AudioHost, KeyBinding, PanelControl, PanelSide, Section, SectionContext, TimeCapabilities } from './section.ts';
 import { skeletonHtml, skeletonOf, type SkeletonElements } from './skeleton.ts';
 import { ShellStatus } from './status-cards.ts';
+import { TableSearch } from './table-search.ts';
 import { ShellTime } from './time.ts';
+import { followFigure } from './figure-link.ts';
 import { figuresHtml, type PageAction } from './title-block.ts';
 import { ShellToolRow } from './tool-row.ts';
 import { TouchSliders } from './touch-sliders.ts';
@@ -192,6 +194,11 @@ export class Shell {
         this.open[side] = true;
         if (over) this.open[other] = false;
         this.relayout();
+        // A page with room for one side panel on a narrow desktop shut the one asked for: the other makes room.
+        if (this.open[side]) return;
+        this.open[side] = true;
+        this.open[other] = false;
+        this.relayout();
       },
       relayout: () => this.relayout(),
       frame: (spec) => {
@@ -225,7 +232,7 @@ export class Shell {
     });
     this.sheet = new ParamsSheet(elements.panel, elements.panelTitleRow, { resized: () => this.relayout(), close: () => setPanel('right', false) });
     this.nav = new ShellNav(
-      { topButton: elements.openTable, title: elements.titleShared, tableHead: elements.tableHeadText, table: slots.table },
+      { topButton: elements.openTable, title: elements.titleShared, tableHead: elements.tableHeadText, table: slots.table, search: new TableSearch(elements.tableTools, slots.table.body) },
       router,
       () => {
         this.refreshHint();
@@ -268,7 +275,7 @@ export class Shell {
         if (!about.hidden) this.showAbout(false);
         else if (!help.hidden) this.showHelp(false);
         else if (this.menu.sheetOpen) this.menu.openSheet(false);
-        else if (slots.table.isOpen) slots.table.open(false);
+        else if (slots.table.isOpen) this.nav.closeTable();
         else if (demos.closeMenu() || this.tools.closeMenu() || demos.key('Escape')) return;
         else this.partCard.close();
       },
@@ -306,19 +313,27 @@ export class Shell {
     elements.panelOpen.addEventListener('click', () => setPanel('right', true));
     elements.resultsOpen.addEventListener('click', () => setPanel('left', true));
     elements.resultsClose.addEventListener('click', () => setPanel('left', false));
+    // A verdict under the page's name, or over a phone's sheet of parameters, opens its reasons in 'Performance'.
+    root.addEventListener('click', (event) => followFigure(event.target as Element, elements.resultsPanel, () => panels.reveal('left')));
     wireLanguages(root);
     root.querySelector('.keys-open')?.addEventListener('click', () => this.showHelp(true));
-    // A link to where we already are changes no route, and the list must still close.
     slots.table.body.addEventListener('click', (event) => {
-      if ((event.target as HTMLElement).closest('a')) slots.table.open(false);
+      const link = (event.target as HTMLElement).closest('a');
+      // A card opened in another tab leaves the table where it is.
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (!this.nav.followFromTable(link.getAttribute('href')!)) event.preventDefault();
     });
-    elements.tableClose.addEventListener('click', () => slots.table.open(false));
+    elements.tableClose.addEventListener('click', () => this.nav.closeTable());
     // Before any page listens to a slider of its own.
     new TouchSliders(window);
     this.partCard = new PartCard(slots.partCard, () => partCardPlace(router.current, demos.current));
     partUi(this.stage, { canvas: elements.canvas, tip: elements.partTip, card: slots.partCard, callout: elements.partsCallout });
     this.scaleBar = new ScaleBar(this.stage, elements.scaleLine, elements.scaleLabel);
-    window.addEventListener('hashchange', () => this.go(router.current));
+    window.addEventListener('popstate', () => this.nav.arrived());
+    window.addEventListener('hashchange', () => {
+      router.arrived();
+      this.go(router.current);
+    });
     // The pages' own links (a variant, the way to the designer, a row of the table) are plain `#/…` in their markup.
     // Followed, they keep the visitor's context as the router's writes do, so 'back to the car' stays on the next page.
     document.addEventListener('click', (event) => {
@@ -339,9 +354,11 @@ export class Shell {
       }
       // «All engines: 132» of another section's page: the table opens over the page it leads to.
       if (link.hasAttribute('data-table')) this.nav.tableOn(router.link(written));
-      if (router.link(written) === written) return;
+      // The menu's links leave the way back to a step of the route behind (menu.ts marks them).
+      const from = link.hasAttribute('data-menu') ? 'menu' : 'page';
+      if (router.link(written, from) === written) return;
       event.preventDefault();
-      router.follow(written);
+      router.follow(written, from);
     });
     window.__app = {
       router,
@@ -380,9 +397,15 @@ export class Shell {
     new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
     this.relayout();
     // The title block measures its words, which a font changes when it comes: some come only with the first page that uses them.
-    document.fonts.addEventListener('loadingdone', () => this.nav.fit());
+    document.fonts.addEventListener('loadingdone', () => {
+      this.nav.fit();
+      this.menu.fit();
+    });
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
+    // The entry already has the table over its page: a link of the home page led to it, or the page was loaded again.
+    router.arrived();
+    if (router.covered) this.nav.tableOn(formatRoute(route));
     this.mark(route);
     if (route.section === 'home') {
       // The loader brought this section for the page the visitor was leaving the home page for, and Back came first:
@@ -728,6 +751,7 @@ export class Shell {
     css.setProperty('--panel-w', `${panelW}px`);
     css.setProperty('--stage-x', `${((leftW + (width - leftW - panelW) / 2) / width) * 100}%`);
     this.nav.fit();
+    this.menu.fit();
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
     // On a phone a designer's title block carries the design's line and figures too, except over an open sheet.

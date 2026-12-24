@@ -4,10 +4,13 @@
 
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { HEAT_STRIDE, heatDuration, heatWheelChannel, newHeatMoment, sampleHeat, type HeatRecord } from '../src/brakes/runs/heat-record.ts';
+import { HEAT_STRIDE, heatCarChannel, heatDuration, heatWheelChannel, newHeatMoment, sampleHeat, type HeatRecord } from '../src/brakes/runs/heat-record.ts';
+import { PEDAL_MAX } from '../src/brakes/pedal.ts';
+import { Kmh } from '../src/brakes/units.ts';
 import { heatRunOf } from '../src/data/brake-heat.ts';
 import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, type BrakePageId } from '../src/data/brake-links.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
+import { stopRunOf } from '../src/data/brake-stops.ts';
 import { brakePage, scenesOfPage } from '../src/data/brakes.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { VAPOUR_MAX } from '../src/brakes/fluid.ts';
@@ -22,8 +25,9 @@ import { HeatRunner, LATER, type HeatSlot } from '../src/ui/brakes/heat-runner.t
 import { clampHeat, descentMaxKmh, factoryHeat, heatControls, heatFromQuery, heatQuery, heatRequest, heatSpec, runsOf, STAND, type HeatPage, type HeatSetup } from '../src/ui/brakes/heat-setup.ts';
 import { failureCard, fluidPeak, heatFigures, highest, phaseText, soakCard } from '../src/ui/brakes/heat-words.ts';
 import { SCENE_MODULES } from '../src/ui/brakes/scenes.ts';
-import { readChanges, writeChanges } from '../src/ui/brakes/setup.ts';
+import { readChanges, tyresOf, writeChanges } from '../src/ui/brakes/setup.ts';
 import { TEST_CIRCUIT, buildTrack } from '../src/vehicle/track.ts';
+import { DESIGNER_TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const pageOf = (id: BrakePageId): HeatPage => {
   const car = carBodyById(BRAKE_PAGE_CAR[id])!;
@@ -211,6 +215,21 @@ describe('what the runs teach', () => {
   it('the first stop is the same on iron and on ceramic discs', () => {
     const first = (option: string | null): number => runOf(setupOf(fixed, { option }), fixed).result.stops[0]!.metres;
     expect(first('iron')).toBeCloseTo(first(null), 6);
+  });
+
+  // What the notes of the scene say of the page 'Stopping distance'.
+  it('the first stop is within a few per cent of the stopping distance page’s, on the drums too', () => {
+    const over = (page: HeatPage, tyre: TyreId): number => {
+      const { data, result } = runOf(setupOf(page, { tyre }), page);
+      const fromKmh = Kmh(data[heatCarChannel('v')]! * 3.6);
+      return stopRunOf({ car: page.car, tyre, fromKmh }).finish().result.brakingM / result.stops[0]!.metres;
+    };
+    for (const id of BRAKE_PAGE_IDS.filter((page) => page !== 'drum')) {
+      for (const tyre of DESIGNER_TYRE_IDS.filter((offered) => tyresOf(pageOf(id).tyre).includes(offered))) expect(Math.abs(over(pageOf(id), tyre) - 1), `${id} ${tyre}`).toBeLessThan(0.08);
+    }
+    expect(Math.abs(over(drum, drum.tyre) - 1)).toBeLessThan(0.05);
+    // Why the driver of the drums does not press all they can there.
+    expect(stopRunOf({ car: drum.car, tyre: drum.tyre, fromKmh: Kmh(80), pedal: PEDAL_MAX }).finish().result.end).toBe('rollover');
   });
 
   it('standing still after the laps heats the fluid on while the disc cools', () => {

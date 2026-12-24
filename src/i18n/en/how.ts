@@ -57,6 +57,11 @@ export const HOW_EN: Record<string, string> = {
   'розділ «Гальма»': 'the Brakes section',
   'як авто клює носом під час гальмування': 'how a car dives under braking',
 
+  // The ways on from the last step (onward.ts)
+  'Проїхатися цим авто': 'Drive this car',
+  'Зібрати своє авто': 'Build your own car',
+  'Завести двигун': 'Start its engine',
+
   // The page (page.ts)
   'Десять кроків від краплі пального до колеса на BMW M3 (E30)': 'Ten steps from a drop of fuel to the wheel on a BMW M3 (E30)',
   'Попередній': 'Previous',
@@ -74,7 +79,7 @@ export const HOW_EN: Record<string, string> = {
 
   // On the road, steps 7 to 9 (page.ts, road-controls.ts)
   'На дорозі показано записаний заїзд: у справжньому часі або сповільнено.': 'On the road a recorded run is shown: in real time or slowed down.',
-  'Поїхати': 'Drive',
+  'Поїхати': 'Drive this car',
   'Плавно': 'Gently',
   'До підлоги': 'To the floor',
   'Дорога': 'Road',
@@ -197,10 +202,9 @@ export const HOW_EN: Record<string, string> = {
   'на задні колеса': 'the rear wheels',
   'на всі чотири колеса': 'all four wheels',
   'Не вдалося поставити це авто.': 'This car could not be brought in.',
-  'Каталоги й конструктор авто': 'The catalogues and the car builder',
+  'Каталоги й огляд авто': 'The catalogues and the car overview',
   'Коробки': 'Transmissions',
   '{section}: {count}': '{section}: {count}',
-  'Скласти своє авто': 'Build your own car',
   'Огляд авто': 'Car overview',
   'Увімкнути звук': 'Unmute',
 

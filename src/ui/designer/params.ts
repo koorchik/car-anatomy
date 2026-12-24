@@ -29,6 +29,8 @@ export interface NumberParam {
   /** Changes only this, not the engine's figures. Said plainly so no control seems broken. */
   only?: 'sound' | 'looks';
   help: string;
+  /** Label and help where the same field means another thing on this engine. */
+  words?: (d: Design) => { label: string; help: string } | null;
   applies?: (d: Design) => boolean;
 }
 
@@ -283,7 +285,7 @@ export const PARAM_GROUPS: ParamGroup[] = [
   {
     id: 'fuel',
     title: t('Паливо і запалювання'),
-    intro: t('Яке паливо, скільки його і коли запалити. Від цього залежать потужність, витрата і детонація.'),
+    intro: t('Яке паливо, скільки його і коли воно спалахне. Від цього залежать потужність, витрата, тиск у циліндрі, а в бензинового двигуна й детонація.'),
     params: [
       {
         kind: 'choice',
@@ -294,8 +296,16 @@ export const PARAM_GROUPS: ParamGroup[] = [
         help: t('Вищий октан стійкіший до детонації. E85 і метанол енергетично бідніші: E85 витрачається приблизно в 1,4 раза швидше за бензин, метанол удвічі, зате обидва охолоджують заряд. Дизель спалахує від стиснення.'),
       },
       { kind: 'number', key: 'lambda', label: t('Склад суміші λ'), unit: '', step: 0.01, digits: 2, help: t('Менше 1 означає багату суміш, більше 1 бідну. Найбільша потужність близько 0,88, найкраща економія близько 1,05. Дизель працює бідно завжди.') },
-      { kind: 'number', key: 'ignitionOffset', label: t('Запалювання від оптимуму'), unit: '°', step: 1, help: t('Плюс означає раніше, мінус пізніше. Далі від оптимуму момент падає. Раннє запалювання підвищує тиск і детонацію.') },
-      { kind: 'toggle', key: 'directInjection', label: t('Безпосереднє упорскування'), help: t('Паливо подається прямо в циліндр. Заряд холодніший, суміш менше часу проводить під тиском, тому можна більше стиснення. Насос забирає трохи потужності.') },
+      {
+        kind: 'number',
+        key: 'ignitionOffset',
+        label: t('Запалювання від оптимуму'),
+        unit: '°',
+        step: 1,
+        help: t('Плюс означає раніше, мінус пізніше. Далі від оптимуму момент падає. Раннє запалювання підвищує тиск і детонацію, пізнє нагріває вихлоп.'),
+        words: (d) => (notDiesel(d) ? null : { label: t('Впорскування від оптимуму'), help: t('Плюс означає раніше, мінус пізніше. Дизель спалахує сам за мить після впорскування, тому момент спалаху задає саме воно. Раннє впорскування підвищує тиск і робить двигун гучнішим, пізнє нагріває вихлоп і забирає момент. Детонації дизель не знає.') }),
+      },
+      { kind: 'toggle', key: 'directInjection', label: t('Безпосереднє упорскування'), help: t('Паливо подається прямо в циліндр. Там воно випаровується й охолоджує заряд, тому детонація починається пізніше й можна додати приблизно одиницю стиснення. Насос забирає трохи потужності.') },
       {
         kind: 'choice',
         key: 'fuelSystem',
@@ -322,11 +332,12 @@ export const PARAM_GROUPS: ParamGroup[] = [
     ],
     readouts: (d, perf) => {
       const worst = perf.points.reduce((a, b) => (b.knockRetard > a.knockRetard ? b : a), perf.points[0]!);
+      const highest: [string, string] = [t('Найвищий тиск у циліндрі'), t('{value} бар', { value: Math.round(perf.points.reduce((a, b) => Math.max(a, b.peakPressureBar), 0)) })];
       return FUELS[d.fuel].diesel
-        ? [[t('Нагрів при холодному пуску'), `${Math.round(perf.coldCompressionK - 273)} °C`]]
+        ? [[t('Нагрів при холодному пуску'), `${Math.round(perf.coldCompressionK - 273)} °C`], highest]
         : [
             [t('Найбільший відкат запалювання'), worst.knockRetard > 0 ? t('{deg}° на {rpm}', { deg: worst.knockRetard, rpm: rpm(worst.rpm) }) : t('немає')],
-            [t('Найвищий тиск у циліндрі'), t('{value} бар', { value: Math.round(perf.points.reduce((a, b) => Math.max(a, b.peakPressureBar), 0)) })],
+            highest,
           ];
     },
   },

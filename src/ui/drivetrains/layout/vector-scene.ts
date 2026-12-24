@@ -621,7 +621,9 @@ export class VectorScene implements LayoutScene {
   private writeMoment(): void {
     const { host } = this;
     const { moment } = this.going!.pose;
-    host.put(`${P}-now`, t('{v} км/год, {g} g убік, педаль {n} %', { v: num(moment.v * KMH), g: num(Math.abs(moment.ay) / 9.81, 2), n: pct(moment.pedal) }));
+    // A phone's dash has room for four lanes and one line under them.
+    const now = { v: num(moment.v * KMH), g: num(Math.abs(moment.ay) / 9.81, 2) };
+    host.put(`${P}-now`, window.innerWidth <= PHONE ? t('{v} км/год, {g} g убік', now) : t('{v} км/год, {g} g убік, педаль {n} %', { ...now, n: pct(moment.pedal) }));
     const pushes = [moment.fx[2]!, moment.fx[3]!];
     const most = Math.max(1000, ...pushes.map(Math.abs));
     WHEELS.forEach((wheel, k) => {

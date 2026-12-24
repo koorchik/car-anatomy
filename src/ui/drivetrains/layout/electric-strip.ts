@@ -42,6 +42,11 @@ export function electricStrip(flow: Readonly<ElectricPowerFlow>): ElectricStrip 
 
 const HEAD = 38;
 const FOOT = 18;
+/** Nodes closer than this have no room for a loss and its name on one line, px: the name goes under it. */
+const LINE_PX = 84;
+const LINE = 13;
+/** What the last figure's name takes past the fourth span, px. */
+const PUSH_PX = 58;
 /** The two bands and the gaps between their wheels leave this much of the height to the widths. */
 const BAND = 0.66;
 const GAP = 10;
@@ -52,8 +57,9 @@ const f1 = (v: number): string => v.toFixed(1);
 
 /** The strip as SVG for a place of this size; `wheelNames` are the four wheels' short names, FL, FR, RL, RR. */
 export function electricStripSvg(s: ElectricStrip, fullW: number, { width, height }: StripSize, wheelNames: readonly string[]): string {
-  const span = width / 4.75;
-  const foot = height - FOOT;
+  const span = Math.min(width / 4.75, (width - PUSH_PX) / 4);
+  const twoLines = span < LINE_PX;
+  const foot = height - FOOT - (twoLines ? LINE : 0);
   const tall = (foot - HEAD) * BAND;
   const px = (w: number): number => (Math.abs(w) < NOTHING_W ? 0 : Math.min(tall, Math.max(LEAST_PX, (tall * Math.abs(w)) / fullW)));
   const parts: string[] = [];
@@ -63,7 +69,11 @@ export function electricStripSvg(s: ElectricStrip, fullW: number, { width, heigh
     text(i * span + 1, 13, name, 'dlp-strip-name');
     text(i * span + 1, 30, t('{n} кВт', { n: kw(w) }), 'dlp-strip-kw');
   };
-  const lost = (i: number, w: number, name: string): void => text(i * span + 4, height - 4, `<tspan class="dlp-strip-loss">${w > 50 ? '−' : ''}${kw(w)}</tspan> ${name}`, 'dlp-strip-lost');
+  const lost = (i: number, w: number, name: string): void => {
+    const x = i * span + 4;
+    const loss = `<tspan class="dlp-strip-loss">${w > 50 ? '−' : ''}${kw(w)}</tspan>`;
+    text(x, height - 4 - (twoLines ? LINE : 0), twoLines ? `${loss}<tspan x="${f1(x)}" dy="${LINE}">${name}</tspan>` : `${loss} ${name}`, 'dlp-strip-lost');
+  };
 
   const [motorX, axleX, wheelX, tip] = [span, 2 * span, 3 * span, width - 26];
   let y = HEAD;

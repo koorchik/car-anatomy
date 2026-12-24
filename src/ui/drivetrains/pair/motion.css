@@ -1,0 +1,127 @@
+/* Two cars on the move (src/ui/drivetrains/pair/motion.ts), over the rules of the pair's page. Only tokens here. */
+
+:root {
+  /* One colour for each car: its name, its trail, its line in the chart. */
+  --pair-a: var(--intake);
+  --pair-b: var(--ignition);
+}
+
+[data-dly-scene][hidden] {
+  display: none;
+}
+
+.dlx-label[data-side='a'] {
+  border-bottom: 3px solid var(--pair-a);
+}
+
+.dlx-label[data-side='b'] {
+  border-bottom: 3px solid var(--pair-b);
+}
+
+.dly-chip {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: var(--r-1);
+}
+
+.dly-chip[data-side='a'] {
+  background: var(--pair-a);
+}
+
+.dly-chip[data-side='b'] {
+  background: var(--pair-b);
+}
+
+.dash > .dly-verdict {
+  flex: 0 1 300px;
+}
+
+.dly-verdict p:not(.dl-note) {
+  margin: 0 0 var(--s-1);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.dash > .dly-strip {
+  flex: 1 1 520px;
+}
+
+.dash > .dly-map {
+  flex: 1.5 1 420px;
+}
+
+.dash > .dly-chart {
+  flex: 1 1 300px;
+}
+
+.dly-canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+}
+
+.dly-strip-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--bone-dim);
+}
+
+.dly-strip-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+}
+
+.dly-strip-key [data-slip='below'] {
+  background: #2fbf5b;
+}
+
+.dly-strip-key [data-slip='near'] {
+  background: #ffb020;
+}
+
+.dly-strip-key [data-slip='past'] {
+  background: #ff3320;
+}
+
+.dly-strip-key [data-slip='half'] {
+  width: 8px;
+  height: 8px;
+  background: var(--bone);
+  transform: rotate(45deg);
+}
+
+.dly-layer {
+  margin: var(--s-3) 0 0;
+  font-size: 13.5px;
+}
+
+.dly-layer small {
+  margin-left: var(--s-2);
+  font-size: 12.5px;
+  color: var(--bone-dim);
+}
+
+@media (max-width: 860px) {
+  .dash > .dly-verdict {
+    flex: 0 0 250px;
+  }
+
+  .dash > .dly-strip,
+  .dash > .dly-map {
+    flex: 0 0 360px;
+  }
+
+  .dash > .dly-chart {
+    flex: 0 0 300px;
+  }
+}

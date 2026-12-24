@@ -16,7 +16,7 @@ import { drivingMassKg, type CarBody } from '../../../vehicle/car.ts';
 import { layoutItemHref, layoutShown } from '../catalogue.ts';
 import { layoutHref, pairHref } from '../pages.ts';
 import { cgHeightNote, frontShareNote } from '../figure-notes.ts';
-import { esc, num, pct, splitLabel } from '../words.ts';
+import { esc, num, pct, splitLabel, weightPct } from '../words.ts';
 import { centreName } from './awd-panel.ts';
 import type { PageLink } from './links.ts';
 import { deviceName } from './setup-panel.ts';
@@ -75,7 +75,7 @@ function facts(records: LayoutRecords, stock: DrivelineSetup): string {
   const rows: Array<[string, string]> = [
     [hasMotors(records) ? t('Потужність моторів разом') : t('Потужність'), t('{n} к.с.', { n: num(LAYOUT_CARS[car.id]!.powerHp) })],
     [t('Маса з водієм'), t('{n} кг', { n: num(drivingMassKg(car)) })],
-    [t('Вага спереду й ззаду'), `${num(100 * car.body.frontShare)}:${num(100 * (1 - car.body.frontShare))} (${frontShareNote(car, 0, 0)})`],
+    [t('Вага спереду й ззаду'), `${weightPct(car.body.frontShare)}:${weightPct(1 - car.body.frontShare)} (${frontShareNote(car, 0, 0)})`],
     [t('Висота центра мас'), `${t('{h} м', { h: num(cgHeightOf(car).m, 2) })} (${cgHeightNote(car, 0, 0)})`],
     ...(hasMotors(records) ? motorRows(records) : ([[t('Перша передача'), num(records.gearbox.published.ratios[0]!, 2)], ...driveRows(records, stock)] as Array<[string, string]>)),
     [t('Шини'), car.tyre.sizeRear ? t('{front} спереду, {rear} ззаду', { front: car.tyre.size, rear: car.tyre.sizeRear }) : car.tyre.size],

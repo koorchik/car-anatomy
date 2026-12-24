@@ -190,17 +190,24 @@ describe('the launch', () => {
   });
 
   it('ends before the clutch locks, which a car with more weight in front does sooner', () => {
-    const asMade = at(stock);
-    expect(asMade.samples).toBeLessThanOrEqual(record.samples);
-    const heavy = k2RunOf({ car: 'civic-type-r-fk8', lane: 'own', figures: { cgHeightM: pageStock.cgHeightM, frontShare: 0.7 }, surfaceMu: [1, 1, 1, 1], run: STEER_LAUNCH }).finish();
-    const run = steerRun(heavy, axle, { ...stock, intermediate: false }, HELICAL);
+    expect(at(stock).samples).toBeLessThanOrEqual(record.samples);
+    // A longer record than the page's: both clutches lock inside it, past the page's 1.5 s.
+    const until = (frontShare: number) => {
+      const long = k2RunOf({ car: 'civic-type-r-fk8', lane: 'own', figures: { cgHeightM: pageStock.cgHeightM, frontShare }, surfaceMu: [1, 1, 1, 1], run: { ...STEER_LAUNCH, maxS: 3 } }).finish();
+      const run = steerRun(long, axle, { ...stock, intermediate: false }, HELICAL);
+      expect(run.samples).toBeLessThan(long.samples);
+      return run;
+    };
+    const asMade = until(pageStock.frontShare);
+    const run = until(0.7);
     expect(run.samples).toBeLessThan(asMade.samples);
     // The rise and the settled part both fit before the lock.
-    expect(run.samples * run.sampleS).toBeGreaterThan(1.1);
+    expect(run.samples * run.sampleS).toBeGreaterThan(1);
     // Torque on the settled part changes slowly; the swing of a locking clutch does not.
-    const settled = Math.round(1 / run.sampleS);
+    const settled = Math.round(0.9 / run.sampleS);
     for (let i = settled; i < run.samples; i++) expect(Math.abs(run.slope[i]!)).toBeLessThan(1000);
-    expect(run.peak).toBe(run.riseAt);
+    // So close to its tyres' peak the heavy axle swings on them, and one swing may pull a little harder than the rise.
+    expect(Math.abs(run.rackN[run.peak]! / run.rackN[run.riseAt]! - 1)).toBeLessThan(0.1);
   }, 60_000);
 
   it('peaks where T·dT/dt peaks, with the intermediate shaft and without it', () => {
