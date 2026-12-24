@@ -40,7 +40,6 @@ export const DRIVING_EN: Record<string, string> = {
   'Типові шини моделі тримають уздовж дороги менше, ніж шини у випробуванні.': 'The model’s typical tires grip less under braking than the tires of the road test.',
   'Виміряне — середнє з кількох зупинок поспіль, а модель гальмує один раз, холодними гальмами.': 'The measured figure is the mean of several stops in a row; the model stops once, on cold brakes.',
   'Водій «Їзди» гальмує обережно, з тим самим зчепленням шин, що й рушає; у випробуванні шини тримають більше.': 'The driver of Drive mode brakes carefully, on the same tire grip it launches with; in a road test the tires hold more.',
-  'Конструктор рахує ідеальне гальмування: усі шини на межі від першої миті.': 'The builder works out ideal braking: every tire at its limit from the first instant.',
   'Опір руху взято з вимірів EPA, а не підібрано під цю швидкість.': 'The road load comes from EPA measurements and is not fitted to this speed.',
   'Опір руху підібрано саме під заводську швидкість, тож вони сходяться.': 'The road load is fitted to the factory speed itself, so the two agree.',
   'Опір руху пораховано з брошурного Cd і площі авто, а не з заїздів.': 'The road load is worked out from the brochure’s Cd and the car’s area, not from test runs.',

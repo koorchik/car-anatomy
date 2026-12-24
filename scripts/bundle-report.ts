@@ -93,7 +93,7 @@ const PAGES: PagePath[] = [
   // The loaders of the suspensions and the car fetch the host of their two pages alongside the page (load.ts of each).
   { id: 'overview', label: 'огляд авто', exists: 'src/ui/car/section.ts', modules: ['src/ui/car/first-text.ts', 'src/ui/car/section.ts', 'src/ui/car/host.ts'], limit: { uk: 705.9, en: 809.7 } },
   { id: 'lift', label: 'авто на підйомнику', exists: 'src/ui/car/lift-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lift-mode.ts'], limit: { uk: 817.2, en: 921 } },
-  { id: 'drive', label: 'їзда', exists: 'src/ui/car/drive-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/drive-mode.ts'], limit: { uk: 1027.1, en: 1222.8 } },
+  { id: 'drive', label: 'їзда', exists: 'src/ui/car/drive-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/drive-mode.ts'], limit: { uk: 1050.3, en: 1247.4 } },
   { id: 'car-lap', label: 'коло авто', exists: 'src/ui/car/lap-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lap-mode.ts'], limit: { uk: 758.4, en: 865 } },
   { id: 'car-designer', label: 'конструктор авто', exists: 'src/ui/car-designer/page.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car-designer/page.ts'], limit: { uk: 1005.1, en: 1252.9 } },
   // «How a car works» opens on its card, then takes the overview's models without the overview's page.

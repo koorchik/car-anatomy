@@ -63,7 +63,7 @@ export function chassisMetrics(perf: ChassisPerformance, steering: SteeringPerfo
     val('frontTransfer', t('Частка перенесення спереду'), perf.frontTransferShare * 100, share, 0, 10),
     val('understeer', t('Недостатня поворотність'), perf.understeerPerG * DEG, t('°/g'), 2, 1),
     pct('skidpad', t('Межа на скідпеді'), perf.skidpadAcc / G),
-    pct('braking', t('Гальмівний шлях 100–0, ідеальна ABS'), perf.brakingM),
+    pct('braking', t('Гальмівний шлях 100–0 з ABS'), perf.brakingM),
     pct('lockup', t('Межа гальмування без ABS'), perf.lockAcc / G),
     pct('pitch', t('Тангаж на гальмах'), perf.pitchPerG),
     pct('rollover', t('Поріг перекидання'), perf.rolloverAcc / G),

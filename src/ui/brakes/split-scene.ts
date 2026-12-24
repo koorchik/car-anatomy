@@ -30,7 +30,7 @@ import { cardReachPx, type SceneHost } from './scene.ts';
 import { tyresOf } from './tyre-list.ts';
 import { SplitChart, splitChartHtml } from './split-chart.ts';
 import { LANE_HALF_M, SplitPlayback, stills } from './split-playback.ts';
-import { clampSplit, lateQuery, LATE_HANDS, onRoadOf, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitNumber, type SplitSetup } from './split-setup.ts';
+import { clampSplit, lateQuery, LAST_HANDS, LATE_HANDS, onRoadOf, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitNumber, type SplitSetup } from './split-setup.ts';
 import { SplitWheel, splitWheelHtml, wheelText } from './split-wheel.ts';
 import { betterSide, differsText, splitCard, splitCompare, splitNotesHtml, wheelRate } from './split-words.ts';
 import { StopClock } from './stop-clock.ts';
@@ -168,7 +168,7 @@ export class SplitScene implements SceneBody {
     this.setup = splitFromQuery(query, this.factory);
     this.patchM = M(parseTyreSize(host.car.tyre.size).widthMm / 1000);
     host.el('brk-sp-tyre').innerHTML = buttons(tyresOf(this.factory.tyre), (id) => TYRE_NAMES[id]);
-    host.el('brk-sp-notes').innerHTML = splitNotesHtml(this.factory.splitKmh, LATE_HANDS[host.page.id], this.steeringRatio);
+    host.el('brk-sp-notes').innerHTML = splitNotesHtml(this.factory, LATE_HANDS[host.page.id], LAST_HANDS[host.page.id], this.steeringRatio);
     this.modelKey = '';
     this.clock.state = 'ready';
     this.take(this.setup, true);

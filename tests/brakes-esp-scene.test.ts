@@ -221,7 +221,7 @@ describe('the runs behind it', () => {
     // The other columns are the demonstration's (tests/brake-demos.test.ts) and the next test's.
     const late = playOf('fixed', setupOf('fixed', { espLate: true }));
     const { first, slip } = late.record.result as Extract<EspRecord['result'], { event: 'dwell' }>;
-    expect([(100 * first).toFixed(0), ((180 / Math.PI) * slip).toFixed(0), Math.max(...late.pressures()).toFixed(0)]).toEqual(['-4', '11', '61']);
+    expect([(100 * first).toFixed(0), ((180 / Math.PI) * slip).toFixed(0), Math.max(...late.pressures()).toFixed(0)]).toEqual(['-3', '11', '61']);
     for (const page of PAGES) expect(playOf(page, setupOf(page, { espEvent: 'moose', espLate: true })).record.result, page).toMatchObject({ end: 'cone' });
   });
 
@@ -372,6 +372,17 @@ describe('what the page says', () => {
     expect(espDiffers({ ...own, espLate: true, tyre: 'street' }, own)).toMatch(/запізнюється, /);
   });
 
+  it('sends a visitor only where a slider or a road can still go', () => {
+    const said = (change: Partial<EspSetup>): string => {
+      const setup = setupOf('fixed', change);
+      return espCompare(playOf('fixed', setup), playOf('fixed', otherUnit(setup)), setup);
+    };
+    expect(said({ surface: 'ice', tyre: 'slick' })).toMatch(/більший поворот керма\.$/);
+    expect(said({ surface: 'dry' })).toMatch(/слизькішу дорогу/);
+    expect(said({ espEvent: 'moose', surface: 'snow' })).toMatch(/повільніше\.$/);
+    expect(said({ espEvent: 'moose', surface: 'ice', mooseKmh: ESP_RANGES.mooseKmh.min })).toMatch(/не додає\.$/);
+  });
+
   it('says that the unit is a plain one, whose the moose speed is, that no grip is added, and on motors that regeneration is off', () => {
     for (const page of PAGES) {
       const html = espNotesHtml(page, BRAKE_PAGE_CAR[page]);
@@ -395,6 +406,17 @@ describe('what became of the car', () => {
     expect(Math.abs(play.wayM / way - 1)).toBeLessThan(0.02);
     const last = record.samples - 1;
     expect(play.wayM).toBeGreaterThan(1.05 * Math.hypot(cell(record, last, stopCarAt('x')), cell(record, last, stopCarAt('y'))));
+  });
+
+  it('does not call a braked wheel held while it still spins', () => {
+    const setup = gas('side', 'ice');
+    const play = playOf('fixed', setup);
+    play.at(2.8);
+    expect(play.now.wheel).toBe(2);
+    const card = espCard(play, 2.8, setup, 93);
+    expect(card.title).toBe('Гальмо переводить тягу на друге колесо');
+    expect(card.text).toContain('на 93 км/год швидше за дорогу');
+    expect(espCard(play, 2.8, setup, 2).title).toBe('Гальмо тримає колесо, що буксує');
   });
 
   it('says that a car which sped up with its steering held has run wide, though it did not spin', () => {

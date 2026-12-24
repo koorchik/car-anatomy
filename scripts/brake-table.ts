@@ -32,7 +32,7 @@ import { splitTables } from './brake-table-split.ts';
 import { tractionTables } from './brake-table-traction.ts';
 import { stopTables } from './brake-table-stops.ts';
 
-/** Fit: a constant was set by it. Check: none was. Later: its model is not built yet. None: nothing to hold it against. */
+/** Fit: a constant was set by it. Check: none was. None: nothing to hold it against. */
 type Status = 'fit' | 'check' | 'none';
 
 interface Row {

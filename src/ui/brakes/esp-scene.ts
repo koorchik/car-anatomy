@@ -366,7 +366,7 @@ export class EspScene implements SceneBody {
     for (const [lane, of] of [['now', setup], ['other', twin]] as const) {
       const slot = `most-${lane}`;
       if (setup.espEvent !== 'moose') runner.forget(slot);
-      else runner.ask(slot, limitsRequest(of), (answer) => this.host.put(`brk-esp-most-${lane}`, mostText((answer as EspLimits).limits.passKmh)));
+      else runner.ask(slot, limitsRequest(of), (answer) => this.host.put(`brk-esp-most-${lane}`, mostText((answer as EspLimits).limits)));
     }
   }
 
@@ -502,8 +502,9 @@ export class EspScene implements SceneBody {
     put('brk-esp-mooseKmh-value', t('{n} км/год', { n: num(setup.mooseKmh) }));
     put('brk-esp-steerDeg-value', t('{n}° передніх коліс', { n: num(setup.steerDeg) }));
     put('brk-esp-mooseKmh-note', t('водій знімає ногу з газу й лише повертає кермо'));
-    const holds = t('дорога лишає шині {n} % сухого зчеплення', { n: pct(SURFACE_MU[surface]) });
-    put('brk-esp-surface-note', gas && setup.gasPlace === 'side' ? `${t('під лівими колесами, а праві на сухому')}; ${holds}` : gas ? `${holds}. ${t('Шини тут заводські.')}` : holds);
+    const holds = surface === 'dry' ? '' : t('дорога лишає {n} % сухого зчеплення, у цій сцені однаково всім шинам', { n: pct(SURFACE_MU[surface]) });
+    const road = [gas && setup.gasPlace === 'side' && t('під лівими колесами, а праві на сухому'), holds].filter(Boolean).join('; ');
+    put('brk-esp-surface-note', [road, gas && t('Шини тут заводські.')].filter(Boolean).join('. '));
     put('brk-esp-tyre-note', tyreNote(setup.tyre, ['dry']));
     put('brk-esp-a-is', sameRun(setup, twin)
       ? t('A — авто, з яким порівнюєте. Зараз воно таке саме')
@@ -537,8 +538,8 @@ function placeAt(play: EspPlayback, at: number): PathPoint {
   return [m.x, m.y, m.yaw, t0];
 }
 
-/** The fastest pass of the moose test; the search starts too fast for some roads. */
-const mostText = (kmh: number): string => (Number.isFinite(kmh) ? num(kmh) : '—');
+/** The fastest pass of the moose test; on ice even the slowest run of the search leaves the lanes. */
+const mostText = ({ passKmh, failKmh }: EspLimits['limits']): string => (Number.isFinite(passKmh) ? num(passKmh) : `< ${num(failKmh)}`);
 
 /** A turn with its way: to the left or to the right. */
 const turnText = (v: number, digits: number): string => (Math.abs(v) < 0.5 * 10 ** -digits ? num(0, digits) : `${v > 0 ? '↺' : '↻'} ${num(Math.abs(v), digits)}`);

@@ -33,7 +33,7 @@ import { FrictionView } from './friction-view.ts';
 import { TYRE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
 import { fitAhead, laneWidths, usualLane, widthsAlike } from './lanes.ts';
 import { bendHtml, dashHtml, resultsHtml, settingsHtml } from './markup.ts';
-import { stopHref } from './pages.ts';
+import { stopOfTypesHref } from './pages.ts';
 import { roomForBoth } from './room.ts';
 import { holdsTo, laneName, limitText, typeReason, verdict } from './says.ts';
 import { boundNote, SetupPanel } from './setup-panel.ts';
@@ -400,7 +400,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
     this.el('ty-lanes').hidden = byType;
     this.el('ty-by-weather').hidden = !byType;
     this.el('ty-by-water').hidden = byType;
-    const stop = stopHref(state);
+    const stop = stopOfTypesHref(state);
     this.el('ty-stop').hidden = stop === null;
     if (stop) this.el<HTMLAnchorElement>('ty-stop-link').href = stop;
   }

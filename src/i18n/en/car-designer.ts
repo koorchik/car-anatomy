@@ -216,7 +216,6 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Цю збірку 3D не змогло скласти. Цифри рахуються.': 'The 3D could not put this build together. The figures are worked out all the same.',
   'Цифри рахуються за вибраним приводом, а 3D поки показує привід донора.': "The figures use the chosen driveline; the 3D still shows the donor's.",
   'Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.': "A suspension from the designer or from another car is drawn as the donor's for now.",
-  'Барабани в авто 3D ще не малює: на їхньому місці типові диски.': 'The 3D does not draw drums in a car yet: typical discs stand in their place.',
   'Скинуто: {car} як із заводу.': 'Reset: the {car} as made.',
   'Готове авто або дивна збірка…': 'A ready car or an odd build…',
   'Готові авто': 'Ready cars',
@@ -311,8 +310,8 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Оцінка моделей конструкторів, а не вимір.': "An estimate by the designers' models, not a measurement.",
   'Квазістатичний розгін моделі коробки: обережний водій, перемикання по 0,25 с, без часу реакції й без контролю старту.': "The transmission model's quasi-static run: a careful driver, 0.25 s shifts, no reaction time and no launch control.",
   'Канонічне коло сайту: без часу перемикань і без притискної сили. Перенесення ваги між осями взято з даних авто, тож інша підвіска часу кола не змінює.': "The site's canonical lap: no shift time and no downforce. Its load transfer between the axles comes from the car's own data, so another suspension does not change the lap time.",
-  'Швидка оцінка шасі: ідеальний ABS, однаковий склад гуми на обох осях, податливість підвіски й керма ілюстративна, однакова для всіх авто. Шину взято таку, щоб типове авто тримало стільки ж, як на колі. Але коло не враховує, що колеса в повороті нахиляються, тож тут межа відрізняється від нього на кілька відсотків, а на сліках — до шостої частини. Живе авто в режимі «Їзда» гальмує довше: там шини вздовж дороги тримають менше. Напівсліки гальмують тут помітно коротше за справжні.':
-    'A quick estimate of the chassis: an ideal ABS, the same tire compound on both axles, and an illustrative suspension and steering compliance, the same for all cars. The tire is chosen so that a typical car holds as much as on the lap. But the lap leaves out the lean of the wheels in a turn, so the limit here differs from it by a few percent, and on slicks by up to a sixth. The live car in the “Drive” mode takes longer to stop: its tires hold less along the road. Semi-slicks stop noticeably shorter here than real ones do.',
+  'Швидка оцінка шасі: однаковий склад гуми на обох осях, податливість підвіски й керма ілюстративна, однакова для всіх авто. Межа на скідпеді — та сама, що в сцені «Поворот на швидкості» розділу «Підвіски». Вона на 5–20 % нижча за те, що авто тримає на колі: коло не враховує, що шини в повороті гальмують авто, а колеса нахиляються. Гальмівний шлях рахується від першого дотику до педалі й для авто з ABS.':
+    'A quick estimate of the chassis: the same tire compound on both axles, and an illustrative suspension and steering compliance, the same for all cars. The skidpad limit is the one of the “Cornering at speed” scene of the suspension section. It is 5–20% below what the car holds on the lap: the lap leaves out that the tires slow the car in a turn and that the wheels lean. The stopping distance counts from the first touch of the pedal, for a car with ABS.',
   'Габарит двигуна проти моторного відсіку донора.': "The engine's envelope against the donor's engine bay.",
   'Модель конструктора гальм на суху дорогу: педаль холодних гальм і десять стопів поспіль зі 100 км/год (якщо авто не набирає стільки вчасно, то з меншої швидкості). Гальмівний шлях у таблиці рахує модель шасі на межі шин. Якщо гальма до неї не дотягують, справжній шлях довший, і про це каже діагноз.':
     "The brake designer's model on a dry road: the pedal of cold brakes, and ten stops in a row from 100 km/h (from less if the car cannot regain that in time). The chassis model gives the braking distance in the table, at the limit of the tires. Where the brakes fall short of it, the real distance is longer, and a diagnosis says so.",
@@ -422,4 +421,13 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Проти заводських шин': 'Against the factory tires',
   'Проти заводських шин, усі зміни разом': 'Against the factory tires, all the changes together',
   'Тиск шин тут міняє лише їхню жорсткість: відгук на кермо й те, як авто сидить на них. Розгону, гальмування й кола він не міняє. Звичайний тиск типу — оцінка.': 'Tire pressure changes only their stiffness here: the response to the steering and how the car sits on them. It does not change acceleration, braking or the lap. The usual pressure of a type is an estimate.',
+
+  // moved-brakes.ts
+  'Гальма збірки лишилися, тепер вони на {car}.': 'The build’s brakes stayed; they are on the {car} now.',
+  'Під його ободи їх зменшено: {what}.': 'To fit its rims they were made smaller: {what}.',
+  'У його ободи вони стають без змін.': 'They fit inside its rims as they are.',
+  'передній диск {was} → {now} мм': 'front disc {was} → {now} mm',
+  'задній диск {was} → {now} мм': 'rear disc {was} → {now} mm',
+  'передній барабан {was} → {now} мм': 'front drum {was} → {now} mm',
+  'задній барабан {was} → {now} мм': 'rear drum {was} → {now} mm',
 };

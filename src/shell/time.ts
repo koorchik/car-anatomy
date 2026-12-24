@@ -65,6 +65,16 @@ export function factorLabel(factor: number): string {
   return plural(n, { one: t('у {n} раз повільніше', { n }), few: t('у {n} рази повільніше', { n }), many: t('у {n} разів повільніше', { n }) });
 }
 
+/**
+ * The same factor in the list beside the pressed 'Slow motion' button, which already says 'slower': '8 times'. The short
+ * words keep the list on the line of its buttons between two open panels.
+ */
+export function factorChoice(factor: number): string {
+  const n = Math.round(1 / factor);
+  if (n === 2) return t('удвічі');
+  return plural(n, { one: t('в {n} раз', { n }), few: t('в {n} рази', { n }), many: t('в {n} разів', { n }) });
+}
+
 /** The clock beside the slow-down, the seconds of the model: '0.312 s', in the page's language. */
 export const clockLabel = (seconds: number): string => t('{s} с', { s: seconds.toLocaleString(numberLocale, { minimumFractionDigits: 3, maximumFractionDigits: 3 }) });
 
@@ -295,7 +305,7 @@ export class ShellTime implements TimeControl {
       ...factors.map((k) => {
         const option = document.createElement('option');
         option.value = String(k);
-        option.textContent = factorLabel(k);
+        option.textContent = factorChoice(k);
         return option;
       }),
     );

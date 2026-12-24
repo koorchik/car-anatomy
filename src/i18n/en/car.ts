@@ -127,7 +127,29 @@ export const CAR_EN: Record<string, string> = {
     'The caliper squeezes the rotor, which turns with the wheel, between its pads, and the friction turns the car’s motion into heat. The rotors are drawn to the build’s sizes and the calipers to their kind and pistons; the rest of the shape is typical.',
   'У колеса такого розміру власні гальма цього авто не вміщаються, тому тут намальовано типові.': 'This car’s own brakes do not fit inside wheels of this size, so typical ones are drawn here.',
   'У колеса такого розміру гальма збірки не вміщаються, тому тут намальовано типові.': "The build's brakes do not fit inside wheels of this size, so typical ones are drawn here.",
-  'У збірці є барабани. В авто їх поки не намальовано: на їхньому місці типові диски.': 'The build has drums. They are not drawn in the car yet: typical discs stand in their place.',
+  'Робочий циліндр розводить колодки, вони тиснуть зсередини на барабан, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Барабани намальовано за їхнім діаметром і шириною накладок, а стінки й щит типові.':
+    'The wheel cylinder spreads the shoes, they press from inside on the drum, which turns with the wheel, and the friction turns the car’s motion into heat. The drums are drawn to their diameter and the width of their linings; the walls and the backing plate are typical.',
+  'На одній осі скоба стискає колодками диск, на другій колодки тиснуть зсередини на барабан. І диск, і барабан крутяться разом із колесом, а тертя перетворює рух авто на тепло. Розміри дисків, барабанів і накладок справжні, решта форми типова.':
+    'On one axle the caliper squeezes a rotor between its pads; on the other the shoes press on a drum from inside. Rotor and drum both turn with the wheel, and the friction turns the car’s motion into heat. The sizes of the rotors, drums and linings are the real ones; the rest of the shape is typical.',
+  'барабанні': 'drum',
+  'барабани спереду, диски ззаду': 'drums front, discs rear',
+  'диски спереду, барабани ззаду': 'discs front, drums rear',
+  'Передні барабани': 'Front drums',
+  'Задні барабани': 'Rear drums',
+  'Передні колодки': 'Front shoes',
+  'Задні колодки': 'Rear shoes',
+  'одна колодка набіжна, друга збіжна': 'one shoe leads, the other trails',
+  'обидві колодки набіжні': 'both shoes lead',
+  'перша колодка притискає другу': 'the first shoe presses the second',
+  'Гальмівний барабан': 'Brake drum',
+  'Внутрішній діаметр і ширина накладок: {size}.': 'Inner diameter and lining width: {size}.',
+  'Чавунна чаша, що крутиться разом із колесом. Колодки розходяться всередині й притискаються до неї, а тепло виходить лише назовні, тож холоне барабан повільніше за диск.':
+    'An iron bowl that turns with the wheel. The shoes spread inside and press against it, while the heat leaves only on the outside, so a drum cools more slowly than a rotor.',
+  'Щит із колодками': 'Backing plate with the shoes',
+  'Нерухомий щит закриває барабан із боку авто. На ньому стоять колодки, їхня опора й робочий циліндр, {d} мм.':
+    'The fixed plate closes the drum on the car’s side. It carries the shoes, their anchor and the wheel cylinder, {d} mm.',
+  'Схема колодок: {shoes}.': 'Shoe layout: {shoes}.',
+  'Трос ручного гальма розводить ті самі колодки.': 'The parking brake’s cable spreads the same shoes.',
   'дискові, нерухомі скоби': 'disc, fixed calipers',
   'дискові, плаваючі скоби': 'disc, floating calipers',
   '{n} ребро': '{n} vane',
@@ -525,18 +547,18 @@ export const CAR_EN: Record<string, string> = {
   'ESP стримує двигун': 'ESP holds the engine back',
   'ESP стримує {wheel} і двигун': 'ESP holds {wheel} and the engine',
   'ESP гальмує {wheel}': 'ESP is braking {wheel}',
-  'ESP чекає': 'ESP is watching',
+  'Проста ESP моделі чекає': 'The model’s plain ESP waits',
   'ESP спрацювала {n} раз': 'ESP has stepped in {n} time',
   'ESP спрацювала {n} рази': 'ESP has stepped in {n} times',
   'ESP спрацювала {n} разів': 'ESP has stepped in {n} times',
   'ESP на цьому авто не було': 'This car never had ESP',
   'У цих гальмах ESP немає': 'These brakes have no ESP',
-  'Стабілізація руху й протибуксувальна: вимкніть і порівняйте. Лампа блимає, коли вони працюють, і світиться, коли їх вимкнено.':
-    'Stability and traction control: switch them off and compare. The lamp blinks while they work and stays lit while they are off.',
+  'Стабілізація руху й протибуксувальна: вимкніть і порівняйте. Лампа блимає, коли вони працюють, і світиться, коли їх вимкнено. Це проста ESP нашої моделі, а не система цього авто.':
+    'Stability and traction control: switch them off and compare. The lamp blinks while they work and stays lit while they are off. This is the plain ESP of our model, not this car\'s own system.',
   'Заводські цифри міряли на сухій дорозі: порівнюйте з ними заїзд на сухій.': 'The factory figures were measured on a dry road: compare a run on a dry one with them.',
   'Розрахункове коло — на сухій дорозі.': 'The calculated lap is on a dry road.',
   'Розібрати нагрів на сцені': 'Take the heat apart in its scene',
-  'Рідина в супорті закипіла: пара стискається замість того, щоб передавати тиск, і педаль провалюється.':
+  'Гальмівна рідина біля коліс закипіла: пара стискається замість того, щоб передавати тиск, і педаль провалюється.':
     'The fluid in the caliper has boiled: vapor compresses instead of passing the pressure on, and the pedal goes to the floor.',
   'Колодки перегрілися й тримають {pct} % того, що холодні за того самого тиску. Педаль тверда, але тиснути на неї треба сильніше.':
     'The pads are overheated and hold {pct}% of what cold ones do at the same pressure. The pedal is firm, but it has to be pressed harder.',
