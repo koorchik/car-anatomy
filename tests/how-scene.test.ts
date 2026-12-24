@@ -15,7 +15,11 @@ const { PHONE_DRAWS } = await import('../src/scene/car/road-look.ts');
 const { HowLive, isLive } = await import('../src/ui/how/live.ts');
 const { SoundLevel } = await import('../src/shell/sound-level.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
-const { drawnTriangles, PHONE_TRIANGLES, showStep, stepBox } = await import('../src/ui/how/places.ts');
+const { drawnTriangles, partsOf, PHONE_TRIANGLES, showStep, stepBox } = await import('../src/ui/how/places.ts');
+const { HOW_PARTS } = await import('../src/ui/how/part-words.ts');
+const { partInfo } = await import('../src/scene/parts-registry.ts');
+const { pickFrom } = await import('../src/scene/stage.ts');
+await import('../src/scene/car/model-parts.ts');
 
 const BUDGET = { meshes: 450, calls: 600 };
 
@@ -76,6 +80,8 @@ describe('another view chosen on a step', () => {
   const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const scene = new HowScene({ stage, view: { mode: 'xray' } } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
+  // The still car only: no sound here to put its drivetrain on the crank with.
+  vi.spyOn(scene as unknown as { driveFor(): Promise<void> }, 'driveFor').mockResolvedValue();
   scene.layout(true);
   scene.enter(false);
 
@@ -101,5 +107,84 @@ describe('another view chosen on a step', () => {
       expect(drawCalls(scene.model.group) + drawCalls(stage.extras as THREE.Group), view).toBeLessThanOrEqual(PHONE_DRAWS.budget - PHONE_DRAWS.reserve);
       expect(drawnTriangles(scene.model.group), view).toBeLessThanOrEqual(PHONE_TRIANGLES);
     }
+  });
+
+  /** What a step speaks of besides what it lights. */
+  const SUBJECT: Record<string, string[]> = { gears: ['gbx-gear-loose', 'gbx-gear-fixed'], clutch: ['flywheel', 'gbx-input', 'car.clutch-disc', 'car.clutch-plate'] };
+
+  it.each(HOW_STEPS.map((step) => [step.id, step] as const))('answers a tap on what step %s speaks of with that part, in a short name', (id, step) => {
+    scene.layout(false);
+    scene.show(step, 0);
+    scene.setView('xray');
+    const car = scene.model;
+    car.group.updateMatrixWorld(true);
+    // The camera where the step has it.
+    const { center, radius } = (stepBox(car, step) ?? new THREE.Box3().setFromObject(car.group)).getBoundingSphere(new THREE.Sphere());
+    const camera = new THREE.PerspectiveCamera(28, 1.6, 0.1, 1000);
+    camera.position.copy(center).addScaledVector(new THREE.Vector3(...step.from).normalize(), radius * 4.5);
+    camera.lookAt(center);
+    camera.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster();
+    const lit = (o: THREE.Object3D): boolean => !!car.standing(o)?.lit;
+    const parts = partsOf(car, { keys: Object.keys(HOW_PARTS) }).filter(({ mesh }) => drawn(mesh) && (SUBJECT[id] ? SUBJECT[id].includes(mesh.userData.part as string) : lit(mesh)));
+    expect(parts.length).toBeGreaterThan(0);
+    const answered = new Set<string>();
+    for (const { mesh, box } of parts) {
+      const key = mesh.userData.part as string;
+      expect(car.parts[key], key).toBe(HOW_PARTS[key]);
+      expect(car.parts[key]!.name.length, key).toBeLessThanOrEqual(20);
+      const middle = box.getCenter(new THREE.Vector3()).project(camera);
+      const corner = new THREE.Vector3();
+      let reach = 0;
+      for (let i = 0; i < 8; i++) {
+        corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
+        reach = Math.max(reach, Math.hypot(corner.x - middle.x, corner.y - middle.y));
+      }
+      // From the middle of the part outward, for one with a hole there (a tyre) or with another before it: the first
+      // point where the part itself is in sight, with nothing solid and nothing lit before it, and for a glass one (a rim)
+      // nothing solid and lit behind it either: that is what is seen there.
+      for (let n = 0; n < 60; n++) {
+        const r = (reach * Math.sqrt(n)) / Math.sqrt(60);
+        ray.setFromCamera(new THREE.Vector2(middle.x + r * Math.cos(n * 2.4), middle.y + r * Math.sin(n * 2.4)), camera);
+        // The part alone first: a ray through the whole car costs a hundred times as much.
+        if (!ray.intersectObject(mesh, false).length) continue;
+        const hits = ray.intersectObject(car.group, true).filter((h) => drawn(h.object) && h.object.userData.part);
+        const at = hits.findIndex((h) => h.object === mesh);
+        const solid = (h: THREE.Intersection): boolean => !((h.object as THREE.Mesh).material as THREE.Material).transparent;
+        if (at < 0 || hits.slice(0, at).some((h) => solid(h) || lit(h.object)) || (!solid(hits[at]!) && (!lit(mesh) || hits.slice(at).some((h) => solid(h) && lit(h.object))))) continue;
+        const picked = pickFrom(hits, (k) => car.parts[k] ?? partInfo(k), (h) => car.standing(h.object, h.instanceId));
+        expect(picked?.key, `${key} at ${n}`).toBe(key);
+        answered.add(key);
+        break;
+      }
+    }
+    // Every part the card names is in sight somewhere, but a shaft inside others.
+    const subject: Record<string, string[]> = {
+      fuel: ['gas'],
+      piston: ['gas', 'piston'],
+      crank: ['crank', 'rod'],
+      clutch: ['flywheel', 'gbx-input', 'car.clutch-disc', 'car.clutch-plate'],
+      gears: ['gbx-gear-loose', 'gbx-gear-fixed'],
+      differential: ['gbx-axle-pinion', 'gbx-axle-crown', 'gbx-axle-spider', 'gbx-axle-side-gear', 'susp.rear.wheel', 'susp.rear.halfshaft'],
+      tyre: ['susp.rear.tyre'],
+      spring: ['susp.front.spring'],
+      brakes: ['susp.front.caliper'],
+      whole: ['crank', 'gbx-axle-prop-front', 'gbx-axle-prop-rear', 'susp.rear.wheel'],
+    };
+    expect([...answered]).toEqual(expect.arrayContaining(subject[id]!));
+  });
+
+  it('answers a tap on a ghost only where nothing of the step is under it', () => {
+    scene.show(HOW_STEPS.find((s) => s.id === 'clutch')!, 0);
+    const car = scene.model;
+    const disc = partsOf(car, { keys: ['car.clutch-disc'] })[0]!;
+    const at = disc.box.getCenter(new THREE.Vector3()).add(new THREE.Vector3(0, 0.93, 0));
+    const ray = new THREE.Raycaster(at.clone().add(new THREE.Vector3(-30, 7, -18)), new THREE.Vector3(30, -7, 18).normalize());
+    ray.camera = new THREE.PerspectiveCamera();
+    const hits = ray.intersectObject(car.group, true);
+    expect(hits[0]!.object.userData.part).toBe('car.body');
+    const infoOf = (k: string) => car.parts[k] ?? partInfo(k);
+    expect(pickFrom(hits, infoOf, (h) => car.standing(h.object, h.instanceId))!.info.name).toMatch(/^(Диск зчеплення|Натискний диск)$/);
+    expect(pickFrom(hits.slice(0, 1), infoOf, (h) => car.standing(h.object, h.instanceId))!.key).toBe('car.body');
   });
 });

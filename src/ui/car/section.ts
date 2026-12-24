@@ -35,6 +35,7 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import { tabLabel } from '../../shell/menu-model.ts';
 import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
+import { fillPartCard, measurePartCard } from '../../shell/part-card.ts';
 import type { PageMode, TitleState } from '../../shell/title-block.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { LiftMode } from './lift-mode.ts';
@@ -54,6 +55,7 @@ import { KeptCars } from './kept-cars.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
+import { bringModelParts } from './model-parts.ts';
 import { focusCardHtml, panelHtml, summaryLine } from './markup.ts';
 import { CAR_MODES, carHasMode, carModeHref, carModeTabHref, focusQuery, type CarMode } from './modes.ts';
 import { DEFAULT_CAR, hasDrive, hasLift, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
@@ -177,6 +179,7 @@ export class CarSection implements Section {
       }),
     );
     ctx.keys.bind(LAP_KEY_CONTEXT, lapKeys((event) => this.lap?.key(event) ?? false));
+    bringModelParts();
     window.__car = { stage: ctx.stage, section: this };
   }
 
@@ -270,9 +273,9 @@ export class CarSection implements Section {
    */
   private nameTouched(system: CarSystem, x: number, y: number): void {
     const card = this.ctx.slots.partCard;
-    card.innerHTML = `<strong>${this.hoverCards[system]?.name ?? ''}</strong><p>${t('Торкнись ще раз, щоб наблизити систему й відкрити її картку.')}</p>`;
+    fillPartCard(card, { name: this.hoverCards[system]?.name ?? '', text: t('Торкнись ще раз, щоб наблизити систему й відкрити її картку.') });
     card.hidden = false;
-    const rect = card.getBoundingClientRect();
+    const rect = measurePartCard(card);
     card.style.left = `${Math.min(window.innerWidth - rect.width - 12, Math.max(12, x - rect.width / 2))}px`;
     card.style.top = `${Math.max(60, y - rect.height - 18)}px`;
   }
