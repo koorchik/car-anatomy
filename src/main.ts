@@ -4,12 +4,7 @@
 // one round trip more than the loader and its text, and not one per chunk. The empty address is the home page, which
 // needs no shell: it comes alone, and the shell starts coming only when a link of it is about to be followed.
 
-import '@fontsource/fira-sans/400.css';
-import '@fontsource/fira-sans/500.css';
-import '@fontsource/fira-sans/600.css';
-import '@fontsource/fira-sans-extra-condensed/600.css';
-import '@fontsource/fira-sans-extra-condensed/700.css';
-import '@fontsource/fira-sans-extra-condensed/800.css';
+import './shell/fonts.css';
 import './shell/base.css';
 import './shell/frame.css';
 import type { Drive } from './audio/drive.ts';
