@@ -81,7 +81,9 @@ describe('another view chosen on a step', () => {
   const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const view = { mode: 'xray' as 'xray' | 'solid' | 'mechanism' };
-  const scene = new HowScene({ stage, view } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
+  // The fire's code may arrive before a test ends, and then its work asks for idle time.
+  const idle = { add: () => () => {} };
+  const scene = new HowScene({ stage, view, idle } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
   // The still car only: no sound here to put its drivetrain on the crank with.
   vi.spyOn(scene as unknown as { driveFor(): Promise<void> }, 'driveFor').mockResolvedValue();
   scene.layout(true, true);
