@@ -67,7 +67,7 @@ export const HOW_STEPS: readonly HowStep[] = [
     motion: 'turning',
     others: [
       { label: () => t('дизель, де іскри немає'), href: '#/engines/i4d' },
-      { label: () => t('упорскування просто в циліндр'), href: '#/cylinder' },
+      { label: () => t('полум\'я зблизька'), href: '#/cylinder' },
     ],
   },
   {

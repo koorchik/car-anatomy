@@ -34,7 +34,7 @@ import {
   zCylinder,
   type LobeDef,
 } from './geometry.ts';
-import { createMaterials, glowTexture, hotPipeMaterial, type EngineMaterials, type HotPipeUniforms } from './materials.ts';
+import { createMaterials, glassMaterial, glowTexture, hotPipeMaterial, type EngineMaterials, type HotPipeUniforms } from './materials.ts';
 import { GAS, disposeTree, markDamaged, tag, type EngineModel, type FrameState, type ViewMode } from './model-types.ts';
 import { GAS_COLORS, HIGHLIGHT } from './palette.ts';
 import { flywheelRadiusMm } from '../engine/envelope.ts';
@@ -60,6 +60,13 @@ interface CylinderParts {
   crownOffset: number;
 }
 
+/** A cylinder whose inside another picture draws (PistonEngineModel.lendCylinder). */
+export interface LentCylinder {
+  readonly n: number;
+  /** Light of its fire on the metal round it now, 0 to 1. */
+  glow: number;
+}
+
 interface ValveDef {
   cyl: Cylinder;
   exhaust: boolean;
@@ -80,6 +87,7 @@ interface Explodable {
 }
 
 const scratch = new THREE.Color();
+const NOTHING = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /** A heavier flywheel is drawn larger, within what fits under the engine. */
 const clampScale = (ratio: number): number => Math.min(1.25, Math.max(0.72, Math.cbrt(ratio)));
@@ -1041,7 +1049,7 @@ export class PistonEngineModel implements EngineModel {
     }
     for (const p of this.peripheral) p.visible = view !== 'mechanism';
     for (const c of this.cylinders) {
-      c.gas.visible = view !== 'solid';
+      c.gas.visible = view !== 'solid' && c.def.n !== this.lent?.n;
       c.spark.visible = view !== 'solid';
     }
     for (const m of this.solidOnly) m.visible = view === 'solid';
@@ -1059,7 +1067,49 @@ export class PistonEngineModel implements EngineModel {
     }
     // A diesel has no spark: its fire starts from the heat of compression.
     const sparks = this.viewMode !== 'solid' && look.ownSparks && this.engine.spec.fuel !== 'diesel';
-    for (const c of this.cylinders) c.spark.visible = sparks;
+    for (const c of this.cylinders) c.spark.visible = sparks && c.def.n !== this.lent?.n;
+  }
+
+  private lent: LentCylinder | null = null;
+
+  /** The lent cylinder's valves, the same bodies in glass: solid ones stand right before the fire. Made on first use. */
+  private glassValves: { inlet: THREE.InstancedMesh; exhaust: THREE.InstancedMesh } | null = null;
+
+  /**
+   * The gas and the spark of one cylinder are drawn by somebody else, into its frame (systemsAnchors): the model leaves
+   * its own out, takes that cylinder's light from `glow` and turns its valves to glass. Null gives it all back. The
+   * valves change with the next update.
+   */
+  lendCylinder(lent: LentCylinder | null): void {
+    this.lent = lent;
+    if (lent) this.valvesInGlass(lent.n);
+    if (this.glassValves) this.glassValves.inlet.visible = this.glassValves.exhaust.visible = lent !== null;
+    const seen = this.viewMode !== 'solid';
+    for (const c of this.cylinders) {
+      c.gas.visible = seen && c.def.n !== lent?.n;
+      c.spark.visible = seen && this.systemsLook.ownSparks && this.engine.spec.fuel !== 'diesel' && c.def.n !== lent?.n;
+    }
+  }
+
+  /** The glass valves of a cylinder to be lent, out of sight until it is: ahead of time, so that their shader may be compiled. */
+  valvesInGlass(n: number): readonly THREE.InstancedMesh[] {
+    if (!this.glassValves) {
+      const band = this.crank.renderOrder;
+      const glass = (solid: THREE.InstancedMesh, exhaust: boolean): THREE.InstancedMesh => {
+        const count = this.valves.filter((v) => v.cyl.n === n && v.exhaust === exhaust).length;
+        const material = glassMaterial((solid.material as THREE.MeshStandardMaterial).color, 0.16, 0.9);
+        const mesh = tag(new THREE.InstancedMesh(solid.geometry, material, count), solid.userData.part as string);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.frustumCulled = false;
+        // Under the gas, which is drawn from 2 on.
+        mesh.renderOrder = band + 1;
+        mesh.visible = false;
+        this.mounted.add(mesh);
+        return mesh;
+      };
+      this.glassValves = { inlet: glass(this.valveMeshIn, false), exhaust: glass(this.valveMeshEx, true) };
+    }
+    return [this.glassValves.inlet, this.glassValves.exhaust];
   }
 
   systemsAnchors(): PistonAnchors {
@@ -1295,6 +1345,9 @@ export class PistonEngineModel implements EngineModel {
     let exIndex = 0;
     let springIndex = 0;
     let rockerIndex = 0;
+    const lent = this.lent ? this.glassValves : null;
+    let lentIn = 0;
+    let lentEx = 0;
     const seat = b * 0.2;
     const springHeight = stemLen - seat - b * 0.02;
     const axis = new THREE.Vector3();
@@ -1312,6 +1365,12 @@ export class PistonEngineModel implements EngineModel {
       const bankAlpha = e.banks[v.cyl.bank]!.alpha * DEG;
       offset.makeTranslation(Math.sin(bankAlpha) * exploded * 2.6 * b, Math.cos(bankAlpha) * exploded * 2.6 * b, 0);
       m.multiplyMatrices(v.base, lift).premultiply(offset);
+      if (lent && v.cyl.n === this.lent!.n) {
+        if (v.exhaust) lent.exhaust.setMatrixAt(lentEx++, m);
+        else lent.inlet.setMatrixAt(lentIn++, m);
+        // Its solid valves shrink to nothing: they are instances among the others.
+        m.multiply(NOTHING);
+      }
       if (v.exhaust) this.valveMeshEx.setMatrixAt(exIndex++, m);
       else this.valveMeshIn.setMatrixAt(inIndex++, m);
 
@@ -1358,6 +1417,7 @@ export class PistonEngineModel implements EngineModel {
     this.valveMeshIn.instanceMatrix.needsUpdate = true;
     this.valveMeshEx.instanceMatrix.needsUpdate = true;
     this.springMesh.instanceMatrix.needsUpdate = true;
+    if (lent) lent.inlet.instanceMatrix.needsUpdate = lent.exhaust.instanceMatrix.needsUpdate = true;
     if (this.rockerMesh && this.pushrodMesh && this.lifterMesh) {
       this.rockerMesh.instanceMatrix.needsUpdate = true;
       this.pushrodMesh.instanceMatrix.needsUpdate = true;
@@ -1395,7 +1455,8 @@ export class PistonEngineModel implements EngineModel {
     const resting = state.valves?.off ?? NONE_RESTING;
     const ranked = this.cylinders
       .filter((c) => !resting.includes(c.def.n))
-      .map((c) => ({ c, phase: cyclePhase(e, c.def, state.theta) }))
+      // A lent cylinder lights up before its top already, from its own spark on.
+      .map((c) => ({ c, phase: c.def.n === this.lent?.n && this.lent.glow > 0 ? 0 : cyclePhase(e, c.def, state.theta) }))
       .sort((a, b) => a.phase - b.phase);
     this.flash.forEach((light, i) => {
       const item = ranked[i];
@@ -1404,8 +1465,8 @@ export class PistonEngineModel implements EngineModel {
         return;
       }
       const t = item.phase * 4;
-      const glow = t < 0.6 ? Math.pow(1 - t / 0.6, 1.6) : 0;
       const c = item.c;
+      const glow = c.def.n === this.lent?.n ? this.lent.glow : t < 0.6 ? Math.pow(1 - t / 0.6, 1.6) : 0;
       const pos = new THREE.Vector3(0, this.deck - this.bore * 0.2, 0).applyMatrix4(c.frame.matrix);
       light.position.copy(pos);
       light.intensity = glow * (1.6 + state.load * 6) * (state.charge ?? 1);

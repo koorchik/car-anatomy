@@ -15,6 +15,14 @@ export function angleText(angle: number): string {
   return a < 0 ? t('{n}° до ВМТ', { n: fmt(-a) }) : t('{n}° після ВМТ', { n: fmt(a) });
 }
 
+/** A valve event as people say it: from the dead centre the valve works around. */
+export function eventText(angle: number, centre: 'top' | 'bottom'): string {
+  if (centre === 'top') return angleText(angle - 360);
+  const a = Math.round(((((angle - 180) % 360) + 540) % 360) - 180);
+  if (a === 0) return t('у НМТ');
+  return a < 0 ? t('{n}° до НМТ', { n: fmt(-a) }) : t('{n}° після НМТ', { n: fmt(a) });
+}
+
 /** The strokes from the one that fires, in the order of the angle. */
 export const STROKES = [t('Робочий хід'), t('Випуск'), t('Впуск'), t('Стиск')] as const;
 export const strokeAt = (angle: number): string => STROKES[Math.min(3, Math.floor(angle / 180))]!;
